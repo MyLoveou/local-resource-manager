@@ -68,6 +68,15 @@ const api = {
   relaunch: (): Promise<void> => ipcRenderer.invoke('app:relaunch'),
   setDataRoot: (root: string): Promise<{ ok: true } | { ok: false; message: string }> =>
     ipcRenderer.invoke('app:set-data-root', root),
+  getAppRoot: (): Promise<{
+    root: string | null
+    dataRoot: string | null
+    bootstrapFile: string
+  }> => ipcRenderer.invoke('app:get-app-root'),
+  enableAppRoot: (root: string): Promise<{ ok: true } | { ok: false; message: string }> =>
+    ipcRenderer.invoke('app:enable-app-root', root),
+  disableAppRoot: (): Promise<{ ok: true } | { ok: false; message: string }> =>
+    ipcRenderer.invoke('app:disable-app-root'),
   restartBackend: (): Promise<{ url: string; token: string; changed: boolean }> =>
     ipcRenderer.invoke('app:restart-backend'),
   showItemInFolder: (path: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>

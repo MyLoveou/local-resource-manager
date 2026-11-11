@@ -1,17 +1,35 @@
 import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron'
 import { basename, isAbsolute, join } from 'path'
-import { readFileSync, existsSync } from 'fs'
+import { cpSync, existsSync, mkdirSync, readFileSync } from 'fs'
 import { restartServices, startServices, stopServices } from './infrastructure/services/index'
 import { registerShellOpenIpc } from './infrastructure/shellOpen'
 import { registerThemeCssIpc } from './infrastructure/themeCss'
 import { initUpdater, registerUpdateIpc } from './infrastructure/services/update'
 import { initMainLog, log } from './log'
 import { loadDataRoot, saveDataRoot } from './infrastructure/store/dataLocation'
+import {
+  bootstrapFile,
+  clearRootFile,
+  getAppRoot,
+  initAppRoot,
+  readRootFile,
+  writeRootFile,
+} from './infrastructure/store/appRoot'
+import { UI_STATE_ENTRIES } from './infrastructure/store/appRootLayout'
 
 /** 打包态固定 userData 为 ASCII 目录（不随中文 productName 漂移，便于备份与脚本） */
+const defaultUserData = app.isPackaged
+  ? join(app.getPath('appData'), 'local-resource-manager')
+  : app.getPath('userData')
 if (app.isPackaged) {
-  app.setPath('userData', join(app.getPath('appData'), 'local-resource-manager'))
+  app.setPath('userData', defaultUserData)
 }
+
+/**
+ * 统一根目录：指针在默认 userData，读过之后把 userData/sessionData 指到 <root>/cache。
+ * 必须早于 initMainLog 与任何 userData 使用。
+ */
+initAppRoot(defaultUserData)
 
 /** 尽早初始化，否则启动失败写不进日志，渲染进程也无法用 electron-log */
 initMainLog()
@@ -37,6 +55,59 @@ function broadcastNotify(payload: typeof BACKEND_FAILED): void {
     }
     if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send)
     else send()
+  }
+}
+
+interface AppRootState {
+  root: string | null
+  dataRoot: string | null
+  bootstrapFile: string
+}
+
+/** 已启用返回根目录；以指针文件为准，这样启用/关闭后不必等重启就能刷新 UI */
+function appRootState(): AppRootState {
+  const root = readRootFile()
+  return {
+    root,
+    dataRoot: root ?? loadDataRoot(),
+    bootstrapFile: bootstrapFile(),
+  }
+}
+
+/** 界面状态（主题、最近搜索、浏览会话）best-effort 复制到新缓存目录 */
+function copyUiState(fromUserData: string, cacheDir: string): void {
+  if (fromUserData === cacheDir) return
+  for (const name of UI_STATE_ENTRIES) {
+    const source = join(fromUserData, name)
+    if (!existsSync(source)) continue
+    try {
+      cpSync(source, join(cacheDir, name), { recursive: true, force: true })
+    } catch (err) {
+      log.warn('[main] ui state copy skipped', name, err)
+    }
+  }
+}
+
+function enableAppRoot(value: unknown): { ok: true } | { ok: false; message: string } {
+  if (typeof value !== 'string' || !value.trim() || !isAbsolute(value.trim())) {
+    return { ok: false, message: '数据目录必须是绝对路径' }
+  }
+  const root = value.trim().replace(/[\\/]+$/, '')
+  if (readRootFile() === root) return { ok: true }
+  if (!existsSync(join(root, 'library.db'))) {
+    return { ok: false, message: '该目录下没有 library.db，请先把数据迁移到这里再启用' }
+  }
+  try {
+    mkdirSync(join(root, 'logs'), { recursive: true })
+    mkdirSync(join(root, 'cache'), { recursive: true })
+    copyUiState(app.getPath('userData'), join(root, 'cache'))
+    writeRootFile(root)
+    saveDataRoot(root)
+    log.info('[main] app root enabled', root)
+    return { ok: true }
+  } catch (err) {
+    log.error('[main] failed to enable app root', err)
+    return { ok: false, message: err instanceof Error ? err.message : String(err) }
   }
 }
 
@@ -111,6 +182,19 @@ function registerDialogIpc(): void {
       }
     },
   )
+  // 统一根目录：把日志与缓存也收进数据目录（root.json 指针），重启后生效
+  ipcMain.handle('app:get-app-root', (): AppRootState => appRootState())
+  ipcMain.handle('app:enable-app-root', (_event, root: unknown) => enableAppRoot(root))
+  ipcMain.handle('app:disable-app-root', (): { ok: true } | { ok: false; message: string } => {
+    try {
+      clearRootFile()
+      log.info('[main] app root disabled')
+      return { ok: true }
+    } catch (err) {
+      log.error('[main] failed to disable app root', err)
+      return { ok: false, message: err instanceof Error ? err.message : String(err) }
+    }
+  })
   ipcMain.handle(
     'app:restart-backend',
     async (): Promise<{ url: string; token: string; changed: boolean }> => {
@@ -175,15 +259,15 @@ app.whenReady().then(async () => {
   registerShellOpenIpc()
   registerThemeCssIpc()
   registerUpdateIpc()
-  // 迁移过数据目录但库文件不见了（拔盘、目录被删）：宁可停下，也不要在新位置
-  // 静默建一个空库，让用户以为数据丢了。
-  const dataRoot = loadDataRoot()
+  // 统一根目录或迁移位置上的库文件不见了（拔盘、目录被删）：宁可停下，也不要在
+  // 新位置静默建一个空库，让用户以为数据丢了。
+  const dataRoot = getAppRoot() ?? loadDataRoot()
   if (dataRoot && !existsSync(join(dataRoot, 'library.db'))) {
     const missing = join(dataRoot, 'library.db')
     log.error('[main] data root has no library.db', missing)
     dialog.showErrorBox(
       '数据目录不可用',
-      `找不到 ${missing}。\n请确认磁盘已挂载；或修改 data-location.json 指回正确位置。`,
+      `找不到 ${missing}。\n请确认磁盘已挂载；或修改 ${bootstrapFile()} 后重新打开。`,
     )
     app.quit()
     return

@@ -4,6 +4,12 @@
       后端 {{ view?.system.backendVersion ?? '—' }}
     </p>
 
+    <AppRootPanel
+      :data-root="dataRoot"
+      :disabled="relocating"
+      @update:root="appRoot = $event"
+    />
+
     <div class="sys-paths__root">
       <div class="set-modal__path-head">
         <div class="set-modal__label">
@@ -21,7 +27,8 @@
             size="tiny"
             type="primary"
             :loading="relocating"
-            :disabled="relocating"
+            :disabled="relocating || !!appRoot"
+            :title="appRoot ? '统一根目录下不支持迁移；先关闭统一根目录' : undefined"
             @click="migrateDataDir"
           >
             迁移…
@@ -128,6 +135,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { NButton, NProgress } from 'naive-ui'
 import { notify } from '@/application/notify'
+import AppRootPanel from './AppRootPanel.vue'
 import {
   backupLibrary,
   getRelocateStatus,
@@ -173,6 +181,8 @@ const paths = computed(() => {
 
 /** 数据目录 = 数据库文件所在目录 */
 const dataRoot = computed(() => parentDir(props.view?.system.dbPath ?? ''))
+/** 统一根目录（由 AppRootPanel 汇报）；启用后不允许再单独迁移数据目录 */
+const appRoot = ref<string | null>(null)
 
 function parentDir(value: string): string {
   const trimmed = value.replace(/[\\/]+$/, '')
@@ -217,6 +227,10 @@ async function migrateDataDir(): Promise<void> {
     notify.toast.error('当前环境不能选择文件夹')
     return
   }
+  if (appRoot.value) {
+    notify.toast.info('统一根目录下不支持迁移；请先关闭统一根目录')
+    return
+  }
   const target = await api.selectDirectory()
   if (!target) return
   const confirmed = await notify.confirm({
@@ -239,6 +253,7 @@ async function migrateDataDir(): Promise<void> {
   pollTimer = timer
   try {
     const result = await relocateData(target)
+    stopPolling(timer)
     const saved = await api.setDataRoot?.(result.dataRoot)
     if (!saved || !saved.ok) {
       const reason = saved && !saved.ok ? saved.message : '当前版本不支持写入数据目录配置'

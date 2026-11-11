@@ -10,6 +10,7 @@ import { app } from 'electron'
 import type { BackendConfig } from './config'
 import { getFreePort } from './port'
 import { loadDataRoot } from '../store/dataLocation'
+import { getAppRoot } from '../store/appRoot'
 
 /** 后端实例句柄 */
 export interface BackendInstance {
@@ -97,8 +98,8 @@ export async function startBackend(
   let args: string[]
   let cwd: string | undefined
   const env: NodeJS.ProcessEnv = { ...baseEnv }
-  // 迁移过数据目录时以 data-location.json 为准；否则打包态仍用 userData，开发态沿用后端默认
-  const dataRoot = loadDataRoot()
+  // 统一根目录优先（数据就在根下）；否则用迁移记录；都没有则打包态 userData、开发态后端默认
+  const dataRoot = getAppRoot() ?? loadDataRoot()
   if (cfg.mode === 'frozen') {
     if (!cfg.backendExe) throw new Error('后端 exe 路径未配置')
     command = cfg.backendExe

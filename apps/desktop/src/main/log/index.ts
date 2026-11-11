@@ -16,16 +16,31 @@ import { mkdirSync } from 'fs'
 import { join, resolve } from 'path'
 import log from 'electron-log/main'
 import dayjs from 'dayjs'
+import { getAppRoot, getBootstrapDir } from '../infrastructure/store/appRoot'
 
-/** 前后端共用的日志目录 */
+/** 前后端共用的日志目录：LOG_DIR > 统一根目录/logs > 开发态仓库 > userData/logs */
 export function getLogDir(): string {
   if (process.env.LOG_DIR) return process.env.LOG_DIR
+  const root = getAppRoot()
+  if (root) return join(root, 'logs')
   // electron-vite dev 会设 ELECTRON_RENDERER_URL
   if (process.env.ELECTRON_RENDERER_URL) {
-    const root = process.env.PROJECT_ROOT ?? resolve(app.getAppPath(), '../..')
-    return join(root, 'apps/logs')
+    const rootPath = process.env.PROJECT_ROOT ?? resolve(app.getAppPath(), '../..')
+    return join(rootPath, 'apps/logs')
   }
   return join(app.getPath('userData'), 'logs')
+}
+
+/** 根目录所在盘不可用时退回默认 userData，至少让启动错误能被记下来 */
+function ensureLogDir(dir: string): string {
+  try {
+    mkdirSync(dir, { recursive: true })
+    return dir
+  } catch {
+    const fallback = join(getBootstrapDir(), 'logs')
+    mkdirSync(fallback, { recursive: true })
+    return fallback
+  }
 }
 
 /** 与 apps/backend LoggingConfig 对齐 */
@@ -43,8 +58,7 @@ function unifiedFormat({ message }: { message: {
 }
 
 export function initMainLog(): void {
-  const logDir = getLogDir()
-  mkdirSync(logDir, { recursive: true })
+  const logDir = ensureLogDir(getLogDir())
   // 供后端子进程继承；显式再传一遍更稳
   process.env.LOG_DIR = logDir
 

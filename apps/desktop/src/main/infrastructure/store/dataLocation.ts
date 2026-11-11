@@ -5,15 +5,15 @@
  * 下次启动用它拼 `library.db` 的路径。文件必须放在 userData（ASCII 目录），
  * 否则换盘后连"新位置在哪"都找不到。
  */
-import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { dirname, isAbsolute, join } from 'path'
+import { getBootstrapDir } from './appRoot'
 
 const FILE_NAME = 'data-location.json'
 
-/** 配置文件绝对路径（userData/data-location.json） */
+/** 配置文件绝对路径（固定在默认 userData，不随统一根目录移动） */
 export function dataLocationFile(): string {
-  return join(app.getPath('userData'), FILE_NAME)
+  return join(getBootstrapDir(), FILE_NAME)
 }
 
 /** 读取已迁移的数据目录；没有配置或配置无效返回 null（走默认位置） */
