@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.settings.application.errors import SettingsError
-from app.settings.application.schemas import ConsumeSettingsPatch, ParseRulesPatch, RestorePrepareRequest, RestorePrepareResult, ScrapeSettingsPatch, SystemSettingPatch, WatchSettingsPatch
+from app.settings.application.relocate import relocate_data, relocation_status
+from app.settings.application.schemas import ConsumeSettingsPatch, ParseRulesPatch, RelocateRequest, RelocateResult, RelocateStatusOut, RestorePrepareRequest, RestorePrepareResult, ScrapeSettingsPatch, SystemSettingPatch, WatchSettingsPatch
 from app.settings.application.service import backup_database, backup_library, get_view, patch_consume, patch_parse, patch_scrape, patch_watch, pathc_system_settings
 from app.settings.application.restore import prepare_restore
 from app.shared.config import settings
@@ -80,7 +81,26 @@ async def post_restore_prepare(body: RestorePrepareRequest):
 @router.patch("/system")
 async def pathc_settings(body: SystemSettingPatch, session: AsyncSession = Depends(get_session)):
     logger.info('patch_settings: %s', body)
-    return await pathc_system_settings(session, body, settings.db_path, _VERSION)
+    try:
+        return await pathc_system_settings(session, body, settings.db_path, _VERSION)
+    except SettingsError as exc:
+        # 例：数据库路径不能在线修改、已有资源不能直接换资源库路径。
+        # 不捕获会被全局兜底成 500 "internal error"，用户看不到真实原因。
+        raise _err(exc) from exc
+
+
+@router.post("/relocate", response_model=RelocateResult)
+async def post_relocate(body: RelocateRequest):
+    """迁移数据目录：复制库与资源到空目录并改写路径，重启后生效。"""
+    try:
+        return await asyncio.to_thread(relocate_data, settings.db_path, body.target_dir)
+    except SettingsError as exc:
+        raise _err(exc) from exc
+
+
+@router.get("/relocate/status", response_model=RelocateStatusOut)
+async def get_relocate_status():
+    return RelocateStatusOut(**relocation_status())
 
 # 更新监视目录
 @router.patch("/watch")

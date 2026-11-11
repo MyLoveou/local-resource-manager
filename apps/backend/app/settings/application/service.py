@@ -268,7 +268,7 @@ async def pathc_system_settings(
     requested_db = merged.get("db_path")
     if requested_db and Path(requested_db).resolve() != db_path.resolve():
         raise SettingsError(
-            "数据库路径不能在线修改；请通过 BACKEND_DB_PATH 或重启迁移", 400
+            "数据库路径不能在线修改；请在「系统 → 数据目录」使用「迁移数据目录」", 400
         )
     if requested_library and requested_library != current_library:
         resource_count = int(
@@ -276,7 +276,7 @@ async def pathc_system_settings(
         )
         if resource_count:
             raise SettingsError(
-                "已有资源时不能直接切换资源库路径；请先导出/迁移资源库", 400
+                "已有资源时不能直接切换资源库路径；请用「系统 → 数据目录 → 迁移数据目录」", 400
             )
         set_library_root(Path(requested_library))
         logger.info("library path switched: %s", requested_library)

@@ -150,8 +150,10 @@
 | GET | `/settings` | 刮削凭证（**掩码**）+ 系统路径 + 消费渠道 |
 | PATCH | `/settings/scrape` | TMDB Key、Bangumi Token、蜜柑地址；env 优先且锁定 |
 | PATCH | `/settings/consume` | 按类型的消费渠道（内嵌/系统/自定义命令） |
-| PATCH | `/settings/system` | 系统项；**不含**改库根与扫描根 |
+| PATCH | `/settings/system` | 系统项；数据库/资源库路径不能在线切换（400，指向迁移端点） |
 | POST | `/settings/backup` | SQLite backup API 到 `data/backups/` |
+| POST | `/settings/relocate` | 迁移数据目录：`{targetDir}` 须为空目录；复制库与资源、改写绝对路径，重启生效 |
+| GET | `/settings/relocate/status` | 迁移进度：`phase` `copiedBytes` `totalBytes` `current` `message` |
 
 ## 7. 待收口
 

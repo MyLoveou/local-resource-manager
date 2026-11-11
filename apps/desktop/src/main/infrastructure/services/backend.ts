@@ -9,6 +9,7 @@ import { dirname, join } from 'path'
 import { app } from 'electron'
 import type { BackendConfig } from './config'
 import { getFreePort } from './port'
+import { loadDataRoot } from '../store/dataLocation'
 
 /** 后端实例句柄 */
 export interface BackendInstance {
@@ -96,12 +97,14 @@ export async function startBackend(
   let args: string[]
   let cwd: string | undefined
   const env: NodeJS.ProcessEnv = { ...baseEnv }
+  // 迁移过数据目录时以 data-location.json 为准；否则打包态仍用 userData，开发态沿用后端默认
+  const dataRoot = loadDataRoot()
   if (cfg.mode === 'frozen') {
     if (!cfg.backendExe) throw new Error('后端 exe 路径未配置')
     command = cfg.backendExe
     cwd = dirname(cfg.backendExe)
     args = ['--host', cfg.host, '--no-access-log', '--port', String(port)]
-    env.BACKEND_DB_PATH = join(app.getPath('userData'), 'library.db')
+    env.BACKEND_DB_PATH = join(dataRoot ?? app.getPath('userData'), 'library.db')
     env.FFPROBE_BIN = join(process.resourcesPath, 'ffprobe', 'ffprobe.exe')
   } else {
     if (!cfg.pythonPath || !cfg.backendDir || !cfg.module) {
@@ -119,7 +122,9 @@ export async function startBackend(
       '--port',
       String(port),
     ]
+    if (dataRoot) env.BACKEND_DB_PATH = join(dataRoot, 'library.db')
   }
+  if (env.BACKEND_DB_PATH) console.log('[backend] db', env.BACKEND_DB_PATH)
 
   // 启动后端
   const child = spawn(command, args, {

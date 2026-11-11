@@ -135,8 +135,52 @@ export async function prepareRestore(path: string): Promise<RestorePrepareResult
  * 更新系统设置
  */
 
-export async function patchSystemSettings(body: SettingsView['system']): Promise<SettingsView> {
+/** 可写的系统路径字段；backendVersion 等只读字段不属于请求体 */
+export type SystemPathPatch = Pick<
+  SettingsView['system'],
+  'dbPath' | 'libraryPath' | 'logDir' | 'downloadDir' | 'backupDir'
+>
+
+export async function patchSystemSettings(
+  body: Partial<SystemPathPatch>
+): Promise<SettingsView> {
   const { data } = await client.patch<SettingsView>('/settings/system', body)
+  return data
+}
+
+/** 数据目录迁移进度（后端轮询端点） */
+export interface RelocateStatus {
+  phase: 'idle' | 'preparing' | 'copying' | 'rewriting' | 'done' | 'error'
+  copiedBytes: number
+  totalBytes: number
+  current?: string | null
+  message?: string | null
+}
+
+export interface RelocateResult {
+  dataRoot: string
+  dbPath: string
+  libraryPath: string
+  copiedBytes: number
+}
+
+/**
+ * 迁移数据目录：后端把库与资源复制到空目录并改写路径，重启后生效。
+ * 20 GB 级数据在机械盘上可能要几分钟，超时放宽到 60 分钟。
+ */
+export async function relocateData(targetDir: string): Promise<RelocateResult> {
+  const { data } = await client.post<RelocateResult>(
+    '/settings/relocate',
+    { targetDir },
+    { timeout: 60 * 60 * 1000 }
+  )
+  return data
+}
+
+export async function getRelocateStatus(): Promise<RelocateStatus> {
+  const { data } = await client.get<RelocateStatus>('/settings/relocate/status', {
+    timeout: 5000,
+  })
   return data
 }
 

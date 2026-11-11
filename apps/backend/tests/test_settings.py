@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -127,6 +128,21 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
             names = set(archive.namelist())
         self.assertIn("library.db", names)
         self.assertIn("library/image/1/thumbs/grid.webp", names)
+
+    def test_restore_updates_library_setting_key(self) -> None:
+        """恢复后 library_path 要写进 system.settings（曾写成 'system' 而静默失效）。"""
+        from app.settings.application.restore import _update_library_setting
+
+        library = self.root / "restored-library"
+        _update_library_setting(self.db_path, library)
+        conn = sqlite3.connect(self.db_path)
+        try:
+            raw = conn.execute(
+                "SELECT value FROM settings WHERE key = 'system.settings'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(json.loads(raw)["library_path"], str(library))
 
     def test_prepare_restore_rejects_unsafe_member(self) -> None:
         archive = self.root / "unsafe.zip"

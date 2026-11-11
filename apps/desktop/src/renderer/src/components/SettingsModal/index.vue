@@ -71,78 +71,10 @@
         name="system"
         tab="系统"
       >
-        <p class="set-modal__about">
-          后端 {{ view?.system.backendVersion ?? '—' }}
-        </p>
-        <div
-          v-for="row in paths"
-          :key="row.label"
-          class="set-modal__path"
-        >
-          <div class="set-modal__path-head">
-            <div class="set-modal__label">
-              {{ row.label }}
-            </div>
-            <div class="set-modal__path-buttons">
-              <n-button
-                size="tiny"
-                :disabled="!row.path"
-                @click="openDir(row.path)"
-              >
-                打开
-              </n-button>
-              <n-button
-                size="tiny"
-                type="primary"
-                @click="changeSystemPath(row)"
-              >
-                修改
-              </n-button>
-            </div>
-          </div>
-          <div class="set-modal__value">
-            {{ row.path }}
-          </div>
-        </div>
-        <p class="set-modal__hint">
-          资源库路径仅在空库时允许修改；已有资源请先备份/迁移。
-        </p>
-        <div class="set-modal__backup-target">
-          <span>备份位置：{{ view?.system.backupDir || '—' }}</span>
-          <n-button
-            size="tiny"
-            @click="changeSystemPath({ key: 'backupDir', label: '备份', path: view?.system.backupDir ?? '' })"
-          >
-            更改
-          </n-button>
-        </div>
-        <div class="set-modal__actions">
-          <n-button
-            size="small"
-            type="primary"
-            :loading="backing"
-            @click="doBackup"
-          >
-            备份库和图片
-          </n-button>
-          <n-button
-            size="small"
-            :loading="thumbRepairing"
-            @click="doRepairThumbnails"
-          >
-            重建缩略图
-          </n-button>
-          <n-button
-            size="small"
-            :loading="restoring"
-            @click="doRestore"
-          >
-            恢复备份
-          </n-button>
-        </div>
-        <p class="set-modal__hint">
-          恢复会先校验备份，然后重启应用替换当前数据库和图片。
-        </p>
+        <SystemPathsPanel
+          :view="view"
+          @update:view="view = $event"
+        />
       </n-tab-pane>
       <n-tab-pane
         name="consume"
@@ -356,27 +288,20 @@ import { computed, ref, watch } from 'vue'
 import { NButton, NFormItem, NInput, NModal, NProgress, NSelect, NSwitch, NTabPane, NTabs, NTag } from 'naive-ui'
 import { notify } from '@/application/notify'
 import {
-  backupLibrary,
   getSettings,
   patchConsumeSettings,
   patchParseSettings,
   patchScrapeSettings,
   patchWatchSettings,
-  prepareRestore,
   type ChannelMode,
   type ChannelSetting,
   type SettingsView,
 } from '@/infrastructure/http/settings'
 import { TYPE_PROFILES } from '@/domain'
-import { patchSystemSettings } from '@/infrastructure/http/settings'
-import { backfillThumbnails } from '@/infrastructure/http/photos'
-import logger from '@/infrastructure/logging/logger'
 import { useUpdateStore } from '@/application/stores/update'
-import { useLibraryStore } from '@/application/stores/library'
-import { SYSTEM_SETTING_PATH_MAP } from '@/static'
+import SystemPathsPanel from './SystemPathsPanel.vue'
 const props = defineProps<{ show: boolean; tab?: string }>()
 const update = useUpdateStore()
-const library = useLibraryStore()
 const updatePhaseLabel = computed(() => {
   const status = update.status
   switch (status.phase) {
@@ -463,9 +388,6 @@ const emit = defineEmits<{ 'update:show': [boolean] }>()
 
 const activeTab = ref('scrape')
 const busy = ref(false)
-const backing = ref(false)
-const thumbRepairing = ref(false)
-const restoring = ref(false)
 const view = ref<SettingsView | null>(null)
 const tmdbKey = ref('')
 const bangumiToken = ref('')
@@ -515,16 +437,6 @@ const watchRows = computed(() =>
 )
 
 const watchEnvLocked = computed(() => view.value?.watch.envLocked ?? false)
-
-const paths = computed(() => {
-  const sys = view.value?.system
-  if (!sys) return []
-  return Object.entries(SYSTEM_SETTING_PATH_MAP).map(([key, label]) => ({
-    key,
-    label,
-    path: sys[key as keyof SettingsView['system']],
-  }))
-})
 
 function onShow(value: boolean): void {
   emit('update:show', value)
@@ -651,107 +563,6 @@ async function saveParse(): Promise<void> {
     notify.fromError(error, { context: '保存命名解析规则' })
   } finally {
     busy.value = false
-  }
-}
-
-async function openDir(path: string): Promise<void> {
-  const api = window.electron
-  if (!api?.openAny) {
-    notify.toast.error('当前环境不能打开文件夹')
-    return
-  }
-  const result = await api.openAny(path)
-  if (!result.ok) notify.fromError(new Error(result.message), { context: '打开文件夹' })
-}
-async function changeSystemPath(item: { key: string; path: string, label: string }): Promise<void> {
-  const api = window.electron
-  if (!api?.selectDirectory) {
-    notify.toast.error('当前环境不能选择文件夹')
-    return
-  }
-  const result = await api.selectDirectory()
-  logger.info('selectDirectory', result)
-  // 用户取消选择不提示（设计 04 §2.4）
-  if (!result) return
-  logger.info('changeSystemPath', item.label, item.key, result)
-  try {
-    const body = {
-      ...view.value?.system,
-      [item.key]: result,
-    }
-    logger.info('changeSystemPath body', body)
-    view.value = await patchSystemSettings(body as SettingsView['system'])
-    logger.info('changeSystemPath view', view.value)
-    notify.toast.success('已保存')
-  } catch (error) {
-    notify.fromError(error, { context: '保存系统路径' })
-  }
-}
-async function doBackup(): Promise<void> {
-  backing.value = true
-  try {
-    const result = await backupLibrary()
-    notify.toast.success(`已备份到 ${result.path}`)
-    await load()
-  } catch (error) {
-    notify.fromError(error, { context: '备份资源库' })
-  } finally {
-    backing.value = false
-  }
-}
-
-async function doRepairThumbnails(): Promise<void> {
-  if (
-    !(await notify.confirm({
-      title: '重建缩略图',
-      content: '将重建图片缩略图，照片较多时可能需要几分钟。继续？',
-    }))
-  ) return
-  thumbRepairing.value = true
-  try {
-    const result = await backfillThumbnails(true)
-    library.invalidate({
-      resources: true,
-      home: true,
-      collections: true,
-      savedViews: true,
-      tags: true,
-    })
-    notify.toast.success(
-      `缩略图完成：修复 ${result.repaired}，跳过 ${result.skipped}，失败 ${result.failed}`,
-    )
-  } catch (error) {
-    notify.fromError(error, { context: '重建缩略图' })
-  } finally {
-    thumbRepairing.value = false
-  }
-}
-
-async function doRestore(): Promise<void> {
-  const files = await window.electron?.selectFiles([
-    { name: '资源管理器备份', extensions: ['zip'] },
-  ])
-  const path = files?.[0]
-  if (!path) return
-  if (
-    !(await notify.confirm({
-      title: '恢复备份',
-      content: '恢复会替换当前数据库和图片，并在完成后重启应用。继续？',
-    }))
-  ) return
-  restoring.value = true
-  try {
-    await prepareRestore(path)
-    notify.toast.success('备份已校验，应用即将重启并恢复')
-    if (window.electron?.relaunch) {
-      await window.electron.relaunch()
-    } else {
-      notify.toast.warning('请手动重启应用以完成恢复')
-    }
-  } catch (error) {
-    notify.fromError(error, { context: '准备恢复备份' })
-  } finally {
-    restoring.value = false
   }
 }
 

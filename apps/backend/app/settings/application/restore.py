@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 from app.library.application.packages.resource_package import default_library_store
+from app.settings.domain.constants import KEY_SYSTEM
 from app.shared.log import logger
 from app.settings.application.errors import SettingsError
 
@@ -76,16 +77,16 @@ def _update_library_setting(db_path: Path, library: Path) -> None:
     conn = sqlite3.connect(str(db_path))
     try:
         row = conn.execute(
-            "SELECT value FROM settings WHERE key = 'system'"
+            "SELECT value FROM settings WHERE key = ?", (KEY_SYSTEM,)
         ).fetchone()
         data = json.loads(row[0]) if row and row[0] else {}
         if not isinstance(data, dict):
             data = {}
         data["library_path"] = str(library)
         conn.execute(
-            "INSERT INTO settings (key, value) VALUES ('system', ?) "
+            "INSERT INTO settings (key, value) VALUES (?, ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (json.dumps(data, ensure_ascii=False),),
+            (KEY_SYSTEM, json.dumps(data, ensure_ascii=False)),
         )
         conn.commit()
     finally:

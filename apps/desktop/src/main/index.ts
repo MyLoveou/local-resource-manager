@@ -1,11 +1,12 @@
 import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron'
-import { basename, join } from 'path'
-import { readFileSync } from 'fs'
+import { basename, isAbsolute, join } from 'path'
+import { readFileSync, existsSync } from 'fs'
 import { restartServices, startServices, stopServices } from './infrastructure/services/index'
 import { registerShellOpenIpc } from './infrastructure/shellOpen'
 import { registerThemeCssIpc } from './infrastructure/themeCss'
 import { initUpdater, registerUpdateIpc } from './infrastructure/services/update'
 import { initMainLog, log } from './log'
+import { loadDataRoot, saveDataRoot } from './infrastructure/store/dataLocation'
 
 /** 打包态固定 userData 为 ASCII 目录（不随中文 productName 漂移，便于备份与脚本） */
 if (app.isPackaged) {
@@ -93,6 +94,23 @@ function registerDialogIpc(): void {
     app.relaunch()
     app.exit(0)
   })
+  // 数据目录迁移：后端复制完数据后由渲染进程把新位置写进 userData，重启后生效
+  ipcMain.handle(
+    'app:set-data-root',
+    (_event, root: unknown): { ok: true } | { ok: false; message: string } => {
+      if (typeof root !== 'string' || !root.trim() || !isAbsolute(root.trim())) {
+        return { ok: false, message: '数据目录必须是绝对路径' }
+      }
+      try {
+        saveDataRoot(root.trim())
+        log.info('[main] data root set', root.trim())
+        return { ok: true }
+      } catch (err) {
+        log.error('[main] failed to save data root', err)
+        return { ok: false, message: err instanceof Error ? err.message : String(err) }
+      }
+    },
+  )
   ipcMain.handle(
     'app:restart-backend',
     async (): Promise<{ url: string; token: string; changed: boolean }> => {
@@ -157,7 +175,21 @@ app.whenReady().then(async () => {
   registerShellOpenIpc()
   registerThemeCssIpc()
   registerUpdateIpc()
+  // 迁移过数据目录但库文件不见了（拔盘、目录被删）：宁可停下，也不要在新位置
+  // 静默建一个空库，让用户以为数据丢了。
+  const dataRoot = loadDataRoot()
+  if (dataRoot && !existsSync(join(dataRoot, 'library.db'))) {
+    const missing = join(dataRoot, 'library.db')
+    log.error('[main] data root has no library.db', missing)
+    dialog.showErrorBox(
+      '数据目录不可用',
+      `找不到 ${missing}。\n请确认磁盘已挂载；或修改 data-location.json 指回正确位置。`,
+    )
+    app.quit()
+    return
+  }
   try {
+    log.info('[main] data root', dataRoot ?? '(default)')
     log.info('[main] starting backend…')
     const backend = await startServices()
     backendUrl = backend.baseURL
