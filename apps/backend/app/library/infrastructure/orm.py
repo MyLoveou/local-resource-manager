@@ -168,6 +168,9 @@ class SeasonRow(Base):
     catalog_json: Mapped[str | None] = mapped_column(Text)
     synopsis: Mapped[str | None] = mapped_column(Text)
     cover_file_id: Mapped[int | None] = mapped_column(ForeignKey("files.id"))
+    # 刮削来源与时间：未刮角标与「最近刮削」不能只看 catalog 是否为空
+    scraped_source: Mapped[str | None] = mapped_column(String)
+    last_scraped_at: Mapped[str | None] = mapped_column(String)
 
 
 class EpisodeRow(Base):

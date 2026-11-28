@@ -26,7 +26,7 @@ from app.library.infrastructure.orm import (
 )
 
 
-def _season_catalog(raw: str | None) -> WorkCatalog | None:
+def season_catalog(raw: str | None) -> WorkCatalog | None:
     """季的站点档案存在一个 JSON 列里；坏数据当作没有。"""
     if not raw:
         return None
@@ -92,10 +92,12 @@ async def attach_series_tree(session: AsyncSession, resource: Resource) -> None:
                 id=season.id,
                 season_number=season.season_number,
                 title=season.title,
-                catalog=_season_catalog(season.catalog_json),
+                catalog=season_catalog(season.catalog_json),
                 synopsis=season.synopsis,
                 cover_url=episode_cover_url(resource.id, season.cover_file_id),
                 has_cover=season.cover_file_id is not None,
+                scraped_source=season.scraped_source,
+                last_scraped_at=season.last_scraped_at,
                 episodes=episodes,
             )
         )

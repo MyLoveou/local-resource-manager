@@ -36,6 +36,7 @@ async def create_or_reuse_job(
     *,
     force: bool = False,
     query: str | None = None,
+    season: int | None = None,
 ) -> ScrapeJob:
     resources = ResourceRepository(session)
     resource = await resources.get(resource_id)
@@ -43,6 +44,11 @@ async def create_or_reuse_job(
         raise ScrapeError("资源不存在", 404)
     if not is_scrapeable(resource.type):
         raise ScrapeError("仅视频、番剧与图片支持获取元数据", 400)
+    if season is not None:
+        if resource.type not in (ResourceType.ANIME, ResourceType.AV):
+            raise ScrapeError("只有番剧/AV 可以按季刮削", 422)
+        if await resources.get_season(resource_id, season) is None:
+            raise ScrapeError(f"该作品没有第 {season} 季", 422)
     hint = (query or "").strip() or None
     if resource.type == ResourceType.IMAGE:
         if not hint:
@@ -53,21 +59,23 @@ async def create_or_reuse_job(
             raise ScrapeError(str(exc), 400) from exc
         force = True
     elif hint:
-        ids = extract_ids(hint)
-        if not ids:
-            ids = await resolve_query_ids(hint)
+        # B 站 id 归一化只对视频有意义；番剧的搜索词原样交给 Bangumi/蜜柑
+        if resource.type == ResourceType.VIDEO:
+            ids = extract_ids(hint)
+            if not ids:
+                ids = await resolve_query_ids(hint)
+            if ids:
+                hint = " ".join(value if kind == "bvid" else f"av{value}" for kind, value in ids)
         force = True
-        if ids:
-            hint = " ".join(value if kind == "bvid" else f"av{value}" for kind, value in ids)
     repo = ScrapeRepository(session)
     if not force:
-        running = await repo.incomplete_job(resource_id)
+        running = await repo.incomplete_job(resource_id, season)
         if running is not None:
             return running
-        pending = await repo.pending_confirm_job(resource_id)
+        pending = await repo.pending_confirm_job(resource_id, season)
         if pending is not None:
             return pending
-    return await repo.create_job(resource_id, query=hint)
+    return await repo.create_job(resource_id, query=hint, season=season)
 
 
 def _file_stems(resource: Resource) -> list[str]:
@@ -140,21 +148,10 @@ async def select_candidate(
     resource = await resources.get(job.resource_id)
     if resource is None:
         raise ScrapeError("资源不存在", 404)
-    if season is not None:
-        from sqlalchemy import select as _select
-
-        from app.library.infrastructure.orm import SeasonRow as _SeasonRow
-
-        found = (
-            await session.execute(
-                _select(_SeasonRow.id).where(
-                    _SeasonRow.resource_id == resource.id,
-                    _SeasonRow.season_number == season,
-                )
-            )
-        ).first()
-        if found is None:
-            raise ScrapeError(f"该作品没有第 {season} 季", 422)
+    # 任务自己记着目标季；请求里再带一次时以请求为准（兼容旧前端）
+    target_season = season if season is not None else job.season
+    if target_season is not None and await resources.get_season(resource.id, target_season) is None:
+        raise ScrapeError(f"该作品没有第 {target_season} 季", 422)
     try:
         provider = provider_for_key(candidate.url)
         detail = await provider.detail(candidate.url)
@@ -170,7 +167,7 @@ async def select_candidate(
             apply_catalog=apply_catalog,
             apply_cover=apply_cover,
             replace_user_cover=replace_user_cover,
-            season=season,
+            season=target_season,
         )
         await repo.mark_selected(candidate_id)
     except ScrapeError:
@@ -267,6 +264,7 @@ async def preview_candidate(session: AsyncSession, job_id: int, candidate_id: in
     covers = list(detail.cover_urls)
     if detail.poster_url and detail.poster_url not in covers:
         covers.insert(0, detail.poster_url)
+    current, cover_locked = await _current_values(session, resource, job.season)
     return ScrapePreview(
         title=detail.title,
         synopsis=detail.synopsis,
@@ -276,12 +274,38 @@ async def preview_candidate(session: AsyncSession, job_id: int, candidate_id: in
         catalog=detail.catalog,
         catalog_summary=catalog_summary(detail.catalog),
         source_ref=detail.source_ref,
-        user_cover_locked=is_user_locked(resource),
-        current=ScrapeCurrent(
-            title=resource.title or "",
-            synopsis=resource.synopsis,
-            author=resource.author,
-            tags=[t.name for t in (resource.tags or []) if t.name],
-            catalog_summary=catalog_summary(resource.catalog),
+        user_cover_locked=cover_locked,
+        current=current,
+    )
+
+
+async def _current_values(
+    session: AsyncSession, resource: Resource, season: int | None
+) -> tuple[ScrapeCurrent, bool]:
+    """预览里的「旧值」按目标取：季级读季，作品级读资源。"""
+    if season is None:
+        return (
+            ScrapeCurrent(
+                title=resource.title or "",
+                synopsis=resource.synopsis,
+                author=resource.author,
+                tags=[t.name for t in (resource.tags or []) if t.name],
+                catalog_summary=catalog_summary(resource.catalog),
+            ),
+            is_user_locked(resource),
+        )
+    from app.library.infrastructure.repositories_series import season_catalog
+
+    row = await ResourceRepository(session).get_season(resource.id, season) if resource.id else None
+    if row is None:
+        return ScrapeCurrent(title=""), False
+    return (
+        ScrapeCurrent(
+            title=row.title or "",
+            synopsis=row.synopsis,
+            author=None,
+            tags=[],
+            catalog_summary=catalog_summary(season_catalog(row.catalog_json)),
         ),
+        False,
     )

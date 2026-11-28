@@ -37,12 +37,13 @@ async def create_job(
 ):
     try:
         repo = ScrapeRepository(session)
-        before = await repo.incomplete_job(body.resource_id)
+        before = await repo.incomplete_job(body.resource_id, body.season)
         job = await create_or_reuse_job(
             session,
             body.resource_id,
             force=force,
             query=body.query,
+            season=body.season,
         )
     except ScrapeError as exc:
         raise _err(exc) from exc
@@ -82,6 +83,7 @@ async def select_job_candidate(
             session,
             job_id,
             body.candidate_id,
+            season=body.season,
             cover_url=body.cover_url,
             apply_title=body.apply_title,
             apply_synopsis=body.apply_synopsis,
@@ -121,8 +123,12 @@ async def proxy_image(url: str = Query(...)):
 
 
 @router.get("/resources/{resource_id}/latest-job")
-async def latest_job(resource_id: int, session: AsyncSession = Depends(get_session)):
-    job = await ScrapeRepository(session).latest_job(resource_id)
+async def latest_job(
+    resource_id: int,
+    season: int | None = Query(None),
+    session: AsyncSession = Depends(get_session),
+):
+    job = await ScrapeRepository(session).latest_job(resource_id, season)
     if job is None:
         raise HTTPException(status_code=404, detail="尚无刮削任务")
     return job

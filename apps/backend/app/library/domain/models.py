@@ -60,27 +60,6 @@ class SeriesEpisode(ApiModel):
     has_subtitles: bool = False
 
 
-class SeriesSeason(ApiModel):
-    """一季。"""
-
-    id: int | None = None
-    season_number: int
-    title: str | None = None
-    episodes: list[SeriesEpisode] = Field(default_factory=list)
-
-
-class SeriesExtra(ApiModel):
-    """特典：挂在作品下，不计入正片集数。"""
-
-    id: int | None = None
-    file_id: int
-    title: str = ""
-    duration: float | None = None
-    # 特典封面：没有则前端回退作品封面
-    cover_url: str | None = None
-    has_cover: bool = False
-
-
 class WorkCatalog(ApiModel):
     """站点作品档案（刮削写入）。用户评价在 description，用户评分在 rating。"""
 
@@ -96,6 +75,34 @@ class WorkCatalog(ApiModel):
     image_urls: list[str] = Field(default_factory=list)
     source: str | None = None
     source_id: str | None = None
+
+
+class SeriesSeason(ApiModel):
+    """一季。站点条目按季独立，所以档案/简介/封面都挂在季上。"""
+
+    id: int | None = None
+    season_number: int
+    title: str | None = None
+    # 季自己的站点档案；没有时前端回退作品级档案
+    catalog: WorkCatalog | None = None
+    synopsis: str | None = None
+    cover_url: str | None = None
+    has_cover: bool = False
+    scraped_source: str | None = None
+    last_scraped_at: datetime | None = None
+    episodes: list[SeriesEpisode] = Field(default_factory=list)
+
+
+class SeriesExtra(ApiModel):
+    """特典：挂在作品下，不计入正片集数。"""
+
+    id: int | None = None
+    file_id: int
+    title: str = ""
+    duration: float | None = None
+    # 特典封面：没有则前端回退作品封面
+    cover_url: str | None = None
+    has_cover: bool = False
 
 
 class PersonBrief(ApiModel):

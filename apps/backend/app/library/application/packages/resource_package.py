@@ -82,6 +82,16 @@ class ResourcePackage:
     def put_cover(self, src: Path) -> Path:
         return self.put_role("cover", src)
 
+    def season_cover_dest(self, season: int, suffix: str) -> Path:
+        """季封面的落点：与作品封面分开，避免互相覆盖。"""
+        self.ensure_dir()
+        dest = (self.root / f"season{season:02d}-cover{suffix.lower()}").resolve()
+        try:
+            dest.relative_to(self.root.resolve())
+        except ValueError as exc:
+            raise ValueError("destination outside package") from exc
+        return dest
+
     def thumbnail_dest(self) -> Path:
         """网格缩略图落点：包内 thumbs/grid.webp，不写包根。"""
         dest = (self.root / THUMB_DIR / THUMB_GRID_NAME).resolve()

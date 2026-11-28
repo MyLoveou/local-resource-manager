@@ -14,35 +14,54 @@ from app.settings.application.secrets import mikan_base_url
 from app.shared.log import logger
 
 _UA = {"User-Agent": "SourceManager/0.1 (local library; metadata scrape)"}
-_BANGUMI_HREF = re.compile(r'href=["\']/Home/Bangumi/(\d+)["\']', re.I)
-_BANGUMI_NAMED = re.compile(
-    r'href=["\']/Home/Bangumi/(\d+)["\'][^>]*>([^<]{1,200})',
+# 搜索结果整块：标题和海报都在 <a> 内部，不能只看锚文本
+_ANCHOR = re.compile(
+    r'<a\b[^>]*?href=["\']/Home/Bangumi/(\d+)["\'][^>]*>(.*?)</a>',
+    re.I | re.S,
+)
+_AN_TEXT_TITLE = re.compile(
+    r'class=["\'][^"\']*\ban-text\b[^"\']*["\'][^>]*\btitle=["\']([^"\']*)',
     re.I,
 )
+_TITLE_ATTR = re.compile(r'\btitle=["\']([^"\']{1,200})["\']', re.I)
+_IMG_SRC = re.compile(r'\bdata-src=["\']([^"\']+)["\']', re.I)
+_TAG = re.compile(r"<[^>]+>")
 _META_TAG = re.compile(r"<meta\b[^>]*>", re.I)
 _META_ATTR = re.compile(r"([a-zA-Z:_-]+)\s*=\s*[\"']([^\"']*)[\"']")
 _BGM_SUBJECT = re.compile(r"(?:bgm|bangumi)\.tv/subject/(\d+)", re.I)
 _H1 = re.compile(r"<h1[^>]*>([^<]+)</h1>", re.I)
 
 
-def parse_search_hits(html: str, query: str) -> list[SearchHit]:
-    titles: dict[str, str] = {}
-    for ident, name in _BANGUMI_NAMED.findall(html):
-        text = unescape(name).strip()
-        if text and ident not in titles:
-            titles[ident] = text
+def _anchor_title(block: str) -> str:
+    """锚文本常常是空白：标题实际在 an-text 的 title 属性里。"""
+    found = _AN_TEXT_TITLE.search(block) or _TITLE_ATTR.search(block)
+    if found:
+        text = unescape(found.group(1)).strip()
+        if text:
+            return text
+    text = unescape(_TAG.sub(" ", block))
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def parse_search_hits(html: str, query: str, base: str | None = None) -> list[SearchHit]:
     hits: list[SearchHit] = []
     seen: set[str] = set()
-    for ident in _BANGUMI_HREF.findall(html):
+    for ident, block in _ANCHOR.findall(html):
         if ident in seen:
             continue
         seen.add(ident)
+        title = _anchor_title(block)
+        poster: str | None = None
+        image = _IMG_SRC.search(block)
+        if image and base:
+            covers = unique_https([urljoin(base + "/", unescape(image.group(1)))])
+            poster = covers[0] if covers else None
         hits.append(
             SearchHit(
-                title=titles.get(ident) or query,
+                title=title or query,
                 key=f"mikan:{ident}",
                 source="mikan",
-                thumbnail_url=None,
+                thumbnail_url=poster,
                 relevance=0.4,
             )
         )
@@ -108,7 +127,7 @@ class MikanProvider(MetadataProvider):
         try:
             res = await client.get(f"{base}/Home/Search", params={"searchstr": q})
             res.raise_for_status()
-            return parse_search_hits(res.text, q)
+            return parse_search_hits(res.text, q, base)
         finally:
             if own:
                 await client.aclose()

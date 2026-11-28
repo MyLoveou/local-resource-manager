@@ -38,6 +38,8 @@ FILE_ROLE_THUMBNAIL = "thumbnail"
 FILE_ROLE_PREVIEW = "preview"
 FILE_ROLE_EPISODE = "episode"
 FILE_ROLE_EPISODE_COVER = "episode_cover"
+# 季封面独立角色：不能和作品封面共用 "cover"，否则换作品封面会误删季封面
+FILE_ROLE_SEASON_COVER = "season_cover"
 FILE_ROLE_EXTRA = "extra"
 FILE_ROLE_LAUNCH = "launch"
 FILE_ROLE_PAGE = "page"
@@ -149,6 +151,7 @@ __all__ = [
     "FILE_ROLE_COVER",
     "FILE_ROLE_EPISODE",
     "FILE_ROLE_EPISODE_COVER",
+    "FILE_ROLE_SEASON_COVER",
     "FILE_ROLE_EXTRA",
     "FILE_ROLE_LAUNCH",
     "FILE_ROLE_PAGE",

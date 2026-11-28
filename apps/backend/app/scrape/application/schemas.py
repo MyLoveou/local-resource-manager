@@ -10,6 +10,8 @@ from app.library.domain.models import WorkCatalog
 class ScrapeJobCreate(StrictApiModel):
     resource_id: int
     query: str | None = None
+    # 指定时任务的目标是该季；预览与写入都按它区分
+    season: int | None = None
 
 
 class ScrapeSelect(StrictApiModel):

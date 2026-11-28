@@ -16,6 +16,8 @@ class ScrapeJobRow(Base):
     error: Mapped[str | None] = mapped_column(Text)
     match_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     query: Mapped[str | None] = mapped_column(Text)
+    # 目标季；NULL = 作品级（写 resources）
+    season: Mapped[int | None] = mapped_column(Integer)
 
 
 class CandidateRow(Base):

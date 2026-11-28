@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +18,7 @@ from app.shared.config import settings
 from app.shared.fs.file_ops import FileOps
 from app.library.domain.models import (
     Resource,
+    ResourceType,
     WorkCatalog,
 )
 
@@ -103,6 +105,9 @@ async def apply_scrape_detail(
     if apply_tags and detail.tags:
         await resources.add_tags_union(resource.id, detail.tags, commit=False)
     await resources.commit()
+    # B 规则：作品级档案同时成为「第 1 季」的档案（仅当那季还没有自己的档案）
+    if apply_catalog:
+        await _sync_first_season(resources, resource, detail, apply_synopsis=apply_synopsis)
     if payload is None:
         return
     tmp_path: Path | None = None
@@ -153,7 +158,7 @@ async def _apply_to_season(
     apply_cover: bool,
     cover_url: str | None,
 ) -> None:
-    """把元数据写到某一季：档案、标题、简介，以及这一季自己的封面。"""
+    """把元数据写到某一季：档案、标题、简介、封面，以及这一季的刮削状态。"""
     from sqlalchemy import text as sql_text
 
     if resource.id is None:
@@ -161,31 +166,29 @@ async def _apply_to_season(
     session = resources._session
     catalog = detail.catalog
     payload = catalog.model_dump_json() if (apply_catalog and catalog is not None) else None
+    cover_id = None
+    if apply_cover:
+        cover_id = await _save_season_cover(resources, resource, season, detail, cover_url)
     await session.execute(
         sql_text(
             "UPDATE seasons SET catalog_json = COALESCE(:catalog, catalog_json), "
             "title = COALESCE(:title, title), "
-            "synopsis = COALESCE(:synopsis, synopsis) "
+            "synopsis = COALESCE(:synopsis, synopsis), "
+            "cover_file_id = COALESCE(:cover, cover_file_id), "
+            "scraped_source = :source, "
+            "last_scraped_at = datetime('now') "
             "WHERE resource_id = :rid AND season_number = :season"
         ),
         {
             "catalog": payload,
             "title": detail.title if apply_title and detail.title.strip() else None,
             "synopsis": detail.synopsis if apply_synopsis and detail.synopsis else None,
+            "cover": cover_id,
+            "source": detail.source_ref,
             "rid": resource.id,
             "season": season,
         },
     )
-    if apply_cover:
-        cover_id = await _save_season_cover(resources, resource, season, detail, cover_url)
-        if cover_id is not None:
-            await session.execute(
-                sql_text(
-                    "UPDATE seasons SET cover_file_id = :fid "
-                    "WHERE resource_id = :rid AND season_number = :season"
-                ),
-                {"fid": cover_id, "rid": resource.id, "season": season},
-            )
     await session.commit()
 
 
@@ -197,6 +200,8 @@ async def _save_season_cover(
     cover_url: str | None,
 ) -> int | None:
     """下载候选海报并存成季封面文件；失败不影响其它字段。"""
+    from app.library.domain.media_types import FILE_ROLE_SEASON_COVER
+
     poster = normalize_https(cover_url) or normalize_https(detail.poster_url)
     if not poster or poster not in _allowed_cover_set(detail):
         return None
@@ -204,21 +209,73 @@ async def _save_season_cover(
     if payload is None:
         return None
     data, mime = payload
-    suffix = { "image/png": ".png", "image/webp": ".webp" }.get(mime, ".jpg")
-    from app.library.domain.media_types import FILE_ROLE_COVER
-    from app.shared.config import settings
-
-    directory = settings.db_path.parent / "library" / resource.type.value / str(resource.id)
-    directory.mkdir(parents=True, exist_ok=True)
-    dest = directory / f"season{season:02d}-cover{suffix}"
-    dest.write_bytes(data)
+    suffix = {"image/png": ".png", "image/webp": ".webp"}.get(mime, ".jpg")
+    layout = layout_for(resource.type)
+    package = ResourcePackage(
+        default_library_store(settings.db_path),
+        resource.type,
+        resource.id,
+        FileOps(),
+        cover_falls_back_to_primary=bool(layout and layout.cover_falls_back_to_primary),
+    )
+    dest = await asyncio.to_thread(package.season_cover_dest, season, suffix)
+    await asyncio.to_thread(dest.write_bytes, data)
+    # 换季封面时旧文件行要一起清掉，否则 files 表会越积越多
+    row = await resources.get_season(resource.id, season)
+    if row is not None and row.cover_file_id is not None:
+        old = await resources.get_file(resource.id, row.cover_file_id)
+        if old is not None and Path(old.path).resolve() != dest.resolve():
+            try:
+                await asyncio.to_thread(Path(old.path).unlink)
+            except OSError:
+                pass
+            await resources.delete_file_row(old.id, commit=False)
     file_row = await resources.add_file(
         resource.id,
         path=str(dest),
         sha256=None,
         size=dest.stat().st_size,
         format_=suffix.lstrip("."),
-        role=FILE_ROLE_COVER,
+        role=FILE_ROLE_SEASON_COVER,
         commit=False,
     )
     return file_row.id
+
+
+async def _sync_first_season(
+    resources: ResourceRepository,
+    resource: Resource,
+    detail: ScrapeDetail,
+    *,
+    apply_synopsis: bool,
+) -> None:
+    """B 规则：作品级档案同时成为第 1 季的档案，但只在那季还没有自己的档案时。
+
+    详情页/信息栏的季面板只读季数据；不同步的话作品级刮削在番剧界面等于不可见。
+    """
+    from sqlalchemy import text as sql_text
+
+    if resource.id is None or detail.catalog is None:
+        return
+    if resource.type not in (ResourceType.ANIME, ResourceType.AV):
+        return
+    row = await resources.get_season(resource.id, 1)
+    if row is None or row.catalog_json:
+        return
+    session = resources._session
+    await session.execute(
+        sql_text(
+            "UPDATE seasons SET catalog_json = :catalog, "
+            "synopsis = COALESCE(synopsis, :synopsis), "
+            "scraped_source = :source, "
+            "last_scraped_at = datetime('now') "
+            "WHERE id = :id"
+        ),
+        {
+            "catalog": detail.catalog.model_dump_json(),
+            "synopsis": detail.synopsis if apply_synopsis else None,
+            "source": detail.source_ref,
+            "id": row.id,
+        },
+    )
+    await session.commit()
