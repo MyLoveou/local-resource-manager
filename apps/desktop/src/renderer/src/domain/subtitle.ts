@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 /** 字幕轨与格式转换（播放器与信息栏共用）。 */
 
 export interface SubtitleTrack {
@@ -10,7 +11,6 @@ export interface SubtitleTrack {
   renderable: boolean
   format?: string | null
 }
-
 const SRT_TIME = /(\d{2}:\d{2}:\d{2}),(\d{3})/g
 
 /** SRT → WebVTT：加头部、时间轴逗号改点，其余原样保留。 */
@@ -22,8 +22,12 @@ export function srtToVtt(input: string): string {
   if (body.startsWith('WEBVTT')) return body
   return `WEBVTT\n\n${body}`
 }
-
 export function subtitleLabel(track: SubtitleTrack): string {
   const parts = [track.language || '', track.label || ''].filter(Boolean)
-  return parts.join(' · ') || `字幕 ${track.id}`
+  return (
+    parts.join(' · ') ||
+    t('8aa6f7034909d227', {
+      name1: track.id,
+    })
+  )
 }

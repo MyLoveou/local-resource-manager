@@ -9,37 +9,49 @@
       />
       <div class="character-detail__identity">
         <h2>{{ character.name }}</h2>
-        <p v-if="character.workName">作品：{{ character.workName }}</p>
-        <p v-if="character.aliases.length">别名：{{ character.aliases.join('、') }}</p>
+        <p v-if="character.workName">{{ t('4fb980bac1275f98') }}{{ character.workName }}</p>
+        <p v-if="character.aliases.length">
+          {{ t('1bfbb2cc601a885d') }}{{ character.aliases.join('、') }}
+        </p>
         <p v-if="character.description" class="character-detail__description">
           {{ character.description }}
         </p>
-        <span class="character-detail__count">{{ character.resourceCount }} 项资源</span>
+        <span class="character-detail__count"
+          >{{ character.resourceCount }} {{ t('413ddbd77b3677a9') }}</span
+        >
       </div>
       <div class="character-detail__actions">
-        <n-button size="small" @click="editOpen = true">编辑</n-button>
-        <n-button size="small" @click="mergeOpen = true">合并</n-button>
+        <n-button size="small" @click="editOpen = true">
+          {{ t('2089471ff577b2ca') }}
+        </n-button>
+        <n-button size="small" @click="mergeOpen = true">
+          {{ t('e4e4f1b86a7be27c') }}
+        </n-button>
         <n-popconfirm
-          positive-text="删除"
-          negative-text="取消"
+          :positive-text="t('2c3ce618b0eef584')"
+          :negative-text="t('76882f60d46d99d1')"
           @positive-click="remove"
         >
           <template #trigger>
-            <n-button size="small" type="error" ghost>删除</n-button>
+            <n-button size="small" type="error" ghost>
+              {{ t('2c3ce618b0eef584') }}
+            </n-button>
           </template>
           删除角色不会删除资源。
         </n-popconfirm>
-        <n-button size="small" @click="router.push('/characters')">返回</n-button>
+        <n-button size="small" @click="router.push('/characters')">
+          {{ t('10dad0f15fc9874e') }}
+        </n-button>
       </div>
     </header>
 
     <div class="character-detail__bar">
       <n-button-group size="small">
         <n-button :type="layout === 'stream' ? 'primary' : 'default'" @click="layout = 'stream'">
-          时间线
+          {{ t('8f7cfd14630b68e7') }}
         </n-button>
         <n-button :type="layout === 'grid' ? 'primary' : 'default'" @click="layout = 'grid'">
-          网格
+          {{ t('344540b4ac1b703c') }}
         </n-button>
       </n-button-group>
     </div>
@@ -55,7 +67,7 @@
     </div>
 
     <section v-if="collections.length" class="character-detail__collections">
-      <h3>所在合集</h3>
+      <h3>{{ t('2f29c6ba06960071') }}</h3>
       <div class="character-detail__collection-grid">
         <CollectionCard
           v-for="collection in collections"
@@ -68,32 +80,30 @@
       </div>
     </section>
 
-    <CharacterEditorModal
-      v-model:show="editOpen"
-      :character="character"
-      @saved="onSaved"
-    />
+    <CharacterEditorModal v-model:show="editOpen" :character="character" @saved="onSaved" />
 
     <n-modal
       v-model:show="mergeOpen"
       preset="card"
-      title="合并角色"
+      :title="t('f89c5794b878e7f5')"
       style="width: 440px"
     >
       <p class="character-detail__merge-hint">
-        将另一个角色合并到「{{ character.name }}」，资源关联和别名会转移，来源角色删除。
+        {{ t('c61513e4218fe0ed') }}{{ character.name }}」，资源关联和别名会转移，来源角色删除。
       </p>
       <n-select
         v-model:value="mergeSourceId"
         filterable
-        placeholder="选择要合并的角色"
+        :placeholder="t('6f36d273c7a29f84')"
         :options="mergeOptions"
       />
       <template #footer>
         <div class="character-detail__merge-actions">
-          <n-button @click="mergeOpen = false">取消</n-button>
+          <n-button @click="mergeOpen = false">
+            {{ t('76882f60d46d99d1') }}
+          </n-button>
           <n-button type="primary" :disabled="mergeSourceId === null" @click="merge">
-            合并
+            {{ t('e4e4f1b86a7be27c') }}
           </n-button>
         </div>
       </template>
@@ -102,6 +112,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NButtonGroup, NModal, NPopconfirm, NSelect } from 'naive-ui'
@@ -118,7 +130,6 @@ import {
   resolveLibraryMediaUrl,
 } from '@/infrastructure/http'
 import type { Character, Collection } from '@/domain'
-
 const route = useRoute()
 const router = useRouter()
 const character = ref<Character | null>(null)
@@ -128,7 +139,6 @@ const layout = ref<'stream' | 'grid'>('grid')
 const editOpen = ref(false)
 const mergeOpen = ref(false)
 const mergeSourceId = ref<number | null>(null)
-
 const mergeOptions = computed(() =>
   allCharacters.value
     .filter((item) => item.id !== character.value?.id)
@@ -137,7 +147,6 @@ const mergeOptions = computed(() =>
       value: item.id,
     })),
 )
-
 async function load(): Promise<void> {
   const id = Number(route.params.id)
   if (!Number.isFinite(id)) {
@@ -154,27 +163,28 @@ async function load(): Promise<void> {
     collections.value = cards
     allCharacters.value = options
   } catch (error) {
-    notify.fromError(error, { context: '读取角色' })
+    notify.fromError(error, {
+      context: t('1c10a45dc8868677'),
+    })
     void router.replace('/characters')
   }
 }
-
 function onSaved(next: Character): void {
   character.value = next
   void load()
 }
-
 async function remove(): Promise<void> {
   if (!character.value) return
   try {
     await deleteCharacter(character.value.id)
-    notify.toast.success('角色已删除')
+    notify.toast.success(t('079cf4ba6fef1268'))
     void router.push('/characters')
   } catch (error) {
-    notify.fromError(error, { context: '删除角色' })
+    notify.fromError(error, {
+      context: t('b98a3bc0bcaec861'),
+    })
   }
 }
-
 async function merge(): Promise<void> {
   if (!character.value || mergeSourceId.value === null) return
   try {
@@ -183,14 +193,17 @@ async function merge(): Promise<void> {
     mergeOpen.value = false
     mergeSourceId.value = null
     await load()
-    notify.toast.success('角色已合并')
+    notify.toast.success(t('058f0498d6656881'))
   } catch (error) {
-    notify.fromError(error, { context: '合并角色' })
+    notify.fromError(error, {
+      context: t('f89c5794b878e7f5'),
+    })
   }
 }
-
-watch(() => route.params.id, () => void load())
-
+watch(
+  () => route.params.id,
+  () => void load(),
+)
 onMounted(() => {
   void load()
 })

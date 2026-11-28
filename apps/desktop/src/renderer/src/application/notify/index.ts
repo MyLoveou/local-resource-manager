@@ -1,14 +1,12 @@
+import { t } from '@/i18n'
 import type { ConfirmOptions, FromErrorOptions, MappedError, PushOptions } from '@/domain/notify'
 import { logger } from '@/infrastructure/logging/logger'
 import { NButton } from 'naive-ui'
 import { h } from 'vue'
 import { getDiscrete, initNotify } from './discrete'
 import { mapHttpError } from './mapHttpError'
-
 export { initNotify }
-
 const recent = new Map<string, number>()
-
 function deduped(key: string): boolean {
   const now = Date.now()
   const last = recent.get(key) ?? 0
@@ -16,13 +14,13 @@ function deduped(key: string): boolean {
   recent.set(key, now)
   return false
 }
-
 function toast(level: 'success' | 'info' | 'warning' | 'error', content: string): void {
   const { message } = getDiscrete()
   const duration = level === 'error' ? 5000 : 3000
-  message[level](content, { duration })
+  message[level](content, {
+    duration,
+  })
 }
-
 export const notify = {
   toast: {
     success: (content: string) => toast('success', content),
@@ -48,7 +46,9 @@ export const notify = {
                 type: 'primary',
                 onClick: () => options.action?.onClick?.(),
               },
-              { default: () => options.action?.label ?? '' }
+              {
+                default: () => options.action?.label ?? '',
+              },
             )
         : undefined,
     })
@@ -67,9 +67,14 @@ export const notify = {
       dialog[type]({
         title: options.title,
         content: options.content,
-        positiveText: options.positiveText ?? '确定',
-        negativeText: options.negativeText ?? '取消',
-        positiveButtonProps: level === 'error' ? { type: 'error' } : undefined,
+        positiveText: options.positiveText ?? t('9ca9cba35a0b0472'),
+        negativeText: options.negativeText ?? t('76882f60d46d99d1'),
+        positiveButtonProps:
+          level === 'error'
+            ? {
+                type: 'error',
+              }
+            : undefined,
         onPositiveClick: () => done(true),
         onNegativeClick: () => done(false),
         onClose: () => done(false),
@@ -82,7 +87,7 @@ export const notify = {
     error: () => getDiscrete().loadingBar.error(),
   },
   fromError(error: unknown, options?: FromErrorOptions): MappedError {
-    const mapped = mapHttpError(error, options?.context ?? '操作')
+    const mapped = mapHttpError(error, options?.context ?? t('a9ec081191491867'))
     logger.debug('[notify] %s', error instanceof Error ? error.message : String(error))
     if (options?.silent) return mapped
     const description = mapped.description ?? ''

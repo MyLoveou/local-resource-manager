@@ -2,25 +2,14 @@
   <div class="sys-paths__root">
     <div class="set-modal__path-head">
       <div class="set-modal__label">
-        统一根目录（数据 / 日志 / 缓存）
+        {{ t('66d2b953106c2b1b') }}
       </div>
       <div class="set-modal__path-buttons">
-        <n-button
-          v-if="root"
-          size="tiny"
-          :disabled="disabled || busy"
-          @click="openDir(root)"
-        >
-          打开
+        <n-button v-if="root" size="tiny" :disabled="disabled || busy" @click="openDir(root)">
+          {{ t('fe5713fd68887100') }}
         </n-button>
-        <n-button
-          v-if="root"
-          size="tiny"
-          :loading="busy"
-          :disabled="disabled"
-          @click="disable"
-        >
-          关闭
+        <n-button v-if="root" size="tiny" :loading="busy" :disabled="disabled" @click="disable">
+          {{ t('40ca42b5d43c9ba4') }}
         </n-button>
         <n-button
           v-else
@@ -30,33 +19,34 @@
           :disabled="disabled || !dataRoot"
           @click="enable"
         >
-          启用
+          {{ t('4b0d552b490f97b8') }}
         </n-button>
       </div>
     </div>
     <div class="set-modal__value">
-      {{ root || '未启用：日志与缓存在系统目录' }}
+      {{ root || t('0f1fd501641cbdee') }}
     </div>
-    <p
-      v-if="root"
-      class="set-modal__hint sys-paths__progress"
-    >
-      日志 {{ root }}\logs · 缓存 {{ root }}\cache（重启后生效）
+    <p v-if="root" class="set-modal__hint sys-paths__progress">
+      {{ t('81a7512412950d7c') }} {{ root }}\logs · 缓存 {{ root }}\cache（重启后生效）
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { onMounted, ref } from 'vue'
 import { NButton } from 'naive-ui'
 import { notify } from '@/application/notify'
-
-const props = defineProps<{ dataRoot: string; disabled?: boolean }>()
-const emit = defineEmits<{ 'update:root': [string | null] }>()
-
+const props = defineProps<{
+  dataRoot: string
+  disabled?: boolean
+}>()
+const emit = defineEmits<{
+  'update:root': [string | null]
+}>()
 const root = ref<string | null>(null)
 const busy = ref(false)
-
 async function loadState(): Promise<void> {
   const api = window.electron
   if (!api?.getAppRoot) {
@@ -71,23 +61,22 @@ async function loadState(): Promise<void> {
   }
   emit('update:root', root.value)
 }
-
 onMounted(() => {
   void loadState()
 })
-
 async function enable(): Promise<void> {
   const api = window.electron
   if (!api?.enableAppRoot || !props.dataRoot) {
-    notify.toast.error('当前环境不支持启用统一根目录')
+    notify.toast.error(t('b74ac947ec6a063a'))
     return
   }
   const confirmed = await notify.confirm({
-    title: '启用统一根目录',
+    title: t('9d7673aabc1afb0d'),
     content:
-      `将把日志与缓存收进 ${props.dataRoot}，并尽量复制当前界面偏好（主题、最近搜索）。` +
-      '需要重启生效；数据不会移动。',
-    positiveText: '启用',
+      t('574c8a2bb8770ef7', {
+        name1: props.dataRoot,
+      }) + t('585b9ea95454106c'),
+    positiveText: t('4b0d552b490f97b8'),
   })
   if (!confirmed) return
   busy.value = true
@@ -99,25 +88,26 @@ async function enable(): Promise<void> {
     }
     await loadState()
     const restart = await notify.confirm({
-      title: '已启用统一根目录',
-      content: '重启后日志与缓存都会写入该目录。现在重启？',
-      positiveText: '立即重启',
-      negativeText: '稍后',
+      title: t('df1868b13497fc2f'),
+      content: t('2adffeb07b36ef32'),
+      positiveText: t('6f197c5ef045a6c7'),
+      negativeText: t('80cd81b7951ddab2'),
     })
     if (restart) await api.relaunch()
-    else notify.toast.warning('已启用，请尽快重启使日志与缓存切换过去')
+    else notify.toast.warning(t('8b4c0879ee1b34bc'))
   } finally {
     busy.value = false
   }
 }
-
 async function disable(): Promise<void> {
   const api = window.electron
   if (!api?.disableAppRoot) return
   const confirmed = await notify.confirm({
-    title: '关闭统一根目录',
-    content: `日志与缓存将回到系统目录；数据仍在 ${props.dataRoot}，不会移动。需要重启生效。`,
-    positiveText: '关闭',
+    title: t('b555c2347e3685c0'),
+    content: t('f741bc26b10e8087', {
+      name1: props.dataRoot,
+    }),
+    positiveText: t('40ca42b5d43c9ba4'),
   })
   if (!confirmed) return
   busy.value = true
@@ -129,22 +119,24 @@ async function disable(): Promise<void> {
     }
     await loadState()
     const restart = await notify.confirm({
-      title: '已关闭统一根目录',
-      content: '重启后日志与缓存回到系统目录。现在重启？',
-      positiveText: '立即重启',
-      negativeText: '稍后',
+      title: t('8fab5aa5a1717f33'),
+      content: t('a492c580eb98886a'),
+      positiveText: t('6f197c5ef045a6c7'),
+      negativeText: t('80cd81b7951ddab2'),
     })
     if (restart) await api.relaunch()
   } finally {
     busy.value = false
   }
 }
-
 async function openDir(path: string): Promise<void> {
   const api = window.electron
   if (!api?.openAny) return
   const result = await api.openAny(path)
-  if (!result.ok) notify.fromError(new Error(result.message), { context: '打开文件夹' })
+  if (!result.ok)
+    notify.fromError(new Error(result.message), {
+      context: t('3e6cb85939f4e272'),
+    })
 }
 </script>
 

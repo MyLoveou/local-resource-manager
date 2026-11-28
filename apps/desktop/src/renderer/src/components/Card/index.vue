@@ -12,20 +12,27 @@
         <img
           v-if="coverUrl"
           :src="coverUrl"
-          :alt="title ?? '封面'"
+          :alt="title ?? t('58f9578337079e9e')"
           class="cover-img"
           loading="lazy"
           decoding="async"
-        >
-        <div v-else class="cover-placeholder">无封面</div>
+        />
+        <div v-else class="cover-placeholder">
+          {{ t('709586a0fa427aa7') }}
+        </div>
         <span v-if="badge" class="cover-badge">{{ badge }}</span>
       </div>
     </template>
-    <div class="title" :title="title">{{ title }}</div>
+    <div class="title" :title="title">
+      {{ title }}
+    </div>
   </n-card>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { NCard } from 'naive-ui'
 
 defineProps<{

@@ -1,16 +1,22 @@
 <template>
   <div class="photo-map">
     <div ref="mapEl" class="photo-map__canvas" />
-    <div v-if="loading" class="photo-map__hint">正在读取 GPS 点…</div>
+    <div v-if="loading" class="photo-map__hint">
+      {{ t('21d07dc2866669c4') }}
+    </div>
     <div v-else-if="points.length === 0" class="photo-map__hint">
-      当前时间线没有带 GPS 的图片或视频。
+      {{ t('f84f9e014e09bc9f') }}
     </div>
     <div v-if="clusterOpen" class="photo-map__cluster">
       <div class="photo-map__cluster-head">
-        <strong>当前位置 · {{ clusterCount }} 张</strong>
+        <strong>{{ t('173c8509b897e329') }} {{ clusterCount }} 张</strong>
         <div class="photo-map__cluster-actions">
-          <n-button text size="tiny" @click="zoomCluster">放大</n-button>
-          <n-button text size="tiny" @click="clusterOpen = false">关闭</n-button>
+          <n-button text size="tiny" @click="zoomCluster">
+            {{ t('81f6eb2fbc1025b2') }}
+          </n-button>
+          <n-button text size="tiny" @click="clusterOpen = false">
+            {{ t('40ca42b5d43c9ba4') }}
+          </n-button>
         </div>
       </div>
       <div class="photo-map__cluster-grid">
@@ -23,7 +29,7 @@
           @click="openPoint(point)"
         >
           <img v-if="point.thumb" :src="thumbUrl(point.thumb)" :alt="point.title" />
-          <span>{{ point.title || '未命名' }}</span>
+          <span>{{ point.title || t('6a3475c1e0666c2d') }}</span>
         </button>
       </div>
     </div>
@@ -34,9 +40,13 @@
         :aria-expanded="!placesCollapsed"
         @click="placesCollapsed = !placesCollapsed"
       >
-        <span>城市 / 地点</span>
-        <span class="photo-map__places-count">{{ cityGroups.length }} 个</span>
-        <span class="photo-map__places-toggle">{{ placesCollapsed ? '展开' : '收起' }}</span>
+        <span>{{ t('7f9dae98632d58b3') }}</span>
+        <span class="photo-map__places-count"
+          >{{ cityGroups.length }} {{ t('43c3e9646c0de2f9') }}</span
+        >
+        <span class="photo-map__places-toggle">{{
+          placesCollapsed ? t('18ed789ba0adf619') : t('72b0e30e0441778d')
+        }}</span>
       </button>
       <div v-if="!placesCollapsed" class="photo-map__places-list">
         <button
@@ -49,17 +59,23 @@
         >
           <span class="photo-map__place-name">{{ group.city }}</span>
           <span class="photo-map__place-meta">
-            {{ group.province || group.country }} · {{ group.count }} 张
+            {{ group.province || group.country }} · {{ group.count }} {{ t('db3f56a157195c06') }}
           </span>
         </button>
-        <p v-if="citiesLoading" class="photo-map__places-empty">正在识别城市…</p>
-        <p v-else-if="cityGroups.length === 0" class="photo-map__places-empty">暂无城市</p>
+        <p v-if="citiesLoading" class="photo-map__places-empty">
+          {{ t('68be92021ccd6a4a') }}
+        </p>
+        <p v-else-if="cityGroups.length === 0" class="photo-map__places-empty">
+          {{ t('f9768a875d705834') }}
+        </p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { NButton } from 'naive-ui'
 import L from 'leaflet'
@@ -70,7 +86,6 @@ import { notify } from '@/application/notify'
 import { getPhotoTimeline, resolveLibraryMediaUrl } from '@/infrastructure/http'
 import { openResource } from '@/infrastructure/consume/consumeResource'
 import type { SavedViewFilters, TimelineScope } from '@/domain'
-
 type MapPoint = {
   id: number
   kind: 'image' | 'video'
@@ -79,7 +94,6 @@ type MapPoint = {
   lng: number
   thumb: string | null
 }
-
 type CityRecord = {
   city: string
   province: string
@@ -88,7 +102,6 @@ type CityRecord = {
   lat: number
   lng: number
 }
-
 type CityGroup = {
   key: string
   city: string
@@ -99,12 +112,10 @@ type CityGroup = {
   count: number
   points: MapPoint[]
 }
-
 const props = defineProps<{
   scope: TimelineScope
   rules: SavedViewFilters
 }>()
-
 const mapEl = ref<HTMLElement | null>(null)
 const points = ref<MapPoint[]>([])
 const loading = ref(true)
@@ -122,12 +133,8 @@ let clusterGroup: L.MarkerClusterGroup | null = null
 let currentCluster: L.MarkerCluster | null = null
 let imageIds: number[] = []
 let videoIds: number[] = []
-
 function collectPoints(timeline: Awaited<ReturnType<typeof getPhotoTimeline>>): MapPoint[] {
-  const tiles = [
-    ...timeline.days.flatMap((day) => day.photos),
-    ...timeline.unknownPhotos,
-  ]
+  const tiles = [...timeline.days.flatMap((day) => day.photos), ...timeline.unknownPhotos]
   const seen = new Set<number>()
   return tiles.flatMap((tile) => {
     if (
@@ -140,21 +147,21 @@ function collectPoints(timeline: Awaited<ReturnType<typeof getPhotoTimeline>>): 
       return []
     }
     seen.add(tile.id)
-    return [{
-      id: tile.id,
-      kind: tile.kind,
-      title: tile.title,
-      lat: tile.lat,
-      lng: tile.lng,
-      thumb: tile.thumbnailPath ?? null,
-    }]
+    return [
+      {
+        id: tile.id,
+        kind: tile.kind,
+        title: tile.title,
+        lat: tile.lat,
+        lng: tile.lng,
+        thumb: tile.thumbnailPath ?? null,
+      },
+    ]
   })
 }
-
 function thumbUrl(path: string | null): string {
   return resolveLibraryMediaUrl(path)
 }
-
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -162,15 +169,12 @@ function escapeHtml(value: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
 }
-
 function pointIcon(point: MapPoint): L.DivIcon {
   const thumb = point.thumb ? escapeHtml(thumbUrl(point.thumb)) : ''
   const media = thumb
     ? `<img src="${thumb}" alt="" decoding="async" draggable="false" />`
     : `<span class="photo-map-point__fallback"></span>`
-  const video = point.kind === 'video'
-    ? '<span class="photo-map-point__video">▶</span>'
-    : ''
+  const video = point.kind === 'video' ? '<span class="photo-map-point__video">▶</span>' : ''
   return L.divIcon({
     className: `photo-map-point photo-map-point--${point.kind}`,
     html: `<span class="photo-map-point__halo"></span><span class="photo-map-point__pin">${media}</span>${video}`,
@@ -178,7 +182,6 @@ function pointIcon(point: MapPoint): L.DivIcon {
     iconAnchor: [19, 19],
   })
 }
-
 function clusterIcon(cluster: L.MarkerCluster): L.DivIcon {
   const count = cluster.getChildCount()
   const countLabel = count > 999 ? '999+' : String(count)
@@ -198,7 +201,6 @@ function clusterIcon(cluster: L.MarkerCluster): L.DivIcon {
     iconAnchor: [size / 2, size / 2],
   })
 }
-
 function fitToPoints(): void {
   if (!map || points.value.length === 0) return
   if (points.value.length === 1) {
@@ -207,9 +209,11 @@ function fitToPoints(): void {
     return
   }
   const bounds = L.latLngBounds(points.value.map((point) => [point.lat, point.lng]))
-  map.fitBounds(bounds, { padding: [44, 44], maxZoom: 12 })
+  map.fitBounds(bounds, {
+    padding: [44, 44],
+    maxZoom: 12,
+  })
 }
-
 function nearestCity(lat: number, lng: number): CityRecord | null {
   if (!cityIndex?.length) return null
   const cosLat = Math.cos((lat * Math.PI) / 180)
@@ -226,7 +230,6 @@ function nearestCity(lat: number, lng: number): CityRecord | null {
   }
   return best
 }
-
 function buildCityGroups(): void {
   if (!cityIndex?.length || points.value.length === 0) {
     cityGroups.value = []
@@ -264,7 +267,6 @@ function buildCityGroups(): void {
     }))
     .sort((a, b) => b.count - a.count)
 }
-
 function focusCity(group: CityGroup): void {
   if (!map) return
   selectedPlaceKey.value = group.key
@@ -273,19 +275,21 @@ function focusCity(group: CityGroup): void {
     map.setView([group.points[0].lat, group.points[0].lng], 13)
     return
   }
-  const bounds = L.latLngBounds(
-    group.points.map((point) => [point.lat, point.lng]),
-  )
-  map.fitBounds(bounds, { padding: [56, 56], maxZoom: 13 })
+  const bounds = L.latLngBounds(group.points.map((point) => [point.lat, point.lng]))
+  map.fitBounds(bounds, {
+    padding: [56, 56],
+    maxZoom: 13,
+  })
 }
-
 async function loadCityIndex(): Promise<void> {
   citiesLoading.value = true
   try {
     const module = await import('city-timezones')
     const moduleData = module as unknown as {
       cityMapping?: CityRecord[]
-      default?: { cityMapping?: CityRecord[] }
+      default?: {
+        cityMapping?: CityRecord[]
+      }
     }
     cityIndex = moduleData.cityMapping ?? moduleData.default?.cityMapping ?? []
     buildCityGroups()
@@ -296,7 +300,6 @@ async function loadCityIndex(): Promise<void> {
     citiesLoading.value = false
   }
 }
-
 function renderData(): void {
   if (!clusterGroup) return
   clusterGroup.clearLayers()
@@ -313,18 +316,22 @@ function renderData(): void {
   clusterGroup.addLayers(markers)
   fitToPoints()
 }
-
 function zoomCluster(): void {
-  currentCluster?.zoomToBounds({ padding: [48, 48] })
+  currentCluster?.zoomToBounds({
+    padding: [48, 48],
+  })
 }
-
 function openPoint(point: MapPoint): void {
   void openResource(
-    { id: point.id, type: point.kind },
-    { playlist: point.kind === 'video' ? videoIds : imageIds },
+    {
+      id: point.id,
+      type: point.kind,
+    },
+    {
+      playlist: point.kind === 'video' ? videoIds : imageIds,
+    },
   )
 }
-
 function initMap(): void {
   if (!mapEl.value) return
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -335,17 +342,18 @@ function initMap(): void {
     'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
     {
       maxZoom: 19,
-      attribution: 'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community',
+      attribution:
+        'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community',
     },
   )
   const dark = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
     {
       maxZoom: 19,
-      attribution: 'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community',
+      attribution:
+        'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community',
     },
   )
-
   map = L.map(mapEl.value, {
     center: [20, 0],
     zoom: 2,
@@ -355,13 +363,25 @@ function initMap(): void {
     worldCopyJump: true,
   })
   osm.addTo(map)
-  L.control.layers(
-    { 'OSM 标准': osm, '浅色': light, '深色': dark },
-    {},
-    { position: 'topleft', collapsed: false },
-  ).addTo(map)
-  L.control.zoom({ position: 'topright' }).addTo(map)
-
+  L.control
+    .layers(
+      {
+        'OSM 标准': osm,
+        浅色: light,
+        深色: dark,
+      },
+      {},
+      {
+        position: 'topleft',
+        collapsed: false,
+      },
+    )
+    .addTo(map)
+  L.control
+    .zoom({
+      position: 'topright',
+    })
+    .addTo(map)
   clusterGroup = L.markerClusterGroup({
     iconCreateFunction: clusterIcon,
     showCoverageOnHover: false,
@@ -372,7 +392,11 @@ function initMap(): void {
     removeOutsideVisibleBounds: true,
   })
   clusterGroup.on('clusterclick', (event: L.LeafletEvent) => {
-    const cluster = (event as L.LeafletEvent & { layer?: L.MarkerCluster }).layer
+    const cluster = (
+      event as L.LeafletEvent & {
+        layer?: L.MarkerCluster
+      }
+    ).layer
     if (!cluster) return
     currentCluster = cluster
     clusterCount.value = cluster.getChildCount()
@@ -385,7 +409,6 @@ function initMap(): void {
   map.addLayer(clusterGroup)
   renderData()
 }
-
 async function loadPoints(): Promise<void> {
   loading.value = true
   try {
@@ -414,19 +437,19 @@ async function loadPoints(): Promise<void> {
       fitToPoints()
     })
   } catch (error) {
-    notify.fromError(error, { context: '读取地图 GPS' })
+    notify.fromError(error, {
+      context: t('ef0b4b88c31bcdf3'),
+    })
   } finally {
     loading.value = false
   }
 }
-
 onMounted(async () => {
   await nextTick()
   initMap()
   void loadCityIndex()
   await loadPoints()
 })
-
 onBeforeUnmount(() => {
   clusterGroup?.clearLayers()
   map?.remove()
@@ -787,7 +810,9 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: var(--sm-color-bg-surface);
   box-shadow: 0 5px 16px rgba(15, 23, 42, 0.3);
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease;
 }
 
 :deep(.photo-map-point__pin img) {

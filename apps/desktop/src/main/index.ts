@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron'
 import { basename, isAbsolute, join } from 'path'
 import { cpSync, existsSync, mkdirSync, readFileSync } from 'fs'
@@ -33,21 +34,18 @@ initAppRoot(defaultUserData)
 
 /** 尽早初始化，否则启动失败写不进日志，渲染进程也无法用 electron-log */
 initMainLog()
-
 const BACKEND_FAILED = {
   level: 'error' as const,
-  title: '后端服务启动失败',
-  description: '请查看日志',
+  title: t('428ad736bc767ba0'),
+  description: t('e0a006dca0aded7b'),
   duration: 0,
 }
-
 const BACKEND_STOPPED = {
   level: 'error' as const,
-  title: '后端服务已停止',
-  description: '请查看日志后重新打开应用',
+  title: t('44683d9a50d84585'),
+  description: t('741bbf0b43c84308'),
   duration: 0,
 }
-
 function broadcastNotify(payload: typeof BACKEND_FAILED): void {
   for (const win of BrowserWindow.getAllWindows()) {
     const send = (): void => {
@@ -57,7 +55,6 @@ function broadcastNotify(payload: typeof BACKEND_FAILED): void {
     else send()
   }
 }
-
 interface AppRootState {
   root: string | null
   dataRoot: string | null
@@ -81,40 +78,72 @@ function copyUiState(fromUserData: string, cacheDir: string): void {
     const source = join(fromUserData, name)
     if (!existsSync(source)) continue
     try {
-      cpSync(source, join(cacheDir, name), { recursive: true, force: true })
+      cpSync(source, join(cacheDir, name), {
+        recursive: true,
+        force: true,
+      })
     } catch (err) {
       log.warn('[main] ui state copy skipped', name, err)
     }
   }
 }
-
-function enableAppRoot(value: unknown): { ok: true } | { ok: false; message: string } {
+function enableAppRoot(value: unknown):
+  | {
+      ok: true
+    }
+  | {
+      ok: false
+      message: string
+    } {
   if (typeof value !== 'string' || !value.trim() || !isAbsolute(value.trim())) {
-    return { ok: false, message: '数据目录必须是绝对路径' }
+    return {
+      ok: false,
+      message: t('96f0f0dcc7f10e60'),
+    }
   }
   const root = value.trim().replace(/[\\/]+$/, '')
-  if (readRootFile() === root) return { ok: true }
+  if (readRootFile() === root)
+    return {
+      ok: true,
+    }
   if (!existsSync(join(root, 'library.db'))) {
-    return { ok: false, message: '该目录下没有 library.db，请先把数据迁移到这里再启用' }
+    return {
+      ok: false,
+      message: t('8da5cecb70c5fa37'),
+    }
   }
   try {
-    mkdirSync(join(root, 'logs'), { recursive: true })
-    mkdirSync(join(root, 'cache'), { recursive: true })
+    mkdirSync(join(root, 'logs'), {
+      recursive: true,
+    })
+    mkdirSync(join(root, 'cache'), {
+      recursive: true,
+    })
     copyUiState(app.getPath('userData'), join(root, 'cache'))
     writeRootFile(root)
     saveDataRoot(root)
     log.info('[main] app root enabled', root)
-    return { ok: true }
+    return {
+      ok: true,
+    }
   } catch (err) {
     log.error('[main] failed to enable app root', err)
-    return { ok: false, message: err instanceof Error ? err.message : String(err) }
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : String(err),
+    }
   }
 }
-
 function registerDialogIpc(): void {
   ipcMain.handle(
     'dialog:selectFiles',
-    async (_event, filters?: { name: string; extensions: string[] }[]): Promise<string[]> => {
+    async (
+      _event,
+      filters?: {
+        name: string
+        extensions: string[]
+      }[],
+    ): Promise<string[]> => {
       const options: Electron.OpenDialogOptions = {
         properties: ['openFile', 'multiSelections'],
         filters: filters && filters.length > 0 ? filters : undefined,
@@ -125,11 +154,14 @@ function registerDialogIpc(): void {
         : await dialog.showOpenDialog(options)
       if (result.canceled) return []
       return result.filePaths
-    }
+    },
   )
   ipcMain.handle(
     'dialog:selectImage',
-    async (): Promise<{ name: string; dataBase64: string } | null> => {
+    async (): Promise<{
+      name: string
+      dataBase64: string
+    } | null> => {
       const options: Electron.OpenDialogOptions = {
         properties: ['openFile'],
         filters: [
@@ -147,13 +179,18 @@ function registerDialogIpc(): void {
       const path = result.filePaths[0]
       const data = readFileSync(path)
       if (data.length > 32 * 1024 * 1024) {
-        throw new Error('文件超过 32 MB，无法导入')
+        throw new Error(t('7a90b82cce255bb7'))
       }
-      return { name: basename(path), dataBase64: data.toString('base64') }
-    }
+      return {
+        name: basename(path),
+        dataBase64: data.toString('base64'),
+      }
+    },
   )
   ipcMain.handle('dialog:selectDirectory', async (): Promise<string | null> => {
-    const options: Electron.OpenDialogOptions = { properties: ['openDirectory'] }
+    const options: Electron.OpenDialogOptions = {
+      properties: ['openDirectory'],
+    }
     const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     const result = win
       ? await dialog.showOpenDialog(win, options)
@@ -168,36 +205,73 @@ function registerDialogIpc(): void {
   // 数据目录迁移：后端复制完数据后由渲染进程把新位置写进 userData，重启后生效
   ipcMain.handle(
     'app:set-data-root',
-    (_event, root: unknown): { ok: true } | { ok: false; message: string } => {
+    (
+      _event,
+      root: unknown,
+    ):
+      | {
+          ok: true
+        }
+      | {
+          ok: false
+          message: string
+        } => {
       if (typeof root !== 'string' || !root.trim() || !isAbsolute(root.trim())) {
-        return { ok: false, message: '数据目录必须是绝对路径' }
+        return {
+          ok: false,
+          message: t('96f0f0dcc7f10e60'),
+        }
       }
       try {
         saveDataRoot(root.trim())
         log.info('[main] data root set', root.trim())
-        return { ok: true }
+        return {
+          ok: true,
+        }
       } catch (err) {
         log.error('[main] failed to save data root', err)
-        return { ok: false, message: err instanceof Error ? err.message : String(err) }
+        return {
+          ok: false,
+          message: err instanceof Error ? err.message : String(err),
+        }
       }
     },
   )
   // 统一根目录：把日志与缓存也收进数据目录（root.json 指针），重启后生效
   ipcMain.handle('app:get-app-root', (): AppRootState => appRootState())
   ipcMain.handle('app:enable-app-root', (_event, root: unknown) => enableAppRoot(root))
-  ipcMain.handle('app:disable-app-root', (): { ok: true } | { ok: false; message: string } => {
-    try {
-      clearRootFile()
-      log.info('[main] app root disabled')
-      return { ok: true }
-    } catch (err) {
-      log.error('[main] failed to disable app root', err)
-      return { ok: false, message: err instanceof Error ? err.message : String(err) }
-    }
-  })
+  ipcMain.handle(
+    'app:disable-app-root',
+    ():
+      | {
+          ok: true
+        }
+      | {
+          ok: false
+          message: string
+        } => {
+      try {
+        clearRootFile()
+        log.info('[main] app root disabled')
+        return {
+          ok: true,
+        }
+      } catch (err) {
+        log.error('[main] failed to disable app root', err)
+        return {
+          ok: false,
+          message: err instanceof Error ? err.message : String(err),
+        }
+      }
+    },
+  )
   ipcMain.handle(
     'app:restart-backend',
-    async (): Promise<{ url: string; token: string; changed: boolean }> => {
+    async (): Promise<{
+      url: string
+      token: string
+      changed: boolean
+    }> => {
       log.info('[main] restarting backend…')
       const previousUrl = backendUrl
       const previousToken = backendToken
@@ -211,7 +285,11 @@ function registerDialogIpc(): void {
         createWindow()
       }
       log.info('[main] backend restarted', backendUrl, changed ? '(new address)' : '')
-      return { url: backendUrl, token: backendToken, changed }
+      return {
+        url: backendUrl,
+        token: backendToken,
+        changed,
+      }
     },
   )
 }
@@ -222,7 +300,6 @@ function registerDialogIpc(): void {
  */
 let backendUrl = 'http://127.0.0.1:8000'
 let backendToken = ''
-
 function createWindow(): void {
   const win = new BrowserWindow({
     width: 1280,
@@ -235,10 +312,7 @@ function createWindow(): void {
       sandbox: false,
       contextIsolation: true,
       // 通过命令行参数把后端地址/token 传给 preload（比 process.env 可靠）
-      additionalArguments: [
-        `--backend-url=${backendUrl}`,
-        `--backend-token=${backendToken}`,
-      ],
+      additionalArguments: [`--backend-url=${backendUrl}`, `--backend-token=${backendToken}`],
     },
   })
   if (process.env['ELECTRON_DEVTOOLS'] === '1') {
@@ -246,14 +320,12 @@ function createWindow(): void {
   }
   // 隐藏顶部菜单栏
   Menu.setApplicationMenu(null)
-
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     win.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
-
 app.whenReady().then(async () => {
   registerDialogIpc()
   registerShellOpenIpc()
@@ -266,8 +338,11 @@ app.whenReady().then(async () => {
     const missing = join(dataRoot, 'library.db')
     log.error('[main] data root has no library.db', missing)
     dialog.showErrorBox(
-      '数据目录不可用',
-      `找不到 ${missing}。\n请确认磁盘已挂载；或修改 ${bootstrapFile()} 后重新打开。`,
+      t('0f53dd240e131ca9'),
+      t('b57be8b265a1f555', {
+        name1: missing,
+        name2: bootstrapFile(),
+      }),
     )
     app.quit()
     return
@@ -291,7 +366,6 @@ app.whenReady().then(async () => {
     initUpdater()
     broadcastNotify(BACKEND_FAILED)
   }
-
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
@@ -300,7 +374,6 @@ app.whenReady().then(async () => {
     void stopServices()
   })
 })
-
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })

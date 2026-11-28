@@ -4,7 +4,7 @@ import { logger } from '@/infrastructure/logging/logger'
 import { isSectionHidden } from '@/domain/visibility'
 const router = createRouter({
   history: createWebHashHistory(),
-  routes
+  routes,
 })
 
 // 全局路由守卫：隐藏分区直达时重定向首页，其余仅记录导航

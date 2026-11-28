@@ -20,10 +20,7 @@ export interface TimelineNoteUpsert {
   locationName?: string | null
 }
 
-export async function getDateNotes(
-  dateFrom?: string,
-  dateTo?: string,
-): Promise<TimelineNote[]> {
+export async function getDateNotes(dateFrom?: string, dateTo?: string): Promise<TimelineNote[]> {
   const { data } = await client.get<{ items: TimelineNote[] }>('/library/timeline-notes', {
     params: { dateFrom, dateTo },
   })

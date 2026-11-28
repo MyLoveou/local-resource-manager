@@ -21,7 +21,9 @@ export const useSelectionStore = defineStore('selection', () => {
 
   function toggle(id: number): void {
     const has = selectedIds.value.includes(id)
-    selectedIds.value = has ? selectedIds.value.filter((item) => item !== id) : [...selectedIds.value, id]
+    selectedIds.value = has
+      ? selectedIds.value.filter((item) => item !== id)
+      : [...selectedIds.value, id]
     anchorId.value = id
     activeId.value = selectedIds.value.includes(id) ? id : (selectedIds.value.at(-1) ?? null)
   }

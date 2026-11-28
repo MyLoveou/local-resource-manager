@@ -1,14 +1,15 @@
 <template>
   <section class="info-panel-section">
-    <div class="info-panel-section-title">组织</div>
-    <div class="info-panel-label">评分</div>
-    <n-rate
-      allow-half
-      :count="5"
-      :value="rating"
-      @update:value="emit('update:rating', $event)"
-    />
-    <div class="info-panel-label">分类</div>
+    <div class="info-panel-section-title">
+      {{ t('259efe01c7cd4a83') }}
+    </div>
+    <div class="info-panel-label">
+      {{ t('120c26acade4d7ef') }}
+    </div>
+    <n-rate allow-half :count="5" :value="rating" @update:value="emit('update:rating', $event)" />
+    <div class="info-panel-label">
+      {{ t('f7bbdb0b25f2f1f2') }}
+    </div>
     <n-select
       multiple
       filterable
@@ -17,21 +18,25 @@
       :value="categoryIds"
       @update:value="(value: number[]) => emit('update:category-ids', value ?? [])"
     />
-    <div class="info-panel-label">标签（Enter 添加）</div>
+    <div class="info-panel-label">
+      {{ t('e7ba3d4e56e7feab') }}
+    </div>
     <div class="info-panel-tags">
       <n-tag v-for="name in tagNames" :key="name" closable @close="emit('remove-tag', name)">
         {{ name }}
       </n-tag>
       <n-input
         :value="tagInput"
-        placeholder="输入标签"
+        :placeholder="t('b7ad17ac33d624a9')"
         size="small"
         style="width: 120px"
         @update:value="emit('update:tag-input', $event)"
         @keydown.enter.prevent="emit('commit-tag')"
       />
     </div>
-    <div class="info-panel-label">角色</div>
+    <div class="info-panel-label">
+      {{ t('f20d0caa37bfee65') }}
+    </div>
     <n-select
       multiple
       filterable
@@ -41,7 +46,9 @@
       :loading="characterBusy"
       @update:value="(value: number[]) => emit('update:characters', value ?? [])"
     />
-    <div class="info-panel-label">扮演者</div>
+    <div class="info-panel-label">
+      {{ t('3d32d1a3e6899e5a') }}
+    </div>
     <n-select
       multiple
       filterable
@@ -55,6 +62,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { NInput, NRate, NSelect, NTag } from 'naive-ui'
 
 defineProps<{

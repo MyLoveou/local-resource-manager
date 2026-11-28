@@ -2,17 +2,17 @@
   <aside class="category-panel" :class="{ 'category-panel--collapsed': collapsed }">
     <div class="category-panel__head">
       <button type="button" class="category-panel__title" @click="collapsed = !collapsed">
-        <span>分类</span>
+        <span>{{ t('f7bbdb0b25f2f1f2') }}</span>
         <span class="category-panel__chevron">{{ collapsed ? '▸' : '▾' }}</span>
       </button>
       <button
         v-if="!collapsed"
         type="button"
         class="category-panel__manage"
-        title="管理分类"
+        :title="t('6023645cad8de202')"
         @click="$emit('manage')"
       >
-        管理
+        {{ t('bac30a102bcc2825') }}
       </button>
     </div>
     <div v-if="!collapsed" class="category-panel__body">
@@ -22,7 +22,7 @@
         :class="{ 'category-panel__all--active': selectedId === null && !uncategorized }"
         @click="select(null, false)"
       >
-        全部
+        {{ t('2f92b351a679e12d') }}
       </button>
       <button
         type="button"
@@ -30,9 +30,11 @@
         :class="{ 'category-panel__all--active': uncategorized }"
         @click="select(null, true)"
       >
-        未分类
+        {{ t('9f77503ad0050a5d') }}
       </button>
-      <div v-if="nodes.length === 0" class="category-panel__empty">还没有分类</div>
+      <div v-if="nodes.length === 0" class="category-panel__empty">
+        {{ t('63e4fb5fc66bdd6f') }}
+      </div>
       <n-tree
         v-else
         block-line
@@ -49,10 +51,11 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, h, ref, watch } from 'vue'
 import { NTree, type TreeOption } from 'naive-ui'
 import type { CategoryNode } from '@/domain'
-
 const props = defineProps<{
   nodes: CategoryNode[]
   selectedId: number | null
@@ -63,12 +66,9 @@ const emit = defineEmits<{
   manage: []
   createChild: [id: number]
 }>()
-
 const collapsed = ref(false)
 const expandedKeys = ref<Array<string | number>>([])
-
 const treeData = computed<TreeOption[]>(() => props.nodes.map(toOption))
-
 function toOption(node: CategoryNode): TreeOption {
   return {
     key: node.id,
@@ -76,24 +76,44 @@ function toOption(node: CategoryNode): TreeOption {
     children: node.children?.map(toOption),
   }
 }
-
 function renderLabel({ option }: { option: TreeOption }): ReturnType<typeof h> {
   const node = findNode(props.nodes, Number(option.key))
-  return h('span', { class: 'category-panel__label' }, [
-    h('span', { class: 'category-panel__name' }, String(option.label ?? '')),
-    h('span', { class: 'category-panel__count' }, String(node?.count ?? 0)),
-    h('button', {
-      class: 'category-panel__plus',
-      type: 'button',
-      title: '添加子分类',
-      onClick: (event: MouseEvent) => {
-        event.stopPropagation()
-        emit('createChild', Number(option.key))
-      },
-    }, '+'),
-  ])
+  return h(
+    'span',
+    {
+      class: 'category-panel__label',
+    },
+    [
+      h(
+        'span',
+        {
+          class: 'category-panel__name',
+        },
+        String(option.label ?? ''),
+      ),
+      h(
+        'span',
+        {
+          class: 'category-panel__count',
+        },
+        String(node?.count ?? 0),
+      ),
+      h(
+        'button',
+        {
+          class: 'category-panel__plus',
+          type: 'button',
+          title: t('1384dde03e599f11'),
+          onClick: (event: MouseEvent) => {
+            event.stopPropagation()
+            emit('createChild', Number(option.key))
+          },
+        },
+        '+',
+      ),
+    ],
+  )
 }
-
 function findNode(nodes: CategoryNode[], id: number): CategoryNode | null {
   for (const node of nodes) {
     if (node.id === id) return node
@@ -102,7 +122,6 @@ function findNode(nodes: CategoryNode[], id: number): CategoryNode | null {
   }
   return null
 }
-
 function onSelect(keys: Array<string | number>): void {
   const key = keys[0]
   if (key === undefined) {
@@ -111,11 +130,9 @@ function onSelect(keys: Array<string | number>): void {
   }
   select(Number(key), false)
 }
-
 function select(id: number | null, uncategorized: boolean): void {
   emit('select', id, uncategorized)
 }
-
 watch(
   () => props.nodes,
   (nodes) => {
@@ -123,7 +140,9 @@ watch(
       expandedKeys.value = nodes.map((node) => node.id)
     }
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
 </script>
 

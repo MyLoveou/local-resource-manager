@@ -1,15 +1,21 @@
 <template>
   <div class="timelines">
     <div class="timelines__head">
-      <h2>时间线</h2>
-      <n-button size="small" type="primary" @click="editorOpen = true">新建时间线</n-button>
+      <h2>{{ t('8f7cfd14630b68e7') }}</h2>
+      <n-button size="small" type="primary" @click="editorOpen = true">
+        {{ t('06626b2841d16520') }}
+      </n-button>
     </div>
-    <p class="timelines__hint">时间线是按规则自动聚合的资源视图，不复制资源。</p>
-    <div v-if="loading" class="timelines__empty">加载中…</div>
+    <p class="timelines__hint">
+      {{ t('1a76531225a924a6') }}
+    </p>
+    <div v-if="loading" class="timelines__empty">
+      {{ t('069aa5c9b5a69ca9') }}
+    </div>
     <div v-else class="timelines__grid">
       <button type="button" class="timelines__all" @click="open('all')">
-        <span class="timelines__all-title">全部媒体</span>
-        <span class="timelines__all-meta">{{ allCount }} 项 · 图片 + 视频</span>
+        <span class="timelines__all-title">{{ t('9192c6bc565ab0ad') }}</span>
+        <span class="timelines__all-meta">{{ allCount }} {{ t('411c2ea59492de3d') }}</span>
       </button>
       <CollectionCard
         v-for="card in cards"
@@ -25,6 +31,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton } from 'naive-ui'
@@ -34,31 +42,29 @@ import { notify } from '@/application/notify'
 import { getPhotoTimeline, listSavedViews } from '@/infrastructure/http'
 import type { PhotoTile } from '@/domain'
 import { useLibraryStore } from '@/application/stores/library'
-
 interface Card {
   id: number
   name: string
   count: number
   previews: string[]
 }
-
 const router = useRouter()
 const library = useLibraryStore()
 const cards = ref<Card[]>([])
 const allCount = ref(0)
 const loading = ref(false)
 const editorOpen = ref(false)
-
 function previewOf(tiles: PhotoTile[]): string[] {
   return tiles.slice(0, 3).flatMap((tile) => (tile.thumbnailPath ? [tile.thumbnailPath] : []))
 }
-
 async function load(): Promise<void> {
   loading.value = true
   try {
     const [views, all] = await Promise.all([
       listSavedViews(),
-      getPhotoTimeline({ scope: 'media' }),
+      getPhotoTimeline({
+        scope: 'media',
+      }),
     ])
     allCount.value = all.total
     const next: Card[] = []
@@ -84,16 +90,16 @@ async function load(): Promise<void> {
     }
     cards.value = next
   } catch (error) {
-    notify.fromError(error, { context: '读取时间线' })
+    notify.fromError(error, {
+      context: t('a5463073fdbd1cd5'),
+    })
   } finally {
     loading.value = false
   }
 }
-
 function open(id: string): void {
   void router.push(`/timelines/${id}`)
 }
-
 watch(
   () => [
     library.savedViewsRevision,
@@ -102,9 +108,8 @@ watch(
   ],
   () => {
     void load()
-  }
+  },
 )
-
 onMounted(() => {
   void load()
 })

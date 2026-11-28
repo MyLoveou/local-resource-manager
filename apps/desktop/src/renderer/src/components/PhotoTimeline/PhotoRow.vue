@@ -7,24 +7,23 @@
       class="photo-tile"
       :class="{ 'photo-tile--selected': selectedIds.includes(photo.id) }"
       :style="boxStyle(layout.boxes[index])"
-      :aria-label="photo.title || '照片'"
+      :aria-label="photo.title || t('11de29bcbcbaa1c1')"
       @click="onClick($event, photo.id)"
       @dblclick="onDblClick($event, photo.id)"
     >
       <img
         v-if="photo.thumbnailPath"
         :src="resolveCardImageUrl({ thumbnailPath: photo.thumbnailPath, updatedAt: photo.takenAt })"
-        :alt="photo.title || '照片'"
+        :alt="photo.title || t('11de29bcbcbaa1c1')"
         class="photo-tile__img"
         loading="lazy"
         decoding="async"
         draggable="false"
-      >
-      <span v-else class="photo-tile__img photo-tile__img--empty">无缩略图</span>
-      <span
-        v-if="photo.kind === 'video' && photo.duration"
-        class="photo-tile__duration"
-      >{{ durationLabel(photo.duration) }}</span>
+      />
+      <span v-else class="photo-tile__img photo-tile__img--empty">{{ t('c251ff41ece34c89') }}</span>
+      <span v-if="photo.kind === 'video' && photo.duration" class="photo-tile__duration">{{
+        durationLabel(photo.duration)
+      }}</span>
       <span class="photo-tile__overlay">
         <span v-if="photo.takenAt" class="photo-tile__time">{{ timeLabel(photo.takenAt) }}</span>
         <span class="photo-tile__title">{{ photo.title }}</span>
@@ -34,6 +33,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { resolveCardImageUrl } from '@/infrastructure/http'
 import type { PhotoTile } from '@/domain'
 
@@ -50,7 +52,7 @@ const props = withDefaults(
   {
     selectedIds: () => [],
     interactive: 'viewer',
-  }
+  },
 )
 
 const emit = defineEmits<{
@@ -69,7 +71,12 @@ function onDblClick(event: MouseEvent, id: number): void {
   emit('open', id)
 }
 
-function boxStyle(box: { left: number; top: number; width: number; height: number }): Record<string, string> {
+function boxStyle(box: {
+  left: number
+  top: number
+  width: number
+  height: number
+}): Record<string, string> {
   return {
     left: `${box.left}px`,
     top: `${box.top}px`,

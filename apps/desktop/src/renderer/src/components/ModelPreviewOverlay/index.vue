@@ -6,13 +6,22 @@
       :src="src"
       camera-controls
     />
-    <n-button class="model-preview-overlay__close" size="small" circle aria-label="关闭" @click="preview.close">
+    <n-button
+      class="model-preview-overlay__close"
+      size="small"
+      circle
+      :aria-label="t('40ca42b5d43c9ba4')"
+      @click="preview.close"
+    >
       ×
     </n-button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { NButton } from 'naive-ui'
 import '@google/model-viewer'

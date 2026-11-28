@@ -5,14 +5,15 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import ResourceBrowser from '@/components/ResourceBrowser/index.vue'
 import { profileFor, type ResourceType } from '@/domain'
-
 const route = useRoute()
 const type = computed(() => route.meta.resourceType as ResourceType)
-const emptyHint = computed(() => profileFor(type.value)?.emptyHint ?? '暂无资源，请先在顶栏导入')
+const emptyHint = computed(() => profileFor(type.value)?.emptyHint ?? t('8bb4ea41310a2999'))
 </script>
 
 <style scoped lang="less">

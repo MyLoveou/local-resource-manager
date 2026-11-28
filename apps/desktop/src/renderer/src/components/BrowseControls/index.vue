@@ -15,11 +15,8 @@
       :value="session.sort"
       @update:value="(value: string) => patch({ sort: value })"
     />
-    <n-button
-      size="small"
-      @click="toggleOrder"
-    >
-      {{ session.order === 'desc' ? '降序' : '升序' }}
+    <n-button size="small" @click="toggleOrder">
+      {{ session.order === 'desc' ? t('7141ff9cbed4d42f') : t('2f64bf2e81e2bf21') }}
     </n-button>
     <n-select
       size="small"
@@ -27,7 +24,7 @@
       multiple
       filterable
       clearable
-      placeholder="标签"
+      :placeholder="t('48626949531bd197')"
       :options="tagOptions"
       :value="session.tagIds"
       @update:value="(value: number[]) => patch({ tagIds: value ?? [] })"
@@ -38,7 +35,7 @@
       multiple
       filterable
       clearable
-      placeholder="角色"
+      :placeholder="t('f20d0caa37bfee65')"
       :options="characterOptions"
       :value="session.characterIds"
       @update:value="(value: number[]) => patch({ characterIds: value ?? [] })"
@@ -49,7 +46,7 @@
       multiple
       filterable
       clearable
-      placeholder="扮演者"
+      :placeholder="t('3d32d1a3e6899e5a')"
       :options="personOptions"
       :value="session.personIds"
       @update:value="(value: number[]) => patch({ personIds: value ?? [] })"
@@ -60,12 +57,15 @@
       :checked="viewOptions.includeCollected"
       @update:checked="(checked: boolean) => viewOptions.setIncludeCollected(checked)"
     >
-      显示合集内资源
+      {{ t('3a9889d663593c08') }}
     </n-checkbox>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { NButton, NCheckbox, NInput, NSelect } from 'naive-ui'
 import { getTags, listCharacters, listPersons } from '@/infrastructure/http'
@@ -94,14 +94,14 @@ const sortOptions = computed(() =>
   allowedSortKeys(props.status === 'trashed' ? undefined : props.type).map((key) => ({
     label: SORT_LABELS[key] ?? key,
     value: key,
-  }))
+  })),
 )
 
 watch(
   () => session.value.q,
   (value) => {
     localQ.value = value
-  }
+  },
 )
 
 onMounted(() => {
@@ -114,14 +114,14 @@ watch(
   () => props.type,
   () => {
     void loadTags()
-  }
+  },
 )
 
 watch(
   () => library.tagsRevision,
   () => {
     void loadTags()
-  }
+  },
 )
 
 async function loadCharacters(): Promise<void> {
@@ -149,7 +149,7 @@ async function loadTags(): Promise<void> {
   // 本类标签：给类型时只拉该类型实际打过的标签；全库页不传类型（全部标签）
   const tags = await getTags(props.type)
   tagOptions.value = tags.flatMap((tag) =>
-    tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }]
+    tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }],
   )
 }
 

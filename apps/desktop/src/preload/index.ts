@@ -54,11 +54,11 @@ const api = {
   versions: {
     electron: process.versions.electron,
     chrome: process.versions.chrome,
-    node: process.versions.node
+    node: process.versions.node,
   },
   backend: {
     baseUrl: readArg('backend-url') ?? process.env.BACKEND_URL ?? 'http://127.0.0.1:8000',
-    token: readArg('backend-token') ?? process.env.BACKEND_TOKEN ?? ''
+    token: readArg('backend-token') ?? process.env.BACKEND_TOKEN ?? '',
   },
   selectFiles: (filters?: { name: string; extensions: string[] }[]): Promise<string[]> =>
     ipcRenderer.invoke('dialog:selectFiles', filters),
@@ -79,22 +79,35 @@ const api = {
     ipcRenderer.invoke('app:disable-app-root'),
   restartBackend: (): Promise<{ url: string; token: string; changed: boolean }> =>
     ipcRenderer.invoke('app:restart-backend'),
-  showItemInFolder: (path: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+  showItemInFolder: (
+    path: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
     ipcRenderer.invoke('shell:showItemInFolder', { path }),
-  openPath: (path: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+  openPath: (
+    path: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
     ipcRenderer.invoke('shell:openPath', { path }),
-  openWith: (path: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+  openWith: (
+    path: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
     ipcRenderer.invoke('shell:openWith', { path }),
-  openAny: (path: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+  openAny: (
+    path: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
     ipcRenderer.invoke('shell:openAny', { path }),
-  openExternal: (url: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+  openExternal: (
+    url: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
     ipcRenderer.invoke('shell:openExternal', { url }),
   runCommand: (payload: {
     template: string
     path: string
-  }): Promise<{ ok: true } | { ok: false; message: string }> => ipcRenderer.invoke('shell:runCommand', payload),
+  }): Promise<{ ok: true } | { ok: false; message: string }> =>
+    ipcRenderer.invoke('shell:runCommand', payload),
   selectThemeCss: (): Promise<string | null> => ipcRenderer.invoke('dialog:selectThemeCss'),
-  readThemeCss: (path: string): Promise<{ ok: true; css: string } | { ok: false; message: string }> =>
+  readThemeCss: (
+    path: string,
+  ): Promise<{ ok: true; css: string } | { ok: false; message: string }> =>
     ipcRenderer.invoke('theme:readCss', path),
   onAppNotify: (
     handler: (payload: {
@@ -102,7 +115,7 @@ const api = {
       title: string
       description?: string
       duration?: number
-    }) => void
+    }) => void,
   ): void => {
     handlerRef = handler
     if (pendingNotify) handler(pendingNotify)

@@ -27,9 +27,10 @@ export function useWatchAutoRefresh(): void {
       // 后端未起/瞬断：静默，等下次轮询
     }
   }
-
+  // 挂载监听器
   onMounted(() => {
     void poll()
+    // 挂载监听器
     timer = window.setInterval(() => void poll(), POLL_INTERVAL_MS)
   })
 

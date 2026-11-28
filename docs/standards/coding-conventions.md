@@ -19,6 +19,9 @@
 ## 前端
 
 - HTTP 只放 `infrastructure/http`；组件不直接拼 URL
+- **格式单一来源：Prettier**（`.prettierrc.json`：无分号、单引号、printWidth 100、LF）。改完文件跑 `pnpm --filter desktop format`（或 `lint:fix`），不要手工调换行
+- **SFC 的 CSS 必须写在 `<style>` 块内**：写在块外会被 Vue 编译器静默忽略，构建不报错但样式不生效（门禁 `pnpm check:sfc-blocks`）
+- **i18n 边界**：组件用 `useI18n()`（只在 `<script setup>` 顶层）；非组件模块从 `@/i18n` 导入 `t`；主进程用 `src/main/i18n.ts` 的 `t`。禁止在 `.ts` 模块顶层或 `defineProps` 默认值里调 `useI18n()`/`t()`（门禁 `pnpm check:i18n-usage`，清单见 `apps/desktop/i18n-auto.config.mjs`）
 - 跨页选中用 Pinia，不把 InfoPanel 嵌进列表组件
 - 用户可感知错误最终走 Notify（设计已定、**实现未落地**）；过渡期不要再吞成 `null` 且不提示
 - **类型分支用映射**：`ResourceType → 扩展名/对话框过滤/文案` 放 `domain/mediaTypes.ts`（后端 `app/shared/media_types.py`），调用处 `map[type]`，禁止 if/else 选表

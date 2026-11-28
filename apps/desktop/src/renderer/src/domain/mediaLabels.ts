@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 /** 清晰度 / 画质展示（与后端 media_labels 对齐；阈值查表，禁止散落字面量） */
 
 const CLARITY_STANDARD: Record<string, string> = {
@@ -14,7 +15,6 @@ const CLARITY_STANDARD: Record<string, string> = {
   '854x480': '480p',
   '480x854': '480p',
 }
-
 const CLARITY_SHORT_SIDE: [number, string][] = [
   [2160, '4K'],
   [1440, '1440p'],
@@ -22,21 +22,17 @@ const CLARITY_SHORT_SIDE: [number, string][] = [
   [720, '720p'],
   [480, '480p'],
 ]
-
 const EFFICIENT_CODECS = ['hevc', 'h265', 'hev1', 'hvc1', 'av1', 'av01', 'vp9', 'vp09'] as const
 const EFFICIENT_CODEC_BPP_WEIGHT = 1.6
-
 const QUALITY_BPP_LABELS: [number, string][] = [
-  [0.2, '高'],
-  [0.1, '中'],
-  [0.05, '一般'],
+  [0.2, t('583c57fdc8aae574')],
+  [0.1, t('78000b41c50ab510')],
+  [0.05, t('213958db697fe025')],
 ]
-const QUALITY_BPP_FALLBACK = '偏低'
-
+const QUALITY_BPP_FALLBACK = t('1a6832669a547d49')
 const EMPTY_LABEL = '—'
 const BITRATE_MBPS = 1_000_000
 const BITRATE_KBPS = 1_000
-
 export function clarityLabel(width?: number | null, height?: number | null): string {
   if (
     width == null ||
@@ -56,13 +52,12 @@ export function clarityLabel(width?: number | null, height?: number | null): str
   }
   return `${short}p`
 }
-
 export function qualityLabel(
   width?: number | null,
   height?: number | null,
   fps?: number | null,
   bitrate?: number | null,
-  codec?: string | null
+  codec?: string | null,
 ): string {
   if (
     width == null ||
@@ -88,7 +83,6 @@ export function qualityLabel(
   }
   return QUALITY_BPP_FALLBACK
 }
-
 export function formatDuration(seconds?: number | null): string {
   if (seconds == null || seconds < 0 || Number.isNaN(seconds)) return EMPTY_LABEL
   const total = Math.round(seconds)
@@ -98,20 +92,17 @@ export function formatDuration(seconds?: number | null): string {
   if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
   return `${m}:${String(s).padStart(2, '0')}`
 }
-
 export function formatFps(fps?: number | null): string {
   if (fps == null || fps <= 0) return EMPTY_LABEL
   const rounded = Math.round(fps * 100) / 100
   return Number.isInteger(rounded) ? `${rounded} fps` : `${rounded.toFixed(2)} fps`
 }
-
 export function formatBitrate(bps?: number | null): string {
   if (bps == null || bps <= 0) return EMPTY_LABEL
   if (bps >= BITRATE_MBPS) return `${(bps / BITRATE_MBPS).toFixed(1)} Mbps`
   if (bps >= BITRATE_KBPS) return `${(bps / BITRATE_KBPS).toFixed(0)} kbps`
   return `${bps} bps`
 }
-
 export function formatResolution(width?: number | null, height?: number | null): string {
   if (width == null || height == null || width <= 0 || height <= 0) return EMPTY_LABEL
   return `${width}×${height}`

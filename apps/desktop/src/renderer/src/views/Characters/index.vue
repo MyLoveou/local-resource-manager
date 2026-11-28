@@ -1,21 +1,29 @@
 <template>
   <div class="characters">
     <div class="characters__head">
-      <h2>角色</h2>
-      <n-button size="small" type="primary" @click="editorOpen = true">新建角色</n-button>
+      <h2>{{ t('f20d0caa37bfee65') }}</h2>
+      <n-button size="small" type="primary" @click="editorOpen = true">
+        {{ t('193cf0d5a3cc3aab') }}
+      </n-button>
     </div>
-    <p class="characters__hint">按角色、作品整理 cosplay 与图片；扮演者暂用标签过渡。</p>
+    <p class="characters__hint">
+      {{ t('664ca5a4b6e5d11d') }}
+    </p>
     <div class="characters__toolbar">
       <n-input
         v-model:value="q"
         size="small"
         clearable
-        placeholder="搜索角色 / 别名"
+        :placeholder="t('cfc49fcaeaa5eb24')"
         @update:value="load"
       />
     </div>
-    <div v-if="loading" class="characters__empty">加载中…</div>
-    <div v-else-if="characters.length === 0" class="characters__empty">还没有角色</div>
+    <div v-if="loading" class="characters__empty">
+      {{ t('069aa5c9b5a69ca9') }}
+    </div>
+    <div v-else-if="characters.length === 0" class="characters__empty">
+      {{ t('551e22a09ac9e610') }}
+    </div>
     <div v-else class="characters__grid">
       <button
         v-for="character in characters"
@@ -35,8 +43,8 @@
         </span>
         <span class="characters__body">
           <strong>{{ character.name }}</strong>
-          <span>{{ character.workName || '未指定作品' }}</span>
-          <span>{{ character.resourceCount }} 项资源</span>
+          <span>{{ character.workName || t('64b66d1fd0a4f67f') }}</span>
+          <span>{{ character.resourceCount }} {{ t('413ddbd77b3677a9') }}</span>
         </span>
       </button>
     </div>
@@ -45,6 +53,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton, NInput } from 'naive-ui'
@@ -52,24 +62,23 @@ import CharacterEditorModal from '@/components/CharacterEditorModal/index.vue'
 import { notify } from '@/application/notify'
 import { listCharacters, resolveLibraryMediaUrl } from '@/infrastructure/http'
 import type { Character } from '@/domain'
-
 const router = useRouter()
 const characters = ref<Character[]>([])
 const q = ref('')
 const loading = ref(false)
 const editorOpen = ref(false)
-
 async function load(): Promise<void> {
   loading.value = true
   try {
     characters.value = await listCharacters(q.value.trim() || undefined)
   } catch (error) {
-    notify.fromError(error, { context: '读取角色' })
+    notify.fromError(error, {
+      context: t('1c10a45dc8868677'),
+    })
   } finally {
     loading.value = false
   }
 }
-
 onMounted(() => {
   void load()
 })

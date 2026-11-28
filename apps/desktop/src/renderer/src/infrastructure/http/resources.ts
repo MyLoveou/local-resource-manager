@@ -107,12 +107,16 @@ export async function postResourceCover(resourceId: number, path: string): Promi
 }
 
 export async function postResourceSubtitle(resourceId: number, path: string): Promise<Resource> {
-  const { data } = await client.post<Resource>(`/library/resources/${resourceId}/subtitles`, { path })
+  const { data } = await client.post<Resource>(`/library/resources/${resourceId}/subtitles`, {
+    path,
+  })
   return rememberDetail(data)
 }
 
 export async function postResourceTodo(resourceId: number, content: string): Promise<Resource> {
-  const { data } = await client.post<Resource>(`/library/resources/${resourceId}/todos`, { content })
+  const { data } = await client.post<Resource>(`/library/resources/${resourceId}/todos`, {
+    content,
+  })
   return rememberDetail(data)
 }
 
@@ -124,11 +128,11 @@ export interface TodoPatch {
 export async function patchResourceTodo(
   resourceId: number,
   todoId: number,
-  patch: TodoPatch
+  patch: TodoPatch,
 ): Promise<Resource> {
   const { data } = await client.patch<Resource>(
     `/library/resources/${resourceId}/todos/${todoId}`,
-    patch
+    patch,
   )
   return rememberDetail(data)
 }

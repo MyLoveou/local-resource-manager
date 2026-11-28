@@ -90,8 +90,8 @@ export async function getConsumeChannels(): Promise<Record<string, ChannelSettin
 }
 /**
  * 更新刮削设置
- * @param body 
- * @returns 
+ * @param body
+ * @returns
  */
 export async function patchScrapeSettings(body: ScrapeSettingsPatch): Promise<SettingsView> {
   const { data } = await client.patch<SettingsView>('/settings/scrape', body)
@@ -130,7 +130,6 @@ export async function prepareRestore(path: string): Promise<RestorePrepareResult
   return data
 }
 
-
 /**
  * 更新系统设置
  */
@@ -141,9 +140,7 @@ export type SystemPathPatch = Pick<
   'dbPath' | 'libraryPath' | 'logDir' | 'downloadDir' | 'backupDir'
 >
 
-export async function patchSystemSettings(
-  body: Partial<SystemPathPatch>
-): Promise<SettingsView> {
+export async function patchSystemSettings(body: Partial<SystemPathPatch>): Promise<SettingsView> {
   const { data } = await client.patch<SettingsView>('/settings/system', body)
   return data
 }
@@ -172,7 +169,7 @@ export async function relocateData(targetDir: string): Promise<RelocateResult> {
   const { data } = await client.post<RelocateResult>(
     '/settings/relocate',
     { targetDir },
-    { timeout: 60 * 60 * 1000 }
+    { timeout: 60 * 60 * 1000 },
   )
   return data
 }

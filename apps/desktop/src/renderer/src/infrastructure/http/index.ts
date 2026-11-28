@@ -24,12 +24,7 @@ export {
   mergePerson,
   getPersonCharacters,
 } from './persons'
-export {
-  getCategoryTree,
-  createCategory,
-  patchCategory,
-  deleteCategory,
-} from './categories'
+export { getCategoryTree, createCategory, patchCategory, deleteCategory } from './categories'
 export {
   listSavedViews,
   getSavedView,
@@ -83,18 +78,23 @@ export type {
   SuggestionApplyResult,
   SuggestionRejectResult,
 } from '@/domain/smartImport'
-export type { PlaybackProgress, PlaybackProgressInput, ResumeItem, ResumePage } from '@/domain/progress'
+export type {
+  PlaybackProgress,
+  PlaybackProgressInput,
+  ResumeItem,
+  ResumePage,
+} from '@/domain/progress'
 export { getPhotoTimeline, backfillPhotos, backfillThumbnails, rebuildThumbnail } from './photos'
 export { getTags, invalidateTags } from './vocab'
 export { resolveLibraryMediaUrl, resolveCardImageUrl } from './mediaUrl'
-export type { ResourcePatch, TodoPatch, ResourceBatchAction, ResourceBatchResult } from './resources'
+export type {
+  ResourcePatch,
+  TodoPatch,
+  ResourceBatchAction,
+  ResourceBatchResult,
+} from './resources'
 export type { ImportCreate, ImportJob, ImportJobCreated, ImportSourceKind } from './imports'
-export {
-  getSettings,
-  patchScrapeSettings,
-  backupLibrary,
-  prepareRestore,
-} from './settings'
+export { getSettings, patchScrapeSettings, backupLibrary, prepareRestore } from './settings'
 export {
   createScrapeJob,
   getScrapeJob,

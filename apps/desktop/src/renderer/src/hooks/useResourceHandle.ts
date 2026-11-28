@@ -11,7 +11,12 @@ import {
   batchResources as batchResourcesApi,
 } from '@/infrastructure/http'
 import type { Resource } from '@/domain'
-import type { ResourcePatch, TodoPatch, ResourceBatchAction, ResourceBatchResult } from '@/infrastructure/http/resources'
+import type {
+  ResourcePatch,
+  TodoPatch,
+  ResourceBatchAction,
+  ResourceBatchResult,
+} from '@/infrastructure/http/resources'
 
 export function useResourceHandle() {
   const patchResource = (resourceId: number, patch: ResourcePatch): Promise<Resource> => {

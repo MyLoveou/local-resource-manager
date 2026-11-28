@@ -10,7 +10,7 @@
     <div class="timeline-note-form">
       <n-input
         v-model:value="form.title"
-        placeholder="标题（可选，如 C104 Day1）"
+        :placeholder="t('4389647d77c2291d')"
         :maxlength="200"
         :disabled="busy"
       />
@@ -18,34 +18,40 @@
         v-model:value="form.body"
         type="textarea"
         :rows="4"
-        placeholder="备注内容"
+        :placeholder="t('bf77904171de2fdd')"
         :maxlength="5000"
         :disabled="busy"
       />
       <n-input
         v-model:value="form.location"
-        placeholder="地点（可选，如东京国际展示场）"
+        :placeholder="t('ffb31b251a0a806b')"
         :maxlength="200"
         :disabled="busy"
       />
       <p class="timeline-note-form__hint">
-        地点只保存名称，不修改照片 EXIF；地图使用照片自带 GPS。
+        {{ t('175861eb303d58b0') }}
       </p>
     </div>
     <template #footer>
       <div class="timeline-note-form__actions">
         <n-button v-if="note" size="small" type="error" ghost :disabled="busy" @click="remove">
-          删除备注
+          {{ t('defb1a66f6c5bb5f') }}
         </n-button>
         <span class="timeline-note-form__spacer" />
-        <n-button size="small" :disabled="busy" @click="close">取消</n-button>
-        <n-button size="small" type="primary" :loading="busy" @click="save">保存</n-button>
+        <n-button size="small" :disabled="busy" @click="close">
+          {{ t('76882f60d46d99d1') }}
+        </n-button>
+        <n-button size="small" type="primary" :loading="busy" @click="save">
+          {{ t('9fe16103b2e338ac') }}
+        </n-button>
       </div>
     </template>
   </n-modal>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, reactive, ref, watch } from 'vue'
 import { NButton, NInput, NModal } from 'naive-ui'
 import { notify } from '@/application/notify'
@@ -56,7 +62,6 @@ import {
   upsertSavedViewNote,
   type TimelineNote,
 } from '@/infrastructure/http'
-
 const props = defineProps<{
   show: boolean
   date?: string | null
@@ -68,29 +73,36 @@ const emit = defineEmits<{
   saved: [note: TimelineNote]
   deleted: []
 }>()
-
-const form = reactive({ title: '', body: '', location: '' })
+const form = reactive({
+  title: '',
+  body: '',
+  location: '',
+})
 const busy = ref(false)
-const title = computed(() => (props.date ? `日期备注 · ${props.date}` : '时间线备注'))
-
+const title = computed(() =>
+  props.date
+    ? t('4c8edb837e9e596a', {
+        name1: props.date,
+      })
+    : t('4d2c0d6c759b1bb4'),
+)
 function reset(): void {
   form.title = props.note?.title ?? ''
   form.body = props.note?.body ?? ''
   form.location = props.note?.locationName ?? ''
 }
-
 watch(
   () => [props.show, props.note] as const,
   ([show]) => {
     if (show) reset()
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
-
 function close(): void {
   emit('update:show', false)
 }
-
 async function save(): Promise<void> {
   if (busy.value) return
   busy.value = true
@@ -105,14 +117,15 @@ async function save(): Promise<void> {
       : await upsertSavedViewNote(props.savedViewId as number, body)
     emit('saved', saved)
     emit('update:show', false)
-    notify.toast.success('备注已保存')
+    notify.toast.success(t('a758e4350de55278'))
   } catch (error) {
-    notify.fromError(error, { context: '保存备注' })
+    notify.fromError(error, {
+      context: t('eec1e6abf68885b5'),
+    })
   } finally {
     busy.value = false
   }
 }
-
 async function remove(): Promise<void> {
   if (!props.note || busy.value) return
   busy.value = true
@@ -121,9 +134,11 @@ async function remove(): Promise<void> {
     else if (props.savedViewId != null) await deleteSavedViewNote(props.savedViewId)
     emit('deleted')
     emit('update:show', false)
-    notify.toast.success('备注已删除')
+    notify.toast.success(t('10b1ec843ad6239c'))
   } catch (error) {
-    notify.fromError(error, { context: '删除备注' })
+    notify.fromError(error, {
+      context: t('defb1a66f6c5bb5f'),
+    })
   } finally {
     busy.value = false
   }

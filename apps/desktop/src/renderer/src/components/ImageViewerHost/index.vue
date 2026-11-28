@@ -20,12 +20,16 @@
     />
     <div v-if="loadError" class="image-viewer-host__error">
       <p>{{ errorText }}</p>
-      <n-button size="small" @click="$emit('openExternal')">用外部应用打开</n-button>
+      <n-button size="small" @click="$emit('openExternal')">
+        {{ t('b94fd6dfc4e0ccf9') }}
+      </n-button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NButton } from 'naive-ui'
 import {
@@ -33,17 +37,14 @@ import {
   type InlineImageViewer,
 } from '@/infrastructure/viewer/createInlineImageViewer'
 import { isLikelyUnsupportedInlineFormat } from '@/utils/imageFormat'
-
 const props = defineProps<{
   src: string
   animated?: boolean
   format?: string | null
 }>()
-
 defineEmits<{
   openExternal: []
 }>()
-
 const hostRef = ref<HTMLElement | null>(null)
 const loadError = ref(false)
 const scale = ref(1)
@@ -51,13 +52,9 @@ let viewer: InlineImageViewer | null = null
 let resizeFrame = 0
 let resizeTimer = 0
 let observer: ResizeObserver | null = null
-
 const errorText = computed(() =>
-  isLikelyUnsupportedInlineFormat(props.format)
-    ? '无法在应用内显示此图片（常见于 HEIC），请用系统看图软件打开。'
-    : '无法显示此图片，请用系统应用打开。'
+  isLikelyUnsupportedInlineFormat(props.format) ? t('3ac3ff2c7103ec01') : t('09dbc80abfa57f09'),
 )
-
 function destroyViewer(): void {
   observer?.disconnect()
   observer = null
@@ -72,7 +69,6 @@ function destroyViewer(): void {
   viewer?.destroy()
   viewer = null
 }
-
 function ensureViewer(): void {
   if (props.animated || viewer || !hostRef.value) return
   viewer = createInlineImageViewer(hostRef.value, {
@@ -84,7 +80,6 @@ function ensureViewer(): void {
     },
   })
 }
-
 function scheduleResize(): void {
   if (resizeFrame !== 0) return
   resizeFrame = window.requestAnimationFrame(() => {
@@ -96,20 +91,16 @@ function scheduleResize(): void {
     }, 80)
   })
 }
-
 function onNativeError(): void {
   loadError.value = true
 }
-
 function onNativeLoad(): void {
   loadError.value = false
 }
-
 function onWheel(event: WheelEvent): void {
   const next = event.deltaY < 0 ? scale.value * 1.1 : scale.value / 1.1
   scale.value = Math.min(8, Math.max(0.2, next))
 }
-
 onMounted(() => {
   if (props.animated) return
   ensureViewer()
@@ -121,7 +112,6 @@ onMounted(() => {
     observer.observe(hostRef.value)
   }
 })
-
 watch(
   () => [props.src, props.animated] as const,
   async ([url, animated]) => {
@@ -134,9 +124,8 @@ watch(
     await nextTick()
     ensureViewer()
     if (url) viewer?.setSrc(url)
-  }
+  },
 )
-
 onBeforeUnmount(() => {
   destroyViewer()
 })

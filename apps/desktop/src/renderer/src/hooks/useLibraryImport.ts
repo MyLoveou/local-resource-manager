@@ -1,8 +1,16 @@
+import { t } from '@/i18n'
 /**
  * 导入向导：选类型 → 选文件/目录 → 轮询后端 job。
  */
 import { computed, ref } from 'vue'
-import { createImport, getCategoryTree, getImportJob, getTags, invalidateTags, previewImport } from '@/infrastructure/http'
+import {
+  createImport,
+  getCategoryTree,
+  getImportJob,
+  getTags,
+  invalidateTags,
+  previewImport,
+} from '@/infrastructure/http'
 import type { ImportPreview } from '@/infrastructure/http'
 import type { ImportJob, ImportSourceKind } from '@/infrastructure/http'
 import { useLibraryStore } from '@/application/stores/library'
@@ -18,13 +26,10 @@ import {
   type StorageKind,
 } from '@/domain'
 import type { ResourceType } from '@/domain'
-
 export { ENABLED_IMPORT_TYPES }
-
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
-
 export function useLibraryImport() {
   const library = useLibraryStore()
   const visible = ref(false)
@@ -36,8 +41,18 @@ export function useLibraryImport() {
   const mapVisible = ref(true)
   const categoryIds = ref<number[]>([])
   const tagIds = ref<number[]>([])
-  const categoryOptions = ref<{ label: string; value: number }[]>([])
-  const tagOptions = ref<{ label: string; value: number }[]>([])
+  const categoryOptions = ref<
+    {
+      label: string
+      value: number
+    }[]
+  >([])
+  const tagOptions = ref<
+    {
+      label: string
+      value: number
+    }[]
+  >([])
   const tagNamesById = ref(new Map<number, string>())
   const job = ref<ImportJob | null>(null)
   const busy = ref(false)
@@ -45,9 +60,8 @@ export function useLibraryImport() {
   const picking = ref(false)
   const errorMessage = ref('')
   const allowsMultipleStorage = computed(
-    () => (profileFor(resourceType.value)?.allowedStorage.length ?? 1) > 1
+    () => (profileFor(resourceType.value)?.allowedStorage.length ?? 1) > 1,
   )
-
   function open(): void {
     visible.value = true
     step.value = 'type'
@@ -59,12 +73,10 @@ export function useLibraryImport() {
     mapVisible.value = true
     busy.value = false
   }
-
   function close(): void {
     if (busy.value) return
     visible.value = false
   }
-
   async function loadMeta(): Promise<void> {
     try {
       const [tree, tags] = await Promise.all([
@@ -76,16 +88,22 @@ export function useLibraryImport() {
         value: node.id,
       }))
       tagOptions.value = tags.flatMap((tag) =>
-        tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }]
+        tag.id === undefined
+          ? []
+          : [
+              {
+                label: tag.name,
+                value: tag.id,
+              },
+            ],
       )
       tagNamesById.value = new Map(
-        tags.flatMap((tag) => (tag.id === undefined ? [] : [[tag.id, tag.name] as const]))
+        tags.flatMap((tag) => (tag.id === undefined ? [] : [[tag.id, tag.name] as const])),
       )
     } catch (error) {
       console.error(error)
     }
   }
-
   function goSource(): void {
     const profile = profileFor(resourceType.value)
     sourceKind.value = DEFAULT_IMPORT_SOURCE_KIND[resourceType.value]
@@ -93,14 +111,13 @@ export function useLibraryImport() {
     step.value = 'source'
     void loadMeta()
   }
-
   async function pickAndImport(): Promise<void> {
     if (busy.value || picking.value) return
     picking.value = true
     errorMessage.value = ''
     const filter = fileFilterForResourceType(resourceType.value)
     if (!filter) {
-      errorMessage.value = '不支持的资源类型'
+      errorMessage.value = t('898d59e4bbf206a9')
       picking.value = false
       return
     }
@@ -116,13 +133,12 @@ export function useLibraryImport() {
       paths = await pickers[sourceKind.value]()
       if (paths.length === 0) return
     } catch {
-      errorMessage.value = '无法打开文件选择框'
+      errorMessage.value = t('015a8c026a6d4f2c')
       step.value = 'progress'
       return
     } finally {
       picking.value = false
     }
-
     busy.value = true
     step.value = 'progress'
     try {
@@ -136,8 +152,7 @@ export function useLibraryImport() {
             ? false
             : undefined,
         mapVisible:
-          (resourceType.value === 'image' || resourceType.value === 'video') &&
-          !mapVisible.value
+          (resourceType.value === 'image' || resourceType.value === 'video') && !mapVisible.value
             ? false
             : undefined,
         categoryIds: categoryIds.value.length ? categoryIds.value : undefined,
@@ -165,14 +180,23 @@ export function useLibraryImport() {
           home: true,
         })
       } else {
-        errorMessage.value = current.error || '导入失败'
+        errorMessage.value = current.error || t('4d62944039df8e42')
       }
     } catch (err) {
-      const status = (err as { response?: { status?: number; data?: { detail?: string } } }).response
+      const status = (
+        err as {
+          response?: {
+            status?: number
+            data?: {
+              detail?: string
+            }
+          }
+        }
+      ).response
       if (status?.status === 409) {
-        errorMessage.value = '正在导入，请稍候'
+        errorMessage.value = t('44e46f7173036d23')
       } else {
-        errorMessage.value = status?.data?.detail || '导入失败'
+        errorMessage.value = status?.data?.detail || t('4d62944039df8e42')
       }
     } finally {
       busy.value = false
@@ -186,15 +210,17 @@ export function useLibraryImport() {
     busy.value = true
     errorMessage.value = ''
     try {
-      preview.value = await previewImport({ type: resourceType.value, path: dir })
+      preview.value = await previewImport({
+        type: resourceType.value,
+        path: dir,
+      })
     } catch {
-      errorMessage.value = '预览失败'
+      errorMessage.value = t('82ddc50a381ca18f')
       preview.value = null
     } finally {
       busy.value = false
     }
   }
-
   return {
     visible,
     step,

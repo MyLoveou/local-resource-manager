@@ -65,5 +65,17 @@ export const useCategoryTreeStore = defineStore('categoryTree', () => {
     else trees.value = {}
   }
 
-  return { trees, loading, error, current, treeFor, load, setTree, create, update, remove, invalidate }
+  return {
+    trees,
+    loading,
+    error,
+    current,
+    treeFor,
+    load,
+    setTree,
+    create,
+    update,
+    remove,
+    invalidate,
+  }
 })

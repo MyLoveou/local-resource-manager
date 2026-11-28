@@ -10,14 +10,24 @@
         @progress="onProgress"
       />
     </div>
-    <div v-if="nowPlayingLabel" class="video-player-overlay__now">{{ nowPlayingLabel }}</div>
-    <n-button class="video-player-overlay__close" size="small" circle aria-label="关闭" @click="close">
+    <div v-if="nowPlayingLabel" class="video-player-overlay__now">
+      {{ nowPlayingLabel }}
+    </div>
+    <n-button
+      class="video-player-overlay__close"
+      size="small"
+      circle
+      :aria-label="t('40ca42b5d43c9ba4')"
+      @click="close"
+    >
       ×
     </n-button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { NButton } from 'naive-ui'
 import VideoPlayerHost from '@/components/VideoPlayer/index.vue'
@@ -33,16 +43,16 @@ import { getSubtitles } from '@/infrastructure/http/seriesAssets'
 import { getAudioTracks, type AudioTrack } from '@/infrastructure/http/audio'
 import type { SubtitleTrack } from '@/domain/subtitle'
 import { FILE_ROLE, type Resource } from '@/domain'
-
 const player = useVideoPlayerStore()
 const current = ref<Resource | null>(null)
 const startPosition = ref(0)
 /** 续播位置取到之前不渲染播放器，避免先从头播再跳回去。 */
 const resumeReady = ref(false)
-
 let lastReported = 0
-let lastSnapshot: { position: number; duration: number } | null = null
-
+let lastSnapshot: {
+  position: number
+  duration: number
+} | null = null
 watch(
   () => [player.visible, player.currentId] as const,
   async ([visible, id]) => {
@@ -58,9 +68,10 @@ watch(
       if (player.currentId === id) current.value = null
     }
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
-
 const activeFile = computed(() => {
   if (player.currentId == null || !player.visible) return undefined
   const files = current.value?.files ?? []
@@ -70,7 +81,6 @@ const activeFile = computed(() => {
       : files.find((item) => item.id === player.currentFileId)
   return picked ?? files.find((item) => item.role === FILE_ROLE.PRIMARY) ?? files[0]
 })
-
 const videoSrc = computed(() => resolveLibraryMediaUrl(activeFile.value?.contentUrl ?? ''))
 
 /** 正在播放哪一集：集号 + 标题 + 时长，或特典标题 */
@@ -81,7 +91,11 @@ const nowPlayingLabel = computed(() => {
   for (const season of row.seasons ?? []) {
     for (const episode of season.episodes ?? []) {
       if (episode.fileId !== fileId) continue
-      const parts = [`第 ${episode.episodeNumber} 集`]
+      const parts = [
+        t('b875f97017b4de62', {
+          name1: episode.episodeNumber,
+        }),
+      ]
       if (episode.title) parts.push(episode.title)
       const dur = formatDuration(episode.duration)
       if (dur) parts.push(dur)
@@ -91,11 +105,12 @@ const nowPlayingLabel = computed(() => {
   const extra = (row.extras ?? []).find((item) => item.fileId === fileId)
   if (extra) {
     const dur = formatDuration(extra.duration)
-    return dur ? `${extra.title || '特典'} · ${dur}` : extra.title || '特典'
+    return dur
+      ? `${extra.title || t('aa9f3194aea5872f')} · ${dur}`
+      : extra.title || t('aa9f3194aea5872f')
   }
   return ''
 })
-
 function formatDuration(seconds?: number | null): string {
   if (!seconds || !Number.isFinite(seconds) || seconds <= 0) return ''
   const total = Math.round(seconds)
@@ -107,7 +122,6 @@ function formatDuration(seconds?: number | null): string {
 }
 /** 当前文件的音轨；多于一条时播放器才显示切换入口 */
 const audioTracks = ref<AudioTrack[]>([])
-
 watch(
   () => [player.visible, player.currentId, activeFile.value?.id] as const,
   async ([visible, id, fileId]) => {
@@ -122,7 +136,9 @@ watch(
       audioTracks.value = []
     }
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
 
 /** 当前资源的字幕轨；按集过滤，资源级（episodeId 为空）始终可用 */
@@ -137,7 +153,6 @@ const subtitleEpisodeId = computed(() => {
   }
   return null
 })
-
 watch(
   () => [player.visible, player.currentId] as const,
   async ([visible, id]) => {
@@ -154,9 +169,10 @@ watch(
       tracks.value = []
     }
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
-
 watch(
   () => [player.visible, player.currentId, activeFile.value?.id] as const,
   async ([visible, id, fileId]) => {
@@ -180,11 +196,15 @@ watch(
       }
     }
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
-
 function onProgress(payload: { position: number; duration: number; ended: boolean }): void {
-  lastSnapshot = { position: payload.position, duration: payload.duration }
+  lastSnapshot = {
+    position: payload.position,
+    duration: payload.duration,
+  }
   if (payload.ended) {
     void flush(true)
     return
@@ -193,7 +213,6 @@ function onProgress(payload: { position: number; duration: number; ended: boolea
   if (Math.abs(payload.position - lastReported) < PROGRESS_REPORT_INTERVAL_SECONDS) return
   void flush(false)
 }
-
 async function flush(ended: boolean): Promise<void> {
   const resourceId = player.currentId
   const fileId = activeFile.value?.id
@@ -211,21 +230,18 @@ async function flush(ended: boolean): Promise<void> {
     // 进度上报失败不打扰用户
   }
 }
-
 async function close(): Promise<void> {
   await flush(false)
   player.close()
 }
-
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   return Boolean(
     target.closest(
-      'input, textarea, [contenteditable="true"], .n-input, .n-base-selection, .n-select, .n-rate'
-    )
+      'input, textarea, [contenteditable="true"], .n-input, .n-base-selection, .n-select, .n-rate',
+    ),
   )
 }
-
 function onKey(event: KeyboardEvent): void {
   if (!player.visible) return
   if (event.key !== 'Escape') return
@@ -237,7 +253,6 @@ function onKey(event: KeyboardEvent): void {
   if (isTypingTarget(event.target)) return
   void close()
 }
-
 onMounted(() => {
   window.addEventListener('keydown', onKey)
 })

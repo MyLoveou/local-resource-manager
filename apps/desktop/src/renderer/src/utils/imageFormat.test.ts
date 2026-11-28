@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { isAnimatedImageFormat, isLikelyUnsupportedInlineFormat, webpBytesAreAnimated } from './imageFormat.ts'
+import {
+  isAnimatedImageFormat,
+  isLikelyUnsupportedInlineFormat,
+  webpBytesAreAnimated,
+} from './imageFormat.ts'
 
 describe('imageFormat', () => {
   it('treats gif and webp as animated', () => {

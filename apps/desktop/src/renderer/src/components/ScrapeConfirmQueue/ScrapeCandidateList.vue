@@ -1,9 +1,7 @@
 <template>
   <div class="scrape-cands" role="listbox">
     <template v-for="group in groups" :key="group.source">
-      <div class="scrape-cands__group">
-        {{ group.label }} · {{ group.items.length }}
-      </div>
+      <div class="scrape-cands__group">{{ group.label }} · {{ group.items.length }}</div>
       <button
         v-for="(item, index) in group.items"
         :key="item.id ?? `${item.jobId}-${item.url}-${index}`"
@@ -22,8 +20,12 @@
           referrerpolicy="no-referrer"
         />
         <div>
-          <div class="scrape-cands__title">{{ item.title }}</div>
-          <div class="scrape-cands__src">{{ item.source }}</div>
+          <div class="scrape-cands__title">
+            {{ item.title }}
+          </div>
+          <div class="scrape-cands__src">
+            {{ item.source }}
+          </div>
         </div>
       </button>
     </template>
@@ -31,15 +33,15 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed } from 'vue'
 import { scrapeImageSrc } from '@/infrastructure/http/scrape'
 import type { Candidate } from '@/domain'
-
 const props = defineProps<{
   candidates: Candidate[]
   pickedId: number | null
 }>()
-
 defineEmits<{
   pick: [number | null]
 }>()
@@ -47,12 +49,11 @@ defineEmits<{
 /** 渠道显示名；每渠道的结果单独成组，互不混合。 */
 const SOURCE_LABEL: Record<string, string> = {
   bangumi: 'Bangumi',
-  mikan: '蜜柑',
-  bilibili: 'B 站',
+  mikan: t('3dd98a843ffa7690'),
+  bilibili: t('235d983a52ca69cb'),
   tmdb: 'TMDB',
-  og: '网页',
+  og: t('d5efbb161d9b4d11'),
 }
-
 const groups = computed(() => {
   const order: string[] = []
   const buckets = new Map<string, Candidate[]>()
@@ -70,7 +71,6 @@ const groups = computed(() => {
     items: buckets.get(source)!,
   }))
 })
-
 function thumbSrc(url: string | null | undefined): string | undefined {
   if (!url) return undefined
   try {

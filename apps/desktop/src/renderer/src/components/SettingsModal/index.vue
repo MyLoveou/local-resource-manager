@@ -2,7 +2,7 @@
   <n-modal
     :show="show"
     preset="card"
-    title="设置"
+    :title="t('5a95df08f8d1e595')"
     style="width: 640px"
     @update:show="onShow"
   >
@@ -12,15 +12,9 @@
       :value="activeTab"
       @update:value="activeTab = $event"
     >
-      <n-tab-pane
-        name="scrape"
-        tab="刮削"
-      >
-        <p
-          v-if="view?.scrape.tmdb.envLocked"
-          class="set-modal__hint"
-        >
-          TMDB Key 由环境变量提供
+      <n-tab-pane name="scrape" :tab="t('30a1b98cbc6eb7d1')">
+        <p v-if="view?.scrape.tmdb.envLocked" class="set-modal__hint">
+          {{ t('39d641cd294bf244') }}
         </p>
         <n-form-item label="TMDB API Key">
           <n-input
@@ -31,13 +25,10 @@
             :placeholder="tmdbPlaceholder"
           />
         </n-form-item>
-        <p
-          v-if="view?.scrape.bangumi.envLocked"
-          class="set-modal__hint"
-        >
-          Bangumi Token 由环境变量提供
+        <p v-if="view?.scrape.bangumi.envLocked" class="set-modal__hint">
+          {{ t('ccf7a225d08bc4f9') }}
         </p>
-        <n-form-item label="Bangumi Token（可选）">
+        <n-form-item :label="t('93dce8e8a6e54a50')">
           <n-input
             v-model:value="bangumiToken"
             type="password"
@@ -46,48 +37,24 @@
             :placeholder="bangumiPlaceholder"
           />
         </n-form-item>
-        <p
-          v-if="view?.scrape.mikan.envLocked"
-          class="set-modal__hint"
-        >
-          蜜柑地址由环境变量提供
+        <p v-if="view?.scrape.mikan.envLocked" class="set-modal__hint">
+          {{ t('a5902f030bdfad3b') }}
         </p>
-        <n-form-item label="蜜柑 Base URL">
-          <n-input
-            v-model:value="mikanUrl"
-            :disabled="busy || view?.scrape.mikan.envLocked"
-          />
+        <n-form-item :label="t('8fff62aab75067e4')">
+          <n-input v-model:value="mikanUrl" :disabled="busy || view?.scrape.mikan.envLocked" />
         </n-form-item>
-        <n-button
-          size="small"
-          type="primary"
-          :loading="busy"
-          @click="saveScrape"
-        >
-          保存
+        <n-button size="small" type="primary" :loading="busy" @click="saveScrape">
+          {{ t('9fe16103b2e338ac') }}
         </n-button>
       </n-tab-pane>
-      <n-tab-pane
-        name="system"
-        tab="系统"
-      >
-        <SystemPathsPanel
-          :view="view"
-          @update:view="view = $event"
-        />
+      <n-tab-pane name="system" :tab="t('761166e30fd6d173')">
+        <SystemPathsPanel :view="view" @update:view="view = $event" />
       </n-tab-pane>
-      <n-tab-pane
-        name="consume"
-        tab="消费渠道"
-      >
+      <n-tab-pane name="consume" :tab="t('e79c7889f66d4ce5')">
         <p class="set-modal__hint">
-          自定义命令按空格拆成参数，{path} 单独成一段，不要加引号。例如：mpv {path}
+          {{ t('4f8aa6081c22e6d7') }}
         </p>
-        <div
-          v-for="row in channelRows"
-          :key="row.type"
-          class="set-modal__channel"
-        >
+        <div v-for="row in channelRows" :key="row.type" class="set-modal__channel">
           <div class="set-modal__label">
             {{ row.label }}
           </div>
@@ -102,51 +69,29 @@
             v-if="channels[row.type]?.mode === 'command'"
             size="small"
             :value="channels[row.type]?.command ?? ''"
-            placeholder="程序 {path}"
+            :placeholder="t('be60e46743027553')"
             :disabled="busy"
             @update:value="(value: string) => setCommand(row.type, value)"
           />
         </div>
-        <n-button
-          size="small"
-          type="primary"
-          :loading="busy"
-          @click="saveConsume"
-        >
-          保存
+        <n-button size="small" type="primary" :loading="busy" @click="saveConsume">
+          {{ t('9fe16103b2e338ac') }}
         </n-button>
       </n-tab-pane>
-      <n-tab-pane
-        name="watch"
-        tab="监视目录"
-      >
-        <p
-          v-if="watchEnvLocked"
-          class="set-modal__hint"
-        >
-          监视目录由环境变量提供，不能在此修改
+      <n-tab-pane name="watch" :tab="t('ea7759bb9429e260')">
+        <p v-if="watchEnvLocked" class="set-modal__hint">
+          {{ t('7a04e61441da8680') }}
         </p>
-        <p
-          v-else
-          class="set-modal__hint"
-        >
-          按资源类型监视源目录，目录内新增文件会自动进入对应类型。保存后立即生效。
+        <p v-else class="set-modal__hint">
+          {{ t('4a946761c8fb0710') }}
         </p>
-        <div
-          v-for="row in watchRows"
-          :key="row.type"
-          class="set-modal__watch"
-        >
+        <div v-for="row in watchRows" :key="row.type" class="set-modal__watch">
           <div class="set-modal__watch-head">
             <div class="set-modal__label">
               {{ row.label }}
             </div>
-            <n-button
-              size="tiny"
-              :disabled="busy || watchEnvLocked"
-              @click="addWatchDir(row.type)"
-            >
-              添加目录
+            <n-button size="tiny" :disabled="busy || watchEnvLocked" @click="addWatchDir(row.type)">
+              {{ t('d8c279d49d279377') }}
             </n-button>
           </div>
           <div class="set-modal__watch-tags">
@@ -160,10 +105,9 @@
             >
               {{ dir }}
             </n-tag>
-            <span
-              v-if="!(watchDirs[row.type]?.length)"
-              class="set-modal__watch-empty"
-            >未监视</span>
+            <span v-if="!watchDirs[row.type]?.length" class="set-modal__watch-empty">{{
+              t('0e37794d4590895d')
+            }}</span>
           </div>
         </div>
         <n-button
@@ -173,15 +117,12 @@
           :disabled="watchEnvLocked"
           @click="saveWatch"
         >
-          保存
+          {{ t('9fe16103b2e338ac') }}
         </n-button>
       </n-tab-pane>
-      <n-tab-pane
-        name="parse"
-        tab="命名解析"
-      >
+      <n-tab-pane name="parse" :tab="t('c643d5a120b2ba93')">
         <p class="set-modal__hint">
-          每行一条正则，命名组：title / author / bv / ep / date。用户规则优先于内置 bilidown 规则；不匹配时按文件名原样导入。文件名带 BV 的视频会自动获取元数据。
+          {{ t('c7f855a27eafe4f6') }}
         </p>
         <n-input
           type="textarea"
@@ -197,7 +138,7 @@
             :disabled="busy"
             @update:value="parseTitleWithEp = $event"
           />
-          <span>标题带 EP 前缀（43. 标题）</span>
+          <span>{{ t('5e54d8a6b80f32dd') }}</span>
         </div>
         <div class="set-modal__parse-switches">
           <n-switch
@@ -205,50 +146,32 @@
             :disabled="busy"
             @update:value="parseAutoCollection = $event"
           />
-          <span>监视视频自动归集合集（按目录名）</span>
+          <span>{{ t('f8bb949fe07ec2a5') }}</span>
         </div>
-        <n-button
-          size="small"
-          type="primary"
-          :loading="busy"
-          @click="saveParse"
-        >
-          保存
+        <n-button size="small" type="primary" :loading="busy" @click="saveParse">
+          {{ t('9fe16103b2e338ac') }}
         </n-button>
       </n-tab-pane>
-      <n-tab-pane
-        name="update"
-        tab="更新"
-      >
+      <n-tab-pane name="update" :tab="t('c1a5e842390650eb')">
         <p class="set-modal__hint">
-          当前版本：{{ update.status.currentVersion || '—' }}
+          {{ t('20e741195461bf16') }}{{ update.status.currentVersion || '—' }}
         </p>
-        <p class="set-modal__hint">
-          状态：{{ updatePhaseLabel }}
-        </p>
+        <p class="set-modal__hint">{{ t('fe3900b31b3cc8ef') }}{{ updatePhaseLabel }}</p>
         <n-progress
           v-if="update.status.phase === 'downloading'"
           type="line"
           :percentage="update.status.percent ?? 0"
           :height="6"
         />
-        <p
-          v-if="update.status.phase === 'downloading'"
-          class="set-modal__progress"
-        >
+        <p v-if="update.status.phase === 'downloading'" class="set-modal__progress">
           {{ updateProgressDetail }}
         </p>
-        <pre
-          v-if="update.status.releaseNotes"
-          class="set-modal__notes"
-        >{{ update.status.releaseNotes }}</pre>
+        <pre v-if="update.status.releaseNotes" class="set-modal__notes">{{
+          update.status.releaseNotes
+        }}</pre>
         <div class="set-modal__parse-switches">
-          <n-button
-            size="small"
-            :loading="update.status.phase === 'checking'"
-            @click="checkUpdate"
-          >
-            检查更新
+          <n-button size="small" :loading="update.status.phase === 'checking'" @click="checkUpdate">
+            {{ t('8d48fb38980ce3c3') }}
           </n-button>
           <n-button
             v-if="update.status.phase === 'available'"
@@ -256,7 +179,7 @@
             type="primary"
             @click="update.download()"
           >
-            下载更新
+            {{ t('f8d43689bb6caf10') }}
           </n-button>
           <n-button
             v-if="update.status.phase === 'downloaded'"
@@ -264,19 +187,14 @@
             type="primary"
             @click="update.install()"
           >
-            重启安装
+            {{ t('e6e7276d11d97ca5') }}
           </n-button>
-          <n-button
-            v-if="showManualDownload"
-            size="small"
-            quaternary
-            @click="openReleasePage"
-          >
-            手动下载
+          <n-button v-if="showManualDownload" size="small" quaternary @click="openReleasePage">
+            {{ t('48696fe112593132') }}
           </n-button>
         </div>
         <p class="set-modal__hint set-modal__speed-tip">
-          自动下载走 GitHub，速度受网络影响；较慢时可手动下载安装包。
+          {{ t('1114a8822973f793') }}
         </p>
       </n-tab-pane>
     </n-tabs>
@@ -284,8 +202,21 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
-import { NButton, NFormItem, NInput, NModal, NProgress, NSelect, NSwitch, NTabPane, NTabs, NTag } from 'naive-ui'
+import {
+  NButton,
+  NFormItem,
+  NInput,
+  NModal,
+  NProgress,
+  NSelect,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+} from 'naive-ui'
 import { notify } from '@/application/notify'
 import {
   getSettings,
@@ -300,34 +231,39 @@ import {
 import { TYPE_PROFILES } from '@/domain'
 import { useUpdateStore } from '@/application/stores/update'
 import SystemPathsPanel from './SystemPathsPanel.vue'
-const props = defineProps<{ show: boolean; tab?: string }>()
+const props = defineProps<{
+  show: boolean
+  tab?: string
+}>()
 const update = useUpdateStore()
 const updatePhaseLabel = computed(() => {
   const status = update.status
   switch (status.phase) {
     case 'idle':
-      return '未检查'
+      return t('66bbccbe28df4060')
     case 'checking':
-      return '检查中…'
+      return t('4fe264dd1cb2f89c')
     case 'available':
-      return `发现新版本 ${status.version ?? ''}`
+      return t('2427a8e54ef52531', {
+        name1: status.version ?? '',
+      })
     case 'downloading':
-      return `下载中 ${status.percent ?? 0}%`
+      return t('d7cb6bd79356192b', {
+        name1: status.percent ?? 0,
+      })
     case 'downloaded':
-      return '已下载，待重启安装'
+      return t('7b30f557a2b8572a')
     case 'up-to-date':
-      return '已是最新版本'
+      return t('ead6b3485132999d')
     case 'error':
-      return status.message || '更新失败'
+      return status.message || t('b0f028b19643baff')
     case 'unsupported':
-      return status.message || '仅安装版支持自动更新'
+      return status.message || t('c1f3e7b6c6740c44')
     default:
       return status.phase
   }
 })
-
 const RELEASE_PAGE = 'https://github.com/MyLoveou/local-resource-manager/releases/latest'
-
 function formatBytes(value = 0): string {
   if (value <= 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB']
@@ -335,57 +271,59 @@ function formatBytes(value = 0): string {
   const size = value / 1024 ** index
   return `${size >= 100 || index === 0 ? size.toFixed(0) : size.toFixed(1)} ${units[index]}`
 }
-
 function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.round(seconds))
   const hours = Math.floor(total / 3600)
   const minutes = Math.floor((total % 3600) / 60)
   const rest = total % 60
-  if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
+  if (hours > 0)
+    return `${hours}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
   return `${minutes}:${String(rest).padStart(2, '0')}`
 }
-
 const updateProgressDetail = computed(() => {
   const { transferred, total, bytesPerSecond } = update.status
-  if (!transferred) return '连接中…'
+  if (!transferred) return t('74c890db3fe92533')
   const parts = [`${formatBytes(transferred)}${total ? ` / ${formatBytes(total)}` : ''}`]
   if (bytesPerSecond && bytesPerSecond > 0) {
     parts.push(`${formatBytes(bytesPerSecond)}/s`)
     if (total && total > transferred) {
-      parts.push(`剩余约 ${formatDuration((total - transferred) / bytesPerSecond)}`)
+      parts.push(
+        t('a1124255380d3806', {
+          name1: formatDuration((total - transferred) / bytesPerSecond),
+        }),
+      )
     }
   }
   return parts.join(' · ')
 })
-
 const showManualDownload = computed(() =>
-  ['available', 'downloading', 'error', 'unsupported'].includes(update.status.phase)
+  ['available', 'downloading', 'error', 'unsupported'].includes(update.status.phase),
 )
-
 async function checkUpdate(): Promise<void> {
   try {
     await update.check()
     if (update.status.phase === 'unsupported') {
-      notify.toast.warning(update.status.message || '当前版本不支持自动更新，请手动下载')
+      notify.toast.warning(update.status.message || t('98deb6ffbd0b882f'))
     }
   } catch (error) {
-    notify.fromError(error, { context: '检查更新' })
+    notify.fromError(error, {
+      context: t('8d48fb38980ce3c3'),
+    })
   }
 }
-
 async function openReleasePage(): Promise<void> {
   const api = window.electron
   if (!api?.openExternal) {
-    notify.toast.error('当前环境不支持打开浏览器')
+    notify.toast.error(t('257c321ebb12e6ac'))
     return
   }
   const result = await api.openExternal(RELEASE_PAGE)
   if (!result.ok) notify.toast.error(result.message)
 }
-
 void update.init()
-const emit = defineEmits<{ 'update:show': [boolean] }>()
-
+const emit = defineEmits<{
+  'update:show': [boolean]
+}>()
 const activeTab = ref('scrape')
 const busy = ref(false)
 const view = ref<SettingsView | null>(null)
@@ -397,21 +335,26 @@ const watchDirs = ref<Record<string, string[]>>({})
 const parseRulesText = ref('')
 const parseTitleWithEp = ref(false)
 const parseAutoCollection = ref(false)
-
 const MODE_LABEL: Record<ChannelMode, string> = {
-  embedded: '内嵌预览',
-  system: '系统默认',
-  command: '自定义命令',
-  workbench: '工作台',
+  embedded: t('a0684f81b1c3628b'),
+  system: t('2cedd64685421939'),
+  command: t('81e77ed404bb186a'),
+  workbench: t('9798d7599d82475e'),
 }
-
 const tmdbPlaceholder = computed(() =>
-  view.value?.scrape.tmdb.configured ? `已配置 ${view.value.scrape.tmdb.hint ?? ''}`.trim() : '未配置'
+  view.value?.scrape.tmdb.configured
+    ? t('3c3d45649defebae', {
+        name1: view.value.scrape.tmdb.hint ?? '',
+      }).trim()
+    : t('1e0d38e3b73721de'),
 )
 const bangumiPlaceholder = computed(() =>
-  view.value?.scrape.bangumi.configured ? `已配置 ${view.value.scrape.bangumi.hint ?? ''}`.trim() : '可选'
+  view.value?.scrape.bangumi.configured
+    ? t('3c3d45649defebae', {
+        name1: view.value.scrape.bangumi.hint ?? '',
+      }).trim()
+    : t('a63e5fc489d51243'),
 )
-
 const channelRows = computed(() =>
   TYPE_PROFILES.map((profile) => {
     const modes: ChannelMode[] =
@@ -421,45 +364,54 @@ const channelRows = computed(() =>
     return {
       type: profile.type,
       label: profile.label,
-      modes: modes.map((value) => ({ value, label: MODE_LABEL[value] })),
+      modes: modes.map((value) => ({
+        value,
+        label: MODE_LABEL[value],
+      })),
     }
   }),
 )
 
 // 可监视类型 = 有扩展名映射且非 package 型（与后端 File_Extension_Map/WATCHABLE_TYPES 对齐）
 const watchRows = computed(() =>
-  TYPE_PROFILES.filter((profile) => profile.extensions.length > 0 && profile.ingestKind !== 'package').map(
-    (profile) => ({
-      type: profile.type,
-      label: profile.label,
-    }),
-  ),
+  TYPE_PROFILES.filter(
+    (profile) => profile.extensions.length > 0 && profile.ingestKind !== 'package',
+  ).map((profile) => ({
+    type: profile.type,
+    label: profile.label,
+  })),
 )
-
 const watchEnvLocked = computed(() => view.value?.watch.envLocked ?? false)
-
 function onShow(value: boolean): void {
   emit('update:show', value)
 }
-
 async function load(): Promise<void> {
   try {
     view.value = await getSettings()
     tmdbKey.value = ''
     bangumiToken.value = ''
     mikanUrl.value = view.value.scrape.mikan.baseUrl
-    channels.value = { ...(view.value.consume?.channels ?? {}) }
-    watchDirs.value = { ...(view.value.watch?.dirs ?? {}) }
+    channels.value = {
+      ...(view.value.consume?.channels ?? {}),
+    }
+    watchDirs.value = {
+      ...(view.value.watch?.dirs ?? {}),
+    }
     parseRulesText.value = (view.value.parse?.rules ?? []).join('\n')
     parseTitleWithEp.value = view.value.parse?.titleWithEp ?? false
     parseAutoCollection.value = view.value.parse?.autoCollection ?? false
   } catch (error) {
-    notify.fromError(error, { context: '读取设置' })
+    notify.fromError(error, {
+      context: t('50cae01e79f9a810'),
+    })
   }
 }
-
 async function saveScrape(): Promise<void> {
-  const body: { tmdbApiKey?: string; bangumiAccessToken?: string; mikanBaseUrl?: string } = {}
+  const body: {
+    tmdbApiKey?: string
+    bangumiAccessToken?: string
+    mikanBaseUrl?: string
+  } = {}
   if (!view.value?.scrape.tmdb.envLocked && tmdbKey.value.trim()) {
     body.tmdbApiKey = tmdbKey.value.trim()
   }
@@ -470,7 +422,7 @@ async function saveScrape(): Promise<void> {
     body.mikanBaseUrl = mikanUrl.value.trim()
   }
   if (!Object.keys(body).length) {
-    notify.toast.info('没有要保存的更改')
+    notify.toast.info(t('9ffa96e0f4145270'))
     return
   }
   busy.value = true
@@ -479,41 +431,63 @@ async function saveScrape(): Promise<void> {
     tmdbKey.value = ''
     bangumiToken.value = ''
     mikanUrl.value = view.value.scrape.mikan.baseUrl
-    notify.toast.success('已保存')
+    notify.toast.success(t('ad7ec2fa3f986672'))
   } catch (error) {
-    notify.fromError(error, { context: '保存刮削设置' })
+    notify.fromError(error, {
+      context: t('bae8dd5fe2dc4361'),
+    })
   } finally {
     busy.value = false
   }
 }
-
 function setMode(type: string, mode: ChannelMode): void {
-  const current = channels.value[type] ?? { mode, command: '' }
-  channels.value = { ...channels.value, [type]: { ...current, mode } }
+  const current = channels.value[type] ?? {
+    mode,
+    command: '',
+  }
+  channels.value = {
+    ...channels.value,
+    [type]: {
+      ...current,
+      mode,
+    },
+  }
 }
-
 function setCommand(type: string, command: string): void {
-  const current = channels.value[type] ?? { mode: 'command', command }
-  channels.value = { ...channels.value, [type]: { ...current, command } }
+  const current = channels.value[type] ?? {
+    mode: 'command',
+    command,
+  }
+  channels.value = {
+    ...channels.value,
+    [type]: {
+      ...current,
+      command,
+    },
+  }
 }
-
 async function saveConsume(): Promise<void> {
   busy.value = true
   try {
-    view.value = await patchConsumeSettings({ channels: channels.value })
-    channels.value = { ...(view.value.consume?.channels ?? {}) }
-    notify.toast.success('已保存')
+    view.value = await patchConsumeSettings({
+      channels: channels.value,
+    })
+    channels.value = {
+      ...(view.value.consume?.channels ?? {}),
+    }
+    notify.toast.success(t('ad7ec2fa3f986672'))
   } catch (error) {
-    notify.fromError(error, { context: '保存消费渠道' })
+    notify.fromError(error, {
+      context: t('0eb8811f2b1d4593'),
+    })
   } finally {
     busy.value = false
   }
 }
-
 async function addWatchDir(type: string): Promise<void> {
   const api = window.electron
   if (!api?.selectDirectory) {
-    notify.toast.error('当前环境不能选择文件夹')
+    notify.toast.error(t('1ae145b943e11eff'))
     return
   }
   const result = await api.selectDirectory()
@@ -521,30 +495,39 @@ async function addWatchDir(type: string): Promise<void> {
   if (!result) return
   const current = watchDirs.value[type] ?? []
   if (current.includes(result)) {
-    notify.toast.info('该目录已在监视列表中')
+    notify.toast.info(t('6cebde10ff8e3867'))
     return
   }
-  watchDirs.value = { ...watchDirs.value, [type]: [...current, result] }
+  watchDirs.value = {
+    ...watchDirs.value,
+    [type]: [...current, result],
+  }
 }
-
 function removeWatchDir(type: string, dir: string): void {
   const current = watchDirs.value[type] ?? []
-  watchDirs.value = { ...watchDirs.value, [type]: current.filter((item) => item !== dir) }
+  watchDirs.value = {
+    ...watchDirs.value,
+    [type]: current.filter((item) => item !== dir),
+  }
 }
-
 async function saveWatch(): Promise<void> {
   busy.value = true
   try {
-    view.value = await patchWatchSettings({ dirs: watchDirs.value })
-    watchDirs.value = { ...(view.value.watch?.dirs ?? {}) }
-    notify.toast.success('已保存，监视已生效')
+    view.value = await patchWatchSettings({
+      dirs: watchDirs.value,
+    })
+    watchDirs.value = {
+      ...(view.value.watch?.dirs ?? {}),
+    }
+    notify.toast.success(t('ca0f5f39d5530433'))
   } catch (error) {
-    notify.fromError(error, { context: '保存监视目录' })
+    notify.fromError(error, {
+      context: t('3f4332e341a5cabe'),
+    })
   } finally {
     busy.value = false
   }
 }
-
 async function saveParse(): Promise<void> {
   const rules = parseRulesText.value
     .split('\n')
@@ -558,21 +541,24 @@ async function saveParse(): Promise<void> {
       autoCollection: parseAutoCollection.value,
     })
     parseRulesText.value = (view.value.parse?.rules ?? []).join('\n')
-    notify.toast.success('已保存')
+    notify.toast.success(t('ad7ec2fa3f986672'))
   } catch (error) {
-    notify.fromError(error, { context: '保存命名解析规则' })
+    notify.fromError(error, {
+      context: t('ed47c8774af370d2'),
+    })
   } finally {
     busy.value = false
   }
 }
-
 watch(
   [() => props.show, () => props.tab],
   ([open, tab]) => {
     if (open && tab) activeTab.value = tab
     if (open) void load()
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
 </script>
 

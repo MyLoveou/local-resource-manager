@@ -11,20 +11,26 @@
       <n-input v-model:value="name" :placeholder="namePlaceholder" />
       <n-radio-group v-model:value="scope">
         <n-space>
-          <n-radio value="image">图片</n-radio>
-          <n-radio value="video">视频</n-radio>
-          <n-radio value="media">全部媒体</n-radio>
+          <n-radio value="image">
+            {{ t('4b495f516f31bf40') }}
+          </n-radio>
+          <n-radio value="video">
+            {{ t('83b0495158a7f9ec') }}
+          </n-radio>
+          <n-radio value="media">
+            {{ t('9192c6bc565ab0ad') }}
+          </n-radio>
         </n-space>
       </n-radio-group>
       <n-date-picker v-model:value="dateRange" type="daterange" clearable />
       <section v-if="scope === 'image' || scope === 'media'" class="timeline-editor__section">
-        <h4>图片分类</h4>
+        <h4>{{ t('39fc0f7f8f04d6fe') }}</h4>
         <n-select
           v-model:value="imageInclude"
           multiple
           filterable
           clearable
-          placeholder="包含分类（空 = 全部）"
+          :placeholder="t('6d41fb186558e2da')"
           :options="imageOptions"
         />
         <n-select
@@ -32,18 +38,18 @@
           multiple
           filterable
           clearable
-          placeholder="排除分类"
+          :placeholder="t('9404c4ea4561629c')"
           :options="imageOptions"
         />
       </section>
       <section v-if="scope === 'video' || scope === 'media'" class="timeline-editor__section">
-        <h4>视频分类</h4>
+        <h4>{{ t('6dd4a67fb7701240') }}</h4>
         <n-select
           v-model:value="videoInclude"
           multiple
           filterable
           clearable
-          placeholder="包含分类（空 = 全部）"
+          :placeholder="t('6d41fb186558e2da')"
           :options="videoOptions"
         />
         <n-select
@@ -51,7 +57,7 @@
           multiple
           filterable
           clearable
-          placeholder="排除分类"
+          :placeholder="t('9404c4ea4561629c')"
           :options="videoOptions"
         />
       </section>
@@ -60,7 +66,7 @@
         multiple
         filterable
         clearable
-        placeholder="标签（AND）"
+        :placeholder="t('f5028957a27474f3')"
         :options="tagOptions"
       />
       <n-select
@@ -68,7 +74,7 @@
         multiple
         filterable
         clearable
-        placeholder="角色（AND）"
+        :placeholder="t('ff23ae745eaf9677')"
         :options="characterOptions"
       />
       <n-select
@@ -76,14 +82,18 @@
         multiple
         filterable
         clearable
-        placeholder="扮演者（AND）"
+        :placeholder="t('82e1865d2717b709')"
         :options="personOptions"
       />
-      <n-checkbox v-model:checked="includeUntimed">包含未知时间</n-checkbox>
+      <n-checkbox v-model:checked="includeUntimed">
+        {{ t('017c0977a2f5e34b') }}
+      </n-checkbox>
       <div class="timeline-editor__actions">
-        <n-button @click="$emit('update:show', false)">取消</n-button>
+        <n-button @click="$emit('update:show', false)">
+          {{ t('76882f60d46d99d1') }}
+        </n-button>
         <n-button type="primary" :loading="busy" :disabled="!name.trim()" @click="save">
-          保存
+          {{ t('9fe16103b2e338ac') }}
         </n-button>
       </div>
     </div>
@@ -91,6 +101,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
 import {
   NButton,
@@ -104,15 +116,16 @@ import {
   NSpace,
 } from 'naive-ui'
 import { notify } from '@/application/notify'
-import { createSavedView, getCategoryTree, getTags, listCharacters, listPersons, patchSavedView } from '@/infrastructure/http'
+import {
+  createSavedView,
+  getCategoryTree,
+  getTags,
+  listCharacters,
+  listPersons,
+  patchSavedView,
+} from '@/infrastructure/http'
 import { useLibraryStore } from '@/application/stores/library'
-import type {
-  CategoryNode,
-  SavedView,
-  SavedViewFilters,
-  TimelineScope,
-} from '@/domain'
-
+import type { CategoryNode, SavedView, SavedViewFilters, TimelineScope } from '@/domain'
 const props = defineProps<{
   show: boolean
   view?: SavedView | null
@@ -121,18 +134,25 @@ const props = defineProps<{
 }>()
 const library = useLibraryStore()
 const kind = computed(() => props.kind ?? 'timeline')
-const kindLabel = computed(() => kind.value === 'map' ? '地图' : '时间线')
+const kindLabel = computed(() =>
+  kind.value === 'map' ? t('a0aa1ca32ada36d8') : t('8f7cfd14630b68e7'),
+)
 const namePlaceholder = computed(() =>
-  kind.value === 'map' ? '地图规则名称，例如 2026 旅行' : '时间线名称，例如 2026 漫展'
+  kind.value === 'map' ? t('783fbbe2c3ea78a5') : t('74f1334c2120cb66'),
 )
 const dialogTitle = computed(() => {
-  return props.view ? `编辑${kindLabel.value}` : `新建${kindLabel.value}`
+  return props.view
+    ? t('17911e59c508f8f2', {
+        name1: kindLabel.value,
+      })
+    : t('867b0149c58f964f', {
+        name1: kindLabel.value,
+      })
 })
 const emit = defineEmits<{
   'update:show': [value: boolean]
   saved: [view: SavedView]
 }>()
-
 const name = ref('')
 const scope = ref<TimelineScope>('image')
 const imageInclude = ref<number[]>([])
@@ -147,35 +167,57 @@ const includeUntimed = ref(false)
 const busy = ref(false)
 const imageTree = ref<CategoryNode[]>([])
 const videoTree = ref<CategoryNode[]>([])
-const tagOptions = ref<{ label: string; value: number }[]>([])
-const characterOptions = ref<{ label: string; value: number }[]>([])
-const personOptions = ref<{ label: string; value: number }[]>([])
-
+const tagOptions = ref<
+  {
+    label: string
+    value: number
+  }[]
+>([])
+const characterOptions = ref<
+  {
+    label: string
+    value: number
+  }[]
+>([])
+const personOptions = ref<
+  {
+    label: string
+    value: number
+  }[]
+>([])
 const imageOptions = computed(() => flatten(imageTree.value))
 const videoOptions = computed(() => flatten(videoTree.value))
-
-function flatten(nodes: CategoryNode[], prefix = ''): { label: string; value: number }[] {
-  const out: { label: string; value: number }[] = []
+function flatten(
+  nodes: CategoryNode[],
+  prefix = '',
+): {
+  label: string
+  value: number
+}[] {
+  const out: {
+    label: string
+    value: number
+  }[] = []
   for (const node of nodes) {
     const path = prefix ? `${prefix} / ${node.name}` : node.name
-    out.push({ label: path, value: node.id })
+    out.push({
+      label: path,
+      value: node.id,
+    })
     out.push(...flatten(node.children ?? [], path))
   }
   return out
 }
-
 function isoToTs(value?: string | null): number | null {
   if (!value) return null
   const time = new Date(`${value}T00:00:00`).getTime()
   return Number.isFinite(time) ? time : null
 }
-
 function tsToIso(value: number | null): string | null {
   if (value === null) return null
   const date = new Date(value)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
-
 function resetForm(): void {
   const view = props.view
   name.value = view?.name ?? ''
@@ -192,7 +234,6 @@ function resetForm(): void {
   dateRange.value = from !== null && to !== null ? [from, to] : null
   includeUntimed.value = view?.filters.includeUntimed ?? false
 }
-
 async function loadOptions(): Promise<void> {
   const [images, videos, tags, characters, persons] = await Promise.all([
     getCategoryTree('image'),
@@ -204,21 +245,36 @@ async function loadOptions(): Promise<void> {
   imageTree.value = images
   videoTree.value = videos
   tagOptions.value = tags.flatMap((tag) =>
-    tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }]
+    tag.id === undefined
+      ? []
+      : [
+          {
+            label: tag.name,
+            value: tag.id,
+          },
+        ],
   )
   characterOptions.value = characters.map((character) => ({
     label: character.workName ? `${character.name} ? ${character.workName}` : character.name,
     value: character.id,
   }))
-  personOptions.value = persons.map((person) => ({ label: person.name, value: person.id }))
+  personOptions.value = persons.map((person) => ({
+    label: person.name,
+    value: person.id,
+  }))
 }
-
 async function save(): Promise<void> {
   const title = name.value.trim()
   if (!title) return
   const filters: SavedViewFilters = {
-    image: { include: imageInclude.value, exclude: imageExclude.value },
-    video: { include: videoInclude.value, exclude: videoExclude.value },
+    image: {
+      include: imageInclude.value,
+      exclude: imageExclude.value,
+    },
+    video: {
+      include: videoInclude.value,
+      exclude: videoExclude.value,
+    },
     tagIds: tagIds.value,
     characterIds: characterIds.value,
     personIds: personIds.value,
@@ -229,19 +285,42 @@ async function save(): Promise<void> {
   busy.value = true
   try {
     const saved = props.view
-      ? await patchSavedView(props.view.id, { scope: scope.value, name: title, filters })
-      : await createSavedView({ kind: kind.value, scope: scope.value, name: title, filters })
-    library.invalidate({ savedViews: true, home: true })
+      ? await patchSavedView(props.view.id, {
+          scope: scope.value,
+          name: title,
+          filters,
+        })
+      : await createSavedView({
+          kind: kind.value,
+          scope: scope.value,
+          name: title,
+          filters,
+        })
+    library.invalidate({
+      savedViews: true,
+      home: true,
+    })
     emit('saved', saved)
     emit('update:show', false)
-    notify.toast.success(props.view ? `${kindLabel.value}已保存` : `${kindLabel.value}已创建`)
+    notify.toast.success(
+      props.view
+        ? t('0e0ba2e87532c938', {
+            name1: kindLabel.value,
+          })
+        : t('f8c8ce04f4e38150', {
+            name1: kindLabel.value,
+          }),
+    )
   } catch (error) {
-    notify.fromError(error, { context: `保存${kindLabel.value}` })
+    notify.fromError(error, {
+      context: t('a06fc968b23e5cf4', {
+        name1: kindLabel.value,
+      }),
+    })
   } finally {
     busy.value = false
   }
 }
-
 watch(
   () => props.show,
   (show) => {
@@ -249,7 +328,9 @@ watch(
     resetForm()
     void loadOptions()
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
 </script>
 

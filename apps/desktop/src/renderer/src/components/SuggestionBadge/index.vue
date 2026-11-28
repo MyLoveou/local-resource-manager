@@ -6,12 +6,15 @@
     :title="`${summary.highConfidence} 条高置信建议`"
     @click="open = true"
   >
-    待审阅 {{ summary.pending }}
+    {{ t('3333dddafcbce679') }} {{ summary.pending }}
   </button>
   <SuggestionReview v-model:show="open" @changed="refresh" />
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import SuggestionReview from '@/components/SuggestionReview/index.vue'
 import { getSuggestionSummary } from '@/infrastructure/http'

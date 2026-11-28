@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 /**
  * 数据目录位置（主进程侧持久化）。
  *
@@ -8,7 +9,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { dirname, isAbsolute, join } from 'path'
 import { getBootstrapDir } from './appRoot'
-
 const FILE_NAME = 'data-location.json'
 
 /** 配置文件绝对路径（固定在默认 userData，不随统一根目录移动） */
@@ -21,7 +21,9 @@ export function loadDataRoot(): string | null {
   const file = dataLocationFile()
   if (!existsSync(file)) return null
   try {
-    const parsed = JSON.parse(readFileSync(file, 'utf8')) as { dataRoot?: unknown }
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
+      dataRoot?: unknown
+    }
     const root = typeof parsed.dataRoot === 'string' ? parsed.dataRoot.trim() : ''
     return root && isAbsolute(root) ? root : null
   } catch {
@@ -32,11 +34,16 @@ export function loadDataRoot(): string | null {
 /** 原子写入数据目录（先写临时文件再改名，断电不会留下半个 JSON） */
 export function saveDataRoot(root: string): void {
   const value = root.trim()
-  if (!value || !isAbsolute(value)) throw new Error('数据目录必须是绝对路径')
+  if (!value || !isAbsolute(value)) throw new Error(t('96f0f0dcc7f10e60'))
   const file = dataLocationFile()
-  mkdirSync(dirname(file), { recursive: true })
+  mkdirSync(dirname(file), {
+    recursive: true,
+  })
   const tmp = `${file}.tmp`
-  const payload = { dataRoot: value, updatedAt: new Date().toISOString() }
+  const payload = {
+    dataRoot: value,
+    updatedAt: new Date().toISOString(),
+  }
   writeFileSync(tmp, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
   renameSync(tmp, file)
 }

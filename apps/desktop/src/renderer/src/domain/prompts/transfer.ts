@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 /** 提示词存档的导出/导入：与界面无关，便于复用与测试。 */
 import {
   exportPromptLibrary,
@@ -5,17 +6,17 @@ import {
   importPromptLibrary,
   importPrompts,
 } from '@/infrastructure/http/prompts'
-
 export interface ImportResult {
   saves: number
   customTags: number
   customPresets: number
   skipped: number
 }
-
 export async function downloadBackup(): Promise<number> {
   const payload = await exportPrompts()
-  const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify(payload, null, 1)], {
+    type: 'application/json',
+  })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -24,7 +25,6 @@ export async function downloadBackup(): Promise<number> {
   URL.revokeObjectURL(url)
   return Array.isArray(payload.saves) ? payload.saves.length : 0
 }
-
 export async function importBackup(file: File): Promise<ImportResult> {
   const text = await file.text()
   const payload = JSON.parse(text) as Record<string, unknown>
@@ -34,7 +34,9 @@ export async function importBackup(file: File): Promise<ImportResult> {
 /** 下载内置库（安装包不带数据时用它补给） */
 export async function downloadLibrary(): Promise<number> {
   const payload = await exportPromptLibrary()
-  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify(payload)], {
+    type: 'application/json',
+  })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -45,10 +47,15 @@ export async function downloadLibrary(): Promise<number> {
   const danbooru = Array.isArray(payload.danbooru) ? payload.danbooru.length : 0
   return categories + danbooru
 }
-
 export async function importLibrary(file: File): Promise<string> {
   const text = await file.text()
   const payload = JSON.parse(text) as Record<string, unknown>
   const result = await importPromptLibrary(payload)
-  return `内置库已导入：分类 ${result.categories} · 角色 ${result.characters} · 预设 ${result.presets} · 模板 ${result.templates} · Danbooru ${result.danbooru}`
+  return t('a6d1e2bc25a918c0', {
+    name1: result.categories,
+    name2: result.characters,
+    name3: result.presets,
+    name4: result.templates,
+    name5: result.danbooru,
+  })
 }

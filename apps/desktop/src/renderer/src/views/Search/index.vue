@@ -1,11 +1,16 @@
 <template>
   <div class="search-page">
-    <p v-if="!q" class="search-page__hint">输入关键词搜索全库</p>
-    <ResourceBrowser v-else empty-hint="无匹配" />
+    <p v-if="!q" class="search-page__hint">
+      {{ t('1eec9126b90e470d') }}
+    </p>
+    <ResourceBrowser v-else :empty-hint="t('cee48c114ce29e65')" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ResourceBrowser from '@/components/ResourceBrowser/index.vue'
@@ -20,7 +25,7 @@ watch(
   (value) => {
     if (value) browse.patch(undefined, undefined, { q: value })
   },
-  { immediate: true }
+  { immediate: true },
 )
 </script>
 

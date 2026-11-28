@@ -2,12 +2,22 @@
 import client from './client'
 
 export interface PromptLibrary {
-  models: Record<string, { name: string; prefix?: string; negative?: string; params?: Record<string, unknown> }>
+  models: Record<
+    string,
+    { name: string; prefix?: string; negative?: string; params?: Record<string, unknown> }
+  >
   categories: { id: string; name: string; icon: string; tags: { en: string; zh: string }[] }[]
   characters: { game: string; name: string; tag: string; charZh: string; auto: string }[]
   presets: { name: string; desc: string; cat: string; tags: { en: string; zh: string }[] }[]
   templates: { id: string; name: string; desc: string; tags: { en: string; zh: string }[] }[]
-  danbooru?: { en: string; zh: string; count: number; aliases: string[]; nsfw: boolean; cat: string }[]
+  danbooru?: {
+    en: string
+    zh: string
+    count: number
+    aliases: string[]
+    nsfw: boolean
+    cat: string
+  }[]
   rules: Record<string, unknown>
   pinyin: Record<string, string>
 }
@@ -41,7 +51,9 @@ export async function putPromptSettings(values: Record<string, unknown>): Promis
   await client.put('/prompts/settings', values)
 }
 
-export async function listPromptSaves(params: { q?: string; tag?: string; favorite?: boolean } = {}) {
+export async function listPromptSaves(
+  params: { q?: string; tag?: string; favorite?: boolean } = {},
+) {
   const { data } = await client.get<{ items: PromptSave[] }>('/prompts/saves', { params })
   return data.items
 }
@@ -65,10 +77,7 @@ export async function deletePromptSave(id: number): Promise<void> {
   await client.delete(`/prompts/saves/${id}`)
 }
 
-export async function patchPromptSave(
-  id: number,
-  body: Record<string, unknown>,
-): Promise<void> {
+export async function patchPromptSave(id: number, body: Record<string, unknown>): Promise<void> {
   await client.patch(`/prompts/saves/${id}`, body)
 }
 

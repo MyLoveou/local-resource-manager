@@ -22,9 +22,11 @@
 
 ## 2. 测试门禁
 
-- 后端：`pytest`，当前 **201 passed**；临时 DB + migrate；服务层优先。
-- 前端：`vue-tsc` + `tsc`、ESLint、electron-vite build；lint 仍有历史 warning，0 error。
-- 发布前必须全绿；发布后做冻结后端 health 冒烟。
+- 后端：`pytest`，当前 **486 passed**；临时 DB + migrate；服务层优先。
+- 前端：`vue-tsc` + `tsc`、ESLint（含 Prettier 规则）、electron-vite build。
+- 静态门禁：`pnpm check:file-size`、`pnpm check:sfc-blocks`（SFC 块外文本）、`pnpm check:i18n-usage`（i18n 边界）。
+- 格式：`pnpm format` / `pnpm --filter desktop format:check`；发布前必须全绿。
+- 发布后做冻结后端 health 冒烟。
 - 已知测试缺口：前端没有完整的组件/E2E 测试脚本，主要靠 typecheck/build + 手工/ CDP 验收。
 
 ## 3. 安全与数据

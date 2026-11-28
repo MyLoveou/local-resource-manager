@@ -99,6 +99,9 @@ export interface SeriesSeason {
   /** 季封面（已签名）；空则回退作品封面 */
   coverUrl?: string | null
   hasCover?: boolean
+  /** 这一季的刮削来源与时间；未刮角标按它判断 */
+  scrapedSource?: string | null
+  lastScrapedAt?: string | null
   episodes?: SeriesEpisode[]
 }
 

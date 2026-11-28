@@ -24,11 +24,11 @@ export const useImageViewerStore = defineStore('imageViewer', () => {
   let advancing = false
 
   const index = computed(() =>
-    currentId.value === null ? -1 : playlistIds.value.indexOf(currentId.value)
+    currentId.value === null ? -1 : playlistIds.value.indexOf(currentId.value),
   )
   const hasPrev = computed(() => index.value > 0)
   const hasNext = computed(() =>
-    canGoNext(index.value, playlistIds.value.length, listHasMore.value, listLoadingMore.value)
+    canGoNext(index.value, playlistIds.value.length, listHasMore.value, listLoadingMore.value),
   )
   // 绑定分页器
   function bindPager(next: ImageViewerPager): void {

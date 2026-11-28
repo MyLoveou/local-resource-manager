@@ -56,8 +56,11 @@ function playerByConsume(): Record<ConsumeKind, PlayerApi> {
   }
 }
 
-export const PlayerByConsume: Record<ConsumeKind, PlayerApi> = new Proxy({} as Record<ConsumeKind, PlayerApi>, {
-  get(_target, key: string) {
-    return playerByConsume()[key as ConsumeKind]
+export const PlayerByConsume: Record<ConsumeKind, PlayerApi> = new Proxy(
+  {} as Record<ConsumeKind, PlayerApi>,
+  {
+    get(_target, key: string) {
+      return playerByConsume()[key as ConsumeKind]
+    },
   },
-})
+)

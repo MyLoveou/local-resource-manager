@@ -6,17 +6,22 @@
         :class="['composer__tab', { 'is-active': tab === 'positive' }]"
         @click="$emit('update:tab', 'positive')"
       >
-        正面 <em>{{ positiveCount }}</em>
+        {{ t('2c86c8e9a1e4fc60') }} <em>{{ positiveCount }}</em>
       </button>
       <button
         type="button"
         :class="['composer__tab', { 'is-active': tab === 'negative' }]"
         @click="$emit('update:tab', 'negative')"
       >
-        负面 <em>{{ negativeCount }}</em>
+        {{ t('1bc40533ab6fbf15') }} <em>{{ negativeCount }}</em>
       </button>
-      <button v-if="tab === 'negative'" type="button" class="composer__link" @click="$emit('fill-negative')">
-        载入模型负面
+      <button
+        v-if="tab === 'negative'"
+        type="button"
+        class="composer__link"
+        @click="$emit('fill-negative')"
+      >
+        {{ t('73bb9ba5276b2a6d') }}
       </button>
     </div>
 
@@ -31,7 +36,7 @@
         <button type="button" class="composer__x" @click="$emit('remove', index)">×</button>
       </span>
       <p v-if="!items.length" class="composer__muted">
-        {{ tab === 'positive' ? '从中间点选标签' : '可留空，或载入模型负面' }}
+        {{ tab === 'positive' ? t('3c0cf60df3e95bd2') : t('f364cbb6e45adf47') }}
       </p>
     </div>
 
@@ -44,24 +49,36 @@
     />
 
     <div class="composer__head">
-      <strong>最近存档</strong>
-      <button type="button" class="composer__link" @click="$emit('refresh-saves')">刷新</button>
+      <strong>{{ t('7d7e68733abfa9b8') }}</strong>
+      <button type="button" class="composer__link" @click="$emit('refresh-saves')">
+        {{ t('e710e991514b6009') }}
+      </button>
     </div>
     <ul v-if="saves.length" class="composer__saves">
       <li v-for="item in saves" :key="item.id">
         <img v-if="item.image_data" class="composer__thumb" :src="item.image_data" alt="" />
         <span v-else class="composer__thumb composer__thumb--empty" />
-        <button type="button" class="composer__save-name" :title="item.positive" @click="$emit('load-save', item)">
+        <button
+          type="button"
+          class="composer__save-name"
+          :title="item.positive"
+          @click="$emit('load-save', item)"
+        >
           {{ item.title }}
         </button>
         <button type="button" class="composer__x" @click="$emit('remove-save', item.id)">×</button>
       </li>
     </ul>
-    <p v-else class="composer__muted">还没有存档</p>
+    <p v-else class="composer__muted">
+      {{ t('8bee4c94f4b6f3d8') }}
+    </p>
   </aside>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import type { PromptSave } from '@/infrastructure/http/prompts'
 
 export interface ComposerTag {

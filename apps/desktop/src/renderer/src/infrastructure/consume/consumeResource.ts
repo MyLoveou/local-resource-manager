@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 /**
  * 资源打开命令：页面只传资源与播放上下文，渠道/类型/播放器在这里统一分发。
  * 这不是数据失效广播；打开是有调用方的命令，不能全局广播。
@@ -15,9 +16,12 @@ import {
 import { getResource } from '@/infrastructure/http'
 import { postConsumption } from '@/infrastructure/http/workbench'
 import { getConsumeChannels, type ChannelMode } from '@/infrastructure/http/settings'
-import { launchOrPrimaryPath, openAny, openLaunchOrPrimary } from '@/infrastructure/shell/openLibraryFile'
+import {
+  launchOrPrimaryPath,
+  openAny,
+  openLaunchOrPrimary,
+} from '@/infrastructure/shell/openLibraryFile'
 import { PlayerByConsume } from './players'
-
 const DEFAULT_MODE: Record<ResourceType, ChannelMode> = {
   image: 'embedded',
   video: 'embedded',
@@ -30,10 +34,7 @@ const DEFAULT_MODE: Record<ResourceType, ChannelMode> = {
   game: 'system',
   work_directory: 'workbench',
 }
-
 export type OpenableResource = Pick<Resource, 'id' | 'type'>
-
-
 export type ResourceOpenOptions = {
   /** 查看器/播放器可前后切换的 ID 列表；不传则只打开当前项 */
   playlist?: number[]
@@ -42,21 +43,24 @@ export type ResourceOpenOptions = {
   /** 图片查看器/音频播放器的翻页器 */
   pager?: ImageViewerPager | AudioPlayerPager | null
 }
-
 function fail(description: string, offerSettings = false): void {
   notify.push({
     level: 'error',
-    title: '无法打开',
+    title: t('ace475ff27e62970'),
     description,
     action: offerSettings
       ? {
-          label: '配置打开方式',
-          onClick: () => window.dispatchEvent(new CustomEvent('sm:open-settings', { detail: 'consume' })),
+          label: t('0e8fedc92076e344'),
+          onClick: () =>
+            window.dispatchEvent(
+              new CustomEvent('sm:open-settings', {
+                detail: 'consume',
+              }),
+            ),
         }
       : undefined,
   })
 }
-
 export async function openResource(
   item: OpenableResource,
   options: ResourceOpenOptions = {},
@@ -73,7 +77,7 @@ export async function openResource(
   // 系列必须带具体集；只拿到作品卡时给出可执行提示，而不是静默失败
   const seriesNeedsFile = kind === 'overlay-series' && options.fileId == null
   if (mode === 'embedded' && (kind == null || seriesNeedsFile)) {
-    if (seriesNeedsFile) fail('请从选集里选择一集播放')
+    if (seriesNeedsFile) fail(t('e6b8d4e423340caf'))
     return false
   }
   void postConsumption(row.id, mode).catch(() => undefined)
@@ -81,20 +85,23 @@ export async function openResource(
   if (mode === 'command') {
     const path = launchOrPrimaryPath(row)
     if (!path) {
-      fail('找不到文件')
+      fail(t('bcc0ff28b0d1d22f'))
       return false
     }
     if (!command.includes('{path}')) {
-      fail('命令须包含 {path}', true)
+      fail(t('eed11fb321a8c323'), true)
       return false
     }
     const api = window.electron
     if (!api?.runCommand) {
-      fail('当前环境不能执行命令')
+      fail(t('dbfc22ab2570a4fa'))
       return false
     }
-    const result = await api.runCommand({ template: command, path })
-    if (!result.ok) fail(result.message || '找不到命令', true)
+    const result = await api.runCommand({
+      template: command,
+      path,
+    })
+    if (!result.ok) fail(result.message || t('84a5adc632e6a753'), true)
     return result.ok
   }
   if (mode === 'system') {
@@ -112,7 +119,9 @@ export async function openResource(
     PlayerByConsume[kind].bindPager?.(options.pager)
   }
   if (kind === 'overlay-model') {
-    const format = (row.files?.find((file) => file.role === FILE_ROLE.PRIMARY)?.format ?? '').toLowerCase()
+    const format = (
+      row.files?.find((file) => file.role === FILE_ROLE.PRIMARY)?.format ?? ''
+    ).toLowerCase()
     if ((MODEL_PREVIEW_EXTENSIONS as readonly string[]).includes(format)) {
       PlayerByConsume[kind].open(row.id, playlist, options.fileId)
       return true

@@ -3,7 +3,7 @@ export function canGoNext(
   index: number,
   length: number,
   hasMore: boolean,
-  loadingMore: boolean
+  loadingMore: boolean,
 ): boolean {
   if (index < 0) return false
   if (index < length - 1) return true

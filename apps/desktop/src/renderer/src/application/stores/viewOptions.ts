@@ -14,5 +14,5 @@ export const useViewOptionsStore = defineStore(
 
     return { includeCollected, setIncludeCollected }
   },
-  { persist: { pick: ['includeCollected'] } }
+  { persist: { pick: ['includeCollected'] } },
 )

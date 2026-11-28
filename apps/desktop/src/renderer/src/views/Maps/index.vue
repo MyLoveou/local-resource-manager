@@ -1,15 +1,21 @@
 <template>
   <div class="maps">
     <div class="maps__head">
-      <h2>地图</h2>
-      <n-button size="small" type="primary" @click="editorOpen = true">新建地图规则</n-button>
+      <h2>{{ t('a0aa1ca32ada36d8') }}</h2>
+      <n-button size="small" type="primary" @click="editorOpen = true">
+        {{ t('a4cfcdc0a37e0e09') }}
+      </n-button>
     </div>
-    <p class="maps__hint">地图是按 GPS 自动聚合的资源视图，不复制资源；只有加入地图且带 GPS 的图片/视频会显示。</p>
-    <div v-if="loading" class="maps__empty">加载中…</div>
+    <p class="maps__hint">
+      {{ t('c939b5810f299015') }}
+    </p>
+    <div v-if="loading" class="maps__empty">
+      {{ t('069aa5c9b5a69ca9') }}
+    </div>
     <div v-else class="maps__grid">
       <button type="button" class="maps__all" @click="open('all')">
-        <span class="maps__all-title">全部地图</span>
-        <span class="maps__all-meta">{{ allCount }} 项 · 图片 + 视频</span>
+        <span class="maps__all-title">{{ t('8bc6dc6a9c16e8b3') }}</span>
+        <span class="maps__all-meta">{{ allCount }} {{ t('411c2ea59492de3d') }}</span>
       </button>
       <CollectionCard
         v-for="card in cards"
@@ -20,15 +26,13 @@
         @open="open(String(card.id))"
       />
     </div>
-    <TimelineEditorModal
-      v-model:show="editorOpen"
-      kind="map"
-      @saved="load"
-    />
+    <TimelineEditorModal v-model:show="editorOpen" kind="map" @saved="load" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton } from 'naive-ui'
@@ -38,29 +42,31 @@ import { notify } from '@/application/notify'
 import { getPhotoTimeline, listSavedViews } from '@/infrastructure/http'
 import type { PhotoTile } from '@/domain'
 import { useLibraryStore } from '@/application/stores/library'
-
 interface Card {
   id: number
   name: string
   count: number
   previews: string[]
 }
-
 const router = useRouter()
 const library = useLibraryStore()
 const cards = ref<Card[]>([])
 const allCount = ref(0)
 const loading = ref(false)
 const editorOpen = ref(false)
-
 function previewOf(tiles: PhotoTile[]): string[] {
   return tiles.slice(0, 3).flatMap((tile) => (tile.thumbnailPath ? [tile.thumbnailPath] : []))
 }
-
 function mapQuery(filters?: {
   scope?: 'image' | 'video' | 'media'
-  image?: { include: number[]; exclude: number[] }
-  video?: { include: number[]; exclude: number[] }
+  image?: {
+    include: number[]
+    exclude: number[]
+  }
+  video?: {
+    include: number[]
+    exclude: number[]
+  }
   tagIds?: number[]
   characterIds?: number[]
   personIds?: number[]
@@ -82,7 +88,6 @@ function mapQuery(filters?: {
     mapOnly: true,
   } as const
 }
-
 async function load(): Promise<void> {
   loading.value = true
   try {
@@ -93,7 +98,12 @@ async function load(): Promise<void> {
     allCount.value = all.total
     const next: Card[] = []
     for (const view of views) {
-      const timeline = await getPhotoTimeline(mapQuery({ scope: view.scope, ...view.filters }))
+      const timeline = await getPhotoTimeline(
+        mapQuery({
+          scope: view.scope,
+          ...view.filters,
+        }),
+      )
       next.push({
         id: view.id,
         name: view.name,
@@ -106,16 +116,16 @@ async function load(): Promise<void> {
     }
     cards.value = next
   } catch (error) {
-    notify.fromError(error, { context: '读取地图' })
+    notify.fromError(error, {
+      context: t('4965e39b064b270f'),
+    })
   } finally {
     loading.value = false
   }
 }
-
 function open(id: string): void {
   void router.push(`/maps/${id}`)
 }
-
 watch(
   () => [
     library.savedViewsRevision,
@@ -126,7 +136,6 @@ watch(
     void load()
   },
 )
-
 onMounted(() => {
   void load()
 })

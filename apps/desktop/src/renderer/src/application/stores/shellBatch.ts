@@ -90,7 +90,9 @@ export const useShellBatchStore = defineStore('shellBatch', () => {
     characterIds?: number[],
     personIds?: number[],
   ): Promise<boolean> {
-    return (await bindings?.runBatch(action, tagNames, categoryIds, characterIds, personIds)) ?? false
+    return (
+      (await bindings?.runBatch(action, tagNames, categoryIds, characterIds, personIds)) ?? false
+    )
   }
 
   return {

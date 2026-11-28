@@ -27,8 +27,6 @@ export interface Collection {
 /** 判别混排条目是否为合集卡 */
 export function isCollectionCard(item: unknown): item is CollectionCardData {
   return (
-    !!item &&
-    typeof item === 'object' &&
-    (item as { cardType?: unknown }).cardType === 'collection'
+    !!item && typeof item === 'object' && (item as { cardType?: unknown }).cardType === 'collection'
   )
 }

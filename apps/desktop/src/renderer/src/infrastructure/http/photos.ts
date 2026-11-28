@@ -70,8 +70,6 @@ export async function rebuildThumbnail(resourceId: number): Promise<{
   skipped: number
   failed: number
 }> {
-  const { data } = await client.post(
-    `/library/photos/${resourceId}/thumbnail/rebuild`,
-  )
+  const { data } = await client.post(`/library/photos/${resourceId}/thumbnail/rebuild`)
   return data
 }

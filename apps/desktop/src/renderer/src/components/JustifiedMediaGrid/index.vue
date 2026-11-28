@@ -11,21 +11,24 @@
       @card-click="(event, id) => $emit('cardClick', event, id)"
     />
     <div v-if="tiles.length > 0" class="justified-media-grid__footer">
-      <span v-if="loadingMore">加载中…</span>
+      <span v-if="loadingMore">{{ t('069aa5c9b5a69ca9') }}</span>
       <button
         v-else-if="hasMore"
         type="button"
         class="justified-media-grid__more"
         @click="$emit('loadMore')"
       >
-        加载更多
+        {{ t('8268bb02c02a0235') }}
       </button>
-      <span v-else>已加载全部 {{ total }} 项</span>
+      <span v-else>{{ t('e8ebf6ac2b49613b') }} {{ total }} 项</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import justifiedLayout from 'justified-layout'
@@ -49,7 +52,7 @@ const props = withDefaults(
     hasMore: true,
     loadingMore: false,
     total: 0,
-  }
+  },
 )
 
 const emit = defineEmits<{
@@ -69,7 +72,7 @@ const layout = computed(() => {
     return { containerHeight: 0, widowCount: 0, boxes: [] }
   }
   const ratios = props.tiles.map((tile) =>
-    tile.width && tile.height ? tile.width / tile.height : 4 / 3
+    tile.width && tile.height ? tile.width / tile.height : 4 / 3,
   )
   return justifiedLayout(ratios, {
     containerWidth: layoutWidth.value,
@@ -102,7 +105,7 @@ watch(
     lastEmittedLength = -1
     await nextTick()
     maybeEmitNearEnd()
-  }
+  },
 )
 
 watch(width, async () => {
@@ -116,7 +119,7 @@ watch(
     lastEmittedLength = -1
     await nextTick()
     maybeEmitNearEnd()
-  }
+  },
 )
 
 onMounted(async () => {

@@ -34,7 +34,7 @@ export async function getTags(type?: ResourceType): Promise<Tag[]> {
   if (hit) return hit
   const { data } = await client.get<{ items: Tag[] }>(
     '/library/tags',
-    type ? { params: { type } } : undefined
+    type ? { params: { type } } : undefined,
   )
   tagCache.set(key, data.items)
   return data.items

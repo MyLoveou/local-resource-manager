@@ -13,7 +13,9 @@
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "typecheck": "vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"src/**/*.{ts,vue,less,css}\" \"*.{ts,mjs,json,yml}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,vue,less,css}\" \"*.{ts,mjs,json,yml}\""
   },
   "dependencies": {
     "@jellyfin/libass-wasm": "^4.2.4",
@@ -22,7 +24,8 @@
     "electron-log": "^5.4.4",
     "electron-updater": "^6.8.9",
     "leaflet": "^1.9.4",
-    "leaflet.markercluster": "^1.5.3"
+    "leaflet.markercluster": "^1.5.3",
+    "vue-i18n": "^11.4.24"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -45,6 +48,8 @@
     "electron-builder": "^26.15.3",
     "electron-vite": "^5.0.0",
     "eslint": "^10.9.1",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-vue": "^10.10.0",
     "globals": "^17.11.0",
     "howler": "^2.2.4",
@@ -54,13 +59,16 @@
     "naive-ui": "^2.45.3",
     "pinia": "^4.0.3",
     "pinia-plugin-persistedstate": "^4.7.1",
+    "prettier": "^3.10.1",
     "splitpanes": "^4.1.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.68.0",
     "video.js": "^8.24.0",
     "viewerjs": "^1.13.0",
     "vite": "^8.2.2",
+    "vite-plugin-i18n-auto": "^1.0.10",
     "vue": "^3.5.42",
+    "vue-i18n-auto-plugin": "^1.0.4",
     "vue-router": "^5.3.0",
     "vue-tsc": "^3.3.11",
     "vue-video-player": "^6.0.0"

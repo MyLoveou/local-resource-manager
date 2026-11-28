@@ -23,10 +23,7 @@ export async function putPlaybackProgress(
   return data
 }
 
-export async function clearPlaybackProgress(
-  resourceId: number,
-  fileId?: number,
-): Promise<void> {
+export async function clearPlaybackProgress(resourceId: number, fileId?: number): Promise<void> {
   await client.delete(`/library/resources/${resourceId}/progress`, {
     params: fileId == null ? {} : { fileId },
   })

@@ -2,20 +2,16 @@
   <n-modal
     :show="show"
     preset="card"
-    title="加入合集"
+    :title="t('7ee3c7692a020eb1')"
     style="width: 360px"
     :mask-closable="!busy"
     :close-on-esc="!busy"
     @update:show="emit('update:show', $event)"
   >
     <p class="info-panel-collection-hint">
-      勾选后保存；不会创建重复关系。
+      {{ t('2ff1b8b250a51cfe') }}
     </p>
-    <div
-      v-for="collection in collections"
-      :key="collection.id"
-      class="info-panel-collection-row"
-    >
+    <div v-for="collection in collections" :key="collection.id" class="info-panel-collection-row">
       <n-checkbox
         :checked="memberIds.has(collection.id)"
         :disabled="busy"
@@ -28,7 +24,7 @@
       <n-input
         v-model:value="newTitle"
         size="small"
-        placeholder="新合集名称"
+        :placeholder="t('81e0317025baf92c')"
         :disabled="busy"
         @keydown.enter.prevent="createAndAdd"
       />
@@ -38,16 +34,16 @@
         :disabled="!newTitle.trim() || busy"
         @click="createAndAdd"
       >
-        新建并加入
+        {{ t('6638eabb93fca91a') }}
       </n-button>
     </div>
     <template #footer>
       <div class="info-panel-collection-actions">
         <n-button size="small" :disabled="busy" @click="emit('update:show', false)">
-          取消
+          {{ t('76882f60d46d99d1') }}
         </n-button>
         <n-button size="small" type="primary" :loading="busy" @click="save">
-          保存
+          {{ t('9fe16103b2e338ac') }}
         </n-button>
       </div>
     </template>
@@ -55,6 +51,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { ref, watch } from 'vue'
 import { NButton, NCheckbox, NInput, NModal } from 'naive-ui'
 import { notify } from '@/application/notify'
@@ -67,20 +65,19 @@ import {
   resourceCollections,
 } from '@/infrastructure/http/collections'
 import type { Collection } from '@/domain'
-
 const props = defineProps<{
   show: boolean
   resourceId: number | null
 }>()
-const emit = defineEmits<{ 'update:show': [value: boolean] }>()
-
+const emit = defineEmits<{
+  'update:show': [value: boolean]
+}>()
 const library = useLibraryStore()
 const collections = ref<Collection[]>([])
 const originalIds = ref(new Set<number>())
 const memberIds = ref(new Set<number>())
 const newTitle = ref('')
 const busy = ref(false)
-
 async function load(): Promise<void> {
   const id = props.resourceId
   if (id == null) return
@@ -91,18 +88,20 @@ async function load(): Promise<void> {
     originalIds.value = new Set(ids)
     memberIds.value = new Set(ids)
   } catch (error) {
-    notify.fromError(error, { context: '读取合集失败' })
+    notify.fromError(error, {
+      context: t('b4b1449974c429b2'),
+    })
   }
 }
-
 watch(
   () => [props.show, props.resourceId] as const,
   ([show]) => {
     if (show) void load()
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
-
 function toggle(collectionId: number, checked: boolean): void {
   if (busy.value) return
   const next = new Set(memberIds.value)
@@ -110,12 +109,13 @@ function toggle(collectionId: number, checked: boolean): void {
   else next.delete(collectionId)
   memberIds.value = next
 }
-
 async function save(): Promise<void> {
   const id = props.resourceId
   if (id == null) return
   const toAdd = [...memberIds.value].filter((collectionId) => !originalIds.value.has(collectionId))
-  const toRemove = [...originalIds.value].filter((collectionId) => !memberIds.value.has(collectionId))
+  const toRemove = [...originalIds.value].filter(
+    (collectionId) => !memberIds.value.has(collectionId),
+  )
   if (toAdd.length === 0 && toRemove.length === 0) {
     emit('update:show', false)
     return
@@ -125,30 +125,43 @@ async function save(): Promise<void> {
     for (const collectionId of toAdd) await addCollectionItem(collectionId, id)
     for (const collectionId of toRemove) await removeCollectionItem(collectionId, id)
     emit('update:show', false)
-    library.invalidate({ collections: true, resources: true, home: true })
-    notify.toast.success('合集已更新')
+    library.invalidate({
+      collections: true,
+      resources: true,
+      home: true,
+    })
+    notify.toast.success(t('1b1f82e003c9c9de'))
   } catch (error) {
-    notify.fromError(error, { context: '保存合集失败' })
+    notify.fromError(error, {
+      context: t('12d4e080f8814304'),
+    })
   } finally {
     busy.value = false
   }
 }
-
 async function createAndAdd(): Promise<void> {
   const id = props.resourceId
   const title = newTitle.value.trim()
   if (id == null || !title) return
   busy.value = true
   try {
-    const created = await createCollection({ title })
+    const created = await createCollection({
+      title,
+    })
     await addCollectionItem(created.id, id)
     newTitle.value = ''
     collections.value = await listCollections()
     originalIds.value = new Set([...originalIds.value, created.id])
     memberIds.value = new Set([...memberIds.value, created.id])
-    library.invalidate({ collections: true, resources: true, home: true })
+    library.invalidate({
+      collections: true,
+      resources: true,
+      home: true,
+    })
   } catch (error) {
-    notify.fromError(error, { context: '新建合集失败' })
+    notify.fromError(error, {
+      context: t('202974e440ab404b'),
+    })
   } finally {
     busy.value = false
   }

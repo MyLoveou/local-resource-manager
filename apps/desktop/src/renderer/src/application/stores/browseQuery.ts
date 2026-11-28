@@ -1,12 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import 'pinia-plugin-persistedstate'
-import {
-  allowedSortKeys,
-  type ResourceStatus,
-  type ResourceType,
-  type ViewMode,
-} from '@/domain'
+import { allowedSortKeys, type ResourceStatus, type ResourceType, type ViewMode } from '@/domain'
 
 export type BrowseSession = {
   q: string
@@ -95,5 +90,5 @@ export const useBrowseQueryStore = defineStore(
 
     return { sessions, ensure, patch, reset }
   },
-  { persist: { pick: ['sessions'] } }
+  { persist: { pick: ['sessions'] } },
 )

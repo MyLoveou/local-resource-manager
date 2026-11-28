@@ -18,11 +18,14 @@
     </span>
     <span class="collection-card__shade" />
     <span class="collection-card__title">{{ title }}</span>
-    <span class="collection-card__count">{{ memberCount }} 项</span>
+    <span class="collection-card__count">{{ memberCount }} {{ t('3744577a3bc242ae') }}</span>
   </button>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { resolveLibraryMediaUrl } from '@/infrastructure/http'
 
 defineProps<{

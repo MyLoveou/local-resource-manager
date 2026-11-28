@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { computed, onScopeDispose, ref } from 'vue'
 import { defineStore } from 'pinia'
 import {
@@ -27,7 +28,6 @@ import {
   type AISuggestionItem,
   type AIVLMRuntime,
 } from '@/infrastructure/http'
-
 export const useAIStore = defineStore('ai', () => {
   const status = ref<AIStatus | null>(null)
   const job = ref<AIJob | null>(null)
@@ -46,37 +46,40 @@ export const useAIStore = defineStore('ai', () => {
   const error = ref('')
   let timer: ReturnType<typeof setTimeout> | null = null
   let searchRequest = 0
-
   const modelInstalled = computed(() => status.value?.model.installed === true)
   const indexed = computed(() => status.value?.indexed ?? 0)
   const total = computed(() => status.value?.total ?? 0)
   const pendingIndex = computed(() => Math.max(0, total.value - indexed.value))
   const canSearch = computed(() => modelInstalled.value && indexed.value > 0)
-  const jobActive = computed(() => job.value?.status === 'queued' || job.value?.status === 'running')
+  const jobActive = computed(
+    () => job.value?.status === 'queued' || job.value?.status === 'running',
+  )
   const selectedVLMModel = computed(() => status.value?.captionModel ?? '')
   const vlmModelDetails = computed(() => status.value?.vlmModelDetails ?? [])
-
   function loadRecentQueries(): string[] {
     try {
       const raw = localStorage.getItem('ai:recent-queries')
       const value = raw ? JSON.parse(raw) : []
-      return Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, 12) : []
+      return Array.isArray(value)
+        ? value.filter((item) => typeof item === 'string').slice(0, 12)
+        : []
     } catch {
       return []
     }
   }
-
   function rememberQuery(query: string): void {
     const value = query.trim()
     if (!value) return
-    recentQueries.value = [value, ...recentQueries.value.filter((item) => item !== value)].slice(0, 12)
+    recentQueries.value = [value, ...recentQueries.value.filter((item) => item !== value)].slice(
+      0,
+      12,
+    )
     try {
       localStorage.setItem('ai:recent-queries', JSON.stringify(recentQueries.value))
     } catch {
       // ignore local storage failures
     }
   }
-
   function clearRecentQueries(): void {
     recentQueries.value = []
     try {
@@ -85,36 +88,32 @@ export const useAIStore = defineStore('ai', () => {
       // ignore local storage failures
     }
   }
-
   function stopPolling(): void {
     if (timer) {
       clearTimeout(timer)
       timer = null
     }
   }
-
   async function clearJobHistory(): Promise<void> {
     error.value = ''
     try {
       await clearAIJobs()
       jobHistory.value = []
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '清空 AI 任务历史失败'
+      error.value = err instanceof Error ? err.message : t('fc0ffbc30e43da71')
     }
   }
-
   async function refreshSuggestions(): Promise<void> {
     suggestionsLoading.value = true
     try {
       suggestions.value = await getAISuggestions(60, 0)
       suggestionsHasMore.value = suggestions.value.length >= 60
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '加载 AI 建议失败'
+      error.value = err instanceof Error ? err.message : t('7f3818302ee9f160')
     } finally {
       suggestionsLoading.value = false
     }
   }
-
   async function loadMoreSuggestions(): Promise<void> {
     if (suggestionsLoadingMore.value || !suggestionsHasMore.value) return
     suggestionsLoadingMore.value = true
@@ -123,29 +122,25 @@ export const useAIStore = defineStore('ai', () => {
       suggestions.value = [...suggestions.value, ...next]
       suggestionsHasMore.value = next.length >= 60
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '加载 AI 建议失败'
+      error.value = err instanceof Error ? err.message : t('7f3818302ee9f160')
     } finally {
       suggestionsLoadingMore.value = false
     }
   }
-
   async function refreshVLMRuntime(): Promise<void> {
-
     try {
       vlmRuntime.value = await getVLMRuntime()
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '读取 Ollama 状态失败'
+      error.value = err instanceof Error ? err.message : t('82c87717394effdd')
     }
   }
-
   async function refreshPerformance(): Promise<void> {
     try {
       performance.value = await getAIPerformance()
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '读取设备信息失败'
+      error.value = err instanceof Error ? err.message : t('5f45c6b8965de14e')
     }
   }
-
   async function savePerformance(payload: {
     mode?: AIPerformance['mode']
     manual?: number
@@ -154,53 +149,47 @@ export const useAIStore = defineStore('ai', () => {
     try {
       performance.value = await updateAIPerformance(payload)
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '保存 AI 并发设置失败'
+      error.value = err instanceof Error ? err.message : t('7daf24e52f3b5e1e')
     } finally {
       performanceSaving.value = false
     }
-
   }
-
   async function selectOllama(path: string): Promise<void> {
     error.value = ''
     try {
       vlmRuntime.value = await selectOllamaBinary(path)
       await refresh()
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '选择 Ollama 程序失败'
+      error.value = err instanceof Error ? err.message : t('b1c6d7fc3db33af4')
     }
   }
-
   async function startOllama(): Promise<void> {
     error.value = ''
     try {
       vlmRuntime.value = await startOllamaRuntime()
       await refresh()
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '启动 Ollama 失败'
+      error.value = err instanceof Error ? err.message : t('c448ed4f308a2849')
     }
   }
-
   async function refreshJobs(): Promise<void> {
     try {
       jobHistory.value = await getAIJobs(20)
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '获取 AI 任务列表失败'
+      error.value = err instanceof Error ? err.message : t('caf7baa31d64fab4')
     }
   }
-
   async function refresh(): Promise<void> {
     loading.value = true
     try {
       status.value = await getAIStatus()
       error.value = ''
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '读取 AI 状态失败'
+      error.value = err instanceof Error ? err.message : t('e2c914fa4773c538')
     } finally {
       loading.value = false
     }
   }
-
   async function track(jobId: string): Promise<void> {
     stopPolling()
     try {
@@ -210,15 +199,14 @@ export const useAIStore = defineStore('ai', () => {
         timer = setTimeout(() => void track(jobId), 800)
         return
       }
-      if (next.status === 'error') error.value = next.message || 'AI 任务失败'
+      if (next.status === 'error') error.value = next.message || t('f627cd90279a9268')
       await refresh()
       await refreshJobs()
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '读取 AI 任务失败'
+      error.value = err instanceof Error ? err.message : t('b90540c9fa97a44b')
       await refresh()
     }
   }
-
   async function installModel(): Promise<void> {
     error.value = ''
     results.value = null
@@ -226,20 +214,18 @@ export const useAIStore = defineStore('ai', () => {
       job.value = await installAIModel()
       await track(job.value.id)
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '安装 AI 模型失败'
+      error.value = err instanceof Error ? err.message : t('74469a5fe4fd3d6b')
     }
   }
-
   async function installAnime(): Promise<void> {
     error.value = ''
     try {
       job.value = await installAnimeTagger()
       await track(job.value.id)
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '安装动漫标签模型失败'
+      error.value = err instanceof Error ? err.message : t('c72a2d949d86ad57')
     }
   }
-
   async function buildIndex(full = false): Promise<void> {
     error.value = ''
     results.value = null
@@ -247,39 +233,35 @@ export const useAIStore = defineStore('ai', () => {
       job.value = await buildAIIndex(full)
       await track(job.value.id)
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '建立 AI 索引失败'
+      error.value = err instanceof Error ? err.message : t('280038f7e310529a')
     }
   }
-
   async function pullVLM(model: string): Promise<void> {
     error.value = ''
     try {
       job.value = await pullVLMModel(model)
       await track(job.value.id)
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '下载 VLM 模型失败'
+      error.value = err instanceof Error ? err.message : t('4bc786ff4d50c780')
     }
   }
-
   async function analyze(resourceIds?: number[], onlyPending = true): Promise<void> {
     error.value = ''
     try {
       job.value = await analyzeAIImages(resourceIds, onlyPending)
       await track(job.value.id)
     } catch (err) {
-      error.value = err instanceof Error ? err.message : 'AI 分析失败'
+      error.value = err instanceof Error ? err.message : t('f779afdfe1780b5e')
     }
   }
-
   async function selectVLM(model: string): Promise<void> {
     error.value = ''
     try {
       status.value = await selectVLMModel(model)
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '切换 VLM 模型失败'
+      error.value = err instanceof Error ? err.message : t('4568f766803e8677')
     }
   }
-
   async function feedback(
     queryText: string,
     resourceId: number,
@@ -296,20 +278,21 @@ export const useAIStore = defineStore('ai', () => {
         position,
       })
     } catch (err) {
-      error.value = err instanceof Error ? err.message : 'AI 反馈保存失败'
+      error.value = err instanceof Error ? err.message : t('ce58ac2bc6d092ff')
       throw err
     }
   }
-
   async function removeFeedback(queryText: string, resourceId: number): Promise<void> {
     try {
-      await removeAIFeedback({ query: queryText, resourceId })
+      await removeAIFeedback({
+        query: queryText,
+        resourceId,
+      })
     } catch (err) {
-      error.value = err instanceof Error ? err.message : '取消 AI 反馈失败'
+      error.value = err instanceof Error ? err.message : t('14dd11886adebedf')
       throw err
     }
   }
-
   async function search(query: string, limit = 30, minScore = 0): Promise<void> {
     const q = query.trim()
     const request = ++searchRequest
@@ -319,7 +302,7 @@ export const useAIStore = defineStore('ai', () => {
       return
     }
     if (jobActive.value) {
-      error.value = 'AI 索引正在重建，请稍后再试'
+      error.value = t('147c552b92d4b000')
       return
     }
     searching.value = true
@@ -332,20 +315,17 @@ export const useAIStore = defineStore('ai', () => {
     } catch (err) {
       if (request !== searchRequest) return
       results.value = null
-      error.value = err instanceof Error ? err.message : 'AI 搜索失败'
+      error.value = err instanceof Error ? err.message : t('6c712a5ed235c757')
     } finally {
       if (request === searchRequest) searching.value = false
     }
   }
-
   function clearResults(): void {
     searchRequest += 1
     searching.value = false
     results.value = null
   }
-
   onScopeDispose(stopPolling)
-
   return {
     status,
     job,

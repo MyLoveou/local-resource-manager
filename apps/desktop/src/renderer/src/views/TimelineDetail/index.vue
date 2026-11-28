@@ -7,44 +7,49 @@
         <div v-if="viewNote" class="timeline-detail__note">
           <strong v-if="viewNote.title">{{ viewNote.title }}</strong>
           <span v-if="viewNote.locationName">{{ viewNote.locationName }}</span>
-          <p v-if="viewNote.body">{{ viewNote.body }}</p>
+          <p v-if="viewNote.body">
+            {{ viewNote.body }}
+          </p>
         </div>
       </div>
       <div class="timeline-detail__actions">
-        <n-button v-if="savedView" size="small" @click="noteOpen = true">备注</n-button>
-        <n-button v-if="savedView" size="small" @click="editOpen = true">编辑规则</n-button>
+        <n-button v-if="savedView" size="small" @click="noteOpen = true">
+          {{ t('ee52ffc8f0907a43') }}
+        </n-button>
+        <n-button v-if="savedView" size="small" @click="editOpen = true">
+          {{ t('2058a4d2874aeb56') }}
+        </n-button>
         <n-popconfirm
           v-if="savedView"
-          positive-text="删除"
-          negative-text="取消"
+          :positive-text="t('2c3ce618b0eef584')"
+          :negative-text="t('76882f60d46d99d1')"
           @positive-click="remove"
         >
           <template #trigger>
-            <n-button size="small" type="error" ghost>删除</n-button>
+            <n-button size="small" type="error" ghost>
+              {{ t('2c3ce618b0eef584') }}
+            </n-button>
           </template>
           删除时间线不会删除资源。
         </n-popconfirm>
-        <n-button size="small" @click="router.push('/timelines')">返回</n-button>
+        <n-button size="small" @click="router.push('/timelines')">
+          {{ t('10dad0f15fc9874e') }}
+        </n-button>
       </div>
     </header>
     <div class="timeline-detail__bar">
       <span class="timeline-detail__scope">{{ scopeLabel }}</span>
       <n-button-group size="small">
         <n-button :type="layout === 'stream' ? 'primary' : 'default'" @click="setLayout('stream')">
-          时间线
+          {{ t('8f7cfd14630b68e7') }}
         </n-button>
         <n-button :type="layout === 'grid' ? 'primary' : 'default'" @click="setLayout('grid')">
-          网格
+          {{ t('344540b4ac1b703c') }}
         </n-button>
       </n-button-group>
     </div>
     <div class="timeline-detail__body">
-      <PhotoTimeline
-        :scope="scope"
-        :rules="rules"
-        :layout="layout"
-        hide-filters
-      />
+      <PhotoTimeline :scope="scope" :rules="rules" :layout="layout" hide-filters />
     </div>
     <TimelineEditorModal
       v-if="savedView"
@@ -64,6 +69,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NButtonGroup, NPopconfirm } from 'naive-ui'
@@ -71,10 +78,14 @@ import PhotoTimeline from '@/components/PhotoTimeline/index.vue'
 import TimelineEditorModal from '@/components/TimelineEditorModal/index.vue'
 import TimelineNoteModal from '@/components/TimelineNoteModal/index.vue'
 import { notify } from '@/application/notify'
-import { deleteSavedView, getSavedView, getSavedViewNote, type TimelineNote } from '@/infrastructure/http'
+import {
+  deleteSavedView,
+  getSavedView,
+  getSavedViewNote,
+  type TimelineNote,
+} from '@/infrastructure/http'
 import { useLibraryStore } from '@/application/stores/library'
 import type { SavedView, SavedViewFilters, TimelineScope } from '@/domain'
-
 const route = useRoute()
 const router = useRouter()
 const library = useLibraryStore()
@@ -83,37 +94,52 @@ const viewNote = ref<TimelineNote | null>(null)
 const editOpen = ref(false)
 const noteOpen = ref(false)
 const layout = ref<'stream' | 'grid'>('stream')
-
 function setLayout(next: 'stream' | 'grid'): void {
   layout.value = next
-  const query = { ...route.query }
+  const query = {
+    ...route.query,
+  }
   if (next === 'grid') query.view = 'grid'
   else delete query.view
-  void router.replace({ query })
+  void router.replace({
+    query,
+  })
 }
-
 const scope = computed<TimelineScope>(() => savedView.value?.scope ?? 'media')
-const rules = computed<SavedViewFilters>(() => savedView.value?.filters ?? {
-  image: { include: [], exclude: [] },
-  video: { include: [], exclude: [] },
-  tagIds: [],
-  characterIds: [],
-  personIds: [],
-  includeUntimed: false,
-})
-const title = computed(() => savedView.value?.name ?? '全部媒体')
+const rules = computed<SavedViewFilters>(
+  () =>
+    savedView.value?.filters ?? {
+      image: {
+        include: [],
+        exclude: [],
+      },
+      video: {
+        include: [],
+        exclude: [],
+      },
+      tagIds: [],
+      characterIds: [],
+      personIds: [],
+      includeUntimed: false,
+    },
+)
+const title = computed(() => savedView.value?.name ?? t('9192c6bc565ab0ad'))
 const scopeLabel = computed(() =>
-  scope.value === 'media' ? '图片 + 视频' : scope.value === 'image' ? '图片' : '视频'
+  scope.value === 'media'
+    ? t('0269734a3ad510b7')
+    : scope.value === 'image'
+      ? t('4b495f516f31bf40')
+      : t('83b0495158a7f9ec'),
 )
 const subtitle = computed(() => {
   const filter = savedView.value?.filters
-  if (!filter) return '按时间聚合的图片 + 视频'
-  const dates = filter.dateFrom || filter.dateTo
-    ? `${filter.dateFrom ?? '…'} ~ ${filter.dateTo ?? '…'}`
-    : '全部时间'
+  if (!filter) return t('4579bd7181374e6b')
+  const dates =
+    filter.dateFrom || filter.dateTo
+      ? `${filter.dateFrom ?? '…'} ~ ${filter.dateTo ?? '…'}`
+      : t('edf37fd59ae0f260')
   return `${scopeLabel.value} · ${dates}`
 })
-
 async function load(): Promise<void> {
   const raw = String(route.params.id ?? 'all')
   if (raw === 'all') {
@@ -129,47 +155,55 @@ async function load(): Promise<void> {
       try {
         viewNote.value = await getSavedViewNote(view.id)
       } catch (error) {
-        notify.fromError(error, { context: '读取时间线备注' })
+        notify.fromError(error, {
+          context: t('4935ab9050b72674'),
+        })
       }
     }
   } catch (error) {
-    notify.fromError(error, { context: '读取时间线' })
+    notify.fromError(error, {
+      context: t('a5463073fdbd1cd5'),
+    })
     void router.replace('/timelines')
   }
 }
-
 function onSaved(next: SavedView): void {
   savedView.value = next
 }
-
 function onNoteSaved(note: TimelineNote): void {
   viewNote.value = note
 }
-
 async function remove(): Promise<void> {
   if (!savedView.value) return
   try {
     await deleteSavedView(savedView.value.id)
-    library.invalidate({ savedViews: true, home: true })
-    notify.toast.success('时间线已删除')
+    library.invalidate({
+      savedViews: true,
+      home: true,
+    })
+    notify.toast.success(t('daa08d51b30de4c1'))
     void router.push('/timelines')
   } catch (error) {
-    notify.fromError(error, { context: '删除时间线' })
+    notify.fromError(error, {
+      context: t('82a2c6f7565055d6'),
+    })
   }
 }
-
-watch(() => route.params.id, () => {
-  void load()
-})
-
+watch(
+  () => route.params.id,
+  () => {
+    void load()
+  },
+)
 watch(
   () => route.query.view,
   (raw) => {
     layout.value = raw === 'grid' ? 'grid' : 'stream'
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
-
 onMounted(() => {
   void load()
 })

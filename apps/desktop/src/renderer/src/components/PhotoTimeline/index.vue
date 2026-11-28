@@ -4,7 +4,7 @@
       <n-select
         size="small"
         clearable
-        placeholder="年份"
+        :placeholder="t('a627570a0e9eae8a')"
         :options="yearOptions"
         :value="year"
         class="photo-timeline__year"
@@ -13,7 +13,7 @@
       <n-select
         size="small"
         clearable
-        placeholder="月份"
+        :placeholder="t('2cd5f5bb13e0fcf5')"
         :options="monthOptions"
         :value="month"
         class="photo-timeline__month-filter"
@@ -24,7 +24,7 @@
         multiple
         clearable
         filterable
-        placeholder="标签（AND）"
+        :placeholder="t('f5028957a27474f3')"
         :options="tagOptions"
         :value="tagIds"
         class="photo-timeline__tags"
@@ -35,7 +35,7 @@
         multiple
         clearable
         filterable
-        placeholder="角色"
+        :placeholder="t('f20d0caa37bfee65')"
         :options="characterOptions"
         :value="characterIds"
         class="photo-timeline__characters"
@@ -46,7 +46,7 @@
         multiple
         clearable
         filterable
-        placeholder="扮演者"
+        :placeholder="t('3d32d1a3e6899e5a')"
         :options="personOptions"
         :value="personIds"
         class="photo-timeline__characters"
@@ -57,17 +57,17 @@
         :checked="includeAll"
         @update:checked="(checked: boolean) => (includeAll = checked)"
       >
-        显示全部照片
+        {{ t('9ca5d213057e8a3c') }}
       </n-checkbox>
       <n-checkbox
         size="small"
         :checked="includeUntimed"
         @update:checked="(checked: boolean) => (includeUntimed = checked)"
       >
-        包含未知时间
+        {{ t('017c0977a2f5e34b') }}
       </n-checkbox>
       <n-button v-if="!embedded" size="small" :loading="backfilling" @click="runBackfill">
-        回填拍摄时间
+        {{ t('a46193e439389ac9') }}
       </n-button>
     </div>
 
@@ -77,7 +77,12 @@
         :key="group.key"
         type="button"
         class="photo-timeline__density-item"
-        :style="{ flexGrow: Math.max(1, group.days.reduce((sum, day) => sum + day.count, 0)) }"
+        :style="{
+          flexGrow: Math.max(
+            1,
+            group.days.reduce((sum, day) => sum + day.count, 0),
+          ),
+        }"
         @click="scrollToMonth(group.key)"
       >
         <span>{{ group.label }}</span>
@@ -99,17 +104,14 @@
       <div v-if="loading" class="photo-timeline__skeleton">
         <span v-for="index in 3" :key="index" class="photo-timeline__skeleton-row" />
       </div>
-      <EmptyGuide
-        v-else-if="!timeline || timeline.total === 0"
-        hint="还没有可显示的照片。导入后可按拍摄时间在这里浏览。"
-      />
+      <EmptyGuide v-else-if="!timeline || timeline.total === 0" :hint="t('6a5c462488e1179c')" />
       <template v-else>
         <div class="photo-timeline__virtual-spacer" :style="{ height: `${totalSize}px` }">
           <div
             v-for="vItem in virtualItems"
             :key="virtualDays[vItem.index].key"
-            :data-index="vItem.index"
             :ref="measureDay"
+            :data-index="vItem.index"
             class="photo-timeline__virtual-item"
             :style="{ transform: `translateY(${vItem.start}px)` }"
           >
@@ -121,9 +123,11 @@
                 <div class="photo-timeline__day-head">
                   <span class="photo-timeline__day-label">
                     {{
-                      virtualDays[vItem.index].unknown
-                        ? `${virtualDays[vItem.index].day.count} 张`
-                        : `${dayLabel(virtualDays[vItem.index].date)} · ${virtualDays[vItem.index].day.count} 张`
+                      t('20e41e60b7d1e790', {
+                        name1: virtualDays[vItem.index].day.count,
+                        name2: dayLabel(virtualDays[vItem.index].date),
+                        name3: virtualDays[vItem.index].day.count,
+                      })
                     }}
                   </span>
                   <div class="photo-timeline__day-actions">
@@ -133,20 +137,30 @@
                       size="tiny"
                       @click="editDateNote(virtualDays[vItem.index].date)"
                     >
-                      {{ dateNotes[virtualDays[vItem.index].date] ? '编辑备注' : '添加备注' }}
+                      {{
+                        dateNotes[virtualDays[vItem.index].date]
+                          ? t('b5e269b32f93de32')
+                          : t('638deb6b8e5050b2')
+                      }}
                     </n-button>
                     <n-button
                       v-if="!hideFilters"
                       text
                       size="tiny"
-                      @click="openDay(virtualDays[vItem.index].unknown ? null : virtualDays[vItem.index].date)"
+                      @click="
+                        openDay(
+                          virtualDays[vItem.index].unknown ? null : virtualDays[vItem.index].date,
+                        )
+                      "
                     >
-                      查看当天
+                      {{ t('ec40a9738bb66be4') }}
                     </n-button>
                   </div>
                 </div>
                 <div
-                  v-if="!virtualDays[vItem.index].unknown && dateNotes[virtualDays[vItem.index].date]"
+                  v-if="
+                    !virtualDays[vItem.index].unknown && dateNotes[virtualDays[vItem.index].date]
+                  "
                   class="photo-timeline__note"
                 >
                   <strong v-if="dateNotes[virtualDays[vItem.index].date].title">
@@ -179,7 +193,7 @@
             </template>
           </div>
         </div>
-        <p class="photo-timeline__total">共 {{ timeline.total }} 张</p>
+        <p class="photo-timeline__total">{{ t('9fdefe565a393b3f') }} {{ timeline.total }} 张</p>
       </template>
     </div>
     <TimelineNoteModal
@@ -193,12 +207,12 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { NButton, NCheckbox, NSelect } from 'naive-ui'
 import { useElementSize } from '@vueuse/core'
-import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual'
-import justifiedLayout from 'justified-layout'
 import EmptyGuide from '@/components/EmptyGuide/index.vue'
 import JustifiedMediaGrid from '@/components/JustifiedMediaGrid/index.vue'
 import TimelineNoteModal from '@/components/TimelineNoteModal/index.vue'
@@ -207,81 +221,73 @@ import { notify } from '@/application/notify'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore } from '@/application/stores/library'
 import { openResource } from '@/infrastructure/consume/consumeResource'
-import {
-  backfillPhotos,
-  getDateNotes,
-  getPhotoTimeline,
-  getTags,
-  listCharacters,
-  listPersons,
-  type TimelineNote,
-} from '@/infrastructure/http'
+import { backfillPhotos, getPhotoTimeline } from '@/infrastructure/http'
 import type {
   CategoryRule,
   PhotoTimeline as PhotoTimelineData,
-  PhotoTimelineDay,
-  PhotoTile,
   ResourceType,
   SavedViewFilters,
   TimelineScope,
 } from '@/domain'
+import { useTimelineVirtual } from '@/hooks/useTimelineVirtual'
+import { useTimelineNotes } from '@/hooks/useTimelineNotes'
+import { useTimelineOptions } from '@/hooks/useTimelineOptions'
+import { useTimelineFilters } from '@/hooks/useTimelineFilters'
 
-const props = withDefaults(defineProps<{
-  type?: ResourceType
-  categoryIds?: number[]
-  tagIds?: number[]
-  characterIds?: number[]
-  personIds?: number[]
-  scope?: TimelineScope
-  rules?: SavedViewFilters
-  hideFilters?: boolean
-  embedded?: boolean
-  layout?: 'stream' | 'grid'
-}>(), {
-  type: 'image',
-  categoryIds: () => [],
-  tagIds: () => [],
-  characterIds: () => [],
-  personIds: () => [],
-  scope: undefined,
-  rules: () => ({
-    image: { include: [], exclude: [] },
-    video: { include: [], exclude: [] },
-    tagIds: [],
-    characterIds: [],
-    personIds: [],
-    includeUntimed: false,
-  }),
-  hideFilters: false,
-  embedded: false,
-  layout: 'stream',
-})
+const props = withDefaults(
+  defineProps<{
+    type?: ResourceType
+    categoryIds?: number[]
+    tagIds?: number[]
+    characterIds?: number[]
+    personIds?: number[]
+    scope?: TimelineScope
+    rules?: SavedViewFilters
+    hideFilters?: boolean
+    embedded?: boolean
+    layout?: 'stream' | 'grid'
+  }>(),
+  {
+    type: 'image',
+    categoryIds: () => [],
+    tagIds: () => [],
+    characterIds: () => [],
+    personIds: () => [],
+    scope: undefined,
+    rules: () => ({
+      image: { include: [], exclude: [] },
+      video: { include: [], exclude: [] },
+      tagIds: [],
+      characterIds: [],
+      personIds: [],
+      includeUntimed: false,
+    }),
+    hideFilters: false,
+    embedded: false,
+    layout: 'stream',
+  },
+)
 
 const emit = defineEmits<{
-  openDay: [payload: { date: string | null; includeAll: boolean; categoryIds: number[]; tagIds: number[] }]
+  openDay: [
+    payload: {
+      date: string | null
+      includeAll: boolean
+      categoryIds: number[]
+      tagIds: number[]
+    },
+  ]
 }>()
 
 const route = useRoute()
 const selection = useSelectionStore()
 const library = useLibraryStore()
+
 const timeline = ref<PhotoTimelineData | null>(null)
-const dateNotes = ref<Record<string, TimelineNote>>({})
-const noteOpen = ref(false)
-const noteDate = ref<string | null>(null)
-const noteDraft = ref<TimelineNote | null>(null)
 const loading = ref(false)
 const backfilling = ref(false)
-const includeAll = ref(false)
-const includeUntimed = ref(false)
-const year = ref<number | null>(null)
-const month = ref<number | null>(null)
-const tagIds = ref<number[]>([...props.tagIds])
-const characterIds = ref<number[]>([...props.characterIds])
-const personIds = ref<number[]>([...props.personIds])
-
-const tagOptions = ref<{ label: string; value: number }[]>([])
-const characterOptions = ref<{ label: string; value: number }[]>([])
-const personOptions = ref<{ label: string; value: number }[]>([])
+const { includeAll, includeUntimed, year, month, tagIds, characterIds, personIds, readQuery } =
+  useTimelineFilters(props)
 const scrollRef = ref<HTMLElement | null>(null)
 const { width: scrollWidth } = useElementSize(scrollRef)
 const layoutWidth = computed(() => Math.max(1, scrollWidth.value - 32))
@@ -293,227 +299,64 @@ const yearOptions = Array.from({ length: 10 }, (_, index) => {
 })
 const monthOptions = Array.from({ length: 12 }, (_, index) => {
   const value = index + 1
-  return { label: `${value} 月`, value }
+  return { label: t('57ce658da127cf49', { name1: value }), value }
 })
 
-type LayoutResult = ReturnType<typeof justifiedLayout>
+const {
+  dateNotes,
+  noteOpen,
+  noteDate,
+  noteDraft,
+  editDateNote,
+  onDateNoteSaved,
+  onDateNoteDeleted,
+  loadDateNotes,
+} = useTimelineNotes(timeline)
 
-function layoutFor(photos: PhotoTile[]): LayoutResult {
-  if (photos.length === 0) {
-    return { containerHeight: 0, widowCount: 0, boxes: [] }
-  }
-  const ratios = photos.map((photo) =>
-    photo.width && photo.height ? photo.width / photo.height : 4 / 3
-  )
-  return justifiedLayout(ratios, {
-    containerWidth: layoutWidth.value,
-    targetRowHeight: 220,
-    boxSpacing: 6,
-    containerPadding: 0,
-  })
-}
+const { tagOptions, characterOptions, personOptions, loadTagOptions, loadPersons, loadCharacters } =
+  useTimelineOptions(() => props.type)
 
-const dayLayouts = computed(() => {
-  const map = new Map<string, LayoutResult>()
-  for (const day of timeline.value?.days ?? []) {
-    map.set(day.date, layoutFor(day.photos))
-  }
-  return map
-})
-
-function layoutForDay(date: string): LayoutResult {
-  return dayLayouts.value.get(date) ?? { containerHeight: 0, widowCount: 0, boxes: [] }
-}
-
-const unknownLayout = computed(() => layoutFor(timeline.value?.unknownPhotos ?? []))
-
-interface MonthGroup {
-  key: string
-  label: string
-  days: PhotoTimelineDay[]
-}
-
-const months = computed<MonthGroup[]>(() => {
-  const groups: MonthGroup[] = []
-  for (const day of timeline.value?.days ?? []) {
-    const key = day.date.slice(0, 7)
-    let group = groups.find((item) => item.key === key)
-    if (!group) {
-      const [yearText, monthText] = key.split('-')
-      group = { key, label: `${yearText} 年 ${Number(monthText)} 月`, days: [] }
-      groups.push(group)
-    }
-    group.days.push(day)
-  }
-  return groups
-})
+const {
+  layoutForDay,
+  unknownLayout,
+  months,
+  virtualDays,
+  virtualItems,
+  totalSize,
+  measureDay,
+  scrollToMonth,
+  dayLabel,
+} = useTimelineVirtual({ timeline, dateNotes, scrollRef, layoutWidth })
 
 const selectedId = computed(() => selection.selectedId)
-
-interface VirtualDay {
-  key: string
-  date: string
-  day: PhotoTimelineDay
-  monthLabel: string | null
-  unknown: boolean
-}
-
-const virtualDays = computed<VirtualDay[]>(() => {
-  const items: VirtualDay[] = []
-  for (const group of months.value) {
-    group.days.forEach((day, index) => {
-      items.push({
-        key: day.date,
-        date: day.date,
-        day,
-        monthLabel: index === 0 ? group.label : null,
-        unknown: false,
-      })
-    })
-  }
-  const unknown = timeline.value?.unknownPhotos ?? []
-  if (unknown.length > 0) {
-    items.push({
-      key: '__unknown__',
-      date: '',
-      day: { date: '', count: unknown.length, photos: unknown },
-      monthLabel: '未知时间',
-      unknown: true,
-    })
-  }
-  return items
-})
-
-function estimateDayHeight(item: VirtualDay): number {
-  const layout = item.unknown ? unknownLayout.value : layoutForDay(item.date)
-  const note = item.date ? dateNotes.value[item.date] : null
-  const month = item.monthLabel ? 36 : 0
-  const noteHeight = note ? (note.body ? 74 : 42) : 0
-  return Math.max(90, month + layout.containerHeight + 44 + noteHeight)
-}
-
-const virtualizer = useVirtualizer(
-  computed(() => ({
-    count: virtualDays.value.length,
-    getScrollElement: () => scrollRef.value,
-    estimateSize: (index: number) => estimateDayHeight(virtualDays.value[index]),
-    overscan: 4,
-  })),
-)
-
-const virtualItems = computed(() => virtualizer.value.getVirtualItems())
-const totalSize = computed(() => virtualizer.value.getTotalSize())
-
-watch(
-  [layoutWidth, dateNotes],
-  () => {
-    void nextTick(() => virtualizer.value.measure())
-  },
-  { deep: true, flush: 'post' },
-)
-
-function measureDay(element: unknown): void {
-  if (element instanceof Element) virtualizer.value.measureElement(element)
-}
-
 function allTiles() {
   const pending = timeline.value
   if (!pending) return []
-  return [
-    ...pending.days.flatMap((day) => day.photos),
-    ...pending.unknownPhotos,
-  ]
+  return [...pending.days.flatMap((day) => day.photos), ...pending.unknownPhotos]
 }
 
 const gridTiles = computed(() => allTiles())
-
 const imageViewerIds = computed(() =>
-  allTiles().filter((photo) => photo.kind !== 'video').map((photo) => photo.id)
+  allTiles()
+    .filter((photo) => photo.kind !== 'video')
+    .map((photo) => photo.id),
 )
-
 const videoPlayerIds = computed(() =>
-  allTiles().filter((photo) => photo.kind === 'video').map((photo) => photo.id)
+  allTiles()
+    .filter((photo) => photo.kind === 'video')
+    .map((photo) => photo.id),
 )
-
-function scrollToMonth(key: string): void {
-  const index = virtualDays.value.findIndex((item) => item.date.startsWith(key))
-  if (index >= 0) virtualizer.value.scrollToIndex(index, { align: 'start' })
-}
-
-function dayLabel(date: string): string {
-  const [yearText, monthText, dayText] = date.split('-').map(Number)
-  if (!yearText || !monthText || !dayText) return date
-  const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][
-    new Date(yearText, monthText - 1, dayText).getDay()
-  ]
-  return `${monthText} 月 ${dayText} 日 · ${weekday}`
-}
 
 function selectPhoto(id: number): void {
   selection.select(id)
 }
-
-function editDateNote(date: string): void {
-  noteDate.value = date
-  noteDraft.value = dateNotes.value[date] ?? null
-  noteOpen.value = true
-}
-
-function onDateNoteSaved(note: TimelineNote): void {
-  if (!note.date) return
-  dateNotes.value = { ...dateNotes.value, [note.date]: note }
-  noteDraft.value = note
-}
-
-function onDateNoteDeleted(): void {
-  if (!noteDate.value) return
-  const next = { ...dateNotes.value }
-  delete next[noteDate.value]
-  dateNotes.value = next
-  noteDraft.value = null
-}
-
-async function loadDateNotes(): Promise<void> {
-  const days = timeline.value?.days ?? []
-  if (!days.length) {
-    dateNotes.value = {}
-    return
-  }
-  const dates = days.map((day) => day.date).sort()
-  try {
-    const notes = await getDateNotes(dates[0], dates[dates.length - 1])
-    dateNotes.value = Object.fromEntries(
-      notes.flatMap((note) => (note.date ? [[note.date, note]] : [])),
-    )
-  } catch (error) {
-    notify.fromError(error, { context: '获取日期备注' })
-  }
-}
-
 function openPhoto(id: number): void {
   const tile = allTiles().find((photo) => photo.id === id)
   if (!tile) return
   void openResource(
     { id: tile.id, type: tile.kind },
-    {
-      playlist:
-        tile.kind === 'video' ? videoPlayerIds.value : imageViewerIds.value,
-    },
+    { playlist: tile.kind === 'video' ? videoPlayerIds.value : imageViewerIds.value },
   )
-}
-
-function readQuery(): void {
-  const query = route.query
-  includeAll.value = query.includeAll === '1'
-  includeUntimed.value = query.includeUntimed === '1'
-  year.value = query.year ? Number(query.year) : null
-  month.value = query.month ? Number(query.month) : null
-  tagIds.value = query.tagIds
-    ? String(query.tagIds).split(',').flatMap((value) => {
-        const id = Number(value)
-        return Number.isFinite(id) ? [id] : []
-      })
-    : []
 }
 
 async function load(): Promise<void> {
@@ -529,28 +372,40 @@ async function load(): Promise<void> {
       characterIds: props.characterIds.length
         ? props.characterIds
         : props.hideFilters
-          ? (props.rules.characterIds.length ? props.rules.characterIds : undefined)
-          : (characterIds.value.length ? characterIds.value : undefined),
+          ? props.rules.characterIds.length
+            ? props.rules.characterIds
+            : undefined
+          : characterIds.value.length
+            ? characterIds.value
+            : undefined,
       personIds: props.personIds.length
         ? props.personIds
         : props.hideFilters
-          ? (props.rules.personIds?.length ? props.rules.personIds : undefined)
-          : (personIds.value.length ? personIds.value : undefined),
+          ? props.rules.personIds?.length
+            ? props.rules.personIds
+            : undefined
+          : personIds.value.length
+            ? personIds.value
+            : undefined,
       includeAll: includeAll.value,
       year: year.value ?? undefined,
       month: month.value ?? undefined,
       imageRule,
       videoRule,
       tagIds: props.hideFilters
-        ? props.rules.tagIds.length ? props.rules.tagIds : undefined
-        : tagIds.value.length ? tagIds.value : undefined,
+        ? props.rules.tagIds.length
+          ? props.rules.tagIds
+          : undefined
+        : tagIds.value.length
+          ? tagIds.value
+          : undefined,
       dateFrom: props.hideFilters ? props.rules.dateFrom : null,
       dateTo: props.hideFilters ? props.rules.dateTo : null,
       includeUntimed: props.hideFilters ? props.rules.includeUntimed : includeUntimed.value,
     })
     await loadDateNotes()
   } catch (error) {
-    notify.fromError(error, { context: '获取照片时间线' })
+    notify.fromError(error, { context: t('e3bbc4d851170c60') })
   } finally {
     loading.value = false
   }
@@ -561,11 +416,15 @@ async function runBackfill(): Promise<void> {
   try {
     const result = await backfillPhotos()
     notify.toast.success(
-      `已扫描 ${result.scanned} 张：补时间 ${result.takenAtUpdated}，补位置 ${result.gpsUpdated}`
+      t('f3731557c189b0df', {
+        name1: result.scanned,
+        name2: result.takenAtUpdated,
+        name3: result.gpsUpdated,
+      }),
     )
     await load()
   } catch (error) {
-    notify.fromError(error, { context: '回填拍摄时间' })
+    notify.fromError(error, { context: t('a46193e439389ac9') })
   } finally {
     backfilling.value = false
   }
@@ -602,49 +461,6 @@ watch(
 )
 
 watch(
-  () => props.tagIds,
-  (value) => {
-    tagIds.value = [...value]
-  },
-)
-
-watch(
-  () => props.characterIds,
-  (value) => {
-    characterIds.value = [...value]
-  },
-)
-
-watch(
-  () => props.personIds,
-  (value) => {
-    personIds.value = [...value]
-  },
-)
-
-watch(
-  () => props.type,
-  () => {
-    void getTags(props.type).then((tags) => {
-      tagOptions.value = tags.flatMap((tag) =>
-        tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }]
-      )
-    })
-  },
-)
-
-watch(
-  () => library.tagsRevision,
-  () => {
-    void getTags(props.type).then((tags) => {
-      tagOptions.value = tags.flatMap((tag) =>
-        tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }]
-      )
-    })
-  },
-)
-
-watch(
   () =>
     props.scope === 'media'
       ? library.resourceRevision('image') + library.resourceRevision('video')
@@ -654,7 +470,7 @@ watch(
     await load()
     await nextTick()
     if (scrollRef.value) scrollRef.value.scrollTop = top
-  }
+  },
 )
 
 watch(
@@ -667,40 +483,15 @@ watch(
     await load()
     await nextTick()
     if (scrollRef.value) scrollRef.value.scrollTop = top
-  }
+  },
 )
-
-async function loadPersons(): Promise<void> {
-  try {
-    const persons = await listPersons()
-    personOptions.value = persons.map((person) => ({ label: person.name, value: person.id }))
-  } catch {
-    personOptions.value = []
-  }
-}
-
-async function loadCharacters(): Promise<void> {
-  try {
-    const characters = await listCharacters()
-    characterOptions.value = characters.map((character) => ({
-      label: character.workName ? `${character.name} ? ${character.workName}` : character.name,
-      value: character.id,
-    }))
-  } catch {
-    characterOptions.value = []
-  }
-}
 
 onMounted(() => {
   readQuery()
   void load()
   void loadCharacters()
   void loadPersons()
-  void getTags(props.type).then((tags) => {
-    tagOptions.value = tags.flatMap((tag) =>
-      tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }]
-    )
-  })
+  void loadTagOptions()
 })
 </script>
 

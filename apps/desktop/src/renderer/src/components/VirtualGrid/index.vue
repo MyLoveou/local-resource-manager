@@ -1,8 +1,13 @@
 <template>
   <div ref="scrollRef" class="virtual-grid">
     <div class="virtual-grid__spacer" :style="{ height: `${totalSize}px` }">
-      <div v-for="vItem in virtualItems" :key="vItem.index" class="virtual-grid__cell" :data-index="vItem.index"
-        :style="cellStyle(vItem)">
+      <div
+        v-for="vItem in virtualItems"
+        :key="vItem.index"
+        class="virtual-grid__cell"
+        :data-index="vItem.index"
+        :style="cellStyle(vItem)"
+      >
         <Card
           v-if="items[vItem.index]"
           :title="items[vItem.index].title"
@@ -52,7 +57,8 @@ const props = withDefaults(
     selectedIds: () => [],
     minItemWidth: 160,
     gap: 8,
-  }
+    maxColumns: 8,
+  },
 )
 
 const emit = defineEmits<{
@@ -88,7 +94,7 @@ watch(
     }
     applyLayoutWidth(next)
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 const items = computed(() => props.items ?? [])
@@ -125,7 +131,7 @@ const virtualizer = useVirtualizer(
     gap: props.gap,
     paddingStart: PADDING,
     paddingEnd: PADDING,
-  }))
+  })),
 )
 
 const virtualItems = computed(() => virtualizer.value.getVirtualItems())

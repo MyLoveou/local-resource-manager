@@ -2,13 +2,13 @@
   <div class="library-workspace">
     <TypeTabs :type="type" @change="changeType" />
     <div class="library-workspace__bar">
-      <BrowseControls :type="type" placeholder="搜索标题、标签、文件名" />
+      <BrowseControls :type="type" :placeholder="t('480096e72c946a0b')" />
       <div v-if="type === 'image'" class="library-workspace__views">
         <n-button quaternary size="tiny" @click="router.push('/timelines/all')">
-          时间线
+          {{ t('8f7cfd14630b68e7') }}
         </n-button>
         <n-button quaternary size="tiny" @click="router.push('/maps')">
-          地图
+          {{ t('a0aa1ca32ada36d8') }}
         </n-button>
       </div>
     </div>
@@ -23,12 +23,7 @@
         @create-child="openCreateChild"
       />
       <section class="library-workspace__content">
-        <ResourceBrowser
-          :key="`${type}-grid`"
-          :type="type"
-          :empty-hint="emptyHint"
-          hide-controls
-        />
+        <ResourceBrowser :key="`${type}-grid`" :type="type" :empty-hint="emptyHint" hide-controls />
       </section>
     </div>
     <CategoryManageModal
@@ -41,6 +36,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton } from 'naive-ui'
@@ -55,7 +52,6 @@ import CategoryTreePanel from '@/components/CategoryTreePanel/index.vue'
 import CategoryManageModal from '@/components/CategoryManageModal/index.vue'
 import BrowseControls from '@/components/BrowseControls/index.vue'
 import ResourceBrowser from '@/components/ResourceBrowser/index.vue'
-
 const route = useRoute()
 const router = useRouter()
 const browse = useBrowseQueryStore()
@@ -64,12 +60,10 @@ const library = useLibraryStore()
 const manageOpen = ref(false)
 const manageParentId = ref<number | null>(null)
 let hydrating = false
-
 const type = computed(() => route.params.type as ResourceType)
 const session = computed(() => browse.ensure(type.value))
 const tree = computed(() => categoryStore.treeFor(type.value))
-const emptyHint = computed(() => profileFor(type.value)?.emptyHint ?? '暂无资源')
-
+const emptyHint = computed(() => profileFor(type.value)?.emptyHint ?? t('f3452e5056cdec1c'))
 function parseIds(raw: unknown): number[] {
   if (Array.isArray(raw)) return raw.flatMap((item) => parseIds(item))
   if (typeof raw !== 'string' || !raw.trim()) return []
@@ -78,7 +72,6 @@ function parseIds(raw: unknown): number[] {
     .map((item) => Number(item))
     .filter((item) => Number.isFinite(item) && item > 0)
 }
-
 function applyQuery(): void {
   const profile = profileFor(type.value)
   if (!profile || isSectionHidden(profile.routePath)) {
@@ -98,31 +91,30 @@ function applyQuery(): void {
   })
   hydrating = false
 }
-
 async function loadTree(): Promise<void> {
   try {
     await categoryStore.load(type.value)
   } catch (error) {
-    notify.fromError(error, { context: '读取分类树' })
+    notify.fromError(error, {
+      context: t('5b74f88d8be8f122'),
+    })
   }
 }
-
 function openManage(): void {
   manageParentId.value = null
   manageOpen.value = true
 }
-
 function openCreateChild(id: number): void {
   manageParentId.value = id
   manageOpen.value = true
 }
-
 function changeType(next: ResourceType): void {
   if (next === type.value) return
   browse.reset(next, undefined, true)
-  void router.push({ path: `/library/${next}` })
+  void router.push({
+    path: `/library/${next}`,
+  })
 }
-
 function selectCategory(id: number | null, uncategorized: boolean): void {
   browse.patch(type.value, undefined, {
     categoryIds: id === null ? [] : [id],
@@ -130,7 +122,6 @@ function selectCategory(id: number | null, uncategorized: boolean): void {
     savedViewId: null,
   })
 }
-
 function syncQuery(): void {
   if (hydrating) return
   const current = session.value
@@ -145,7 +136,6 @@ function syncQuery(): void {
   const path = next ? `/library/${type.value}?${next}` : `/library/${type.value}`
   if (route.fullPath.replace(/^#/, '') !== path) void router.replace(path)
 }
-
 watch(
   () => route.params.type,
   async () => {
@@ -153,16 +143,15 @@ watch(
     await loadTree()
   },
 )
-
 watch(
   () => library.categoryRevision(type.value),
   () => {
     void categoryStore.load(type.value, true)
   },
 )
-
-watch(session, syncQuery, { deep: true })
-
+watch(session, syncQuery, {
+  deep: true,
+})
 onMounted(async () => {
   applyQuery()
   await loadTree()

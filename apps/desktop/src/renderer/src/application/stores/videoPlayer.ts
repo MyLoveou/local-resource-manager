@@ -27,7 +27,6 @@ export const useVideoPlayerStore = defineStore('videoPlayer', () => {
     playlistIds.value = []
   }
 
-
   return { visible, playlistIds, currentId, currentFileId, open, close }
 })
 

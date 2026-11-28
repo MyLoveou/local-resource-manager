@@ -13,6 +13,7 @@ import 'video.js/dist/video-js.css'
 import VueVideoPlayer from 'vue-video-player'
 import { useThemeStore } from './application/stores/theme'
 import { initNotify, notify } from './application/notify'
+import { i18n } from './i18n'
 
 // 本地注册 mdi，避免运行时请求 api.iconify.design（被 CSP 拦截）
 addCollection(mdi)
@@ -31,6 +32,8 @@ pinia.use(piniaPluginPersistedstate)
 
 const app = createApp(App)
 app.use(pinia)
+// 引入i18n插件
+app.use(i18n)
 
 async function boot(): Promise<void> {
   try {

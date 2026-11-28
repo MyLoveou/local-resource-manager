@@ -1,17 +1,15 @@
 <template>
   <div v-if="visible" class="update-banner">
     <div class="update-banner__main">
-      <span class="update-banner__badge">更新</span>
+      <span class="update-banner__badge">{{ t('c1a5e842390650eb') }}</span>
       <span class="update-banner__text">
         <template v-if="status.phase === 'available'">
-          发现新版本 {{ status.version }}（当前 {{ status.currentVersion }}）
+          {{ t('fed51addfa36b947') }} {{ status.version }}（当前 {{ status.currentVersion }}）
         </template>
         <template v-else-if="status.phase === 'downloading'">
-          正在下载 {{ status.version }}… {{ status.percent ?? 0 }}%
+          {{ t('97fe9058c62a0648') }} {{ status.version }}… {{ status.percent ?? 0 }}%
         </template>
-        <template v-else>
-          {{ status.version }} 已下载，重启后完成更新
-        </template>
+        <template v-else> {{ status.version }} {{ t('caeca074db1491f2') }} </template>
       </span>
       <n-progress
         v-if="status.phase === 'downloading'"
@@ -28,7 +26,7 @@
           quaternary
           @click="showNotes = !showNotes"
         >
-          更新公告
+          {{ t('3b648fef2e5cfc49') }}
         </n-button>
         <n-button
           v-if="status.phase === 'available'"
@@ -36,7 +34,7 @@
           type="primary"
           @click="update.download()"
         >
-          下载更新
+          {{ t('f8d43689bb6caf10') }}
         </n-button>
         <n-button
           v-if="status.phase === 'downloaded'"
@@ -44,7 +42,7 @@
           type="primary"
           @click="update.install()"
         >
-          重启安装
+          {{ t('e6e7276d11d97ca5') }}
         </n-button>
         <n-button
           v-if="status.phase === 'available'"
@@ -52,7 +50,7 @@
           quaternary
           @click="dismissed = true"
         >
-          稍后
+          {{ t('80cd81b7951ddab2') }}
         </n-button>
         <n-button
           v-if="status.phase === 'downloaded'"
@@ -60,15 +58,20 @@
           quaternary
           @click="dismissed = true"
         >
-          稍后
+          {{ t('80cd81b7951ddab2') }}
         </n-button>
       </div>
     </div>
-    <pre v-if="showNotes && status.releaseNotes" class="update-banner__notes">{{ status.releaseNotes }}</pre>
+    <pre v-if="showNotes && status.releaseNotes" class="update-banner__notes">{{
+      status.releaseNotes
+    }}</pre>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { computed, onMounted, ref, watch } from 'vue'
 import { NButton, NProgress } from 'naive-ui'
 import { useUpdateStore } from '@/application/stores/update'
@@ -87,7 +90,7 @@ watch(
   () => status.value.phase,
   (phase) => {
     if (phase === 'downloaded') dismissed.value = false
-  }
+  },
 )
 
 onMounted(() => {

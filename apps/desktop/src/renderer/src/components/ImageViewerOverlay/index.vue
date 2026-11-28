@@ -8,19 +8,21 @@
         :format="format"
         @open-external="openExternal"
       />
-      <p v-if="trashed" class="image-viewer-overlay__trash">回收站预览 · 文件仍在，彻底删除前可查看</p>
+      <p v-if="trashed" class="image-viewer-overlay__trash">
+        {{ t('76ccf10766b449db') }}
+      </p>
     </div>
     <n-button class="image-viewer-overlay__similar" size="small" @click="findSimilar">
-      找相似
+      {{ t('01ea7b36f2f995bc') }}
     </n-button>
     <n-button
       class="image-viewer-overlay__slideshow"
       size="small"
       :disabled="!hasNext"
-      :title="hasNext ? '每 3 秒切换到下一张' : '没有下一张图片'"
+      :title="hasNext ? t('3a3ab01ea79e18dc') : t('5c89cf2420e58046')"
       @click="toggleSlideshow"
     >
-      {{ slideshow ? '暂停' : '幻灯片' }}
+      {{ slideshow ? t('0dee1893403b6fb8') : t('cb154a69b49b66f1') }}
     </n-button>
     <n-button
       class="image-viewer-overlay__compare-button"
@@ -28,11 +30,14 @@
       :disabled="!canCompare"
       @click="toggleCompare"
     >
-      对比
+      {{ t('a4ea6cb5ef9f9d39') }}
     </n-button>
     <div v-if="compareOpen" class="image-viewer-overlay__compare">
       <div class="image-viewer-overlay__compare-head">
-        <span>{{ current?.title || '当前图片' }} ↔ {{ compareSecond?.title || '选择对比图' }}</span>
+        <span
+          >{{ current?.title || t('e7b86370a53af7b3') }} ↔
+          {{ compareSecond?.title || '选择对比图' }}</span
+        >
         <div class="image-viewer-overlay__compare-actions">
           <n-select
             size="tiny"
@@ -41,10 +46,16 @@
             :value="compareSecondId"
             @update:value="chooseCompareSecond"
           />
-          <n-button size="tiny" @click="compareScale = Math.max(0.5, compareScale - 0.25)">−</n-button>
-          <n-button size="tiny" @click="compareScale = 1">100%</n-button>
-          <n-button size="tiny" @click="compareScale = Math.min(4, compareScale + 0.25)">+</n-button>
-          <n-button size="tiny" @click="closeCompare">关闭</n-button>
+          <n-button size="tiny" @click="compareScale = Math.max(0.5, compareScale - 0.25)">
+            −
+          </n-button>
+          <n-button size="tiny" @click="compareScale = 1"> 100% </n-button>
+          <n-button size="tiny" @click="compareScale = Math.min(4, compareScale + 0.25)">
+            +
+          </n-button>
+          <n-button size="tiny" @click="closeCompare">
+            {{ t('40ca42b5d43c9ba4') }}
+          </n-button>
         </div>
       </div>
       <div class="image-viewer-overlay__compare-grid" @wheel.prevent="onCompareWheel">
@@ -52,25 +63,50 @@
           <img :src="imageSrc" alt="" :style="{ transform: `scale(${compareScale})` }" />
         </div>
         <div class="image-viewer-overlay__compare-pane">
-          <img v-if="compareSecondSrc" :src="compareSecondSrc" alt="" :style="{ transform: `scale(${compareScale})` }" />
+          <img
+            v-if="compareSecondSrc"
+            :src="compareSecondSrc"
+            alt=""
+            :style="{ transform: `scale(${compareScale})` }"
+          />
         </div>
       </div>
     </div>
-    <n-button class="image-viewer-overlay__close" size="small" circle aria-label="关闭" @click="close">
+    <n-button
+      class="image-viewer-overlay__close"
+      size="small"
+      circle
+      :aria-label="t('40ca42b5d43c9ba4')"
+      @click="close"
+    >
       ×
     </n-button>
-    <n-button class="image-viewer-overlay__prev" size="small" circle :disabled="!hasPrev"
-      aria-label="上一张" @click="prev">
+    <n-button
+      class="image-viewer-overlay__prev"
+      size="small"
+      circle
+      :disabled="!hasPrev"
+      :aria-label="t('3ad39d2ee5a8a2e2')"
+      @click="prev"
+    >
       ‹
     </n-button>
-    <n-button class="image-viewer-overlay__next" size="small" circle :disabled="!hasNext"
-      aria-label="下一张" @click="() => void next()">
+    <n-button
+      class="image-viewer-overlay__next"
+      size="small"
+      circle
+      :disabled="!hasNext"
+      :aria-label="t('ff91b06beaf9ab74')"
+      @click="() => void next()"
+    >
       ›
     </n-button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton, NSelect } from 'naive-ui'
@@ -87,13 +123,11 @@ import {
   isWebpFormat,
   webpUrlIsAnimated,
 } from '@/utils/imageFormat'
-
 const viewer = useImageViewerStore()
 const router = useRouter()
 const { visible, currentId, hasPrev, hasNext, playlistIds } = storeToRefs(viewer)
 const { close, prev, next } = viewer
 const current = ref<Resource | null>(null)
-
 const format = computed(() => {
   const files = current.value?.files ?? []
   return (files.find((file) => file.role === FILE_ROLE.PRIMARY) ?? files[0])?.format ?? null
@@ -117,19 +151,17 @@ const compareSecondId = ref<number | null>(null)
 const compareScale = ref(1)
 const compareOptions = computed(() =>
   playlistIds.value.map((id, index) => ({
-    label: `第 ${index + 1} 张`,
+    label: t('6228c9214de34285', {
+      name1: index + 1,
+    }),
     value: id,
   })),
 )
 const nextId = computed(() => {
   const index = currentId.value == null ? -1 : playlistIds.value.indexOf(currentId.value)
-  return index >= 0 && index + 1 < playlistIds.value.length
-    ? playlistIds.value[index + 1]
-    : null
+  return index >= 0 && index + 1 < playlistIds.value.length ? playlistIds.value[index + 1] : null
 })
-const canCompare = computed(() =>
-  playlistIds.value.some((id) => id !== currentId.value),
-)
+const canCompare = computed(() => playlistIds.value.some((id) => id !== currentId.value))
 const compareSecondSrc = computed(() => mediaSrcFor(compareSecond.value))
 let animationCheck = 0
 watch(
@@ -152,22 +184,27 @@ watch(
     const actual = await webpUrlIsAnimated(url)
     if (check === animationCheck && actual !== null) animated.value = actual
   },
-  { immediate: true },
+  {
+    immediate: true,
+  },
 )
 const trashed = computed(() => current.value?.status === 'trashed')
-
 async function openExternal(): Promise<void> {
   const message = await openPrimaryDefault(current.value)
   if (message) notify.toast.error(message)
 }
-
 function findSimilar(): void {
   const id = currentId.value
   if (id == null) return
   close()
-  void router.push({ path: '/ai', query: { tab: 'similar', resourceId: String(id) } })
+  void router.push({
+    path: '/ai',
+    query: {
+      tab: 'similar',
+      resourceId: String(id),
+    },
+  })
 }
-
 function stopSlideshow(): void {
   slideshow.value = false
   if (slideshowTimer !== null) {
@@ -175,7 +212,6 @@ function stopSlideshow(): void {
     slideshowTimer = null
   }
 }
-
 function scheduleSlideshow(): void {
   if (slideshowTimer !== null) {
     clearTimeout(slideshowTimer)
@@ -192,20 +228,18 @@ function scheduleSlideshow(): void {
     if (slideshow.value && visible.value) scheduleSlideshow()
   }, 3000)
 }
-
 function toggleSlideshow(): void {
   if (slideshow.value) {
     stopSlideshow()
     return
   }
   if (!hasNext.value) {
-    notify.toast.info('没有下一张图片')
+    notify.toast.info(t('5c89cf2420e58046'))
     return
   }
   slideshow.value = true
   scheduleSlideshow()
 }
-
 function mediaSrcFor(row: Resource | null): string {
   if (row?.id == null) return ''
   const files = row.files ?? []
@@ -216,14 +250,12 @@ function mediaSrcFor(row: Resource | null): string {
   }
   return resolveLibraryMediaUrl(primary?.contentUrl ?? '')
 }
-
 function closeCompare(): void {
   compareOpen.value = false
   compareSecond.value = null
   compareSecondId.value = null
   compareScale.value = 1
 }
-
 async function chooseCompareSecond(id: number): Promise<void> {
   if (id === currentId.value) return
   compareSecondId.value = id
@@ -234,7 +266,6 @@ async function chooseCompareSecond(id: number): Promise<void> {
     compareSecond.value = null
   }
 }
-
 async function toggleCompare(): Promise<void> {
   if (compareOpen.value) {
     closeCompare()
@@ -246,25 +277,21 @@ async function toggleCompare(): Promise<void> {
   compareOpen.value = true
   await chooseCompareSecond(second)
 }
-
 function onCompareWheel(event: WheelEvent): void {
   compareScale.value = Math.min(
     4,
     Math.max(0.5, compareScale.value + (event.deltaY < 0 ? 0.25 : -0.25)),
   )
 }
-
 watch(visible, (open) => {
   if (!open) {
     stopSlideshow()
     closeCompare()
   }
 })
-
 watch(currentId, () => {
   if (compareOpen.value) closeCompare()
 })
-
 function prefetchNeighbors(id: number): void {
   const ids = playlistIds.value
   const i = ids.indexOf(id)
@@ -280,7 +307,6 @@ function prefetchNeighbors(id: number): void {
     })
   }
 }
-
 watch(
   () => [visible.value, currentId.value, playlistIds.value] as const,
   ([open, id]) => {
@@ -290,23 +316,23 @@ watch(
     }
     if (current.value?.id !== id) current.value = null
     prefetchNeighbors(id)
-    void getResource(id).then((row) => {
-      if (currentId.value === id) current.value = row
-    }).catch(() => {
-      if (currentId.value === id) current.value = null
-    })
-  }
+    void getResource(id)
+      .then((row) => {
+        if (currentId.value === id) current.value = row
+      })
+      .catch(() => {
+        if (currentId.value === id) current.value = null
+      })
+  },
 )
-
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   return Boolean(
     target.closest(
-      'input, textarea, [contenteditable="true"], .n-input, .n-base-selection, .n-select, .n-rate'
-    )
+      'input, textarea, [contenteditable="true"], .n-input, .n-base-selection, .n-select, .n-rate',
+    ),
   )
 }
-
 function onKey(event: KeyboardEvent): void {
   if (!visible.value) return
   if (event.key === 'Escape') {
@@ -333,7 +359,6 @@ function onKey(event: KeyboardEvent): void {
     void next()
   }
 }
-
 onMounted(() => {
   window.addEventListener('keydown', onKey)
 })

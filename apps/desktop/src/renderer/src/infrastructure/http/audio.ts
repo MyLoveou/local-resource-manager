@@ -9,10 +9,7 @@ export interface AudioTrack {
   url: string
 }
 
-export async function getAudioTracks(
-  resourceId: number,
-  fileId: number,
-): Promise<AudioTrack[]> {
+export async function getAudioTracks(resourceId: number, fileId: number): Promise<AudioTrack[]> {
   const { data } = await client.get<AudioTrack[]>(
     `/library/resources/${resourceId}/files/${fileId}/audio-tracks`,
   )

@@ -31,9 +31,7 @@ function toTrack(item: SubtitleItemDto): SubtitleTrack {
 }
 
 export async function getSubtitles(resourceId: number): Promise<SubtitleTrack[]> {
-  const { data } = await client.get<SubtitleItemDto[]>(
-    `/library/resources/${resourceId}/subtitles`,
-  )
+  const { data } = await client.get<SubtitleItemDto[]>(`/library/resources/${resourceId}/subtitles`)
   return data.map(toTrack)
 }
 
@@ -53,10 +51,7 @@ export async function detachSubtitle(trackId: number): Promise<void> {
   await client.delete(`/library/subtitles/${trackId}`)
 }
 
-export async function backfillCovers(
-  resourceId: number,
-  force = false,
-): Promise<BackfillResult> {
+export async function backfillCovers(resourceId: number, force = false): Promise<BackfillResult> {
   const { data } = await client.post<BackfillResult>(
     `/library/resources/${resourceId}/covers/backfill`,
     null,

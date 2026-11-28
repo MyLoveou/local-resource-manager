@@ -2,21 +2,13 @@
   <div class="collection-detail">
     <div class="collection-detail__head">
       <h2 class="collection-detail__title">
-        {{ collection?.title ?? '合集' }}
+        {{ collection?.title ?? t('83fa08fa680ad053') }}
       </h2>
-      <n-button
-        size="small"
-        :disabled="selectedId === null"
-        @click="moveSelected('up')"
-      >
-        上移
+      <n-button size="small" :disabled="selectedId === null" @click="moveSelected('up')">
+        {{ t('0f8a5a4e905d646f') }}
       </n-button>
-      <n-button
-        size="small"
-        :disabled="selectedId === null"
-        @click="moveSelected('down')"
-      >
-        下移
+      <n-button size="small" :disabled="selectedId === null" @click="moveSelected('down')">
+        {{ t('c85ef73480056a02') }}
       </n-button>
       <n-button
         size="small"
@@ -25,7 +17,7 @@
         :disabled="selectedId === null"
         @click="removeSelected"
       >
-        移出
+        {{ t('54b1ed96f535ffe3') }}
       </n-button>
       <n-button
         size="small"
@@ -33,25 +25,22 @@
         :loading="exporting"
         @click="exportToFolder"
       >
-        导出
+        {{ t('9b5d2d622b3fef24') }}
       </n-button>
       <n-popconfirm
-        positive-text="删除"
-        negative-text="取消"
+        :positive-text="t('2c3ce618b0eef584')"
+        :negative-text="t('76882f60d46d99d1')"
         @positive-click="removeCollection"
       >
         <template #trigger>
           <n-button size="small" type="error" ghost>
-            删除合集
+            {{ t('a23cdf4d0936add0') }}
           </n-button>
         </template>
         删除合集不会删除资源本身，确定？
       </n-popconfirm>
-      <n-button
-        size="small"
-        @click="goBack"
-      >
-        返回
+      <n-button size="small" @click="goBack">
+        {{ t('10dad0f15fc9874e') }}
       </n-button>
     </div>
     <div v-if="types.length > 1" class="collection-detail__types">
@@ -73,7 +62,7 @@
         size="small"
         clearable
         filterable
-        placeholder="按分类筛选"
+        :placeholder="t('b2917a5fbbb5ebce')"
         :options="categoryOptions"
         class="collection-detail__filter"
       />
@@ -83,7 +72,7 @@
         multiple
         clearable
         filterable
-        placeholder="按标签筛选（AND）"
+        :placeholder="t('41696f61b806dfa0')"
         :options="tagOptions"
         class="collection-detail__filter-tags"
       />
@@ -91,17 +80,11 @@
         {{ filteredMembers.length }} / {{ members.length }}
       </span>
     </div>
-    <div
-      v-if="!members.length && !loading"
-      class="collection-detail__empty"
-    >
-      合集还没有成员。在资源的右侧信息栏里「加入合集」。
+    <div v-if="!members.length && !loading" class="collection-detail__empty">
+      {{ t('944ff055fbb341bc') }}
     </div>
-    <div
-      v-else-if="!filteredMembers.length && !loading"
-      class="collection-detail__empty"
-    >
-      没有匹配当前分类/标签的成员。
+    <div v-else-if="!filteredMembers.length && !loading" class="collection-detail__empty">
+      {{ t('76a251e414a3ea63') }}
     </div>
     <VirtualGrid
       v-else
@@ -114,6 +97,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NPopconfirm, NSelect } from 'naive-ui'
@@ -133,7 +118,6 @@ import type { CategoryNode, Collection, Resource, ResourceType } from '@/domain'
 import { RESOURCE_TYPE_LABEL, flattenCategoryTree } from '@/domain'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore } from '@/application/stores/library'
-
 const route = useRoute()
 const router = useRouter()
 const selection = useSelectionStore()
@@ -146,13 +130,18 @@ const activeType = ref<ResourceType | 'all'>('all')
 const categoryId = ref<number | null>(null)
 const tagIds = ref<number[]>([])
 const categoryTree = ref<CategoryNode[]>([])
-const tagOptions = ref<{ label: string; value: number }[]>([])
-
-const types = computed(() =>
-  [...new Set(members.value.map((item) => item.type))],
-)
+const tagOptions = ref<
+  {
+    label: string
+    value: number
+  }[]
+>([])
+const types = computed(() => [...new Set(members.value.map((item) => item.type))])
 const typeTabs = computed(() => [
-  { label: '全部', value: 'all' as const },
+  {
+    label: t('2f92b351a679e12d'),
+    value: 'all' as const,
+  },
   ...types.value.map((type) => ({
     label: RESOURCE_TYPE_LABEL[type] ?? type,
     value: type,
@@ -178,34 +167,39 @@ const categoryFilterIds = computed(() => {
   walk(categoryId.value)
   return ids
 })
-
 const filteredMembers = computed(() =>
   members.value.filter((item) => {
     if (activeType.value !== 'all' && item.type !== activeType.value) return false
     if (
       categoryFilterIds.value !== null &&
-      !(item.categories ?? []).some((category) => category.id !== undefined && categoryFilterIds.value?.has(category.id))
+      !(item.categories ?? []).some(
+        (category) => category.id !== undefined && categoryFilterIds.value?.has(category.id),
+      )
     ) {
       return false
     }
     if (tagIds.value.length > 0) {
       const ids = new Set(
-        (item.tags ?? []).flatMap((tag) => (tag.id === undefined ? [] : [tag.id]))
+        (item.tags ?? []).flatMap((tag) => (tag.id === undefined ? [] : [tag.id])),
       )
       if (!tagIds.value.every((id) => ids.has(id))) return false
     }
     return true
-  })
+  }),
 )
-
 const gridItems = computed(() =>
   filteredMembers.value.flatMap((item) =>
     item.id === undefined
       ? []
-      : [{ id: item.id, title: item.title, coverUrl: resolveCardImageUrl(item) }],
+      : [
+          {
+            id: item.id,
+            title: item.title,
+            coverUrl: resolveCardImageUrl(item),
+          },
+        ],
   ),
 )
-
 async function load(): Promise<void> {
   const id = Number(route.params.id)
   if (!Number.isFinite(id)) return
@@ -217,26 +211,27 @@ async function load(): Promise<void> {
     loading.value = false
   } catch (error) {
     loading.value = false
-    notify.fromError(error, { context: '读取合集' })
+    notify.fromError(error, {
+      context: t('c69c6532120ceb40'),
+    })
   }
 }
-
 function playlistFor(type: ResourceType): number[] {
   return filteredMembers.value.flatMap((item) =>
     item.id !== undefined && item.type === type ? [item.id] : [],
   )
 }
-
 function onCardClick(_event: MouseEvent, itemId: number): void {
   const item = members.value.find((row) => row.id === itemId)
   if (!item) return
   if (selection.selectedId === itemId) {
-    void openResource(item, { playlist: playlistFor(item.type) })
+    void openResource(item, {
+      playlist: playlistFor(item.type),
+    })
     return
   }
   selection.select(itemId)
 }
-
 async function removeSelected(): Promise<void> {
   const id = Number(route.params.id)
   const rid = selectedId.value
@@ -244,43 +239,55 @@ async function removeSelected(): Promise<void> {
   try {
     await removeCollectionItem(id, rid)
     selection.clear()
-    library.invalidate({ collections: true, resources: true, home: true })
+    library.invalidate({
+      collections: true,
+      resources: true,
+      home: true,
+    })
   } catch (error) {
-    notify.fromError(error, { context: '移出合集' })
+    notify.fromError(error, {
+      context: t('5050cfc74eb6521f'),
+    })
   }
 }
-
 async function moveSelected(direction: 'up' | 'down'): Promise<void> {
   const id = Number(route.params.id)
   const rid = selectedId.value
   if (!Number.isFinite(id) || rid === null) return
   try {
     await moveCollectionItem(id, rid, direction)
-    library.invalidate({ collections: true, home: true })
+    library.invalidate({
+      collections: true,
+      home: true,
+    })
   } catch (error) {
-    notify.fromError(error, { context: '调整顺序' })
+    notify.fromError(error, {
+      context: t('76c40d160a61cb49'),
+    })
   }
 }
-
 async function removeCollection(): Promise<void> {
   const id = Number(route.params.id)
   if (!Number.isFinite(id)) return
   try {
     await deleteCollectionApi(id)
-    library.invalidate({ collections: true, resources: true, home: true })
-    notify.toast.success('已删除合集')
+    library.invalidate({
+      collections: true,
+      resources: true,
+      home: true,
+    })
+    notify.toast.success(t('774a49c636e0af11'))
     void router.push('/collections')
   } catch (error) {
-    notify.fromError(error, { context: '删除合集' })
+    notify.fromError(error, {
+      context: t('a23cdf4d0936add0'),
+    })
   }
 }
-
 function goBack(): void {
   void router.push('/collections')
 }
-
 const exporting = ref(false)
-
 async function exportToFolder(): Promise<void> {
   const id = Number(route.params.id)
   if (!Number.isFinite(id)) return
@@ -290,17 +297,27 @@ async function exportToFolder(): Promise<void> {
   try {
     const result = await exportCollection(id, dir)
     if (result.skipped > 0) {
-      notify.toast.warning(`已导出 ${result.exported} 个文件，跳过 ${result.skipped} 个（文件缺失）`)
+      notify.toast.warning(
+        t('8bfc9cd4a3c28ac3', {
+          name1: result.exported,
+          name2: result.skipped,
+        }),
+      )
     } else {
-      notify.toast.success(`已导出 ${result.exported} 个文件`)
+      notify.toast.success(
+        t('71624b511c54da4d', {
+          name1: result.exported,
+        }),
+      )
     }
   } catch (error) {
-    notify.fromError(error, { context: '导出合集' })
+    notify.fromError(error, {
+      context: t('eac427ebe239dea4'),
+    })
   } finally {
     exporting.value = false
   }
 }
-
 async function loadCategories(): Promise<void> {
   categoryId.value = null
   if (activeType.value === 'all') {
@@ -310,51 +327,60 @@ async function loadCategories(): Promise<void> {
   try {
     categoryTree.value = await getCategoryTree(activeType.value)
   } catch (error) {
-    notify.fromError(error, { context: '读取分类' })
+    notify.fromError(error, {
+      context: t('3cc18dac92072916'),
+    })
   }
 }
-
 onMounted(() => {
   selection.clear()
   void load()
   void getTags().then((tags) => {
     tagOptions.value = tags.flatMap((tag) =>
-      tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }]
+      tag.id === undefined
+        ? []
+        : [
+            {
+              label: tag.name,
+              value: tag.id,
+            },
+          ],
     )
   })
 })
-
 watch(activeType, () => {
   void loadCategories()
   selection.clear()
 })
-
 watch([categoryId, tagIds], () => {
   selection.clear()
 })
-
 watch(
   () => [
-    library.categoryRevision(
-      activeType.value === 'all' ? undefined : activeType.value,
-    ),
+    library.categoryRevision(activeType.value === 'all' ? undefined : activeType.value),
     library.tagsRevision,
   ],
   () => {
     void loadCategories()
     void getTags().then((tags) => {
       tagOptions.value = tags.flatMap((tag) =>
-        tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }]
+        tag.id === undefined
+          ? []
+          : [
+              {
+                label: tag.name,
+                value: tag.id,
+              },
+            ],
       )
     })
-  }
+  },
 )
-
 watch(
   () => [library.collectionsRevision, library.resourceRevision()],
   () => {
     if (Number.isFinite(Number(route.params.id))) void load()
-  }
+  },
 )
 </script>
 

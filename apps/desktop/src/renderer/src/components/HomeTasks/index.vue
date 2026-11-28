@@ -1,8 +1,10 @@
 <template>
   <section v-if="active.length" class="home__section">
     <div class="home__section-head">
-      <h2>进行中 {{ active.length }}</h2>
-      <button type="button" class="home__more" @click="load">刷新</button>
+      <h2>{{ t('c690168931d0f11e') }} {{ active.length }}</h2>
+      <button type="button" class="home__more" @click="load">
+        {{ t('e710e991514b6009') }}
+      </button>
     </div>
     <ul class="home-tasks">
       <li v-for="task in active" :key="task.id" class="home-tasks__row">
@@ -16,48 +18,49 @@
           :height="6"
         />
         <span class="home-tasks__percent">{{ Math.round(task.percent) }}%</span>
-        <n-button size="tiny" :disabled="busyId === task.id" @click="cancel(task.id)">取消</n-button>
+        <n-button size="tiny" :disabled="busyId === task.id" @click="cancel(task.id)">
+          {{ t('76882f60d46d99d1') }}
+        </n-button>
       </li>
     </ul>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { NButton, NProgress } from 'naive-ui'
 import { cancelTask, listTasks, taskKindLabel, type TaskItem } from '@/infrastructure/http/tasks'
 import { notify } from '@/application/notify'
-
 const active = ref<TaskItem[]>([])
 const busyId = ref('')
 let timer: number | null = null
-
 async function load(): Promise<void> {
   try {
-    active.value = await listTasks({ active: true })
+    active.value = await listTasks({
+      active: true,
+    })
   } catch {
     active.value = []
   }
 }
-
 async function cancel(id: string): Promise<void> {
   busyId.value = id
   try {
     await cancelTask(id)
-    notify.toast.success('已请求取消')
+    notify.toast.success(t('29f2863b77cf45c2'))
     await load()
   } catch {
-    notify.toast.error('取消失败')
+    notify.toast.error(t('fd65c5308119f1cb'))
   } finally {
     busyId.value = ''
   }
 }
-
 onMounted(() => {
   void load()
   timer = window.setInterval(load, 2000)
 })
-
 onBeforeUnmount(() => {
   if (timer !== null) window.clearInterval(timer)
 })

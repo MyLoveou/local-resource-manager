@@ -27,10 +27,7 @@ export async function patchCategory(
   type: ResourceType,
   body: { name?: string; parentId?: number | null; sort?: number },
 ): Promise<CategoryNode[]> {
-  const { data } = await client.patch<{ items: CategoryNode[] }>(
-    `/library/categories/${id}`,
-    body,
-  )
+  const { data } = await client.patch<{ items: CategoryNode[] }>(`/library/categories/${id}`, body)
   return data.items
 }
 

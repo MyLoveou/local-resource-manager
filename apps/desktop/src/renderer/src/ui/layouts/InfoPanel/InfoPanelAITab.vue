@@ -1,15 +1,22 @@
 <template>
   <section class="info-panel-section info-panel-ai-empty">
     <div class="info-panel-section-title">AI</div>
-    <p>在 AI 中心可以搜索、分析和管理模型；也可以从当前图片直接找相似。</p>
+    <p>{{ t('c1b20d6652114b2d') }}</p>
     <div class="info-panel-ai-actions">
-      <n-button v-if="isImage" size="small" @click="emit('similar')">找相似</n-button>
-      <n-button size="small" @click="emit('open-ai')">打开 AI 中心</n-button>
+      <n-button v-if="isImage" size="small" @click="emit('similar')">
+        {{ t('01ea7b36f2f995bc') }}
+      </n-button>
+      <n-button size="small" @click="emit('open-ai')">
+        {{ t('21736fd1d0e5bf3b') }}
+      </n-button>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { NButton } from 'naive-ui'
 
 defineProps<{ isImage: boolean }>()

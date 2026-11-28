@@ -1,8 +1,5 @@
 <template>
-  <nav
-    class="menu-bar"
-    :class="{ collapsed }"
-  >
+  <nav class="menu-bar" :class="{ collapsed }">
     <n-menu
       :options="menuOptions"
       :value="activeKey"

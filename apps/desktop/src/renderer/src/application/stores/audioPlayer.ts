@@ -19,11 +19,14 @@ export const useAudioPlayerStore = defineStore('audioPlayer', () => {
   let pager: AudioPlayerPager | null = null
   let advancing = false
   const index = computed(() =>
-    currentId.value === null ? -1 : playlistIds.value.indexOf(currentId.value))
+    currentId.value === null ? -1 : playlistIds.value.indexOf(currentId.value),
+  )
   const listHasMore = ref(false)
   const listLoadingMore = ref(false)
   const hasPrev = computed(() => index.value > 0)
-  const hasNext = computed(() => canGoNext(index.value, playlistIds.value.length, listHasMore.value, listLoadingMore.value))
+  const hasNext = computed(() =>
+    canGoNext(index.value, playlistIds.value.length, listHasMore.value, listLoadingMore.value),
+  )
   function open(id: number, ids: number[]): void {
     playlistIds.value = ids
     currentId.value = id
@@ -93,7 +96,22 @@ export const useAudioPlayerStore = defineStore('audioPlayer', () => {
     }
   }
 
-  return { visible, playlistIds, currentId, open, close, prev, next, hasPrev, hasNext, syncPlaylist, boundImageIds, notifyPager, unbindPager, bindPager }
+  return {
+    visible,
+    playlistIds,
+    currentId,
+    open,
+    close,
+    prev,
+    next,
+    hasPrev,
+    hasNext,
+    syncPlaylist,
+    boundImageIds,
+    notifyPager,
+    unbindPager,
+    bindPager,
+  }
 })
 
 if (import.meta.hot) {

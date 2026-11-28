@@ -194,7 +194,7 @@ export function useResourcePage(options: {
     () => {
       invalidateResourceCache()
       void reset()
-    }
+    },
   )
 
   watch(
@@ -208,12 +208,30 @@ export function useResourcePage(options: {
       ) {
         void refreshTop()
       }
-    }
+    },
   )
 
-  watch([type, q, sort, order, tagIds, characterIds, personIds, categoryIds, uncategorized, includeCollected, takenDate, untimed, timelineVisible, timelineMedia], () => {
-    void reset()
-  })
+  watch(
+    [
+      type,
+      q,
+      sort,
+      order,
+      tagIds,
+      characterIds,
+      personIds,
+      categoryIds,
+      uncategorized,
+      includeCollected,
+      takenDate,
+      untimed,
+      timelineVisible,
+      timelineMedia,
+    ],
+    () => {
+      void reset()
+    },
+  )
 
   return {
     items,

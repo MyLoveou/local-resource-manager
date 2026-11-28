@@ -1,37 +1,29 @@
 <template>
   <div class="sys-paths">
     <p class="set-modal__about">
-      后端 {{ view?.system.backendVersion ?? '—' }}
+      {{ t('db99fc17ded0fa5f') }} {{ view?.system.backendVersion ?? '—' }}
     </p>
 
-    <AppRootPanel
-      :data-root="dataRoot"
-      :disabled="relocating"
-      @update:root="appRoot = $event"
-    />
+    <AppRootPanel :data-root="dataRoot" :disabled="relocating" @update:root="appRoot = $event" />
 
     <div class="sys-paths__root">
       <div class="set-modal__path-head">
         <div class="set-modal__label">
-          数据目录（数据库 / 资源库 / 备份 / 模型）
+          {{ t('79eda3c0c5a7c7a0') }}
         </div>
         <div class="set-modal__path-buttons">
-          <n-button
-            size="tiny"
-            :disabled="!dataRoot || relocating"
-            @click="openDir(dataRoot)"
-          >
-            打开
+          <n-button size="tiny" :disabled="!dataRoot || relocating" @click="openDir(dataRoot)">
+            {{ t('fe5713fd68887100') }}
           </n-button>
           <n-button
             size="tiny"
             type="primary"
             :loading="relocating"
             :disabled="relocating || !!appRoot"
-            :title="appRoot ? '统一根目录下不支持迁移；先关闭统一根目录' : undefined"
+            :title="appRoot ? t('33d6da318af1a363') : undefined"
             @click="migrateDataDir"
           >
-            迁移…
+            {{ t('b9477eba7bd4e204') }}
           </n-button>
         </div>
       </div>
@@ -45,39 +37,28 @@
         :height="6"
         :show-indicator="false"
       />
-      <p
-        v-if="relocating"
-        class="set-modal__hint sys-paths__progress"
-      >
+      <p v-if="relocating" class="set-modal__hint sys-paths__progress">
         {{ relocateDetail }}
       </p>
     </div>
 
-    <div
-      v-for="row in paths"
-      :key="row.key"
-      class="set-modal__path"
-    >
+    <div v-for="row in paths" :key="row.key" class="set-modal__path">
       <div class="set-modal__path-head">
         <div class="set-modal__label">
           {{ row.label }}
         </div>
         <div class="set-modal__path-buttons">
-          <n-button
-            size="tiny"
-            :disabled="!row.path"
-            @click="openDir(row.path)"
-          >
-            打开
+          <n-button size="tiny" :disabled="!row.path" @click="openDir(row.path)">
+            {{ t('fe5713fd68887100') }}
           </n-button>
           <n-button
             size="tiny"
             type="primary"
             :disabled="row.key === 'dbPath'"
-            :title="row.key === 'dbPath' ? '数据库随数据目录迁移' : undefined"
+            :title="row.key === 'dbPath' ? t('80ad7a4ef2c243d9') : undefined"
             @click="changeSystemPath(row)"
           >
-            修改
+            {{ t('2fc45eabf7a1c77d') }}
           </n-button>
         </div>
       </div>
@@ -90,12 +71,18 @@
       迁移完成需重启应用生效，旧数据会保留在原位置。
     </p>
     <div class="set-modal__backup-target">
-      <span>备份位置：{{ view?.system.backupDir || '—' }}</span>
+      <span>{{ t('4b6d9e2592bacfbe') }}{{ view?.system.backupDir || '—' }}</span>
       <n-button
         size="tiny"
-        @click="changeSystemPath({ key: 'backupDir', label: '备份', path: view?.system.backupDir ?? '' })"
+        @click="
+          changeSystemPath({
+            key: 'backupDir',
+            label: t('13e78712dc924df1'),
+            path: view?.system.backupDir ?? '',
+          })
+        "
       >
-        更改
+        {{ t('855b9bd7dd8306a3') }}
       </n-button>
     </div>
     <div class="set-modal__actions">
@@ -106,7 +93,7 @@
         :disabled="relocating"
         @click="doBackup"
       >
-        备份库和图片
+        {{ t('db9ddc85b4531fc8') }}
       </n-button>
       <n-button
         size="small"
@@ -114,24 +101,21 @@
         :disabled="relocating"
         @click="doRepairThumbnails"
       >
-        重建缩略图
+        {{ t('881e6c3ab0ed7ecf') }}
       </n-button>
-      <n-button
-        size="small"
-        :loading="restoring"
-        :disabled="relocating"
-        @click="doRestore"
-      >
-        恢复备份
+      <n-button size="small" :loading="restoring" :disabled="relocating" @click="doRestore">
+        {{ t('709e37654bcda33c') }}
       </n-button>
     </div>
     <p class="set-modal__hint">
-      恢复会先校验备份，然后重启应用替换当前数据库和图片。
+      {{ t('20c1c1660452c239') }}
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { NButton, NProgress } from 'naive-ui'
 import { notify } from '@/application/notify'
@@ -148,10 +132,12 @@ import {
 import { backfillThumbnails } from '@/infrastructure/http/photos'
 import { useLibraryStore } from '@/application/stores/library'
 import { SYSTEM_SETTING_PATH_MAP } from '@/static'
-
-const props = defineProps<{ view: SettingsView | null }>()
-const emit = defineEmits<{ 'update:view': [SettingsView] }>()
-
+const props = defineProps<{
+  view: SettingsView | null
+}>()
+const emit = defineEmits<{
+  'update:view': [SettingsView]
+}>()
 const library = useLibraryStore()
 const backing = ref(false)
 const thumbRepairing = ref(false)
@@ -159,16 +145,14 @@ const restoring = ref(false)
 const relocating = ref(false)
 const relocateStatus = ref<RelocateStatus | null>(null)
 let pollTimer: number | null = null
-
 const PHASE_LABEL: Record<string, string> = {
-  idle: '空闲',
-  preparing: '准备中',
-  copying: '复制中',
-  rewriting: '改写路径',
-  done: '完成',
-  error: '失败',
+  idle: t('9faee2309856ce63'),
+  preparing: t('e10b66a1ae9d03c4'),
+  copying: t('8eecdfc209e2b27d'),
+  rewriting: t('5f0d437bae117a6b'),
+  done: t('cb8e5f254d1dac91'),
+  error: t('d7aa3780c3580f58'),
 }
-
 const paths = computed(() => {
   const sys = props.view?.system
   if (!sys) return []
@@ -183,22 +167,19 @@ const paths = computed(() => {
 const dataRoot = computed(() => parentDir(props.view?.system.dbPath ?? ''))
 /** 统一根目录（由 AppRootPanel 汇报）；启用后不允许再单独迁移数据目录 */
 const appRoot = ref<string | null>(null)
-
 function parentDir(value: string): string {
   const trimmed = value.replace(/[\\/]+$/, '')
   const index = Math.max(trimmed.lastIndexOf('\\'), trimmed.lastIndexOf('/'))
   return index >= 2 ? trimmed.slice(0, index) : trimmed
 }
-
 const relocatePercent = computed(() => {
   const status = relocateStatus.value
   if (!status?.totalBytes) return 0
   return Math.min(100, Math.round((status.copiedBytes / status.totalBytes) * 100))
 })
-
 const relocateDetail = computed(() => {
   const status = relocateStatus.value
-  if (!status) return '准备中…'
+  if (!status) return t('2d2735a8b9e0d7c0')
   const parts = [PHASE_LABEL[status.phase] ?? status.phase]
   if (status.totalBytes) {
     parts.push(`${formatBytes(status.copiedBytes)} / ${formatBytes(status.totalBytes)}`)
@@ -207,7 +188,6 @@ const relocateDetail = computed(() => {
   if (name) parts.push(name)
   return parts.join(' · ')
 })
-
 function formatBytes(value = 0): string {
   if (value <= 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
@@ -215,40 +195,47 @@ function formatBytes(value = 0): string {
   const size = value / 1024 ** index
   return `${size >= 100 || index === 0 ? size.toFixed(0) : size.toFixed(1)} ${units[index]}`
 }
-
 function stopPolling(timer: number | null): void {
   if (timer !== null) window.clearInterval(timer)
   if (pollTimer === timer) pollTimer = null
 }
-
 async function migrateDataDir(): Promise<void> {
   const api = window.electron
   if (!api?.selectDirectory) {
-    notify.toast.error('当前环境不能选择文件夹')
+    notify.toast.error(t('1ae145b943e11eff'))
     return
   }
   if (appRoot.value) {
-    notify.toast.info('统一根目录下不支持迁移；请先关闭统一根目录')
+    notify.toast.info(t('3fa41df325e2b4ae'))
     return
   }
   const target = await api.selectDirectory()
   if (!target) return
   const confirmed = await notify.confirm({
-    title: '迁移数据目录',
+    title: t('fe8827df637e4c1d'),
     content:
-      `将把数据库、资源库、备份与模型复制到 ${target}。` +
-      '目标文件夹必须为空；过程中请勿导入或关闭应用。' +
-      '完成后需要重启，旧数据会保留在原位置。',
-    positiveText: '开始迁移',
+      t('30586f2d1467d122', {
+        name1: target,
+      }) +
+      t('c239be909dc780f2') +
+      t('0876e12570d7bc25'),
+    positiveText: t('2e3ac2d453cc1ee1'),
   })
   if (!confirmed) return
-
   relocating.value = true
-  relocateStatus.value = { phase: 'preparing', copiedBytes: 0, totalBytes: 0 }
+  relocateStatus.value = {
+    phase: 'preparing',
+    copiedBytes: 0,
+    totalBytes: 0,
+  }
   const timer = window.setInterval(() => {
     void getRelocateStatus()
-      .then((status) => { relocateStatus.value = status })
-      .catch(() => { /* 主请求会给出错误 */ })
+      .then((status) => {
+        relocateStatus.value = status
+      })
+      .catch(() => {
+        /* 主请求会给出错误 */
+      })
   }, 800)
   pollTimer = timer
   try {
@@ -256,34 +243,39 @@ async function migrateDataDir(): Promise<void> {
     stopPolling(timer)
     const saved = await api.setDataRoot?.(result.dataRoot)
     if (!saved || !saved.ok) {
-      const reason = saved && !saved.ok ? saved.message : '当前版本不支持写入数据目录配置'
+      const reason = saved && !saved.ok ? saved.message : t('177329ec3ac36a23')
       notify.toast.warning(
-        `数据已复制到 ${result.dataRoot}，但记录新位置失败：${reason}。请查看日志后手动处理。`,
+        t('065aaa9c0c6769c5', {
+          name1: result.dataRoot,
+          name2: reason,
+        }),
       )
       return
     }
     const restart = await notify.confirm({
-      title: '迁移完成',
-      content: `数据已复制到 ${result.dataRoot}，重启应用后生效。现在重启？`,
-      positiveText: '立即重启',
-      negativeText: '稍后',
+      title: t('c985b3dd7a25992b'),
+      content: t('2ccc70367660a574', {
+        name1: result.dataRoot,
+      }),
+      positiveText: t('6f197c5ef045a6c7'),
+      negativeText: t('80cd81b7951ddab2'),
     })
     if (restart) await api.relaunch()
-    else notify.toast.warning('迁移完成，请尽快重启：重启前的修改只会写入旧库')
+    else notify.toast.warning(t('04bc70f18e11e65d'))
   } catch (error) {
-    notify.fromError(error, { context: '迁移数据目录' })
+    notify.fromError(error, {
+      context: t('fe8827df637e4c1d'),
+    })
   } finally {
     stopPolling(timer)
     relocating.value = false
   }
 }
-
 onBeforeUnmount(() => stopPolling(pollTimer))
-
 async function changeSystemPath(item: { key: string; path: string; label: string }): Promise<void> {
   const api = window.electron
   if (!api?.selectDirectory) {
-    notify.toast.error('当前环境不能选择文件夹')
+    notify.toast.error(t('1ae145b943e11eff'))
     return
   }
   const result = await api.selectDirectory()
@@ -301,41 +293,50 @@ async function changeSystemPath(item: { key: string; path: string; label: string
   }
   try {
     emit('update:view', await patchSystemSettings(body))
-    notify.toast.success('已保存')
+    notify.toast.success(t('ad7ec2fa3f986672'))
   } catch (error) {
-    notify.fromError(error, { context: '保存系统路径' })
+    notify.fromError(error, {
+      context: t('5f28daac5e5fabce'),
+    })
   }
 }
-
 async function openDir(path: string): Promise<void> {
   const api = window.electron
   if (!api?.openAny) {
-    notify.toast.error('当前环境不能打开文件夹')
+    notify.toast.error(t('ce68a7b25d8372fe'))
     return
   }
   const result = await api.openAny(path)
-  if (!result.ok) notify.fromError(new Error(result.message), { context: '打开文件夹' })
+  if (!result.ok)
+    notify.fromError(new Error(result.message), {
+      context: t('3e6cb85939f4e272'),
+    })
 }
-
 async function doBackup(): Promise<void> {
   backing.value = true
   try {
     const result = await backupLibrary()
-    notify.toast.success(`已备份到 ${result.path}`)
+    notify.toast.success(
+      t('61bdd7671c316e0d', {
+        name1: result.path,
+      }),
+    )
   } catch (error) {
-    notify.fromError(error, { context: '备份资源库' })
+    notify.fromError(error, {
+      context: t('badab5a4600b1266'),
+    })
   } finally {
     backing.value = false
   }
 }
-
 async function doRepairThumbnails(): Promise<void> {
   if (
     !(await notify.confirm({
-      title: '重建缩略图',
-      content: '将重建图片缩略图，照片较多时可能需要几分钟。继续？',
+      title: t('881e6c3ab0ed7ecf'),
+      content: t('c3ea3b1374f020e1'),
     }))
-  ) return
+  )
+    return
   thumbRepairing.value = true
   try {
     const result = await backfillThumbnails(true)
@@ -347,38 +348,49 @@ async function doRepairThumbnails(): Promise<void> {
       tags: true,
     })
     notify.toast.success(
-      `缩略图完成：修复 ${result.repaired}，跳过 ${result.skipped}，失败 ${result.failed}`,
+      t('47d04557791cf466', {
+        name1: result.repaired,
+        name2: result.skipped,
+        name3: result.failed,
+      }),
     )
   } catch (error) {
-    notify.fromError(error, { context: '重建缩略图' })
+    notify.fromError(error, {
+      context: t('881e6c3ab0ed7ecf'),
+    })
   } finally {
     thumbRepairing.value = false
   }
 }
-
 async function doRestore(): Promise<void> {
   const files = await window.electron?.selectFiles([
-    { name: '资源管理器备份', extensions: ['zip'] },
+    {
+      name: t('3ce2f0ac1963e4e4'),
+      extensions: ['zip'],
+    },
   ])
   const path = files?.[0]
   if (!path) return
   if (
     !(await notify.confirm({
-      title: '恢复备份',
-      content: '恢复会替换当前数据库和图片，并在完成后重启应用。继续？',
+      title: t('709e37654bcda33c'),
+      content: t('251296bd79da40ed'),
     }))
-  ) return
+  )
+    return
   restoring.value = true
   try {
     await prepareRestore(path)
-    notify.toast.success('备份已校验，应用即将重启并恢复')
+    notify.toast.success(t('f7979d17d07ce1a0'))
     if (window.electron?.relaunch) {
       await window.electron.relaunch()
     } else {
-      notify.toast.warning('请手动重启应用以完成恢复')
+      notify.toast.warning(t('5698a0ad330a8e2b'))
     }
   } catch (error) {
-    notify.fromError(error, { context: '准备恢复备份' })
+    notify.fromError(error, {
+      context: t('77fca21167fa4595'),
+    })
   } finally {
     restoring.value = false
   }

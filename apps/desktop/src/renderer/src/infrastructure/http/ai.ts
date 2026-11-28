@@ -1,6 +1,6 @@
+import { t } from '@/i18n'
 import type { Resource } from '@/domain'
 import client from './client'
-
 export interface AIModelInfo {
   id: string
   name: string
@@ -8,7 +8,6 @@ export interface AIModelInfo {
   dim: number
   sizeBytes: number
 }
-
 export interface AIVLMRuntime {
   running: boolean
   url: string
@@ -17,7 +16,6 @@ export interface AIVLMRuntime {
   modelsDir: string
   error: string
 }
-
 export interface AIVLMModelInfo {
   name: string
   sizeBytes: number
@@ -25,7 +23,6 @@ export interface AIVLMModelInfo {
   supportsVision: boolean
   selected: boolean
 }
-
 export interface AIDeviceInfo {
   cpuCount: number
   memoryTotalBytes: number
@@ -35,7 +32,6 @@ export interface AIDeviceInfo {
   vramFreeBytes: number
   platform: string
 }
-
 export interface AIPerformance {
   device: AIDeviceInfo
   mode: 'safe' | 'balanced' | 'max' | 'manual'
@@ -45,7 +41,6 @@ export interface AIPerformance {
   balanced: number
   max: number
 }
-
 export interface AIStatus {
   dependencyReady: boolean
   model: AIModelInfo
@@ -63,7 +58,6 @@ export interface AIStatus {
   vlmModelDetails: AIVLMModelInfo[]
   indexUpdatedAt: string | null
 }
-
 export interface AIJob {
   id: string
   kind: 'install' | 'index' | string
@@ -76,7 +70,6 @@ export interface AIJob {
   createdAt: string
   updatedAt: string
 }
-
 export interface AIQueryInsight {
   source: 'text' | 'image' | string
   raw: string
@@ -91,21 +84,18 @@ export interface AIQueryInsight {
   orientation: string | null
   notes: string[]
 }
-
 export interface AIEntitySuggestion {
   id: number
   name: string
   /** 分类建议带置信度；实体建议为 null */
   confidence?: number | null
 }
-
 export interface AITagCandidate {
   name: string
   /** 词表里最接近的标签；没有则为 null */
   similarTo?: string | null
   similarity?: number | null
 }
-
 export interface AISuggestionItem {
   resourceId: number
   title: string
@@ -117,7 +107,6 @@ export interface AISuggestionItem {
   persons: AIEntitySuggestion[]
   collections: AIEntitySuggestion[]
 }
-
 export interface AIMatchExplanation {
   resourceId: number
   reasons: string[]
@@ -131,7 +120,6 @@ export interface AIMatchExplanation {
   personCount: number | null
   orientation: string | null
 }
-
 export interface AISearchResult {
   items: Resource[]
   scores: number[]
@@ -148,17 +136,14 @@ export interface AISearchResult {
   feedback: Record<string, 'relevant' | 'irrelevant'>
   explored: boolean
 }
-
 export async function getAIStatus(): Promise<AIStatus> {
   const { data } = await client.get<AIStatus>('/ai/status')
   return data
 }
-
 export async function getAIPerformance(): Promise<AIPerformance> {
   const { data } = await client.get<AIPerformance>('/ai/performance')
   return data
 }
-
 export async function updateAIPerformance(payload: {
   mode?: AIPerformance['mode']
   manual?: number
@@ -166,39 +151,35 @@ export async function updateAIPerformance(payload: {
   const { data } = await client.patch<AIPerformance>('/ai/performance', payload)
   return data
 }
-
 export async function installAnimeTagger(): Promise<AIJob> {
   const { data } = await client.post<AIJob>('/ai/anime/install')
   return data
 }
-
 export async function installAIModel(): Promise<AIJob> {
   const { data } = await client.post<AIJob>('/ai/models/install')
   return data
 }
-
 export async function buildAIIndex(full = false): Promise<AIJob> {
-  const { data } = await client.post<AIJob>('/ai/index', { full })
+  const { data } = await client.post<AIJob>('/ai/index', {
+    full,
+  })
   return data
 }
-
 export async function getAIJob(jobId: string): Promise<AIJob> {
   const { data } = await client.get<AIJob>(`/ai/jobs/${jobId}`)
   return data
 }
-
-export async function searchAI(
-  q: string,
-  limit = 30,
-  minScore = 0,
-): Promise<AISearchResult> {
+export async function searchAI(q: string, limit = 30, minScore = 0): Promise<AISearchResult> {
   const { data } = await client.get<AISearchResult>('/ai/search', {
-    params: { q, limit, minScore },
+    params: {
+      q,
+      limit,
+      minScore,
+    },
     timeout: 30000,
   })
   return data
 }
-
 export async function sendAIFeedback(payload: {
   query: string
   resourceId: number
@@ -209,16 +190,15 @@ export async function sendAIFeedback(payload: {
 }): Promise<void> {
   await client.post('/ai/feedback', payload)
 }
-
 export async function removeAIFeedback(payload: {
   query: string
   resourceId: number
   source?: string
 }): Promise<void> {
-  await client.delete('/ai/feedback', { params: payload })
+  await client.delete('/ai/feedback', {
+    params: payload,
+  })
 }
-
-
 export interface AISimilarResult {
   mode: string
   indexed: number
@@ -231,20 +211,21 @@ export interface AISimilarResult {
   explanations: AIMatchExplanation[]
   duplicateExplanations: AIMatchExplanation[]
 }
-
 export async function getAISimilar(
   resourceId: number,
   mode = 'auto',
   limit = 30,
 ): Promise<AISimilarResult> {
   const { data } = await client.get<AISimilarResult>('/ai/similar', {
-    params: { resourceId, mode, limit },
+    params: {
+      resourceId,
+      mode,
+      limit,
+    },
     timeout: 30000,
   })
   return data
 }
-
-
 export interface AIFusionResult {
   mode: string
   indexed: number
@@ -254,14 +235,12 @@ export interface AIFusionResult {
   scores: number[]
   filters: string[]
 }
-
 export interface AIFusionOptions {
   strict?: boolean
   imageWeight?: number
   textWeight?: number
   limit?: number
 }
-
 export async function searchAIFusion(
   resourceId: number,
   query: string,
@@ -277,12 +256,12 @@ export async function searchAIFusion(
       imageWeight: options.imageWeight ?? 0.5,
       textWeight: options.textWeight ?? 0.5,
     },
-    { timeout: 30000 },
+    {
+      timeout: 30000,
+    },
   )
   return data
 }
-
-
 export async function searchAISimilarFile(
   file: File,
   mode = 'auto',
@@ -294,67 +273,73 @@ export async function searchAISimilarFile(
       const result = String(reader.result ?? '')
       resolve(result.includes(',') ? result.slice(result.indexOf(',') + 1) : result)
     }
-    reader.onerror = () => reject(reader.error ?? new Error('读取图片失败'))
+    reader.onerror = () => reject(reader.error ?? new Error(t('2d4e1bc346da8671')))
     reader.readAsDataURL(file)
   })
   const { data } = await client.post<AISimilarResult>(
     '/ai/similar/file',
-    { filename: file.name, dataBase64, mode, limit },
-    { timeout: 30000 },
+    {
+      filename: file.name,
+      dataBase64,
+      mode,
+      limit,
+    },
+    {
+      timeout: 30000,
+    },
   )
   return data
 }
-
-
-export async function analyzeAIImages(
-  resourceIds?: number[],
-  onlyPending = true,
-): Promise<AIJob> {
+export async function analyzeAIImages(resourceIds?: number[], onlyPending = true): Promise<AIJob> {
   const { data } = await client.post<AIJob>('/ai/analyze', {
     resourceIds: resourceIds ?? null,
     onlyPending,
   })
   return data
 }
-
 export async function getAISuggestions(limit = 30, offset = 0): Promise<AISuggestionItem[]> {
   const { data } = await client.get<AISuggestionItem[]>('/ai/suggestions', {
-    params: { limit, offset },
+    params: {
+      limit,
+      offset,
+    },
   })
   return data
 }
-
 export async function getVLMRuntime(): Promise<AIVLMRuntime> {
   const { data } = await client.get<AIVLMRuntime>('/ai/vlm/runtime')
   return data
 }
-
 export async function selectOllamaBinary(path: string): Promise<AIVLMRuntime> {
-  const { data } = await client.post<AIVLMRuntime>('/ai/vlm/runtime/select', { path })
+  const { data } = await client.post<AIVLMRuntime>('/ai/vlm/runtime/select', {
+    path,
+  })
   return data
 }
-
 export async function startOllamaRuntime(): Promise<AIVLMRuntime> {
   const { data } = await client.post<AIVLMRuntime>('/ai/vlm/runtime/start')
   return data
 }
-
 export async function getAIJobs(limit = 20): Promise<AIJob[]> {
-  const { data } = await client.get<AIJob[]>('/ai/jobs', { params: { limit } })
+  const { data } = await client.get<AIJob[]>('/ai/jobs', {
+    params: {
+      limit,
+    },
+  })
   return data
 }
-
 export async function clearAIJobs(): Promise<void> {
   await client.delete('/ai/jobs')
 }
-
 export async function selectVLMModel(model: string): Promise<AIStatus> {
-  const { data } = await client.post<AIStatus>('/ai/vlm/select', { model })
+  const { data } = await client.post<AIStatus>('/ai/vlm/select', {
+    model,
+  })
   return data
 }
-
-
 export async function pullVLMModel(model: string): Promise<AIJob> {
-  const { data } = await client.post<AIJob>('/ai/vlm/pull', { model })
+  const { data } = await client.post<AIJob>('/ai/vlm/pull', {
+    model,
+  })
   return data
 }

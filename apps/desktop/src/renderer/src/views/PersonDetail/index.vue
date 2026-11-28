@@ -1,28 +1,51 @@
 <template>
   <div v-if="person" class="person-detail">
     <header class="person-detail__head">
-      <img v-if="person.coverPath" class="person-detail__cover" :src="resolveLibraryMediaUrl(person.coverPath)" alt="" />
+      <img
+        v-if="person.coverPath"
+        class="person-detail__cover"
+        :src="resolveLibraryMediaUrl(person.coverPath)"
+        alt=""
+      />
       <div class="person-detail__identity">
         <h2>{{ person.name }}</h2>
-        <p v-if="person.aliases.length">别名：{{ person.aliases.join('、') }}</p>
-        <p v-if="person.description" class="person-detail__description">{{ person.description }}</p>
-        <span class="person-detail__count">{{ person.resourceCount }} 项资源</span>
+        <p v-if="person.aliases.length">
+          {{ t('1bfbb2cc601a885d') }}{{ person.aliases.join('、') }}
+        </p>
+        <p v-if="person.description" class="person-detail__description">
+          {{ person.description }}
+        </p>
+        <span class="person-detail__count"
+          >{{ person.resourceCount }} {{ t('413ddbd77b3677a9') }}</span
+        >
       </div>
       <div class="person-detail__actions">
-        <n-button size="small" @click="editOpen = true">编辑</n-button>
-        <n-button size="small" @click="mergeOpen = true">合并</n-button>
-        <n-popconfirm positive-text="删除" negative-text="取消" @positive-click="remove">
+        <n-button size="small" @click="editOpen = true">
+          {{ t('2089471ff577b2ca') }}
+        </n-button>
+        <n-button size="small" @click="mergeOpen = true">
+          {{ t('e4e4f1b86a7be27c') }}
+        </n-button>
+        <n-popconfirm
+          :positive-text="t('2c3ce618b0eef584')"
+          :negative-text="t('76882f60d46d99d1')"
+          @positive-click="remove"
+        >
           <template #trigger>
-            <n-button size="small" type="error" ghost>删除</n-button>
+            <n-button size="small" type="error" ghost>
+              {{ t('2c3ce618b0eef584') }}
+            </n-button>
           </template>
           删除扮演者不会删除资源。
         </n-popconfirm>
-        <n-button size="small" @click="router.push('/persons')">返回</n-button>
+        <n-button size="small" @click="router.push('/persons')">
+          {{ t('10dad0f15fc9874e') }}
+        </n-button>
       </div>
     </header>
 
     <div v-if="characters.length" class="person-detail__characters">
-      <span>相关角色：</span>
+      <span>{{ t('28910363898415de') }}</span>
       <button
         v-for="character in characters"
         :key="character.id"
@@ -46,18 +69,29 @@
 
     <PersonEditorModal v-model:show="editOpen" :person="person" @saved="onSaved" />
 
-    <n-modal v-model:show="mergeOpen" preset="card" title="合并扮演者" style="width: 440px">
-      <p class="person-detail__merge-hint">将另一个扮演者合并到「{{ person.name }}」，资源关联和别名会转移。</p>
+    <n-modal
+      v-model:show="mergeOpen"
+      preset="card"
+      :title="t('419796802c1911cb')"
+      style="width: 440px"
+    >
+      <p class="person-detail__merge-hint">
+        {{ t('0d9fc747c399f33c') }}{{ person.name }}」，资源关联和别名会转移。
+      </p>
       <n-select
         v-model:value="mergeSourceId"
         filterable
-        placeholder="选择要合并的扮演者"
+        :placeholder="t('bd17f71135876c69')"
         :options="mergeOptions"
       />
       <template #footer>
         <div class="person-detail__merge-actions">
-          <n-button @click="mergeOpen = false">取消</n-button>
-          <n-button type="primary" :disabled="mergeSourceId === null" @click="merge">合并</n-button>
+          <n-button @click="mergeOpen = false">
+            {{ t('76882f60d46d99d1') }}
+          </n-button>
+          <n-button type="primary" :disabled="mergeSourceId === null" @click="merge">
+            {{ t('e4e4f1b86a7be27c') }}
+          </n-button>
         </div>
       </template>
     </n-modal>
@@ -65,6 +99,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NPopconfirm, NModal, NSelect } from 'naive-ui'
@@ -80,7 +116,6 @@ import {
   resolveLibraryMediaUrl,
 } from '@/infrastructure/http'
 import type { CharacterBrief, Person } from '@/domain'
-
 const route = useRoute()
 const router = useRouter()
 const person = ref<Person | null>(null)
@@ -90,13 +125,14 @@ const layout = ref<'stream' | 'grid'>('grid')
 const editOpen = ref(false)
 const mergeOpen = ref(false)
 const mergeSourceId = ref<number | null>(null)
-
 const mergeOptions = computed(() =>
   allPersons.value
     .filter((item) => item.id !== person.value?.id)
-    .map((item) => ({ label: item.name, value: item.id })),
+    .map((item) => ({
+      label: item.name,
+      value: item.id,
+    })),
 )
-
 async function load(): Promise<void> {
   const id = Number(route.params.id)
   if (!Number.isFinite(id)) {
@@ -113,27 +149,28 @@ async function load(): Promise<void> {
     characters.value = roles
     allPersons.value = options
   } catch (error) {
-    notify.fromError(error, { context: '读取扮演者' })
+    notify.fromError(error, {
+      context: t('f63f63c91eb110d7'),
+    })
     void router.replace('/persons')
   }
 }
-
 function onSaved(next: Person): void {
   person.value = next
   void load()
 }
-
 async function remove(): Promise<void> {
   if (!person.value) return
   try {
     await deletePerson(person.value.id)
-    notify.toast.success('扮演者已删除')
+    notify.toast.success(t('4fc79ae1115d1fe1'))
     void router.push('/persons')
   } catch (error) {
-    notify.fromError(error, { context: '删除扮演者' })
+    notify.fromError(error, {
+      context: t('e9eeafc7bf368b85'),
+    })
   }
 }
-
 async function merge(): Promise<void> {
   if (!person.value || mergeSourceId.value === null) return
   try {
@@ -141,13 +178,17 @@ async function merge(): Promise<void> {
     mergeOpen.value = false
     mergeSourceId.value = null
     await load()
-    notify.toast.success('扮演者已合并')
+    notify.toast.success(t('1d7e7c2cd1b5b277'))
   } catch (error) {
-    notify.fromError(error, { context: '合并扮演者' })
+    notify.fromError(error, {
+      context: t('419796802c1911cb'),
+    })
   }
 }
-
-watch(() => route.params.id, () => void load())
+watch(
+  () => route.params.id,
+  () => void load(),
+)
 onMounted(() => void load())
 </script>
 
@@ -176,13 +217,33 @@ onMounted(() => void load())
   flex: 1;
   min-width: 0;
 
-  h2 { margin: 0; font-size: 20px; }
-  p { margin: 5px 0 0; color: var(--sm-color-text-muted); font-size: 12px; }
+  h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+  p {
+    margin: 5px 0 0;
+    color: var(--sm-color-text-muted);
+    font-size: 12px;
+  }
 }
 
-.person-detail__description { max-width: 760px; line-height: 1.6; white-space: pre-wrap; }
-.person-detail__count { display: inline-block; margin-top: 8px; color: var(--sm-color-text-muted); font-size: 11px; }
-.person-detail__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.person-detail__description {
+  max-width: 760px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.person-detail__count {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--sm-color-text-muted);
+  font-size: 11px;
+}
+.person-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
 .person-detail__characters {
   display: flex;
@@ -203,7 +264,19 @@ onMounted(() => void load())
   cursor: pointer;
 }
 
-.person-detail__body { height: min(680px, 72vh); min-height: 360px; margin-top: 14px; }
-.person-detail__merge-hint { color: var(--sm-color-text-muted); font-size: 12px; line-height: 1.6; }
-.person-detail__merge-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.person-detail__body {
+  height: min(680px, 72vh);
+  min-height: 360px;
+  margin-top: 14px;
+}
+.person-detail__merge-hint {
+  color: var(--sm-color-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.person-detail__merge-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 </style>

@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 /**
  * 后端服务启动/停止：拉起 uvicorn 子进程，健康检查就绪后返回。
  */
@@ -11,6 +12,7 @@ import type { BackendConfig } from './config'
 import { getFreePort } from './port'
 import { loadDataRoot } from '../store/dataLocation'
 import { getAppRoot } from '../store/appRoot'
+import { getLogDir } from '../../log'
 
 /** 后端实例句柄 */
 export interface BackendInstance {
@@ -27,20 +29,17 @@ export interface BackendInstance {
 function waitForHealth(url: string, timeoutMs: number, intervalMs: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const deadline = Date.now() + timeoutMs
-
     const cleanup = (timer: NodeJS.Timeout | undefined): void => {
       if (timer) clearTimeout(timer)
     }
-
     const retry = (timer: NodeJS.Timeout | undefined): void => {
       if (Date.now() > deadline) {
         cleanup(timer)
-        reject(new Error('后端健康检查超时'))
+        reject(new Error(t('18fa53727c0f5774')))
         return
       }
       setTimeout(attempt, intervalMs)
     }
-
     const attempt = (): void => {
       const req = http.get(url, (res) => {
         res.resume()
@@ -57,12 +56,10 @@ function waitForHealth(url: string, timeoutMs: number, intervalMs: number): Prom
         retry(timer)
       })
     }
-
     const timer = setTimeout(() => {
       cleanup(timer)
-      reject(new Error('后端健康检查超时'))
+      reject(new Error(t('18fa53727c0f5774')))
     }, timeoutMs)
-
     attempt()
   })
 }
@@ -82,7 +79,10 @@ function killProcess(child: ChildProcess): Promise<void> {
 /** 启动后端：找空闲端口 → spawn（dev: uvicorn / frozen: 随包 exe）→ 健康检查 → 返回实例 */
 export async function startBackend(
   cfg: BackendConfig,
-  reuse?: { port?: number; token?: string },
+  reuse?: {
+    port?: number
+    token?: string
+  },
 ): Promise<BackendInstance> {
   const port = reuse?.port ?? (await getFreePort())
   const token = reuse?.token ?? randomBytes(16).toString('hex')
@@ -93,15 +93,18 @@ export async function startBackend(
     PYTHONIOENCODING: 'utf-8',
     PYTHONUTF8: '1',
   }
-
   let command: string
   let args: string[]
   let cwd: string | undefined
-  const env: NodeJS.ProcessEnv = { ...baseEnv }
+  const env: NodeJS.ProcessEnv = {
+    ...baseEnv,
+  }
+  // 显式传日志目录：不依赖 process.env.LOG_DIR（否则 app.relaunch 继承的旧值会顶住）
+  env.LOG_DIR = getLogDir()
   // 统一根目录优先（数据就在根下）；否则用迁移记录；都没有则打包态 userData、开发态后端默认
   const dataRoot = getAppRoot() ?? loadDataRoot()
   if (cfg.mode === 'frozen') {
-    if (!cfg.backendExe) throw new Error('后端 exe 路径未配置')
+    if (!cfg.backendExe) throw new Error(t('9724be70d2457edc'))
     command = cfg.backendExe
     cwd = dirname(cfg.backendExe)
     args = ['--host', cfg.host, '--no-access-log', '--port', String(port)]
@@ -109,7 +112,7 @@ export async function startBackend(
     env.FFPROBE_BIN = join(process.resourcesPath, 'ffprobe', 'ffprobe.exe')
   } else {
     if (!cfg.pythonPath || !cfg.backendDir || !cfg.module) {
-      throw new Error('开发态后端配置不完整')
+      throw new Error(t('a85fffe40f91770d'))
     }
     command = cfg.pythonPath
     cwd = cfg.backendDir
@@ -151,21 +154,18 @@ export async function startBackend(
   // 健康检查
   const baseUrl = `http://${cfg.host}:${port}`
   const ready = waitForHealth(`${baseUrl}/health`, cfg.healthTimeoutMs, cfg.healthIntervalMs)
-
   try {
     await Promise.race([ready, spawnFailed])
   } catch (err) {
-    killProcess(child).catch(() => { })
+    killProcess(child).catch(() => {})
     throw err
   }
-
   let stopping = false
   const exitListeners: Array<(code: number | null) => void> = []
   child.on('exit', (code) => {
     if (stopping) return
     for (const listener of exitListeners) listener(code)
   })
-
   return {
     baseURL: baseUrl,
     port,

@@ -1,53 +1,61 @@
 <template>
   <section v-if="insight" class="ai-insight">
     <div class="ai-insight__row">
-      <strong>AI 检索解读</strong>
-      <n-tag size="small" :bordered="false">{{ sourceLabel }}</n-tag>
+      <strong>{{ t('fcae68ee4399c3bf') }}</strong>
+      <n-tag size="small" :bordered="false">
+        {{ sourceLabel }}
+      </n-tag>
       <button type="button" class="ai-insight__toggle" @click="expanded = !expanded">
-        {{ expanded ? '收起' : '展开' }}
+        {{ expanded ? t('72b0e30e0441778d') : t('18ed789ba0adf619') }}
       </button>
     </div>
-    <p class="ai-insight__strategy">{{ insight.strategy }}</p>
+    <p class="ai-insight__strategy">
+      {{ insight.strategy }}
+    </p>
     <p v-if="!expanded" class="ai-insight__summary">
-      {{ insight.source === 'text' ? insight.raw : (insight.caption || '暂无 VLM 文案') }}
+      {{ insight.source === 'text' ? insight.raw : insight.caption || t('f5b6c0bd66dbed05') }}
     </p>
 
     <template v-if="expanded">
       <div class="ai-insight__grid">
         <div v-if="insight.source === 'text'" class="ai-insight__item">
-          <span>原始查询</span>
-          <p>{{ insight.raw || '无' }}</p>
+          <span>{{ t('d46546edd23f08f2') }}</span>
+          <p>{{ insight.raw || t('254797293eeba807') }}</p>
         </div>
         <div v-if="insight.source === 'text'" class="ai-insight__item">
-          <span>语义检索文本</span>
-          <p>{{ insight.semanticText || insight.raw || '无' }}</p>
+          <span>{{ t('936c87002157bea8') }}</span>
+          <p>{{ insight.semanticText || insight.raw || t('254797293eeba807') }}</p>
         </div>
 
         <template v-if="insight.source !== 'text'">
           <div class="ai-insight__item">
-            <span>图片识别</span>
-            <p>{{ insight.caption || '暂无 VLM 文案' }}</p>
+            <span>{{ t('13246052f9ced3a9') }}</span>
+            <p>{{ insight.caption || t('f5b6c0bd66dbed05') }}</p>
           </div>
           <div class="ai-insight__item">
-            <span>人数（YOLO）/ 方向</span>
+            <span>{{ t('5d3972cbf735a173') }}</span>
             <p>{{ peopleText }}</p>
           </div>
         </template>
 
         <div class="ai-insight__item">
-          <span>硬条件</span>
-          <p>{{ insight.filters.length ? insight.filters.join(' · ') : '无' }}</p>
+          <span>{{ t('d9c5d82c53c67f41') }}</span>
+          <p>{{ insight.filters.length ? insight.filters.join(' · ') : t('254797293eeba807') }}</p>
         </div>
       </div>
 
       <div v-if="insight.labels.length" class="ai-insight__chips">
-        <span>{{ insight.source === 'image' ? 'CLIP 标签' : '识别标签' }}</span>
+        <span>{{
+          insight.source === 'image' ? t('68ea2d060c945f41') : t('e7f47ca7549ebb56')
+        }}</span>
         <n-tag v-for="label in insight.labels" :key="label" size="small" :bordered="false">
           {{ label }}
         </n-tag>
       </div>
       <div v-if="insight.tags.length" class="ai-insight__chips">
-        <span>{{ insight.source === 'image' ? '图片标签' : '查询标签' }}</span>
+        <span>{{
+          insight.source === 'image' ? t('56b2bf8d5f85f7b4') : t('ca8e4129424e7d99')
+        }}</span>
         <n-tag v-for="tag in insight.tags" :key="tag" size="small" :bordered="false">
           {{ tag }}
         </n-tag>
@@ -57,33 +65,38 @@
         v-if="insight.source === 'text' && !insight.filters.length && !insight.labels.length"
         class="ai-insight__note"
       >
-        未识别到人数、方向或固定标签条件，当前仅使用原始查询的 CLIP 语义向量。
+        {{ t('c11d7dc3a2de5e87') }}
       </p>
-      <p v-for="note in insight.notes" :key="note" class="ai-insight__note">{{ note }}</p>
-      <p class="ai-insight__foot">这里展示的是检索依据，不是模型内部思维链。</p>
+      <p v-for="note in insight.notes" :key="note" class="ai-insight__note">
+        {{ note }}
+      </p>
+      <p class="ai-insight__foot">
+        {{ t('6fef95fe9f37023a') }}
+      </p>
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed, ref } from 'vue'
 import { NTag } from 'naive-ui'
 import type { AIQueryInsight } from '@/infrastructure/http'
-
 const props = defineProps<{
   insight: AIQueryInsight | null
 }>()
-
 const expanded = ref(false)
-
 const sourceLabel = computed(() =>
-  props.insight?.source === 'image' ? '图片查询' : '文字查询',
+  props.insight?.source === 'image' ? t('14e64a1e5b5c35f1') : t('f091790930ac79f8'),
 )
-
 const peopleText = computed(() => {
   const count = props.insight?.personCount
-  const orientation = props.insight?.orientation || '未知'
-  return `${count ?? '未知'} 人 · ${orientation}`
+  const orientation = props.insight?.orientation || t('e36d7aa89785c569')
+  return t('4309cbc486bb8079', {
+    name1: count ?? t('e36d7aa89785c569'),
+    name2: orientation,
+  })
 })
 </script>
 

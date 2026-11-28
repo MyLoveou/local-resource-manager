@@ -1,23 +1,50 @@
 <template>
   <div v-show="player.visible" class="audio-player-overlay" role="dialog" aria-modal="true">
     <div class="audio-player-overlay__panel">
-      <input class="audio-player-overlay__progress" type="range" min="0" max="1000" :value="progress" @input="onSeek" />
+      <input
+        class="audio-player-overlay__progress"
+        type="range"
+        min="0"
+        max="1000"
+        :value="progress"
+        @input="onSeek"
+      />
       <div class="audio-player-overlay__row">
-        <n-button size="small" circle quaternary :disabled="!player.hasPrev" aria-label="上一首" @click="player.prev">
+        <n-button
+          size="small"
+          circle
+          quaternary
+          :disabled="!player.hasPrev"
+          :aria-label="t('c8ab281c366b190d')"
+          @click="player.prev"
+        >
           <template #icon>
             <n-icon :size="20">
               <Icon icon="mdi:skip-previous" />
             </n-icon>
           </template>
         </n-button>
-        <n-button size="small" circle quaternary :aria-label="playing ? '暂停' : '播放'" @click="togglePlay">
+        <n-button
+          size="small"
+          circle
+          quaternary
+          :aria-label="playing ? t('0dee1893403b6fb8') : t('6cef178c677c26e2')"
+          @click="togglePlay"
+        >
           <template #icon>
             <n-icon :size="20">
               <Icon :icon="playing ? 'mdi:pause' : 'mdi:play'" />
             </n-icon>
           </template>
         </n-button>
-        <n-button size="small" circle quaternary :disabled="!player.hasNext" aria-label="下一首" @click="player.next">
+        <n-button
+          size="small"
+          circle
+          quaternary
+          :disabled="!player.hasNext"
+          :aria-label="t('c2f429c1e1d8d183')"
+          @click="player.next"
+        >
           <template #icon>
             <n-icon :size="20">
               <Icon icon="mdi:skip-next" />
@@ -32,7 +59,13 @@
         </div>
       </div>
     </div>
-    <n-button class="audio-player-overlay__close" size="small" circle aria-label="关闭" @click="close">
+    <n-button
+      class="audio-player-overlay__close"
+      size="small"
+      circle
+      :aria-label="t('40ca42b5d43c9ba4')"
+      @click="close"
+    >
       <template #icon>
         <n-icon :size="16">
           <Icon icon="mdi:close" />
@@ -43,6 +76,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { NButton, NIcon } from 'naive-ui'
 import { Icon } from '@iconify/vue'
@@ -115,7 +151,7 @@ function load(): void {
   timer = window.setInterval(() => {
     if (!howl) return
     const duration = howl.duration()
-    if (duration > 0) progress.value = Math.round((howl.seek() as number / duration) * 1000)
+    if (duration > 0) progress.value = Math.round(((howl.seek() as number) / duration) * 1000)
   }, 250)
 }
 

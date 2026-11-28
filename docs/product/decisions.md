@@ -7,6 +7,38 @@
 
 ## 有效决策
 
+### D-20261128-02 · 格式统一走 Prettier，i18n 边界用清单 + 门禁守住
+
+- 日期：2026-11-28
+- 问题：i18n 自动转换顺带用另一套打印风格改了 94 个文件；保存格式化与仓库原有风格（无分号、单引号、100 列）不一致，模板也被重排过。
+- 结论：`.prettierrc.json` 作为唯一格式来源（`semi: false` / `singleQuote` / `printWidth: 100` / LF）；ESLint 关闭版式规则并接入 `prettier/prettier`，保存时走 `source.fixAll.eslint`；改完文件必须跑 `pnpm --filter desktop format`。
+- i18n 边界：`apps/desktop/i18n-auto.config.mjs` 声明哪些文件不能出现 `useI18n`（主进程、preload、渲染进程非组件目录、测试）；`scripts/check-i18n-usage.mjs` 按清单检查并接入发布门禁。转换器官方 CLI 不认这份清单，禁止直接跑。
+- 回归教训：转换器除注入外还会重排模板（`v-for` 丢 `index`）与在 `defineProps` 默认值里调用 `t()`；再跑转换后必须跑 typecheck/test。
+- 落点：`.prettierrc.json`、`apps/desktop/eslint.config.mjs`、`apps/desktop/i18n-auto.config.mjs`、`scripts/check-i18n-usage.mjs`。
+- 证据：`format:check`、`lint`（0 error 0 warning）、`check:i18n-usage`、`check:sfc-blocks` 通过。
+
+### D-20261128-01 · i18n 只在组件里用 `useI18n()`，模块与主进程走各自的 `t`
+
+- 日期：2026-11-28
+- 问题：`vue-i18n-auto-plugin` 把 `import { useI18n }` + `const { t } = useI18n()` 注入到 27 个非组件 `.ts`（含 Electron 主进程）。`useI18n()` 只能在组件 `setup()` 内调用，主进程模块一加载就抛错，`pnpm dev` 直接起不来。
+- 结论：渲染进程只保留一个实例 `src/renderer/src/i18n.ts`（`createI18n` + 导出全局 `t`），`main.ts` 复用它；非组件模块 `import { t } from '@/i18n'`；组件里仍用 `useI18n()`（必须在 `<script setup>` 顶层）。
+- 主进程：不引入 vue-i18n（不要把 Vue 打进主进程），用 `src/main/i18n.ts` 的纯函数 `t`，读同一份 `src/locales/*`，只做 `{name}` 插值。
+- 禁止：`.ts` 模块顶层调用 `useI18n()`；把 `t()` 写进 `defineProps` 的默认值（会被提升出 setup，编译期报错，`EmptyGuide` 已改为 computed 兜底）。
+- 自动转换回归：`views/AI` 的 fusion 循环被丢了 `index`（typecheck 抓到）；`EmptyGuide` 默认值引用 `t()`（build 抓到）。再跑自动转换插件要逐项复核模板。
+- 落点：`src/renderer/src/i18n.ts`、`src/main/i18n.ts`、`main.ts`、`tsconfig.web.json`。
+- 证据：typecheck / lint / 29 tests / build / sfc-blocks 通过；隔离 user-data 启动构建产物，后端 ready、渲染进程正常取数。
+
+### D-20261122-01 · 番剧刮削以「季」为一等目标，作品级档案同步第 1 季
+
+- 日期：2026-11-22
+- 问题：番剧刮削三处断裂——季弹窗没有确认面板（只有候选 + 使用）；`/scrape/jobs/{id}/select` 丢掉 `season`，把季数据写到作品上；季的 `catalog/cover/synopsis` 没进 `SeriesSeason`，被 Pydantic 静默丢弃，界面永远「未刮」。
+- 结论：`scrape_jobs.season` 记录目标；`select` / `preview` / `latest-job` 按 `(resource, season)` 区分；`seasons` 增加 `scraped_source` / `last_scraped_at`；季封面用独立 role `season_cover` 并走 `library_root`；季刮削复用同一确认面板（候选 + 预览 + 字段勾选 + 封面），不再单独维护一套弹窗。
+- B 规则：作品级刮削写 `resources`，并在第 1 季**没有自有档案**时把 catalog/简介同步到第 1 季；季面板在季无档案时回退展示作品级档案并标注。
+- 搜索：番剧允许改搜索词；贴 `bgm.tv/subject/N` 或 `bangumi:N` 直取；蜜柑标题取 `an-text[title]`、海报取 `data-src`；Bangumi 候选相关度按命中顺序，不再用 subject id。
+- 不改：不按季拆资源（一个目录仍是一部作品）；季上没有作者/标签列。
+- 落点：`0040_season_scrape.sql`、`scrape/api/router.py`、`scrape/application/{jobs,apply}.py`、`SeasonScrape` → `ScrapeConfirmQueue`、`SeasonPanel`。
+- 证据：后端 486 passed；新增 `test_scrape_season_target.py`、`test_scrape_provider_parse.py`；typecheck / lint / build / 文件规模通过。
+
 ### D-20261110-01 · 提示词按「存档=资源、工作台=工具」定位，统一抽象暂缓
 
 - 日期：2026-11-10
@@ -30,7 +62,7 @@
 - 结论：`seasons` 增加 `catalog_json` 与 `cover_file_id`，刮削可指定 `season`，
   只写那一季；`resources.catalog` 保留为主作品（通常第 1 季）。
 - 取舍：不按作品拆资源——保留「一个文件夹一部作品」的浏览与导入模型，改动集中在刮削与展示。
-- 现状：后端与「按季刮削」入口已落地；季封面尚未接入（列已留）。
+- 现状：按季写入与季封面已落地（448a630）；HTTP 层漏传 `season`、季字段未进 API 的问题见 `D-20261122-01`。
 
 ### D-20261029-01 · 开启 AI 时由模型主导导入结构与标题
 

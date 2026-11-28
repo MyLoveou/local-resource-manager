@@ -1,8 +1,12 @@
 <template>
   <div class="photo-day">
     <div class="photo-day__head">
-      <n-button size="small" @click="back">返回时间线</n-button>
-      <h2 class="photo-day__title">{{ title }}</h2>
+      <n-button size="small" @click="back">
+        {{ t('3f86807a888f05bd') }}
+      </n-button>
+      <h2 class="photo-day__title">
+        {{ title }}
+      </h2>
     </div>
     <ResourceBrowser
       :type="type"
@@ -20,15 +24,15 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton } from 'naive-ui'
 import ResourceBrowser from '@/components/ResourceBrowser/index.vue'
 import type { ResourceType } from '@/domain'
-
 const route = useRoute()
 const router = useRouter()
-
 const type = computed(() => route.params.type as ResourceType)
 const rawDate = computed(() => String(route.params.date ?? ''))
 const isUnknown = computed(() => rawDate.value === 'unknown')
@@ -37,31 +41,37 @@ const untimed = computed(() => isUnknown.value)
 const includeAll = computed(() => route.query.includeAll === '1')
 const categoryIds = computed(() =>
   route.query.categoryIds
-    ? String(route.query.categoryIds).split(',').flatMap((value) => {
-        const id = Number(value)
-        return Number.isFinite(id) ? [id] : []
-      })
-    : []
+    ? String(route.query.categoryIds)
+        .split(',')
+        .flatMap((value) => {
+          const id = Number(value)
+          return Number.isFinite(id) ? [id] : []
+        })
+    : [],
 )
 const tagIds = computed(() =>
   route.query.tagIds
-    ? String(route.query.tagIds).split(',').flatMap((value) => {
-        const id = Number(value)
-        return Number.isFinite(id) ? [id] : []
-      })
-    : []
+    ? String(route.query.tagIds)
+        .split(',')
+        .flatMap((value) => {
+          const id = Number(value)
+          return Number.isFinite(id) ? [id] : []
+        })
+    : [],
 )
-const title = computed(() => (isUnknown.value ? '未知时间' : rawDate.value))
-const emptyHint = computed(() =>
-  isUnknown.value ? '没有未知时间的照片。' : '这一天没有符合条件的照片。'
-)
-
+const title = computed(() => (isUnknown.value ? t('84e7964345766214') : rawDate.value))
+const emptyHint = computed(() => (isUnknown.value ? t('e466b91176a838ef') : t('6e92119d64b1578b')))
 function back(): void {
-  const query: Record<string, string> = { view: 'timeline' }
+  const query: Record<string, string> = {
+    view: 'timeline',
+  }
   if (includeAll.value) query.includeAll = '1'
   if (categoryIds.value.length > 0) query.categoryIds = categoryIds.value.join(',')
   if (tagIds.value.length > 0) query.tagIds = tagIds.value.join(',')
-  void router.push({ path: `/library/${type.value}`, query })
+  void router.push({
+    path: `/library/${type.value}`,
+    query,
+  })
 }
 </script>
 
