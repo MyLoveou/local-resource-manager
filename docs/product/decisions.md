@@ -7,6 +7,15 @@
 
 ## 有效决策
 
+### D-20261204-01 · A/B 收尾：导入规则、剧集维护、刮削撤销、时间线分页、FTS
+
+- 日期：2026-12-04
+- 问题：导入忽略规则只在预览生效；入库后不能追加/移除剧集；刮削结果不能安全撤销；时间线/地图一次取全量，大库卡顿；搜索用多列 LIKE，5 万资源下线性变慢。
+- 结论：忽略规则在 preview、confirmed import、watcher 三条链路统一走 `ImportRules.classify`；剧集维护支持追加（复制进库、sha256 去重、同槽 409）与移除（清理字幕/进度/无人引用封面，只删库内包文件）；刮削撤销只回滚 title/synopsis 且仅当值未被手改；时间线 keyset 分页（`limit`/`cursor`/`hasMore`/`nextCursor`，迁移 0049 索引），前端 500/页 + 虚拟网格；地图按视口 4 参数过滤；搜索迁移 0050 建 FTS5 trigram 外部内容索引 + 触发器，q≥3 走 MATCH，短查询与 tag/category/路径保留 LIKE。
+- 证据：后端 560 passed + 16 subtests；桌面 56 tests；`pnpm check:desktop` 全绿；50k 基准首屏 103ms、时间线 1.55s、搜索 449ms（FTS 前 90.8ms→61.9ms @10k）。
+- 落点：`library/application/import_rules.py`、`import_service.py`、`watch_bridge.py`、`library/api/episode_edit.py`、`scrape/application/text_undo.py`、`library/application/photos_timeline.py`、`library/infrastructure/repositories_timeline.py`、`library/infrastructure/resource_query.py`、`migrations/0049-0050`、`domain/gridWindow.ts`、`components/PhotoMap/viewport.ts`、`hooks/useTimelinePaging.ts`。
+- 未做：无字幕视频转写、文档检索、跨媒体结果历史；FTS 短查询仍全表 LIKE；地图 EXIF 坐标索引待补。
+
 ### D-20261129-03 · i18n 键可读、搜索单一真源、重复实现收口
 
 - 日期：2026-11-29
