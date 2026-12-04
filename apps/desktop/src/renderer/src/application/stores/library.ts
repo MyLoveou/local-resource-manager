@@ -9,7 +9,7 @@
  */
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { ResourceType } from '@/domain'
+import type { Resource, ResourceType } from '@/domain'
 
 export type LibraryInvalidation = {
   resources?: true | ResourceType[]
@@ -32,6 +32,13 @@ export const useLibraryStore = defineStore('library', () => {
 
   const watchRevision = ref(0)
   const watchType = ref<ResourceType | null>(null)
+
+  // 原地更新单行：编辑保存后避免整页重取导致闪烁/滚动丢失。
+  const patchedResource = ref<Resource | null>(null)
+
+  function patchResourceRow(row: Resource): void {
+    patchedResource.value = { ...row }
+  }
 
   function bumpMap(map: typeof resourcesByType, type: ResourceType): void {
     map.value = {
@@ -105,7 +112,9 @@ export const useLibraryStore = defineStore('library', () => {
     tagsRevision,
     watchRevision,
     watchType,
+    patchedResource,
     invalidate,
+    patchResourceRow,
     resourceRevision,
     categoryRevision,
     watchBump,

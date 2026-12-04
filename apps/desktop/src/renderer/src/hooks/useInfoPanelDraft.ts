@@ -158,8 +158,8 @@ export function useInfoPanelDraft(deps: {
         applyResourceToDraft(patched)
         draft.pendingCoverPath = pending
       }
+      library.patchResourceRow(patched)
       library.invalidate({
-        resources: [patched.type],
         categories: [patched.type],
         tags: true,
         home: true,

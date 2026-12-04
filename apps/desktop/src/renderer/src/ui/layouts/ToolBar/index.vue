@@ -17,16 +17,6 @@
         {{ t('addWorkDirectory' /* i18n: 添加工作目录 */) }}
       </n-button>
     </n-dropdown>
-    <n-dropdown
-      v-if="showCluster && !isTrash"
-      trigger="click"
-      :options="organizeOptions"
-      @select="onOrganizeSelect"
-    >
-      <n-button size="small">
-        {{ t('organize2' /* i18n: 整理 */) }}
-      </n-button>
-    </n-dropdown>
     <n-dropdown trigger="click" :options="aiOptions" @select="onAISelect">
       <n-button size="small"> AI </n-button>
     </n-dropdown>

@@ -202,6 +202,15 @@ export function useResourcePage(options: {
   )
 
   watch(
+    () => library.patchedResource,
+    (row) => {
+      if (!row) return
+      const index = items.value.findIndex((item) => item.id === row.id)
+      if (index >= 0) items.value[index] = row
+    },
+  )
+
+  watch(
     () => library.watchRevision,
     () => {
       invalidateResourceCache()
