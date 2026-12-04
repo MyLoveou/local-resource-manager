@@ -94,13 +94,16 @@
       class="photo-timeline__grid"
       :tiles="gridTiles"
       :selected-ids="selectedId !== null ? [selectedId] : []"
-      :has-more="false"
+      :has-more="hasMore"
+      :loading-more="loadingMore"
       :total="timeline.total"
       interactive="viewer"
       @select="selectPhoto"
       @open="openPhoto"
+      @near-end="loadMore"
+      @load-more="loadMore"
     />
-    <div v-else ref="scrollRef" class="photo-timeline__scroll">
+    <div v-else ref="scrollRef" class="photo-timeline__scroll" @scroll="onStreamScroll">
       <div v-if="loading" class="photo-timeline__skeleton">
         <span v-for="index in 3" :key="index" class="photo-timeline__skeleton-row" />
       </div>
@@ -196,6 +199,12 @@
           {{ t('total' /* i18n: 共 */) }}
           {{ t('hardcodedCImageCount' /* i18n: {count} 张 */, { count: timeline.total }) }}
         </p>
+        <div v-if="hasMore || loadingMore" class="photo-timeline__more">
+          <span v-if="loadingMore">{{ t('loading' /* i18n: 加载中… */) }}</span>
+          <n-button v-else size="small" @click="loadMore">
+            {{ t('loadMore' /* i18n: 加载更多 */) }}
+          </n-button>
+        </div>
       </template>
     </div>
     <TimelineNoteModal
@@ -237,6 +246,7 @@ import { useTimelineVirtual, type VirtualDay } from '@/hooks/useTimelineVirtual'
 import { useTimelineNotes } from '@/hooks/useTimelineNotes'
 import { useTimelineOptions } from '@/hooks/useTimelineOptions'
 import { useTimelineFilters } from '@/hooks/useTimelineFilters'
+import { PAGE_SIZE, useTimelinePaging } from '@/hooks/useTimelinePaging'
 
 const props = withDefaults(
   defineProps<{
@@ -370,58 +380,81 @@ function formatDayTitle(day: VirtualDay): string {
   return t(key, values)
 }
 
+function timelineQuery(): Parameters<typeof getPhotoTimeline>[0] {
+  const imageRule: CategoryRule = props.scope
+    ? props.rules.image
+    : { include: props.categoryIds, exclude: [] }
+  const videoRule: CategoryRule = props.scope ? props.rules.video : { include: [], exclude: [] }
+  return {
+    scope: effectiveScope.value,
+    characterIds: props.characterIds.length
+      ? props.characterIds
+      : props.hideFilters
+        ? props.rules.characterIds.length
+          ? props.rules.characterIds
+          : undefined
+        : characterIds.value.length
+          ? characterIds.value
+          : undefined,
+    personIds: props.personIds.length
+      ? props.personIds
+      : props.hideFilters
+        ? props.rules.personIds?.length
+          ? props.rules.personIds
+          : undefined
+        : personIds.value.length
+          ? personIds.value
+          : undefined,
+    includeAll: includeAll.value,
+    year: year.value ?? undefined,
+    month: month.value ?? undefined,
+    imageRule,
+    videoRule,
+    tagIds: props.hideFilters
+      ? props.rules.tagIds.length
+        ? props.rules.tagIds
+        : undefined
+      : tagIds.value.length
+        ? tagIds.value
+        : undefined,
+    dateFrom: props.hideFilters ? props.rules.dateFrom : null,
+    dateTo: props.hideFilters ? props.rules.dateTo : null,
+    includeUntimed: props.hideFilters ? props.rules.includeUntimed : includeUntimed.value,
+    limit: PAGE_SIZE,
+  }
+}
+
+const { hasMore, loadingMore, applyPage, loadMore, ensureStreamFilled, onStreamScroll, reset } =
+  useTimelinePaging({
+    timeline,
+    loading,
+    fetchPage: (cursor) => getPhotoTimeline({ ...timelineQuery(), cursor }),
+    afterLoad: loadDateNotes,
+    isGrid: () => props.layout === 'grid',
+    scrollRef,
+    onError: (error) =>
+      notify.fromError(error, { context: t('getPhotoTimeline' /* i18n: 获取照片时间线 */) }),
+  })
+
 async function load(): Promise<void> {
   const generation = ++loadGeneration
+  reset()
   loading.value = true
   try {
-    const imageRule: CategoryRule = props.scope
-      ? props.rules.image
-      : { include: props.categoryIds, exclude: [] }
-    const videoRule: CategoryRule = props.scope ? props.rules.video : { include: [], exclude: [] }
-    const result = await getPhotoTimeline({
-      scope: effectiveScope.value,
-      characterIds: props.characterIds.length
-        ? props.characterIds
-        : props.hideFilters
-          ? props.rules.characterIds.length
-            ? props.rules.characterIds
-            : undefined
-          : characterIds.value.length
-            ? characterIds.value
-            : undefined,
-      personIds: props.personIds.length
-        ? props.personIds
-        : props.hideFilters
-          ? props.rules.personIds?.length
-            ? props.rules.personIds
-            : undefined
-          : personIds.value.length
-            ? personIds.value
-            : undefined,
-      includeAll: includeAll.value,
-      year: year.value ?? undefined,
-      month: month.value ?? undefined,
-      imageRule,
-      videoRule,
-      tagIds: props.hideFilters
-        ? props.rules.tagIds.length
-          ? props.rules.tagIds
-          : undefined
-        : tagIds.value.length
-          ? tagIds.value
-          : undefined,
-      dateFrom: props.hideFilters ? props.rules.dateFrom : null,
-      dateTo: props.hideFilters ? props.rules.dateTo : null,
-      includeUntimed: props.hideFilters ? props.rules.includeUntimed : includeUntimed.value,
-    })
+    const result = await getPhotoTimeline(timelineQuery())
     if (generation !== loadGeneration) return
     timeline.value = result
+    applyPage(result)
     await loadDateNotes()
   } catch (error) {
     if (generation === loadGeneration)
       notify.fromError(error, { context: t('getPhotoTimeline' /* i18n: 获取照片时间线 */) })
   } finally {
     if (generation === loadGeneration) loading.value = false
+  }
+  if (generation === loadGeneration) {
+    await nextTick()
+    ensureStreamFilled()
   }
 }
 
@@ -687,6 +720,12 @@ onMounted(() => {
   text-align: center;
   font-size: 12px;
   color: var(--sm-color-text-muted);
+}
+
+.photo-timeline__more {
+  display: flex;
+  justify-content: center;
+  padding: 0 16px 24px;
 }
 
 .photo-timeline__skeleton {

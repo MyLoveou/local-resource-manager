@@ -17,10 +17,18 @@ export async function getPhotoTimeline(params: {
   includeUntimed?: boolean
   mapVisible?: boolean
   mapOnly?: boolean
+  /** 地图视口过滤：四者齐全时后端只返回 primary 坐标落在视口内的资源。 */
+  minLat?: number
+  maxLat?: number
+  minLng?: number
+  maxLng?: number
   characterIds?: number[]
   personIds?: number[]
   type?: 'image' | 'video'
   categoryIds?: number[]
+  /** keyset 分页：只取一页，响应带 hasMore/nextCursor；不传则返回全量（兼容旧契约）。 */
+  limit?: number
+  cursor?: string | null
 }): Promise<PhotoTimeline> {
   const { data } = await client.get<PhotoTimeline>('/library/photos/timeline', {
     params: {
@@ -40,8 +48,14 @@ export async function getPhotoTimeline(params: {
       includeUntimed: params.includeUntimed,
       mapVisible: params.mapVisible,
       mapOnly: params.mapOnly,
+      minLat: params.minLat,
+      maxLat: params.maxLat,
+      minLng: params.minLng,
+      maxLng: params.maxLng,
       characterIds: params.characterIds,
       personIds: params.personIds,
+      limit: params.limit,
+      cursor: params.cursor,
     },
   })
   return data

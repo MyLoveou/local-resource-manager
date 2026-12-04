@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Awaitable, Callable
 
 from app.library.application.import_service import ImportService
+from app.library.application.import_rules import load_rules
 from app.library.application.ingest.fingerprint import hash_file
 from app.shared.maintenance import background_write
 from app.library.application.importers import importer_for
@@ -154,6 +155,17 @@ async def _append_events(
 ) -> None:
     """增量：把监视到的新文件挂到既有系列（含季/集树）。"""
     root = Path(dir_path)
+    sources = [Path(event.path).resolve() for event in events]
+    rules = await load_rules(repo.session)
+    ignored = await asyncio.to_thread(rules.classify, sources, root)
+    if ignored:
+        for source, reason in ignored.items():
+            logger.info("监视剧集按忽略规则跳过: %s · %s", source.name, reason)
+        events = [
+            event
+            for event, source in zip(events, sources, strict=True)
+            if source not in ignored
+        ]
     store_root = default_library_store(settings.db_path)
     imported = 0
     skipped_dup = 0

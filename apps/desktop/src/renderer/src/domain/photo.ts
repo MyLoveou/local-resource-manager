@@ -30,6 +30,10 @@ export interface PhotoTimeline {
   unknownCount: number
   unknownPhotos: PhotoTile[]
   total: number
+  /** 分页窗口：是否还有下一页（旧后端/全量请求缺省 false）。 */
+  hasMore?: boolean
+  /** 下一页 keyset 游标；hasMore 为 false 时缺省。 */
+  nextCursor?: string | null
 }
 
 export interface PhotoBackfillResult {

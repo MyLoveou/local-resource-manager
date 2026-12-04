@@ -9,7 +9,6 @@ from typing import Any
 
 from sqlalchemy import and_, asc, delete, desc, exists, func, literal, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
 
 from app.library.domain.media_types import (
     FILE_ROLE_PRIMARY,
@@ -47,7 +46,7 @@ from app.library.infrastructure.media_paths import (
 )
 from app.library.infrastructure.repositories_series import attach_series_tree
 from app.library.infrastructure.resource_query import (
-    PHOTO_VIEW_TYPE_VALUES, filter_resources, has_taken_date, resource_keyset_clause, resource_sort_expr,
+    PHOTO_VIEW_TYPE_VALUES, filter_resources, resource_keyset_clause, resource_sort_expr,
 )
 from app.shared.media_auth import unsigned_media_path
 from app.library.infrastructure.orm import (
@@ -74,6 +73,7 @@ from app.library.infrastructure.orm import (
     TimelineNoteRow,
     WorkRow,
 )
+from app.library.infrastructure.repositories_timeline import TimelineReadMixin
 from app.library.infrastructure.repositories_common import (
     _category_to_domain,
     _dump_extra,
@@ -84,7 +84,7 @@ from app.scrape.infrastructure.orm import CandidateRow, ScrapeJobRow
 from app.shared.utils.time import db_now, db_ts
 
 
-class ResourceRepository:
+class ResourceRepository(TimelineReadMixin):
     """资源仓储：创建/查询/统计。"""
 
     def __init__(self, session: AsyncSession):
@@ -1163,132 +1163,6 @@ class ResourceRepository:
             )
         ).all()
         return [(row[0], str(row[1])) for row in rows]
-
-    async def timeline_photos(
-        self,
-        *,
-        include_all: bool,
-        type_: ResourceType,
-        year: int | None,
-        month: int | None,
-        category_ids: list[int] | None,
-        tag_ids: list[int] | None,
-        exclude_category_ids: list[int] | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
-        include_untimed: bool = False,
-        map_visible: bool | None = None,
-        map_only: bool = False,
-        character_ids: list[int] | None = None,
-        person_ids: list[int] | None = None,
-    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
-        """Single-type timeline tiles; unknown time optional."""
-        primary = aliased(FileRow)
-        thumb = aliased(FileRow)
-        base = filter_resources(
-            select(ResourceRow.id),
-            type_,
-            ResourceStatus.ACTIVE,
-            category_ids=category_ids,
-            exclude_category_ids=exclude_category_ids,
-            tag_ids=tag_ids,
-            timeline_visible=None if include_all else True,
-            map_visible=map_visible,
-            map_only=map_only,
-            character_ids=character_ids,
-            person_ids=person_ids,
-        )
-        join = (
-            select(
-                ResourceRow.id,
-                ResourceRow.title,
-                ResourceRow.type,
-                primary.id.label("file_id"),
-                primary.exif_taken_at,
-                primary.exif_lat,
-                primary.exif_lng,
-                primary.width,
-                primary.height,
-                primary.duration,
-                thumb.id.label("thumb_id"),
-            )
-            .select_from(ResourceRow)
-            .join(
-                primary,
-                and_(
-                    primary.resource_id == ResourceRow.id,
-                    primary.role == FILE_ROLE_PRIMARY,
-                ),
-            )
-            .outerjoin(
-                thumb,
-                and_(
-                    thumb.resource_id == ResourceRow.id,
-                    thumb.role == FILE_ROLE_THUMBNAIL,
-                ),
-            )
-            .where(ResourceRow.id.in_(base))
-        )
-
-        def to_tile(row) -> dict[str, Any]:
-            rid, title, type_, file_id, taken_at, lat, lng, width, height, duration, thumb_id = row
-            content_id = thumb_id if thumb_id is not None else file_id
-            return {
-                "id": int(rid),
-                "title": title or "",
-                "kind": "video" if type_ == ResourceType.VIDEO.value else "image",
-                "width": int(width) if width is not None else None,
-                "height": int(height) if height is not None else None,
-                "duration": float(duration) if duration is not None else None,
-                "taken_at": taken_at,
-                "lat": float(lat) if lat is not None else None,
-                "lng": float(lng) if lng is not None else None,
-                "thumbnail_path": _file_content_url(int(rid), int(content_id)),
-            }
-
-        dated_stmt = (
-            join.where(primary.exif_taken_at.is_not(None))
-            .order_by(desc(primary.exif_taken_at), desc(ResourceRow.id))
-        )
-        if year is not None:
-            dated_stmt = dated_stmt.where(
-                func.substr(primary.exif_taken_at, 1, 4) == f"{year:04d}"
-            )
-        if month is not None:
-            if year is not None:
-                dated_stmt = dated_stmt.where(
-                    func.substr(primary.exif_taken_at, 1, 7) == f"{year:04d}-{month:02d}"
-                )
-            else:
-                dated_stmt = dated_stmt.where(
-                    func.substr(primary.exif_taken_at, 6, 2) == f"{month:02d}"
-                )
-        if date_from is not None:
-            dated_stmt = dated_stmt.where(func.substr(primary.exif_taken_at, 1, 10) >= date_from[:10])
-        if date_to is not None:
-            dated_stmt = dated_stmt.where(func.substr(primary.exif_taken_at, 1, 10) <= date_to[:10])
-        dated_rows = (await self._session.execute(dated_stmt)).all()
-
-        days_map: dict[str, list[dict[str, Any]]] = {}
-        for row in dated_rows:
-            date = str(row[4])[:10]
-            days_map.setdefault(date, []).append(to_tile(row))
-        days = [
-            {"date": date, "count": len(photos), "photos": photos}
-            for date, photos in sorted(days_map.items(), reverse=True)
-        ]
-
-        unknown: list[dict[str, Any]] = []
-        if include_untimed:
-            has_taken = has_taken_date(None)
-            unknown_rows = (
-                await self._session.execute(
-                    join.where(~has_taken).order_by(desc(ResourceRow.id))
-                )
-            ).all()
-            unknown = [to_tile(row) for row in unknown_rows]
-        total = sum(day["count"] for day in days) + len(unknown)
-        return days, unknown, total
 
     async def list_mixed(
         self, limit: int, offset: int, exclude_collected: bool = False

@@ -1,6 +1,7 @@
 """Query expressions shared by resource counts, listing and photo views."""
 
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import and_, exists, func, or_, select, text
+from sqlalchemy.sql import column, table
 
 from app.library.domain.media_types import FILE_ROLE_PAGE, FILE_ROLE_PRIMARY
 from app.library.domain.models import ResourceStatus, ResourceType
@@ -11,6 +12,35 @@ from app.library.infrastructure.orm import (
 )
 
 PHOTO_VIEW_TYPE_VALUES = tuple(type_.value for type_ in PHOTO_VIEW_TYPES)
+
+# FTS5 external-content index over resources (migration 0050). The trigram
+# tokenizer indexes 3-char sliding windows, so only queries with >=3 chars can
+# use MATCH; shorter ones keep the LIKE fallback.
+FTS_MIN_Q = 3
+_RESOURCE_FTS = table("resource_fts", column("rowid"))
+
+
+def _fts_phrase(q: str) -> str:
+    """FTS5 phrase literal: quote the whole query, doubling embedded quotes.
+
+    Quoting makes spaces and FTS operators/punctuation match literally instead
+    of being parsed as query syntax.
+    """
+    return '"' + q.replace('"', '""') + '"'
+
+
+def _fts_text_hit(q: str):
+    """FTS5 trigram match over title/author/description/synopsis.
+
+    Renders ``resources.id IN (SELECT rowid FROM resource_fts WHERE resource_fts MATCH :q)``.
+    """
+    return ResourceRow.id.in_(
+        select(_RESOURCE_FTS.c.rowid).where(
+            text("resource_fts MATCH :resource_fts_q").bindparams(
+                resource_fts_q=_fts_phrase(q)
+            )
+        )
+    )
 
 
 def _file_agg(expr):
@@ -90,12 +120,18 @@ def _search_filter(stmt, q: str | None, tag_ids: list[int] | None):
                 func.lower(CategoryRow.name).like(pattern, escape="\\"),
             )
         )
-        stmt = stmt.where(
-            or_(
+        if len(q.strip()) >= FTS_MIN_Q:
+            text_hit = _fts_text_hit(q.strip())
+        else:
+            text_hit = or_(
                 func.lower(ResourceRow.title).like(pattern, escape="\\"),
                 func.lower(func.coalesce(ResourceRow.author, "")).like(pattern, escape="\\"),
                 func.lower(func.coalesce(ResourceRow.description, "")).like(pattern, escape="\\"),
                 func.lower(func.coalesce(ResourceRow.synopsis, "")).like(pattern, escape="\\"),
+            )
+        stmt = stmt.where(
+            or_(
+                text_hit,
                 cat_hit,
                 tag_hit,
                 file_hit,
@@ -163,6 +199,23 @@ def _map_only_clause():
         )
     )
 
+def _map_viewport_clause(
+    min_lat: float, max_lat: float, min_lng: float, max_lng: float
+):
+    """primary 文件坐标落在视口内（含边界）；NULL 坐标不匹配。"""
+    return exists(
+        select(FileRow.id).where(
+            FileRow.resource_id == ResourceRow.id,
+            FileRow.role == FILE_ROLE_PRIMARY,
+            FileRow.exif_lat.is_not(None),
+            FileRow.exif_lng.is_not(None),
+            FileRow.exif_lat >= min_lat,
+            FileRow.exif_lat <= max_lat,
+            FileRow.exif_lng >= min_lng,
+            FileRow.exif_lng <= max_lng,
+        )
+    )
+
 def filter_resources(
     stmt,
     type_: ResourceType | None,
@@ -180,6 +233,10 @@ def filter_resources(
     exclude_category_ids: list[int] | None = None,
     map_visible: bool | None = None,
     map_only: bool = False,
+    min_lat: float | None = None,
+    max_lat: float | None = None,
+    min_lng: float | None = None,
+    max_lng: float | None = None,
     character_ids: list[int] | None = None,
     person_ids: list[int] | None = None,
 ):
@@ -235,6 +292,13 @@ def filter_resources(
         stmt = stmt.where(_map_visible_clause(map_visible))
     if map_only:
         stmt = stmt.where(_map_only_clause())
+    if (
+        min_lat is not None
+        and max_lat is not None
+        and min_lng is not None
+        and max_lng is not None
+    ):
+        stmt = stmt.where(_map_viewport_clause(min_lat, max_lat, min_lng, max_lng))
     if character_ids:
         stmt = stmt.where(
             exists(

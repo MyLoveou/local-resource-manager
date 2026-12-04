@@ -1,15 +1,22 @@
 <template>
   <div ref="scrollRef" class="justified-media-grid" @scroll="onScroll">
-    <PhotoRow
+    <div
       v-if="tiles.length > 0"
-      :photos="tiles"
-      :layout="layout"
-      :selected-ids="selectedIds"
-      :interactive="interactive"
-      @select="$emit('select', $event)"
-      @open="$emit('open', $event)"
-      @card-click="(event, id) => $emit('cardClick', event, id)"
-    />
+      class="justified-media-grid__sizer"
+      :style="{ height: `${gridWindow.totalHeight}px` }"
+    >
+      <PhotoRow
+        v-if="visibleTiles.length > 0"
+        :photos="visibleTiles"
+        :layout="visibleLayout"
+        :selected-ids="selectedIds"
+        :interactive="interactive"
+        :style="{ transform: `translateY(${gridWindow.offset}px)` }"
+        @select="$emit('select', $event)"
+        @open="$emit('open', $event)"
+        @card-click="(event, id) => $emit('cardClick', event, id)"
+      />
+    </div>
     <div v-if="tiles.length > 0" class="justified-media-grid__footer">
       <span v-if="loadingMore">{{ t('loading' /* i18n: 加载中… */) }}</span>
       <button
@@ -32,11 +39,12 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import justifiedLayout from 'justified-layout'
 import PhotoRow from '@/components/PhotoTimeline/PhotoRow.vue'
 import type { PhotoTile } from '@/domain'
+import { computeGridWindow, type GridWindow } from '@/domain/gridWindow'
 
 const props = withDefaults(
   defineProps<{
@@ -67,11 +75,12 @@ const emit = defineEmits<{
 }>()
 
 const scrollRef = ref<HTMLElement | null>(null)
-const { width } = useElementSize(scrollRef)
+const { width, height } = useElementSize(scrollRef)
 const layoutWidth = computed(() => Math.max(1, width.value - 16))
 
 const layout = computed(() => {
-  if (props.tiles.length === 0) {
+  // 宽度尚未测量时先不排版：否则会用 1px 宽度生成一整份无效布局
+  if (props.tiles.length === 0 || width.value <= 0) {
     return { containerHeight: 0, widowCount: 0, boxes: [] }
   }
   const ratios = props.tiles.map((tile) =>
@@ -83,6 +92,44 @@ const layout = computed(() => {
     boxSpacing: 6,
     containerPadding: 0,
   })
+})
+
+const emptyWindow: GridWindow = { start: 0, end: 0, offset: 0, totalHeight: 0 }
+/** 当前需要渲染的 box 区间；区间不变时不换引用，避免滚动时整窗重渲染 */
+const gridWindow = shallowRef<GridWindow>(emptyWindow)
+
+function syncGridWindow(): void {
+  const el = scrollRef.value
+  const next = computeGridWindow({
+    boxes: layout.value.boxes,
+    scrollTop: el?.scrollTop ?? 0,
+    viewportHeight: el?.clientHeight ?? 0,
+    containerHeight: layout.value.containerHeight,
+  })
+  const current = gridWindow.value
+  if (
+    current.start !== next.start ||
+    current.end !== next.end ||
+    current.offset !== next.offset ||
+    current.totalHeight !== next.totalHeight
+  ) {
+    gridWindow.value = next
+  }
+}
+
+const visibleTiles = computed(() => props.tiles.slice(gridWindow.value.start, gridWindow.value.end))
+
+/** 把可见 box 的坐标系平移到 offset 起点，配合 translateY 还原成绝对位置 */
+const visibleLayout = computed(() => {
+  const { start, end, offset } = gridWindow.value
+  const boxes = layout.value.boxes.slice(start, end).map((box) => ({
+    left: box.left,
+    top: box.top - offset,
+    width: box.width,
+    height: box.height,
+  }))
+  const containerHeight = boxes.reduce((bottom, box) => Math.max(bottom, box.top + box.height), 0)
+  return { containerHeight, boxes }
 })
 
 let lastEmittedLength = -1
@@ -99,8 +146,13 @@ function maybeEmitNearEnd(): void {
 }
 
 function onScroll(): void {
+  syncGridWindow()
   maybeEmitNearEnd()
 }
+
+// 布局/视口变化后按最新尺寸重算窗口
+watch(layout, syncGridWindow, { flush: 'post', immediate: true })
+watch(height, syncGridWindow, { flush: 'post' })
 
 watch(
   () => props.tiles.map((tile) => tile.id).join(','),
@@ -127,6 +179,7 @@ watch(
 
 onMounted(async () => {
   await nextTick()
+  syncGridWindow()
   maybeEmitNearEnd()
 })
 </script>
@@ -137,6 +190,11 @@ onMounted(async () => {
   overflow: auto;
   padding: 8px;
   box-sizing: border-box;
+}
+
+.justified-media-grid__sizer {
+  position: relative;
+  width: 100%;
 }
 
 .justified-media-grid__footer {

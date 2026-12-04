@@ -88,6 +88,7 @@ import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { notify } from '@/application/notify'
 import { getPhotoTimeline, resolveLibraryMediaUrl } from '@/infrastructure/http'
+import { viewportBounds, viewportQuery, type ViewportBounds } from './viewport'
 import { openResource } from '@/infrastructure/consume/consumeResource'
 import type { SavedViewFilters, TimelineScope } from '@/domain'
 type MapPoint = {
@@ -137,6 +138,8 @@ let clusterGroup: L.MarkerClusterGroup | null = null
 let currentCluster: L.MarkerCluster | null = null
 let imageIds: number[] = []
 let videoIds: number[] = []
+let viewportTimer: ReturnType<typeof setTimeout> | null = null
+let loadSeq = 0
 function collectPoints(timeline: Awaited<ReturnType<typeof getPhotoTimeline>>): MapPoint[] {
   const tiles = [...timeline.days.flatMap((day) => day.photos), ...timeline.unknownPhotos]
   const seen = new Set<number>()
@@ -318,7 +321,6 @@ function renderData(): void {
     return marker
   })
   clusterGroup.addLayers(markers)
-  fitToPoints()
 }
 function zoomCluster(): void {
   currentCluster?.zoomToBounds({
@@ -411,9 +413,11 @@ function initMap(): void {
     clusterOpen.value = true
   })
   map.addLayer(clusterGroup)
+  map.on('moveend zoomend', scheduleViewportLoad)
   renderData()
 }
-async function loadPoints(): Promise<void> {
+async function loadPoints(viewport?: ViewportBounds, fit = false): Promise<void> {
+  const seq = ++loadSeq
   loading.value = true
   try {
     const timeline = await getPhotoTimeline({
@@ -429,32 +433,46 @@ async function loadPoints(): Promise<void> {
       mapOnly: true,
       characterIds: props.rules.characterIds.length ? props.rules.characterIds : undefined,
       personIds: props.rules.personIds.length ? props.rules.personIds : undefined,
+      ...viewportQuery(viewport),
     })
+    if (seq !== loadSeq) return
     points.value = collectPoints(timeline)
     imageIds = points.value.filter((point) => point.kind === 'image').map((point) => point.id)
     videoIds = points.value.filter((point) => point.kind === 'video').map((point) => point.id)
-    buildCityGroups()
+    if (fit) buildCityGroups()
     renderData()
-    requestAnimationFrame(() => {
-      if (!map) return
-      map.invalidateSize()
-      fitToPoints()
-    })
+    if (fit) {
+      requestAnimationFrame(() => {
+        if (!map) return
+        map.invalidateSize()
+        fitToPoints()
+      })
+    }
   } catch (error) {
+    if (seq !== loadSeq) return
     notify.fromError(error, {
       context: t('readGpsFromMap' /* i18n: 读取地图 GPS */),
     })
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
+}
+function scheduleViewportLoad(): void {
+  if (viewportTimer !== null) clearTimeout(viewportTimer)
+  viewportTimer = setTimeout(() => {
+    viewportTimer = null
+    const next = map ? viewportBounds(map) : null
+    if (next) void loadPoints(next)
+  }, 300)
 }
 onMounted(async () => {
   await nextTick()
   initMap()
   void loadCityIndex()
-  await loadPoints()
+  await loadPoints(undefined, true)
 })
 onBeforeUnmount(() => {
+  if (viewportTimer !== null) clearTimeout(viewportTimer)
   clusterGroup?.clearLayers()
   map?.remove()
   clusterGroup = null

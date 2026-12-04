@@ -8,11 +8,13 @@ from pathlib import Path
 from app.library.application.media_probe import ProbeFields, probe_media
 from app.library.application.packages import ResourcePackage, layout_for
 from app.library.application.packages.resource_package import default_library_store
+from app.library.application.photos_timeline import (
+    InvalidTimelineCursor,
+    PAGE_LIMIT_MAX,
+    TimelineMixin,
+)
 from app.library.application.schemas import (
     PhotoBackfillResult,
-    PhotoTile,
-    PhotoTimeline,
-    PhotoTimelineDay,
     ThumbnailBackfillResult,
 )
 from app.library.application.thumbnails import source_for_grid_thumbnail
@@ -21,15 +23,14 @@ from app.library.domain.media_types import (
     FILE_ROLE_PRIMARY,
     FILE_ROLE_THUMBNAIL,
 )
-from app.library.domain.models import CategoryRule, ResourceStatus, ResourceType
-from app.library.domain.type_profile import PHOTO_VIEW_TYPES
+from app.library.domain.models import ResourceStatus, ResourceType
 from app.library.infrastructure.repositories import CategoryRepository, ResourceRepository
 from app.shared.config import settings
 from app.shared.fs.file_ops import FileOps
 from app.shared.log import logger
 
 
-class PhotoTimelineService:
+class PhotoTimelineService(TimelineMixin):
     def __init__(
         self,
         resources: ResourceRepository,
@@ -42,95 +43,6 @@ class PhotoTimelineService:
         self._categories = categories or CategoryRepository(resources.session)
         self._store_root = store_root or default_library_store(settings.db_path)
         self._ops = file_ops or FileOps()
-
-    async def timeline(
-        self,
-        *,
-        include_all: bool,
-        scope: str | None = None,
-        year: int | None,
-        month: int | None,
-        image_rule: CategoryRule | None = None,
-        video_rule: CategoryRule | None = None,
-        tag_ids: list[int] | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
-        include_untimed: bool = False,
-        type_: ResourceType | None = None,
-        category_ids: list[int] | None = None,
-        map_visible: bool | None = None,
-        map_only: bool = False,
-        character_ids: list[int] | None = None,
-        person_ids: list[int] | None = None,
-    ) -> PhotoTimeline:
-        if scope is None:
-            scope = (type_ or ResourceType.IMAGE).value
-        rules = {ResourceType.IMAGE: image_rule, ResourceType.VIDEO: video_rule}
-        result: list[tuple[list[dict], list[dict], int]] = []
-        for type_ in PHOTO_VIEW_TYPES:
-            if scope != "media" and scope != type_.value:
-                continue
-            rule = rules.get(type_)
-            if rule is None:
-                legacy_include = category_ids if scope == type_.value else None
-                rule = CategoryRule(include=legacy_include or [])
-            include_ids = await self._categories.descendant_ids(rule.include)
-            exclude_ids = await self._categories.descendant_ids(rule.exclude)
-            result.append(await self._resources.timeline_photos(
-                include_all=include_all,
-                type_=type_,
-                year=year,
-                month=month,
-                category_ids=include_ids,
-                exclude_category_ids=exclude_ids,
-                tag_ids=tag_ids,
-                date_from=date_from,
-                date_to=date_to,
-                include_untimed=include_untimed,
-                map_visible=map_visible,
-                map_only=map_only,
-                character_ids=character_ids,
-                person_ids=person_ids,
-            ))
-
-        days_by_date: dict[str, list[dict]] = {}
-        unknown: list[dict] = []
-        total = 0
-        for days, unknown_rows, part_total in result:
-            total += part_total
-            for day in days:
-                days_by_date.setdefault(day["date"], []).extend(day["photos"])
-            unknown.extend(unknown_rows)
-        days = [
-            {
-                "date": date,
-                "count": len(photos),
-                "photos": sorted(
-                    photos,
-                    key=lambda photo: (photo.get("taken_at") or "", photo["id"]),
-                    reverse=True,
-                ),
-            }
-            for date, photos in sorted(days_by_date.items(), reverse=True)
-        ]
-        unknown = sorted(
-            unknown,
-            key=lambda photo: (photo.get("taken_at") or "", photo["id"]),
-            reverse=True,
-        )
-        return PhotoTimeline(
-            days=[
-                PhotoTimelineDay(
-                    date=day["date"],
-                    count=day["count"],
-                    photos=[PhotoTile(**photo) for photo in day["photos"]],
-                )
-                for day in days
-            ],
-            unknown_count=len(unknown),
-            unknown_photos=[PhotoTile(**photo) for photo in unknown],
-            total=total,
-        )
 
     async def backfill(self) -> PhotoBackfillResult:
         """重读旧图片/视频的拍摄元数据：只更新拍摄时间/GPS，不清空已有值，不覆盖手动可见性。"""

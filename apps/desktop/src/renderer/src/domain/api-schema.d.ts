@@ -461,6 +461,13 @@ export interface paths {
     /**
      * Photo Timeline
      * @description Timeline by scope (image/video/media); per-type include/exclude rules.
+     *
+     *     传 ``limit`` 时启用 keyset 分页（按拍摄时间倒序，无拍摄时间排最后），
+     *     响应带 ``hasMore``/``nextCursor``；不传则保持旧契约一次返回全部。
+     *
+     *     ``minLat/maxLat/minLng/maxLng`` 四者齐全时只返回 primary 文件坐标落在
+     *     视口内的资源（含边界，NULL 坐标排除），可与 ``mapVisible``/``mapOnly``
+     *     组合；缺任一参数时忽略视口过滤。
      */
     get: operations['photo_timeline_library_photos_timeline_get']
     put?: never
@@ -3843,6 +3850,13 @@ export interface components {
        * @default 0
        */
       total: number
+      /**
+       * Hasmore
+       * @default false
+       */
+      hasMore: boolean
+      /** Nextcursor */
+      nextCursor?: string | null
     }
     /** PhotoTimelineDay */
     PhotoTimelineDay: {
@@ -6148,8 +6162,14 @@ export interface operations {
         includeUntimed?: boolean
         mapVisible?: boolean | null
         mapOnly?: boolean
+        minLat?: number | null
+        maxLat?: number | null
+        minLng?: number | null
+        maxLng?: number | null
         characterIds?: number[] | null
         personIds?: number[] | null
+        limit?: number | null
+        cursor?: string | null
       }
       header?: never
       path?: never

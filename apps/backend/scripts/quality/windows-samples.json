@@ -40,5 +40,116 @@
       "确认导入",
       "调整文件归属"
     ]
+  },
+  {
+    "file": "images/img1.jpg",
+    "query": "深色背景上紫红色发光圆弧",
+    "tags": [
+      "紫色",
+      "粉色"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img2.jpg",
+    "query": "深色背景上的蓝色发光圆弧",
+    "tags": [
+      "蓝色",
+      "紫色"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img3.jpg",
+    "query": "深色背景上粉色与橙色的发光圆弧",
+    "tags": [
+      "粉色",
+      "红色"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img4.jpg",
+    "query": "黑色背景上飘动的彩色丝带",
+    "tags": [
+      "黑色",
+      "红色"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img5.jpg",
+    "query": "黑色背景上流动的红色金属抽象图案",
+    "tags": [
+      "黑色",
+      "红色"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img6.jpg",
+    "query": "阳光下的雪山与蓝色湖泊风景",
+    "tags": [
+      "室外",
+      "水",
+      "蓝色"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img7.jpg",
+    "query": "森林与雪山环绕的湖泊",
+    "tags": [
+      "室外",
+      "水",
+      "树"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img8.jpg",
+    "query": "黄昏湖面上的太阳倒影",
+    "tags": [
+      "室外",
+      "水"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img9.jpg",
+    "query": "浅色背景上灰白色的花瓣状抽象",
+    "tags": [
+      "白色",
+      "银色"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img10.jpg",
+    "query": "深蓝黑色抽象立体褶皱",
+    "tags": [
+      "蓝色",
+      "黑色"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img11.jpg",
+    "query": "拼贴图：海滩樱花与湖光山色",
+    "tags": [
+      "室外",
+      "花",
+      "水"
+    ],
+    "text": []
+  },
+  {
+    "file": "images/img12.jpg",
+    "query": "浅蓝色背景上的蓝色立体褶皱",
+    "tags": [
+      "蓝色",
+      "白色"
+    ],
+    "text": []
   }
 ]

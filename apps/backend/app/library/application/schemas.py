@@ -199,6 +199,9 @@ class PhotoTimeline(ApiModel):
     unknown_count: int = 0
     unknown_photos: list[PhotoTile] = Field(default_factory=list)
     total: int = 0
+    # 分页窗口：不带 limit 时保持旧行为（has_more=False、next_cursor=None）。
+    has_more: bool = False
+    next_cursor: str | None = None
 
 
 class PhotoBackfillResult(ApiModel):

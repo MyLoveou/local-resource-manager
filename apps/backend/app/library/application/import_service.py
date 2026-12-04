@@ -119,7 +119,7 @@ class ImportService:
                 rules = await load_rules(session)
         else:
             rules = await load_rules(self._resources._session)
-        ignored = await asyncio.to_thread(rules.classify, candidates, Path(paths[0]) if source_kind == 'directory' else None)
+        ignored = await asyncio.to_thread(rules.classify, candidates, Path(paths[0]).resolve() if source_kind == 'directory' else None)
         candidates = [p for p in candidates if p not in ignored]
         job.details.extend(f'{p.name} · {reason}' for p, reason in ignored.items())
         job.total = len(candidates)
@@ -436,8 +436,18 @@ class ImportService:
         if confirmed:
             explained = confirmed.explained
         else:
-            ignored = await asyncio.to_thread((await load_rules(resources._session)).classify, videos, root)
+            rules = await load_rules(resources._session)
+            ignored = await asyncio.to_thread(rules.classify, videos, root)
             explained = await self.plan_series(resources, root, [p for p in videos if p not in ignored])
+            if ignored:
+                # 与预览一致：后台导入也要报告哪些文件因忽略规则被跳过。
+                explained = replace(
+                    explained,
+                    details=(
+                        *explained.details,
+                        *(f'{p.relative_to(root)} · {reason}' for p, reason in ignored.items()),
+                    ),
+                )
         job.message = explained.message
         job.code = explained.code
         job.details = list(explained.details)
