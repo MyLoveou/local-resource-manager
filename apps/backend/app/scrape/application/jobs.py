@@ -7,21 +7,22 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.application.covers.origin import is_user_locked
+from app.library.domain.models import Resource
+from app.library.domain.type_profile import is_series_type
 from app.library.infrastructure.repositories import ResourceRepository
 from app.scrape.application.apply import apply_scrape_detail, catalog_summary, up_from_catalog
-from app.scrape.application.providers import is_scrapeable, provider_for_key, providers_for
+from app.scrape.application.providers import (
+    is_scrapeable,
+    provider_for_key,
+    providers_for,
+    supports_provider,
+)
 from app.scrape.application.providers.base import MetadataProvider, SearchHit
 from app.scrape.application.providers.bilibili import BilibiliProvider, extract_ids, resolve_query_ids
-from app.scrape.application.providers.og import page_url_or_error
-from app.scrape.application.providers.tmdb import TmdbProvider
 from app.scrape.application.schemas import ScrapeCurrent, ScrapePreview
 from app.scrape.domain.models import ScrapeJob, ScrapeJobStatus
 from app.scrape.infrastructure.repo import ScrapeRepository
 from app.shared.log import logger
-from app.library.domain.models import (
-    Resource,
-    ResourceType,
-)
 
 
 class ScrapeError(Exception):
@@ -43,24 +44,15 @@ async def create_or_reuse_job(
     if resource is None:
         raise ScrapeError("资源不存在", 404)
     if not is_scrapeable(resource.type):
-        raise ScrapeError("仅视频、番剧与图片支持获取元数据", 400)
+        raise ScrapeError("仅视频与番剧支持获取元数据", 400)
     if season is not None:
-        if resource.type not in (ResourceType.ANIME, ResourceType.AV):
+        if not is_series_type(resource.type):
             raise ScrapeError("只有番剧/AV 可以按季刮削", 422)
         if await resources.get_season(resource_id, season) is None:
             raise ScrapeError(f"该作品没有第 {season} 季", 422)
     hint = (query or "").strip() or None
-    if resource.type == ResourceType.IMAGE:
-        if not hint:
-            raise ScrapeError("请填写页面链接", 400)
-        try:
-            hint = page_url_or_error(hint)
-        except RuntimeError as exc:
-            raise ScrapeError(str(exc), 400) from exc
-        force = True
-    elif hint:
-        # B 站 id 归一化只对视频有意义；番剧的搜索词原样交给 Bangumi/蜜柑
-        if resource.type == ResourceType.VIDEO:
+    if hint:
+        if supports_provider(resource.type, BilibiliProvider):
             ids = extract_ids(hint)
             if not ids:
                 ids = await resolve_query_ids(hint)
@@ -180,11 +172,6 @@ async def select_candidate(
 
 
 async def _search_channels(resource: Resource, job_query: str | None) -> list[SearchHit]:
-    if resource.type == ResourceType.IMAGE:
-        page = (job_query or "").strip()
-        if not page:
-            raise RuntimeError("请填写页面链接")
-        return await _collect_hits(providers_for(ResourceType.IMAGE), page, page)
     name = (job_query or "").strip()
     by_name = bool(name) and not extract_ids(name)
     if by_name:
@@ -194,13 +181,9 @@ async def _search_channels(resource: Resource, job_query: str | None) -> list[Se
         title_q = resource.title or ""
         bili_blob = _bili_blob(resource, job_query)
     providers = providers_for(resource.type)
-    if resource.type == ResourceType.VIDEO:
-        has_id = bool(extract_ids(bili_blob))
-        bili = [p for p in providers if isinstance(p, BilibiliProvider)]
-        others = [p for p in providers if not isinstance(p, BilibiliProvider)]
-        ordered = [*bili, *others] if has_id else [*others, *bili]
-        return await _collect_hits(ordered, title_q, bili_blob)
-    return await _collect_hits(providers, title_q, title_q)
+    if supports_provider(resource.type, BilibiliProvider) and extract_ids(bili_blob):
+        providers = sorted(providers, key=lambda provider: not isinstance(provider, BilibiliProvider))
+    return await _collect_hits(providers, title_q, bili_blob)
 
 
 # 每个渠道各自的上限；渠道之间互不挤占，也不做跨渠道去重
@@ -217,8 +200,6 @@ async def _collect_hits(
     errors: list[str] = []
     for provider in providers:
         query = bili_blob if isinstance(provider, BilibiliProvider) else title
-        if isinstance(provider, TmdbProvider):
-            query = title
         try:
             found = await provider.search(query)
         except Exception as exc:

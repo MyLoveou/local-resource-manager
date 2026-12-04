@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from collections import deque
 
@@ -15,6 +16,10 @@ CHUNK = 8 * 1024 * 1024
 # 进度条分段：校验 0-30%，复制 30-90%，封面 90-100%
 HASH_END = 30.0
 COPY_END = 90.0
+
+
+def import_cpu_workers() -> int:
+    return max(1, min(4, (os.cpu_count() or 2) - 1))
 
 
 def advance(job) -> None:

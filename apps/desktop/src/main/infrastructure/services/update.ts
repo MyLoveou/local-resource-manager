@@ -43,8 +43,8 @@ function updateSupported(): boolean {
   return isInstalledBuild() || Boolean(process.env.UPDATE_FEED_URL)
 }
 function unsupportedMessage(): string {
-  if (!app.isPackaged) return t('c1f3e7b6c6740c44')
-  return t('f74ea4810a91051f')
+  if (!app.isPackaged) return t('autoUpdateIsSupportedOnlyIn' /* i18n: 仅安装版支持自动更新 */)
+  return t('forThePortableVersionDownloadThe' /* i18n: 绿色版请下载新版本手动替换 */)
 }
 function broadcast(): void {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -113,11 +113,12 @@ function notesText(info: UpdateInfo): string {
 }
 function errorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
-  if (message.includes('404')) return t('6f01072e46f3fccb')
+  if (message.includes('404'))
+    return t('updateReleaseNotFound404' /* i18n: 未找到更新发布（404） */)
   if (/ENOTFOUND|ETIMEDOUT|ECONNREFUSED|net::/i.test(message)) {
-    return t('73e1b6d20839278c')
+    return t('networkUnavailableTryAgainLater' /* i18n: 网络不可用，请稍后重试 */)
   }
-  return t('5d1fc0bf1a151eb9')
+  return t('failedToCheckForUpdatesTry' /* i18n: 检查更新失败，请稍后重试 */)
 }
 export async function checkForUpdates(): Promise<UpdateStatus> {
   if (!updateSupported()) {
@@ -146,7 +147,8 @@ export async function downloadUpdate(): Promise<UpdateStatus> {
   if (status.phase !== 'available') return status
   setStatus({
     phase: 'downloading',
-    percent: 0,
+    percent: undefined,
+    total: undefined,
     transferred: 0,
     bytesPerSecond: 0,
   })
@@ -225,7 +227,10 @@ export function initUpdater(): void {
   autoUpdater.on('download-progress', (progress) => {
     setStatus({
       phase: 'downloading',
-      percent: Math.round(progress.percent),
+      percent:
+        progress.total > 0 && Number.isFinite(progress.percent)
+          ? Math.round(progress.percent)
+          : undefined,
       transferred: progress.transferred,
       total: progress.total,
       bytesPerSecond: Math.round(progress.bytesPerSecond),

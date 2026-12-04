@@ -1,14 +1,14 @@
 <template>
   <section class="info-panel-section">
     <div class="info-panel-section-title">
-      {{ t('259efe01c7cd4a83') }}
+      {{ t('organize' /* i18n: 组织 */) }}
     </div>
     <div class="info-panel-label">
-      {{ t('120c26acade4d7ef') }}
+      {{ t('rating' /* i18n: 评分 */) }}
     </div>
     <n-rate allow-half :count="5" :value="rating" @update:value="emit('update:rating', $event)" />
     <div class="info-panel-label">
-      {{ t('f7bbdb0b25f2f1f2') }}
+      {{ t('category' /* i18n: 分类 */) }}
     </div>
     <n-select
       multiple
@@ -19,7 +19,7 @@
       @update:value="(value: number[]) => emit('update:category-ids', value ?? [])"
     />
     <div class="info-panel-label">
-      {{ t('e7ba3d4e56e7feab') }}
+      {{ t('tagsEnterToAdd' /* i18n: 标签（Enter 添加） */) }}
     </div>
     <div class="info-panel-tags">
       <n-tag v-for="name in tagNames" :key="name" closable @close="emit('remove-tag', name)">
@@ -27,7 +27,7 @@
       </n-tag>
       <n-input
         :value="tagInput"
-        :placeholder="t('b7ad17ac33d624a9')"
+        :placeholder="t('enterTag' /* i18n: 输入标签 */)"
         size="small"
         style="width: 120px"
         @update:value="emit('update:tag-input', $event)"
@@ -35,7 +35,7 @@
       />
     </div>
     <div class="info-panel-label">
-      {{ t('f20d0caa37bfee65') }}
+      {{ t('characters' /* i18n: 角色 */) }}
     </div>
     <n-select
       multiple
@@ -47,7 +47,7 @@
       @update:value="(value: number[]) => emit('update:characters', value ?? [])"
     />
     <div class="info-panel-label">
-      {{ t('3d32d1a3e6899e5a') }}
+      {{ t('actors' /* i18n: 扮演者 */) }}
     </div>
     <n-select
       multiple

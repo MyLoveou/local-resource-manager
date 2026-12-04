@@ -59,13 +59,12 @@ class SeriesPlanTests(unittest.TestCase):
         root = Path("Show")
         explained = explain_series_plan(
             root,
-            [root / "Season 01" / "01.mkv", root / "Season 01" / "untitled.mkv"],
+            [root / "Season 01" / "A.mkv", root / "Season 01" / "S01E01.mkv",
+             root / "Season 01" / "S01E04.mkv"],
         )
         self.assertTrue(explained.ok)
-        eps = sorted(
-            (item.season, item.episode) for item in explained.items if item.kind == "episode"
-        )
-        self.assertEqual(eps, [(1, 1), (1, 2)])
+        self.assertEqual({item.src.name: item.episode for item in explained.items},
+                         {"A.mkv": 5, "S01E01.mkv": 1, "S01E04.mkv": 4})
 
     def test_mixed_season_dirs(self) -> None:
         root = Path("Show")

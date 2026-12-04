@@ -70,7 +70,10 @@ export function useTimelineVirtual(deps: {
         const [yearText, monthText] = key.split('-')
         group = {
           key,
-          label: t('10121f2a572bbe8b', { name1: yearText, name2: Number(monthText) }),
+          label: t('monthName2Name1' /* i18n: {name1} 年 {name2} 月 */, {
+            name1: yearText,
+            name2: Number(monthText),
+          }),
           days: [],
         }
         groups.push(group)
@@ -99,7 +102,7 @@ export function useTimelineVirtual(deps: {
         key: '__unknown__',
         date: '',
         day: { date: '', count: unknown.length, photos: unknown },
-        monthLabel: t('84e7964345766214'),
+        monthLabel: t('unknownDate' /* i18n: 未知时间 */),
         unknown: true,
       })
     }
@@ -147,15 +150,19 @@ export function useTimelineVirtual(deps: {
     const [yearText, monthText, dayText] = date.split('-').map(Number)
     if (!yearText || !monthText || !dayText) return date
     const weekday = [
-      t('ae9107ee933a1128'),
-      t('93c618fa97860c6f'),
-      t('1b3806bda0ea0feb'),
-      t('b022a6ecb7355e01'),
-      t('3261e3e2f6a743db'),
-      t('7a100fdfb56c3f9e'),
-      t('19c87903e5a145ca'),
+      t('sun' /* i18n: 周日 */),
+      t('mon' /* i18n: 周一 */),
+      t('tue' /* i18n: 周二 */),
+      t('wed' /* i18n: 周三 */),
+      t('thu' /* i18n: 周四 */),
+      t('fri' /* i18n: 周五 */),
+      t('sat' /* i18n: 周六 */),
     ][new Date(yearText, monthText - 1, dayText).getDay()]
-    return t('c3d0b2cbcbd8073d', { name1: monthText, name2: dayText, name3: weekday })
+    return t('name1Name2Name3' /* i18n: {name1} 月 {name2} 日 · {name3} */, {
+      name1: monthText,
+      name2: dayText,
+      name3: weekday,
+    })
   }
 
   return {

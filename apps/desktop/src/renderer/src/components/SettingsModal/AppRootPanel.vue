@@ -2,14 +2,14 @@
   <div class="sys-paths__root">
     <div class="set-modal__path-head">
       <div class="set-modal__label">
-        {{ t('66d2b953106c2b1b') }}
+        {{ t('unifiedRootDirectoryDataLogsCache' /* i18n: 统一根目录（数据 / 日志 / 缓存） */) }}
       </div>
       <div class="set-modal__path-buttons">
         <n-button v-if="root" size="tiny" :disabled="disabled || busy" @click="openDir(root)">
-          {{ t('fe5713fd68887100') }}
+          {{ t('open' /* i18n: 打开 */) }}
         </n-button>
         <n-button v-if="root" size="tiny" :loading="busy" :disabled="disabled" @click="disable">
-          {{ t('40ca42b5d43c9ba4') }}
+          {{ t('close' /* i18n: 关闭 */) }}
         </n-button>
         <n-button
           v-else
@@ -19,15 +19,20 @@
           :disabled="disabled || !dataRoot"
           @click="enable"
         >
-          {{ t('4b0d552b490f97b8') }}
+          {{ t('enable' /* i18n: 启用 */) }}
         </n-button>
       </div>
     </div>
     <div class="set-modal__value">
-      {{ root || t('0f1fd501641cbdee') }}
+      {{ root || t('disabledLogsAndCacheAreIn' /* i18n: 未启用：日志与缓存在系统目录 */) }}
     </div>
     <p v-if="root" class="set-modal__hint sys-paths__progress">
-      {{ t('81a7512412950d7c') }} {{ root }}\logs · 缓存 {{ root }}\cache（重启后生效）
+      {{
+        t(
+          'hardcodedCLogsAndCachePaths' /* i18n: 日志 {root}\logs · 缓存 {root}\cache（重启后生效） */,
+          { root },
+        )
+      }}
     </p>
   </div>
 </template>
@@ -67,16 +72,21 @@ onMounted(() => {
 async function enable(): Promise<void> {
   const api = window.electron
   if (!api?.enableAppRoot || !props.dataRoot) {
-    notify.toast.error(t('b74ac947ec6a063a'))
+    notify.toast.error(
+      t('unifiedRootDirectoryIsNotSupported' /* i18n: 当前环境不支持启用统一根目录 */),
+    )
     return
   }
   const confirmed = await notify.confirm({
-    title: t('9d7673aabc1afb0d'),
+    title: t('enableUnifiedRootDirectory' /* i18n: 启用统一根目录 */),
     content:
-      t('574c8a2bb8770ef7', {
-        name1: props.dataRoot,
-      }) + t('585b9ea95454106c'),
-    positiveText: t('4b0d552b490f97b8'),
+      t(
+        'logsAndCacheWillBeCollected' /* i18n: 将把日志与缓存收进 {name1}，并尽量复制当前界面偏好（主题、最近搜索）。 */,
+        {
+          name1: props.dataRoot,
+        },
+      ) + t('takesEffectAfterARestartData' /* i18n: 需要重启生效；数据不会移动。 */),
+    positiveText: t('enable' /* i18n: 启用 */),
   })
   if (!confirmed) return
   busy.value = true
@@ -88,13 +98,18 @@ async function enable(): Promise<void> {
     }
     await loadState()
     const restart = await notify.confirm({
-      title: t('df1868b13497fc2f'),
-      content: t('2adffeb07b36ef32'),
-      positiveText: t('6f197c5ef045a6c7'),
-      negativeText: t('80cd81b7951ddab2'),
+      title: t('unifiedRootDirectoryEnabled' /* i18n: 已启用统一根目录 */),
+      content: t(
+        'afterARestartLogsAndCache' /* i18n: 重启后日志与缓存都会写入该目录。现在重启？ */,
+      ),
+      positiveText: t('restartNow' /* i18n: 立即重启 */),
+      negativeText: t('later' /* i18n: 稍后 */),
     })
     if (restart) await api.relaunch()
-    else notify.toast.warning(t('8b4c0879ee1b34bc'))
+    else
+      notify.toast.warning(
+        t('enabledRestartSoonSoLogsAnd' /* i18n: 已启用，请尽快重启使日志与缓存切换过去 */),
+      )
   } finally {
     busy.value = false
   }
@@ -103,11 +118,14 @@ async function disable(): Promise<void> {
   const api = window.electron
   if (!api?.disableAppRoot) return
   const confirmed = await notify.confirm({
-    title: t('b555c2347e3685c0'),
-    content: t('f741bc26b10e8087', {
-      name1: props.dataRoot,
-    }),
-    positiveText: t('40ca42b5d43c9ba4'),
+    title: t('disableUnifiedRootDirectory' /* i18n: 关闭统一根目录 */),
+    content: t(
+      'logsAndCacheWillReturnTo' /* i18n: 日志与缓存将回到系统目录；数据仍在 {name1}，不会移动。需要重启生效。 */,
+      {
+        name1: props.dataRoot,
+      },
+    ),
+    positiveText: t('close' /* i18n: 关闭 */),
   })
   if (!confirmed) return
   busy.value = true
@@ -119,10 +137,10 @@ async function disable(): Promise<void> {
     }
     await loadState()
     const restart = await notify.confirm({
-      title: t('8fab5aa5a1717f33'),
-      content: t('a492c580eb98886a'),
-      positiveText: t('6f197c5ef045a6c7'),
-      negativeText: t('80cd81b7951ddab2'),
+      title: t('unifiedRootDirectoryDisabled' /* i18n: 已关闭统一根目录 */),
+      content: t('afterARestartLogsAndCache2' /* i18n: 重启后日志与缓存回到系统目录。现在重启？ */),
+      positiveText: t('restartNow' /* i18n: 立即重启 */),
+      negativeText: t('later' /* i18n: 稍后 */),
     })
     if (restart) await api.relaunch()
   } finally {
@@ -135,7 +153,7 @@ async function openDir(path: string): Promise<void> {
   const result = await api.openAny(path)
   if (!result.ok)
     notify.fromError(new Error(result.message), {
-      context: t('3e6cb85939f4e272'),
+      context: t('openFolder' /* i18n: 打开文件夹 */),
     })
 }
 </script>

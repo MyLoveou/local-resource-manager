@@ -2,9 +2,13 @@
   <section class="stage">
     <div class="stage__head">
       <strong>{{ title }}</strong>
-      <span class="stage__muted">{{ total }} {{ t('3744577a3bc242ae') }}</span>
-      <span v-if="selected" class="stage__muted">{{ t('208193ff64c1a02c') }} {{ selected }}</span>
-      <span v-if="searching" class="stage__muted">{{ t('54547ff27ad6f0df') }}</span>
+      <span class="stage__muted">{{ total }} {{ t('items' /* i18n: 项 */) }}</span>
+      <span v-if="selected" class="stage__muted"
+        >{{ t('selected' /* i18n: · 已选 */) }} {{ selected }}</span
+      >
+      <span v-if="searching" class="stage__muted">{{
+        t('globalSearch' /* i18n: · 全局搜索 */)
+      }}</span>
     </div>
 
     <div class="stage__tags">
@@ -20,13 +24,13 @@
         <em v-if="tag.count" class="stage__tag-count">{{ compact(tag.count) }}</em>
       </button>
       <p v-if="!tags.length" class="stage__muted">
-        {{ t('7323335ed909c89e') }}
+        {{ t('noMatchingTags' /* i18n: 没有匹配的标签 */) }}
       </p>
     </div>
 
     <footer v-if="remaining > 0" class="stage__more">
       <button type="button" class="stage__more-btn" @click="$emit('more')">
-        {{ t('619ee3bfc650b68e') }} {{ remaining }}）
+        {{ t('loadMore2' /* i18n: 加载更多（还有 */) }} {{ remaining }}）
       </button>
     </footer>
   </section>

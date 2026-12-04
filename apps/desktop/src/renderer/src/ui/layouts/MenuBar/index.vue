@@ -27,7 +27,10 @@ const route = useRoute()
 const router = useRouter()
 
 const activeKey = computed(() => {
-  if (route.path.startsWith('/library/')) return '/library'
+  if (route.path.startsWith('/library/')) {
+    const type = route.params.type
+    return typeof type === 'string' && type ? `/library/${type}` : '/library/image'
+  }
   if (route.path.startsWith('/collections/')) return '/collections'
   if (route.path.startsWith('/characters/')) return '/characters'
   if (route.path.startsWith('/persons/')) return '/persons'

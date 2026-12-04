@@ -67,8 +67,8 @@ export const notify = {
       dialog[type]({
         title: options.title,
         content: options.content,
-        positiveText: options.positiveText ?? t('9ca9cba35a0b0472'),
-        negativeText: options.negativeText ?? t('76882f60d46d99d1'),
+        positiveText: options.positiveText ?? t('ok' /* i18n: 确定 */),
+        negativeText: options.negativeText ?? t('cancel' /* i18n: 取消 */),
         positiveButtonProps:
           level === 'error'
             ? {
@@ -87,7 +87,7 @@ export const notify = {
     error: () => getDiscrete().loadingBar.error(),
   },
   fromError(error: unknown, options?: FromErrorOptions): MappedError {
-    const mapped = mapHttpError(error, options?.context ?? t('a9ec081191491867'))
+    const mapped = mapHttpError(error, options?.context ?? t('actions' /* i18n: 操作 */))
     logger.debug('[notify] %s', error instanceof Error ? error.message : String(error))
     if (options?.silent) return mapped
     const description = mapped.description ?? ''

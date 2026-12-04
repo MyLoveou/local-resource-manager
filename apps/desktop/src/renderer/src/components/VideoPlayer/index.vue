@@ -19,23 +19,33 @@
         kind="subtitles"
         :src="activeVttUrl"
         srclang="zh"
-        :label="t('398e2cc4c083d306')"
+        :label="t('subtitles' /* i18n: 字幕 */)"
         default
       />
     </video>
     <div class="video-player-subs">
       <select v-if="tracks.length" :value="activeId ?? ''" @change="onSelect">
         <option value="">
-          {{ t('1c454d9a4fe64636') }}
+          {{ t('subtitlesOff' /* i18n: 字幕：关闭 */) }}
         </option>
         <option v-for="track in tracks" :key="track.id" :value="track.id">
-          {{ subtitleLabel(track) }}{{ track.renderable ? '' : t('fff227e7349d98e6') }}
+          {{ subtitleLabel(track)
+          }}{{ track.renderable ? '' : t('rendering' /* i18n: （渲染中…） */) }}
         </option>
       </select>
+      <button
+        v-if="activeId"
+        type="button"
+        class="video-player-subs__x"
+        :title="t('deleteSubtitles' /* i18n: 删除字幕 */)"
+        @click="emit('delete-track', activeId)"
+      >
+        ×
+      </button>
       <select
         v-if="audioTracks.length > 1"
         :value="activeAudio ?? 0"
-        :title="t('a22f91db9172e016')"
+        :title="t('audioTrack' /* i18n: 音轨 */)"
         @change="onAudioChange"
       >
         <option v-for="track in audioTracks" :key="track.index" :value="track.index">
@@ -61,16 +71,19 @@ const props = withDefaults(
     startPosition?: number
     /** 可用字幕轨；空数组时不显示字幕入口。 */
     tracks?: SubtitleTrack[]
+    preferredTrackId?: number
     /** 可用音轨；多于一条时显示切换。 */
     audioTracks?: AudioTrack[]
   }>(),
   {
     startPosition: 0,
+    preferredTrackId: undefined,
     tracks: () => [],
     audioTracks: () => [],
   },
 )
 const emit = defineEmits<{
+  'delete-track': [id: number]
   progress: [
     payload: {
       position: number
@@ -103,6 +116,7 @@ function applyRate(): void {
   if (video) video.playbackRate = rate.value
 }
 let objectUrl: string | null = null
+let subtitleRevision = 0
 
 /** 当前音轨：空 = 原文件默认音轨；切换时换成后端 remux 出来的单轨文件 */
 const activeAudio = ref<number | null>(null)
@@ -134,7 +148,7 @@ function seekToStart(): void {
   restoreTo = null
   if (target <= 0) return
   const duration = video.duration
-  if (!Number.isFinite(duration) || target >= duration - 2) return
+  if (!Number.isFinite(duration) || target >= duration) return
   video.currentTime = target
 }
 function emitProgress(ended: boolean): void {
@@ -159,6 +173,7 @@ async function onSelect(event: Event): Promise<void> {
   await activate(raw ? Number(raw) : null)
 }
 async function activate(id: number | null): Promise<void> {
+  const revision = ++subtitleRevision
   clearVtt()
   destroyAssOverlay()
   hint.value = ''
@@ -170,11 +185,14 @@ async function activate(id: number | null): Promise<void> {
   if (!track.renderable) {
     // ass/ssa：交给 libass-wasm 渲染，画在视频上方
     mountAssOverlay(video, track.url)
-    hint.value = t('2eee9caabc7f2c76')
+    hint.value = t(
+      'assSsaIsRenderedByLibass' /* i18n: ass/ssa 由 libass 渲染，切换时可能短暂闪烁 */,
+    )
     return
   }
   try {
     const text = await fetch(track.url).then((res) => res.text())
+    if (revision !== subtitleRevision) return
     const vtt = track.format === 'vtt' ? text : srtToVtt(text)
     objectUrl = URL.createObjectURL(
       new Blob([vtt], {
@@ -183,22 +201,29 @@ async function activate(id: number | null): Promise<void> {
     )
     activeVttUrl.value = objectUrl
   } catch {
-    hint.value = t('de94c132512389f8')
+    if (revision !== subtitleRevision) return
+    hint.value = t('failedToLoadSubtitles' /* i18n: 字幕加载失败 */)
     activeId.value = null
   }
 }
 
-// 换片时回到「字幕关闭」与默认音轨，避免把上一条字幕/音轨带到新视频
+const preferredTrack = computed(
+  () => props.tracks.find((track) => track.id === props.preferredTrackId)?.id ?? null,
+)
 watch(
-  () => props.src,
-  () => {
-    activeAudio.value = null
-    lastTime = 0
-    restoreTo = null
-    void activate(null)
+  [() => props.src, preferredTrack, el],
+  ([source, trackId, video], [previousSource]) => {
+    if (source !== previousSource) {
+      activeAudio.value = null
+      lastTime = 0
+      restoreTo = null
+    }
+    if (video) void activate(trackId)
   },
+  { flush: 'post' },
 )
 onBeforeUnmount(() => {
+  subtitleRevision += 1
   clearVtt()
   destroyAssOverlay()
 })
@@ -231,6 +256,20 @@ onBeforeUnmount(() => {
   background: rgb(0 0 0 / 55%);
   color: #fff;
   font-size: 12px;
+}
+.video-player-subs__x {
+  border: 1px solid rgb(255 255 255 / 40%);
+  background: transparent;
+  color: #fff;
+  border-radius: 4px;
+  width: 22px;
+  height: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.video-player-subs__x:hover {
+  color: var(--sm-color-danger, #d03050);
+  border-color: var(--sm-color-danger, #d03050);
 }
 
 .video-player-subs__hint {

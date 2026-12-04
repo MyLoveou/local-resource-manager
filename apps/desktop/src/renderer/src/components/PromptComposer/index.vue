@@ -6,14 +6,14 @@
         :class="['composer__tab', { 'is-active': tab === 'positive' }]"
         @click="$emit('update:tab', 'positive')"
       >
-        {{ t('2c86c8e9a1e4fc60') }} <em>{{ positiveCount }}</em>
+        {{ t('positive' /* i18n: 正面 */) }} <em>{{ positiveCount }}</em>
       </button>
       <button
         type="button"
         :class="['composer__tab', { 'is-active': tab === 'negative' }]"
         @click="$emit('update:tab', 'negative')"
       >
-        {{ t('1bc40533ab6fbf15') }} <em>{{ negativeCount }}</em>
+        {{ t('negative' /* i18n: 负面 */) }} <em>{{ negativeCount }}</em>
       </button>
       <button
         v-if="tab === 'negative'"
@@ -21,7 +21,7 @@
         class="composer__link"
         @click="$emit('fill-negative')"
       >
-        {{ t('73bb9ba5276b2a6d') }}
+        {{ t('loadModelNegative' /* i18n: 载入模型负面 */) }}
       </button>
     </div>
 
@@ -36,7 +36,11 @@
         <button type="button" class="composer__x" @click="$emit('remove', index)">×</button>
       </span>
       <p v-if="!items.length" class="composer__muted">
-        {{ tab === 'positive' ? t('3c0cf60df3e95bd2') : t('f364cbb6e45adf47') }}
+        {{
+          tab === 'positive'
+            ? t('clickTagsInTheMiddleTo' /* i18n: 从中间点选标签 */)
+            : t('leaveBlankOrLoadTheModel' /* i18n: 可留空，或载入模型负面 */)
+        }}
       </p>
     </div>
 
@@ -49,9 +53,9 @@
     />
 
     <div class="composer__head">
-      <strong>{{ t('7d7e68733abfa9b8') }}</strong>
+      <strong>{{ t('recentSaves' /* i18n: 最近存档 */) }}</strong>
       <button type="button" class="composer__link" @click="$emit('refresh-saves')">
-        {{ t('e710e991514b6009') }}
+        {{ t('refresh' /* i18n: 刷新 */) }}
       </button>
     </div>
     <ul v-if="saves.length" class="composer__saves">
@@ -66,11 +70,28 @@
         >
           {{ item.title }}
         </button>
+        <button
+          type="button"
+          class="composer__pin"
+          :class="{ 'is-on': item.favorite }"
+          :title="item.favorite ? t('unpin' /* i18n: 取消置顶 */) : t('pinToTop' /* i18n: 置顶 */)"
+          @click="$emit('pin-save', item)"
+        >
+          ★
+        </button>
+        <button
+          type="button"
+          class="composer__copy"
+          :title="t('copySave' /* i18n: 复制存档 */)"
+          @click="$emit('copy-save', item.id)"
+        >
+          ⧉
+        </button>
         <button type="button" class="composer__x" @click="$emit('remove-save', item.id)">×</button>
       </li>
     </ul>
     <p v-else class="composer__muted">
-      {{ t('8bee4c94f4b6f3d8') }}
+      {{ t('noSavesYet' /* i18n: 还没有存档 */) }}
     </p>
   </aside>
 </template>
@@ -105,6 +126,8 @@ defineEmits<{
   'refresh-saves': []
   'load-save': [item: PromptSave]
   'remove-save': [id: number]
+  'pin-save': [item: PromptSave]
+  'copy-save': [id: number]
 }>()
 </script>
 
@@ -203,6 +226,22 @@ defineEmits<{
   color: var(--sm-color-text-muted, #6b7280);
 }
 
+.composer__pin,
+.composer__copy {
+  border: 0;
+  background: transparent;
+  color: var(--sm-color-text-muted, #9ca3af);
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+}
+.composer__pin.is-on {
+  color: var(--sm-color-warning, #f0a020);
+}
+.composer__pin:hover,
+.composer__copy:hover {
+  color: var(--sm-color-accent, #2563eb);
+}
 .composer__x {
   opacity: 0.45;
 }
@@ -258,7 +297,7 @@ defineEmits<{
 }
 
 .composer__thumb--empty {
-  background: var(--sm-color-bg-muted, #f3f4f6);
+  background: var(--sm-color-bg-muted);
 }
 
 .composer__save-name {
@@ -278,6 +317,6 @@ defineEmits<{
 }
 
 .composer__save-name:hover {
-  background: var(--sm-color-bg-muted, #f3f4f6);
+  background: var(--sm-color-bg-muted);
 }
 </style>

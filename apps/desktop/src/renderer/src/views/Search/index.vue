@@ -1,9 +1,9 @@
 <template>
   <div class="search-page">
     <p v-if="!q" class="search-page__hint">
-      {{ t('1eec9126b90e470d') }}
+      {{ t('enterKeywordsToSearchTheWhole' /* i18n: 输入关键词搜索全库 */) }}
     </p>
-    <ResourceBrowser v-else :empty-hint="t('cee48c114ce29e65')" />
+    <ResourceBrowser v-else :empty-hint="t('noMatches' /* i18n: 无匹配 */)" />
   </div>
 </template>
 
@@ -18,12 +18,14 @@ import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 
 const route = useRoute()
 const browse = useBrowseQueryStore()
-const q = computed(() => String(route.query.q ?? '').trim())
+// 搜索词唯一真源在 store；页面只做 route → store 的单向恢复
+const q = computed(() => browse.q.trim())
 
 watch(
-  q,
+  () => route.query.q,
   (value) => {
-    if (value) browse.patch(undefined, undefined, { q: value })
+    const next = String(value ?? '')
+    if (next !== browse.q) browse.setQuery(next)
   },
   { immediate: true },
 )

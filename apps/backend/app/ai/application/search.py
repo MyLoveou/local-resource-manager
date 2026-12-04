@@ -11,9 +11,9 @@ from pathlib import Path
 from sqlalchemy import select, text
 
 from app.ai.application.errors import AIServiceError
-from app.ai.application.jobs import jobs
 from app.ai.application.labels import PROMPTS, select_labels
 from app.ai.application.query import parse_query
+from app.ai.application.text_recall import TEXT_MATCHES, text_matches
 from app.ai.application.schemas import (
     AIFusionResponse,
     AIMatchExplanation,
@@ -248,12 +248,16 @@ class SearchMixin:
         resource_id: int,
         meta: dict | None,
         parsed,
-        semantic_score: float,
+        semantic_score: float | None,
+        *,
+        matches_filters: bool = True,
     ) -> AIMatchExplanation:
         meta = meta or {}
-        reasons = [f"CLIP 语义相似度 {semantic_score:.2f}"]
-        reasons.extend(item.label for item in parsed.filters)
-        reasons.extend(f"标签命中：{label}" for label in parsed.labels)
+        reasons = [] if semantic_score is None else [f"CLIP 语义相似度 {semantic_score:.2f}"]
+        matched_labels = parsed.labels if semantic_score is not None else []
+        if matches_filters:
+            reasons.extend(item.label for item in parsed.filters)
+        reasons.extend(f"标签命中：{label}" for label in matched_labels)
         return AIMatchExplanation(
             resource_id=resource_id,
             reasons=reasons,
@@ -261,7 +265,7 @@ class SearchMixin:
             caption=str(meta.get("caption") or ""),
             short_caption=str(meta.get("short_caption") or ""),
             tags=list(meta.get("tags") or []),
-            matched_labels=list(parsed.labels),
+            matched_labels=matched_labels,
             person_count=(
                 int(meta["person_count"])
                 if meta.get("person_count") is not None
@@ -411,9 +415,6 @@ class SearchMixin:
             raise AIServiceError("请先安装 AI 模型")
         if not runtime.dependency_ready():
             raise AIServiceError("缺少 AI 运行依赖，请重新安装后端依赖")
-        if jobs.has_active_kind("index"):
-            raise AIServiceError("AI 索引正在重建，请完成后再搜索", 409)
-
         query_vector = await self._query_vector(resource_id)
         query_hash = (
             await self.session.execute(
@@ -447,8 +448,6 @@ class SearchMixin:
             raise AIServiceError("请先安装 AI 模型")
         if not runtime.dependency_ready():
             raise AIServiceError("缺少 AI 运行依赖，请重新安装后端依赖")
-        if jobs.has_active_kind("index"):
-            raise AIServiceError("AI 索引正在重建，请完成后再搜索", 409)
         if not data:
             raise AIServiceError("图片为空", 400)
         suffix = Path(filename).suffix.lower() or ".jpg"
@@ -522,8 +521,6 @@ class SearchMixin:
             raise AIServiceError("尚未安装 AI 模型")
         if not runtime.dependency_ready():
             raise AIServiceError("当前环境缺少 AI 推理依赖")
-        if jobs.has_active_kind("index"):
-            raise AIServiceError("AI 索引正在重建，请稍后再试", 409)
         if image_weight < 0 or text_weight < 0 or image_weight + text_weight <= 0:
             raise AIServiceError("图文权重无效", 400)
 
@@ -778,28 +775,11 @@ class SearchMixin:
         query = query.strip()
         if not query:
             return AISearchResponse(items=[], scores=[], indexed=0, matched=0, returned=0)
-        if not is_installed():
-            raise AIServiceError("请先安装 AI 模型")
-        if not runtime.dependency_ready():
-            raise AIServiceError("缺少 AI 运行依赖，请重新安装后端依赖")
-        if jobs.has_active_kind("index"):
-            raise AIServiceError("AI 索引正在重建，请完成后再搜索", 409)
-
-        import numpy as np
-
         parsed = parse_query(query)
         query_insight = self._text_query_insight(query, parsed)
-        query_insight.notes.append("文案/标签命中会参与综合排序。")
-        text_vector = (await asyncio.to_thread(runtime.encode_text, [parsed.text]))[0]
-        rows = (
-            await self.session.execute(
-                text(
-                    "SELECT resource_id, vector, dim FROM ai_vectors "
-                    "WHERE model_id = :model"
-                ),
-                {"model": MODEL_ID},
-            )
-        ).all()
+        query_insight.notes.append("OCR、元数据和语义索引可以独立匹配。")
+        vector_scores: dict[int, float] = {}
+        all_ids: list[int] = []
         active_ids = set(
             (
                 await self.session.execute(
@@ -812,55 +792,59 @@ class SearchMixin:
         )
         candidate_ids = await self._filter_resource_ids(parsed.filters)
         label_ids = await self._label_resource_ids(parsed.labels)
-        if label_ids is not None:
-            candidate_ids = (
-                label_ids if candidate_ids is None else candidate_ids & label_ids
-            )
-        all_ids: list[int] = []
-        filtered_ids: list[int] = []
-        vectors = []
-        for resource_id, raw_vector, dim in rows:
-            if resource_id not in active_ids or int(dim) != len(text_vector):
-                continue
-            vector = np.frombuffer(bytes(raw_vector), dtype="<f4").astype("float32")
-            if vector.shape[0] != int(dim):
-                continue
-            all_ids.append(resource_id)
-            if candidate_ids is not None and resource_id not in candidate_ids:
-                continue
-            filtered_ids.append(resource_id)
-            vectors.append(vector)
+        eligible = active_ids if candidate_ids is None else active_ids & candidate_ids
+        vector_eligible = eligible if label_ids is None else eligible & label_ids
+        lexical = await text_matches(self.session, [query])
+        if parsed.text != query:
+            for resource_id, sources in (await text_matches(self.session, [parsed.text])).items():
+                if resource_id in eligible:
+                    lexical.setdefault(resource_id, set()).update(sources)
+        if self.text_embeddings_available():
+            import numpy as np
+
+            rows = (await self.session.execute(text(
+                'SELECT resource_id, vector, dim FROM ai_vectors WHERE model_id = :model ORDER BY resource_id'
+            ), {'model': MODEL_ID})).all()
+            if rows:
+                try:
+                    text_vector = (await asyncio.to_thread(runtime.encode_text, [parsed.text]))[0]
+                except Exception:
+                    operations_logger.warning('AI text embedding unavailable', exc_info=True)
+                    query_insight.notes.append('语义模型暂不可用，已使用文字匹配。')
+                else:
+                    ids, vectors = [], []
+                    for resource_id, raw_vector, dim in rows:
+                        if resource_id not in active_ids or dim != len(text_vector) or len(raw_vector) != dim * 4:
+                            continue
+                        all_ids.append(resource_id)
+                        if resource_id in vector_eligible:
+                            ids.append(resource_id)
+                            vectors.append(np.frombuffer(raw_vector, dtype='<f4'))
+                    if vectors:
+                        scores = np.stack(vectors) @ text_vector.astype('float32')
+                        vector_scores = dict(zip(ids, map(float, scores), strict=True))
         filters = [item.label for item in parsed.filters] + [
             f"标签={label}" for label in parsed.labels
         ]
-        if not vectors:
-            return AISearchResponse(
-                items=[],
-                scores=[],
-                indexed=len(all_ids),
-                matched=0,
-                returned=0,
-                filters=filters,
-                query_insight=query_insight,
-                min_score=max(0.0, min(1.0, min_score)),
-            )
-
-        caption_hits = await self._caption_matches([parsed.text, query])
-        feedback = await self._feedback_adjustments(query, filtered_ids)
-        matrix = np.stack(vectors)
-        clip_scores = matrix @ text_vector.astype("float32")
-        candidates: list[tuple[int, float, float, int, float]] = []
+        caption_hits = await self._caption_matches([parsed.text, query]) if vector_scores else {}
+        recalled = sorted(active_ids & (vector_scores.keys() | lexical.keys()))
+        feedback = await self._feedback_adjustments(query, recalled)
+        candidates: list[tuple[int, float | None, float, set[str], float]] = []
         filtered_low_score = 0
-        for index, resource_id in enumerate(filtered_ids):
-            clip_score = float(clip_scores[index])
+        for resource_id in recalled:
+            clip_score = vector_scores.get(resource_id)
             caption_hit = int(caption_hits.get(resource_id, 0))
+            sources = lexical.get(resource_id, set())
             feedback_adjust = feedback.get(resource_id, 0.0)
-            score = clip_score + min(0.12, caption_hit * 0.06) + feedback_adjust
+            ranks = [TEXT_MATCHES[source][0] for source in sources]
+            if clip_score is not None:
+                ranks.append(clip_score + min(0.12, caption_hit * 0.06))
+            score = max(ranks) + feedback_adjust
             if score < min_score:
                 filtered_low_score += 1
                 continue
             candidates.append(
-                (resource_id, clip_score, score, caption_hit, feedback_adjust)
+                (resource_id, clip_score, score, sources, feedback_adjust)
             )
         candidates.sort(key=lambda item: item[2], reverse=True)
         explored = False
@@ -880,7 +864,7 @@ class SearchMixin:
         result_scores: list[float] = []
         result_ids: list[int] = []
         explanations = []
-        for resource_id, clip_score, score, caption_hit, feedback_adjust in candidates:
+        for resource_id, clip_score, score, sources, feedback_adjust in candidates:
             resource = await repo.get(resource_id)
             if resource is None:
                 continue
@@ -892,9 +876,9 @@ class SearchMixin:
                 {},
                 parsed,
                 clip_score,
+                matches_filters=resource_id in eligible,
             )
-            if caption_hit:
-                explanation.reasons.append("文案/标签命中")
+            explanation.reasons.extend(reason for key, (_, reason) in TEXT_MATCHES.items() if key in sources)
             if feedback_adjust:
                 explanation.reasons.append("历史反馈加权")
             explanations.append(explanation)
@@ -926,7 +910,7 @@ class SearchMixin:
             explanations=explanations,
             min_score=max(0.0, min(1.0, min_score)),
             filtered_low_score=filtered_low_score,
-            caption_matched=len(set(caption_hits) & set(filtered_ids)),
+            caption_matched=sum('caption' in lexical.get(resource_id, ()) for resource_id in recalled),
             feedback_adjusted=sum(1 for item in candidates if item[4]),
             feedback=await self._feedback_marks(query, result_ids),
             explored=explored,

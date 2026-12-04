@@ -1,6 +1,6 @@
 <template>
   <aside class="info-panel">
-    <div v-if="resource" class="info-panel-content">
+    <div v-if="resource && resource.id === selectedId" class="info-panel-content">
       <div class="info-panel-tabs">
         <button
           v-for="tab in inspectorTabs"
@@ -72,13 +72,21 @@
           @update:characters="(value) => void updateCharacters(value)"
           @update:persons="(value) => void updatePersons(value)"
         />
-        <InfoPanelAITab v-else :is-image="isImage" @similar="openSimilar" @open-ai="openAICenter" />
+        <InfoPanelAITab
+          v-else
+          :key="resource.id"
+          :resource="resource"
+          :can-find-similar="canFindSimilar"
+          @similar="openSimilar"
+          @open-ai="openAICenter"
+          @tags-applied="reloadResource"
+        />
       </div>
       <InfoPanelFooter
         v-if="inspectorTab !== 'ai'"
         :saving="saving"
         :dirty="dirty"
-        :resource-type="resource.type"
+        :can-rebuild-thumbnail="isImage"
         :thumbnail-busy="thumbnailBusy"
         :needs-scrape-query="wantsScrapeQuery"
         :scrape-query-placeholder="scrapeQueryPlaceholder"
@@ -132,7 +140,7 @@
       />
     </div>
     <div v-else class="info-panel-empty">
-      {{ t('a37ac3f33b5cc60d') }}
+      {{ t('noResourceSelected' /* i18n: 未选择资源 */) }}
     </div>
   </aside>
 </template>
@@ -141,7 +149,7 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import EditResourceModal from '@/components/EditResourceModal/index.vue'
 import InfoPanelDetailTab from '@/components/InfoPanel/InfoPanelDetailTab.vue'
@@ -159,14 +167,18 @@ import { useInfoPanelTodos } from '@/hooks/useInfoPanelTodos'
 import { useInfoPanelRelations } from '@/hooks/useInfoPanelRelations'
 import { useInfoPanelDraft } from '@/hooks/useInfoPanelDraft'
 import { useInfoPanelActions } from '@/hooks/useInfoPanelActions'
+import { useInfoPanelSelection } from '@/hooks/useInfoPanelSelection'
 import { storeToRefs } from 'pinia'
 import { FILE_ROLE } from '@/domain'
+import { capabilityFor } from '@/domain/capabilities'
 import type { CategoryNode, Resource } from '@/domain'
 const selection = useSelectionStore()
 const library = useLibraryStore()
 const categoryStore = useCategoryTreeStore()
 const { selectedId } = storeToRefs(selection)
 const resource = ref<Resource | null>(null)
+const captureSelection = useInfoPanelSelection(selectedId, resource)
+const canFindSimilar = computed(() => capabilityFor(resource.value?.type)?.ai === true)
 const errorMessage = ref('')
 const categories = ref<CategoryNode[]>([])
 const inspectorTab = ref<'detail' | 'relation' | 'ai'>('detail')
@@ -174,11 +186,11 @@ const router = useRouter()
 const inspectorTabs = [
   {
     value: 'detail',
-    label: t('e06a234e7e1fc4ca'),
+    label: t('details' /* i18n: 详情 */),
   },
   {
     value: 'relation',
-    label: t('0544a6f7c9b8e0ff'),
+    label: t('linked' /* i18n: 关联 */),
   },
   {
     value: 'ai',
@@ -200,7 +212,7 @@ const {
   addNote,
   removeNote,
 } = useInfoPanelTodos({
-  selectedId,
+  captureSelection,
   resource,
   errorMessage,
 })
@@ -215,7 +227,7 @@ const {
   loadPersonOptions,
   updatePersons,
   updateCharacters,
-} = useInfoPanelRelations({ selectedId, resource })
+} = useInfoPanelRelations({ captureSelection, resource })
 const {
   draft,
   dirty,
@@ -235,7 +247,7 @@ const {
   pickCoverImmediate,
   pickCoverForModal,
 } = useInfoPanelDraft({
-  selectedId,
+  captureSelection,
   resource,
   errorMessage,
   categories,
@@ -274,7 +286,7 @@ const {
   onOpenDefault,
   collectionOpen,
 } = useInfoPanelActions({
-  selectedId,
+  captureSelection,
   resource,
   errorMessage,
   applyResourceToDraft,
@@ -319,30 +331,31 @@ watch(
   async (id) => {
     const gen = ++loadGen
     errorMessage.value = ''
-    editOpen.value = false
+    cancelModal()
+    resource.value = null
+    categories.value = []
     scrapeOpen.value = false
+    collectionOpen.value = false
     todoInput.value = ''
     noteTitle.value = ''
     noteContent.value = ''
     scrapeQuery.value = ''
     scrapeQueryHint.value = ''
-    if (id === null) {
-      resource.value = null
-      return
-    }
+    if (id === null) return
     try {
       const row = await getResource(id)
-      if (gen !== loadGen) return
+      if (gen !== loadGen || selectedId.value !== id) return
       resource.value = row
       applyResourceToDraft(row)
-      void getCategoryTree(row.type).then((cats) => {
-        if (gen !== loadGen) return
-        categories.value = cats
-      })
+      void getCategoryTree(row.type)
+        .then((cats) => {
+          if (gen === loadGen && selectedId.value === id) categories.value = cats
+        })
+        .catch(console.error)
     } catch (error) {
       if (gen !== loadGen) return
       resource.value = null
-      errorMessage.value = t('456fd8202afe1855')
+      errorMessage.value = t('failedToLoadDetails' /* i18n: 加载详情失败 */)
       console.error(error)
     }
   },
@@ -351,15 +364,23 @@ watch(
   },
 )
 watch(
-  () => (resource.value ? library.resourceRevision(resource.value.type) : 0),
-  async () => {
-    const id = selectedId.value
-    if (id === null || editOpen.value) return
+  () => (resource.value ? library.resourceRevision(resource.value.type) : undefined),
+  async (revision, previous) => {
+    const target = captureSelection()
+    if (
+      !target ||
+      revision === undefined ||
+      previous === undefined ||
+      editOpen.value ||
+      dirty.value
+    )
+      return
+    const { id } = target
     invalidateResourceCache(id)
     const gen = ++loadGen
     try {
       const row = await getResource(id)
-      if (gen !== loadGen) return
+      if (gen !== loadGen || !target.isCurrent() || editOpen.value || dirty.value) return
       resource.value = row
       applyResourceToDraft(row)
     } catch (error) {
@@ -384,7 +405,7 @@ function openAICenter(): void {
   })
 }
 function openSimilar(): void {
-  if (resource.value?.id == null) return
+  if (resource.value?.id == null || !canFindSimilar.value) return
   void router.push({
     path: '/ai',
     query: {

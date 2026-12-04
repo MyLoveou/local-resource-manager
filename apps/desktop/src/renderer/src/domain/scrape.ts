@@ -5,20 +5,37 @@ import { t } from '@/i18n'
  */
 
 import type { ResourceType, WorkCatalog } from './resource'
+import { capabilityFor } from './capabilities'
 
-/** 哪些类型的刮削值得让用户改搜索词（图片必须是链接）。 */
-export function needsScrapeQuery(type?: ResourceType | null): boolean {
-  return type === 'video' || type === 'image' || type === 'anime' || type === 'av'
+const QUERY_COPY = {
+  video: {
+    placeholder: 'bvNumberAvNumberVideoLink' /* i18n: BV号、av、视频链接或名称 */,
+    emptyHint: 'enterABvNumberLinkOr' /* i18n: 请填写 BV 号、链接或视频名称 */,
+  },
+  work: {
+    placeholder: 'workTitleOrBangumiLinkId' /* i18n: 作品名或 Bangumi 链接/ID（留空按标题搜） */,
+    emptyHint: 'enterAWorkTitleOrBangumi' /* i18n: 请填写作品名或 Bangumi 链接/ID */,
+  },
 }
+
+function scrapeQueryKind(type?: ResourceType | null) {
+  const policy = capabilityFor(type)?.scrape
+  return policy && 'query' in policy ? policy.query : undefined
+}
+
+export function canScrapeResourceType(type?: ResourceType | null): boolean {
+  return scrapeQueryKind(type) !== undefined
+}
+
 export function scrapeQueryPlaceholder(type?: ResourceType | null): string {
-  if (type === 'image') return t('093918ae18f4bf65')
-  if (type === 'anime' || type === 'av') return t('a4e5133fa1188bad')
-  return t('15c6eddba5aec76d')
+  return t(QUERY_COPY[scrapeQueryKind(type) ?? 'video'].placeholder)
 }
 export function scrapeQueryEmptyHint(type?: ResourceType | null): string {
-  if (type === 'image') return t('18a1e59cc52d85f7')
-  if (type === 'anime' || type === 'av') return t('9d969a68a32f0d94')
-  return t('0794159488f9fd94')
+  return t(QUERY_COPY[scrapeQueryKind(type) ?? 'video'].emptyHint)
+}
+export function scrapeUnavailableLabel(type?: ResourceType | null): string | undefined {
+  const policy = capabilityFor(type)?.scrape
+  return policy && 'unavailableLabel' in policy ? t(policy.unavailableLabel) : undefined
 }
 
 /** 抓取任务状态机 */

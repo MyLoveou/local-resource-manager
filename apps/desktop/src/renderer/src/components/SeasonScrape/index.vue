@@ -5,9 +5,11 @@
     :season="season"
     :allow-query="true"
     :initial-query="defaultQuery"
-    :title="`刮削第 ${season} 季`"
-    :query-placeholder="t('ff9c0fae5cd5ed35')"
-    :query-empty-hint="t('c0137c21eecdf45a')"
+    :title="t('hardcodedCScrapeSeasonTitle' /* i18n: 刮削第 {season} 季 */, { season })"
+    :query-placeholder="t('seasonNameWorkNameOrBangumi' /* i18n: 季名、作品名或 Bangumi 链接/ID */)"
+    :query-empty-hint="
+      t('enterASeasonNameWorkName' /* i18n: 请填写季名、作品名或 Bangumi 链接/ID */)
+    "
     @update:show="emit('update:show', $event)"
     @applied="emit('applied')"
   />
@@ -40,7 +42,7 @@ const emit = defineEmits<{
 const defaultQuery = computed(() => {
   const base = (props.seasonTitle || props.fallbackTitle || '').trim()
   return base && !props.seasonTitle && props.season > 1
-    ? t('33de84899ef6960f', {
+    ? t('name1SeasonName2' /* i18n: {name1} 第{name2}季 */, {
         name1: base,
         name2: props.season,
       })

@@ -1,0 +1,44 @@
+[
+  {
+    "file": "C:/Windows/Web/Screen/img100.jpg",
+    "query": "蓝色抽象折叠壁纸",
+    "tags": [
+      "蓝色"
+    ],
+    "text": []
+  },
+  {
+    "file": "C:/Windows/Web/Screen/img101.jpg",
+    "query": "深色背景上的紫蓝色发光圆弧",
+    "tags": [
+      "紫色",
+      "蓝色"
+    ],
+    "text": []
+  },
+  {
+    "file": "C:/Windows/Web/Screen/img102.jpg",
+    "query": "日落时太阳倒映在湖面上",
+    "tags": [
+      "室外"
+    ],
+    "text": []
+  },
+  {
+    "file": "C:/Windows/Web/Screen/img103.jpg",
+    "query": "黑色背景上的彩色条纹曲线",
+    "tags": [
+      "黑色"
+    ],
+    "text": []
+  },
+  {
+    "file": "import-preview.png",
+    "query": "资源管理器的中文导入对话框",
+    "tags": [],
+    "text": [
+      "确认导入",
+      "调整文件归属"
+    ]
+  }
+]

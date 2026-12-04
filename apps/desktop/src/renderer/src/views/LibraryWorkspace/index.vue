@@ -1,14 +1,19 @@
 <template>
   <div class="library-workspace">
-    <TypeTabs :type="type" @change="changeType" />
     <div class="library-workspace__bar">
-      <BrowseControls :type="type" :placeholder="t('480096e72c946a0b')" />
-      <div v-if="type === 'image'" class="library-workspace__views">
-        <n-button quaternary size="tiny" @click="router.push('/timelines/all')">
-          {{ t('8f7cfd14630b68e7') }}
-        </n-button>
-        <n-button quaternary size="tiny" @click="router.push('/maps')">
-          {{ t('a0aa1ca32ada36d8') }}
+      <BrowseControls
+        :type="type"
+        :placeholder="t('searchTitlesTagsFileNames' /* i18n: 搜索标题、标签、文件名 */)"
+      />
+      <div v-if="featureNav.length" class="library-workspace__views">
+        <n-button
+          v-for="item in featureNav"
+          :key="item.key"
+          quaternary
+          size="tiny"
+          @click="router.push({ name: item.route, params: { type } })"
+        >
+          {{ item.label }}
         </n-button>
       </div>
     </div>
@@ -45,9 +50,9 @@ import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useCategoryTreeStore } from '@/application/stores/categoryTree'
 import { useLibraryStore } from '@/application/stores/library'
 import { profileFor, type ResourceType } from '@/domain'
+import { capabilityFor, type TypeNavKey } from '@/domain/capabilities'
 import { isSectionHidden } from '@/domain/visibility'
 import { notify } from '@/application/notify'
-import TypeTabs from '@/components/LibraryWorkspace/TypeTabs.vue'
 import CategoryTreePanel from '@/components/CategoryTreePanel/index.vue'
 import CategoryManageModal from '@/components/CategoryManageModal/index.vue'
 import BrowseControls from '@/components/BrowseControls/index.vue'
@@ -63,7 +68,19 @@ let hydrating = false
 const type = computed(() => route.params.type as ResourceType)
 const session = computed(() => browse.ensure(type.value))
 const tree = computed(() => categoryStore.treeFor(type.value))
-const emptyHint = computed(() => profileFor(type.value)?.emptyHint ?? t('f3452e5056cdec1c'))
+const emptyHint = computed(
+  () => profileFor(type.value)?.emptyHint ?? t('noResourcesYet' /* i18n: 暂无资源 */),
+)
+const featureNav = computed(() => {
+  const nav = capabilityFor(type.value)?.nav ?? []
+  const entries: Record<TypeNavKey, { label: string; route: string }> = {
+    characters: { label: t('characters' /* i18n: 角色 */), route: 'TypeCharacters' },
+    persons: { label: t('actors' /* i18n: 扮演者 */), route: 'TypePersons' },
+    timeline: { label: t('timeline' /* i18n: 时间线 */), route: 'TypeTimelines' },
+    map: { label: t('map' /* i18n: 地图 */), route: 'TypeMaps' },
+  }
+  return nav.map((key) => ({ key, ...entries[key] }))
+})
 function parseIds(raw: unknown): number[] {
   if (Array.isArray(raw)) return raw.flatMap((item) => parseIds(item))
   if (typeof raw !== 'string' || !raw.trim()) return []
@@ -84,7 +101,6 @@ function applyQuery(): void {
     categoryIds: parseIds(query.categoryIds ?? query.categoryId),
     uncategorized: query.uncategorized === '1',
     tagIds: parseIds(query.tagIds),
-    q: typeof query.q === 'string' ? query.q : '',
     sort: typeof query.sort === 'string' ? query.sort : session.value.sort,
     order: query.order === 'asc' ? 'asc' : 'desc',
     savedViewId: null,
@@ -96,7 +112,7 @@ async function loadTree(): Promise<void> {
     await categoryStore.load(type.value)
   } catch (error) {
     notify.fromError(error, {
-      context: t('5b74f88d8be8f122'),
+      context: t('loadCategoryTree' /* i18n: 读取分类树 */),
     })
   }
 }
@@ -107,13 +123,6 @@ function openManage(): void {
 function openCreateChild(id: number): void {
   manageParentId.value = id
   manageOpen.value = true
-}
-function changeType(next: ResourceType): void {
-  if (next === type.value) return
-  browse.reset(next, undefined, true)
-  void router.push({
-    path: `/library/${next}`,
-  })
 }
 function selectCategory(id: number | null, uncategorized: boolean): void {
   browse.patch(type.value, undefined, {

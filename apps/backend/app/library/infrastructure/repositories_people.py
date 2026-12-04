@@ -14,6 +14,7 @@ from app.library.domain.models import (
     Work,
 )
 from app.library.infrastructure.media_paths import file_content_url as _file_content_url
+from app.library.infrastructure.people_hydration import hydrate_persons
 from app.library.infrastructure.orm import (
     CharacterAliasRow,
     CharacterRow,
@@ -34,10 +35,27 @@ class PersonRepository:
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def list(self, query: str | None = None, person_id: int | None = None) -> list[Person]:
+    async def list(
+        self,
+        query: str | None = None,
+        person_id: int | None = None,
+        resource_type: str | None = None,
+    ) -> list[Person]:
         stmt = select(PersonRow).order_by(PersonRow.name)
         if person_id is not None:
             stmt = stmt.where(PersonRow.id == person_id)
+        if resource_type:
+            stmt = stmt.where(
+                exists(
+                    select(ResourcePersonRow.resource_id)
+                    .join(ResourceRow, ResourceRow.id == ResourcePersonRow.resource_id)
+                    .where(
+                        ResourcePersonRow.person_id == PersonRow.id,
+                        ResourceRow.type == resource_type,
+                        ResourceRow.status == ResourceStatus.ACTIVE.value,
+                    )
+                )
+            )
         clean = (query or "").strip()
         if clean:
             like = f"%{clean}%"
@@ -49,82 +67,11 @@ class PersonRepository:
             )
             stmt = stmt.where(or_(PersonRow.name.ilike(like), alias_match))
         rows = (await self._session.execute(stmt)).scalars().all()
-        return await self._hydrate(rows)
+        return await hydrate_persons(self._session, rows, resource_type)
 
     async def get(self, person_id: int) -> Person | None:
         items = await self.list(person_id=person_id)
         return items[0] if items else None
-
-    async def _hydrate(self, rows: list[PersonRow]) -> list[Person]:
-        if not rows:
-            return []
-        ids = [row.id for row in rows]
-        aliases: dict[int, list[str]] = {}
-        for person_id, alias in (await self._session.execute(
-            select(PersonAliasRow.person_id, PersonAliasRow.alias)
-            .where(PersonAliasRow.person_id.in_(ids))
-            .order_by(PersonAliasRow.alias)
-        )).all():
-            aliases.setdefault(int(person_id), []).append(alias)
-        counts = {
-            int(person_id): int(count)
-            for person_id, count in (await self._session.execute(
-                select(ResourcePersonRow.person_id, func.count())
-                .join(ResourceRow, ResourceRow.id == ResourcePersonRow.resource_id)
-                .where(
-                    ResourcePersonRow.person_id.in_(ids),
-                    ResourceRow.status == ResourceStatus.ACTIVE.value,
-                )
-                .group_by(ResourcePersonRow.person_id)
-            )).all()
-        }
-        cover_ids = {row.cover_resource_id for row in rows if row.cover_resource_id is not None}
-        explicit_thumbs: dict[int, int] = {}
-        if cover_ids:
-            for resource_id, file_id in (await self._session.execute(
-                select(FileRow.resource_id, FileRow.id).where(
-                    FileRow.resource_id.in_(cover_ids),
-                    FileRow.role == FILE_ROLE_THUMBNAIL,
-                )
-            )).all():
-                explicit_thumbs[int(resource_id)] = int(file_id)
-        latest: dict[int, tuple[int, int]] = {}
-        for person_id, resource_id, file_id in (await self._session.execute(
-            select(ResourcePersonRow.person_id, ResourceRow.id, FileRow.id)
-            .join(ResourceRow, ResourceRow.id == ResourcePersonRow.resource_id)
-            .join(FileRow, and_(
-                FileRow.resource_id == ResourceRow.id,
-                FileRow.role == FILE_ROLE_THUMBNAIL,
-            ))
-            .where(
-                ResourcePersonRow.person_id.in_(ids),
-                ResourceRow.status == ResourceStatus.ACTIVE.value,
-            )
-            .order_by(ResourcePersonRow.person_id, desc(ResourceRow.created_at))
-        )).all():
-            latest.setdefault(int(person_id), (int(resource_id), int(file_id)))
-        result: list[Person] = []
-        for row in rows:
-            cover = None
-            if row.cover_resource_id is not None and row.cover_resource_id in explicit_thumbs:
-                cover = _file_content_url(row.cover_resource_id, explicit_thumbs[row.cover_resource_id])
-            elif row.id in latest:
-                resource_id, file_id = latest[row.id]
-                cover = _file_content_url(resource_id, file_id)
-            result.append(
-                Person(
-                    id=row.id,
-                    name=row.name,
-                    description=row.description,
-                    cover_resource_id=row.cover_resource_id,
-                    cover_path=cover,
-                    aliases=aliases.get(row.id, []),
-                    resource_count=counts.get(row.id, 0),
-                    created_at=row.created_at,
-                    updated_at=row.updated_at,
-                )
-            )
-        return result
 
     async def create(
         self,
@@ -331,6 +278,7 @@ class CharacterRepository:
         query: str | None = None,
         work_id: int | None = None,
         character_id: int | None = None,
+        resource_type: str | None = None,
     ) -> list[Character]:
         stmt = (
             select(CharacterRow, WorkRow.name)
@@ -341,6 +289,18 @@ class CharacterRepository:
             stmt = stmt.where(CharacterRow.id == character_id)
         if work_id is not None:
             stmt = stmt.where(CharacterRow.work_id == work_id)
+        if resource_type:
+            stmt = stmt.where(
+                exists(
+                    select(ResourceCharacterRow.resource_id)
+                    .join(ResourceRow, ResourceRow.id == ResourceCharacterRow.resource_id)
+                    .where(
+                        ResourceCharacterRow.character_id == CharacterRow.id,
+                        ResourceRow.type == resource_type,
+                        ResourceRow.status == ResourceStatus.ACTIVE.value,
+                    )
+                )
+            )
         clean = (query or "").strip()
         if clean:
             like = f"%{clean}%"
@@ -352,13 +312,17 @@ class CharacterRepository:
             )
             stmt = stmt.where(or_(CharacterRow.name.ilike(like), alias_match))
         rows = (await self._session.execute(stmt)).all()
-        return await self._hydrate(rows)
+        return await self._hydrate(rows, resource_type)
 
     async def get(self, character_id: int) -> Character | None:
         items = await self.list(character_id=character_id)
         return items[0] if items else None
 
-    async def _hydrate(self, rows: list[tuple[CharacterRow, str | None]]) -> list[Character]:
+    async def _hydrate(
+        self,
+        rows: list[tuple[CharacterRow, str | None]],
+        resource_type: str | None = None,
+    ) -> list[Character]:
         if not rows:
             return []
         ids = [row.id for row, _work in rows]
@@ -377,6 +341,7 @@ class CharacterRepository:
                 .where(
                     ResourceCharacterRow.character_id.in_(ids),
                     ResourceRow.status == ResourceStatus.ACTIVE.value,
+                    *([ResourceRow.type == resource_type] if resource_type else []),
                 )
                 .group_by(ResourceCharacterRow.character_id)
             )).all()
@@ -402,6 +367,7 @@ class CharacterRepository:
             .where(
                 ResourceCharacterRow.character_id.in_(ids),
                 ResourceRow.status == ResourceStatus.ACTIVE.value,
+                *([ResourceRow.type == resource_type] if resource_type else []),
             )
             .order_by(ResourceCharacterRow.character_id, desc(ResourceRow.created_at))
         )).all():

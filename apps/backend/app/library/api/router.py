@@ -3,6 +3,7 @@ from fastapi import APIRouter
 
 from app.library.api import (
     audio,
+    episode_edit,
     categories,
     characters,
     collections,
@@ -47,3 +48,4 @@ router.include_router(characters.router)
 router.include_router(persons.router)
 router.include_router(series_assets.router)
 router.include_router(audio.router)
+router.include_router(episode_edit.router)

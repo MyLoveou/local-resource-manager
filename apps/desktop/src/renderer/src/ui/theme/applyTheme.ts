@@ -39,22 +39,47 @@ export function applyUserThemeCss(css: string): void {
 
 export function readNaiveOverrides(): GlobalThemeOverrides {
   const primary = token('--sm-color-primary')
+  const accent = token('--sm-color-accent')
   const text = token('--sm-color-text')
+  const muted = token('--sm-color-text-muted')
   const page = token('--sm-color-bg-page')
   const surface = token('--sm-color-bg-surface')
   const border = token('--sm-color-border')
+  const danger = token('--sm-color-danger')
+  const warning = token('--sm-color-warning')
+  const success = token('--sm-color-success')
   const radius = Number.parseFloat(token('--sm-radius-control')) || 6
   return {
     common: {
       primaryColor: primary,
       primaryColorHover: primary,
       primaryColorPressed: primary,
+      primaryColorSuppl: primary,
+      infoColor: accent,
+      infoColorHover: accent,
+      infoColorPressed: accent,
+      successColor: success,
+      successColorHover: success,
+      successColorPressed: success,
+      warningColor: warning,
+      warningColorHover: warning,
+      warningColorPressed: warning,
+      errorColor: danger,
+      errorColorHover: danger,
+      errorColorPressed: danger,
       textColorBase: text,
+      textColor1: text,
+      textColor2: text,
+      textColor3: muted,
       bodyColor: page,
       cardColor: surface,
       modalColor: surface,
       popoverColor: surface,
+      tableColor: surface,
+      inputColor: surface,
+      actionColor: surface,
       borderColor: border,
+      dividerColor: border,
       borderRadius: `${radius}px`,
     },
   }

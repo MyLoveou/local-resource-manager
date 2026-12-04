@@ -262,7 +262,9 @@ async def purge_resource(
     resources, tasks = repos
     try:
         ok = await LibraryQueryService(resources, tasks).purge(resource_id)
-    except RuntimeError as exc:
+    except InvalidStateError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except OSError as exc:
         raise HTTPException(status_code=500, detail="failed to delete package") from exc
     if not ok:
         raise HTTPException(status_code=404, detail="resource not found")

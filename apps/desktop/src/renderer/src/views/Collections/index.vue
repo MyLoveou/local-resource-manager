@@ -2,17 +2,17 @@
   <div class="collections">
     <div class="collections__head">
       <h2 class="collections__title">
-        {{ t('83fa08fa680ad053') }}
+        {{ t('collections' /* i18n: 合集 */) }}
       </h2>
       <n-input
         v-model:value="newTitle"
         size="small"
-        :placeholder="t('81e0317025baf92c')"
+        :placeholder="t('newCollectionName' /* i18n: 新合集名称 */)"
         class="collections__input"
         @keydown.enter.prevent="submit"
       />
       <n-button size="small" type="primary" :disabled="!newTitle.trim() || busy" @click="submit">
-        {{ t('52f8d8fa6a9e7947') }}
+        {{ t('new2' /* i18n: 新建 */) }}
       </n-button>
       <span class="collections__spacer" />
       <n-checkbox
@@ -20,11 +20,15 @@
         :checked="viewOptions.includeCollected"
         @update:checked="(checked: boolean) => viewOptions.setIncludeCollected(checked)"
       >
-        {{ t('7f4c10ac62a9e9f5') }}
+        {{ t('showCollectionResourcesInMainLibrary' /* i18n: 主库显示合集内资源 */) }}
       </n-checkbox>
     </div>
     <div v-if="!collections.length && !loading" class="collections__empty">
-      {{ t('c3d532c46bdfbd47') }}
+      {{
+        t(
+          'noCollectionsYetEnterAName' /* i18n: 还没有合集。输入名称新建一个，把已有资源收成一组。 */,
+        )
+      }}
     </div>
     <div class="collections__grid">
       <CollectionCard
@@ -64,7 +68,7 @@ async function load(): Promise<void> {
     collections.value = await listCollections()
   } catch (error) {
     notify.fromError(error, {
-      context: t('c69c6532120ceb40'),
+      context: t('loadCollections' /* i18n: 读取合集 */),
     })
   } finally {
     loading.value = false
@@ -86,7 +90,7 @@ async function submit(): Promise<void> {
     await router.push(`/collections/${created.id}`)
   } catch (error) {
     notify.fromError(error, {
-      context: t('3e81a1ad92fcaafa'),
+      context: t('newCollection' /* i18n: 新建合集 */),
     })
   } finally {
     busy.value = false

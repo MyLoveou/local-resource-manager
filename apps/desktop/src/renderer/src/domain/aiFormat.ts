@@ -4,11 +4,11 @@
 import { t } from '@/i18n'
 
 export function scoreLabel(score: number): string {
-  return t('7fa9fb9310b83dde', { name1: score.toFixed(2) })
+  return t('similarityName1' /* i18n: 相似度 {name1} */, { name1: score.toFixed(2) })
 }
 
 export function searchScoreLabel(score: number): string {
-  return t('a14c805a36540853', { name1: score.toFixed(2) })
+  return t('overallName1' /* i18n: 综合 {name1} */, { name1: score.toFixed(2) })
 }
 
 export function matchReason(explanation?: { reasons?: string[] } | null): string {

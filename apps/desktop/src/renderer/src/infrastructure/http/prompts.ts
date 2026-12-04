@@ -37,6 +37,35 @@ export interface PromptSave {
   updated_at: string
 }
 
+/** 复制/生成历史（prompt_history）：pinned 由后端转成布尔。 */
+export interface PromptHistoryItem {
+  id: number
+  model: string
+  positive: string
+  negative: string
+  save_id?: number | null
+  pinned: boolean
+  created_at: string
+}
+
+/** 用户自建标签（prompt_custom_tags），升级内置库不会覆盖。 */
+export interface PromptCustomTag {
+  id: number
+  en: string
+  zh?: string | null
+  category: string
+  created_at: string
+}
+
+/** 用户自建预设（prompt_custom_presets）；标签存在 tags_text，逗号分隔。 */
+export interface PromptCustomPreset {
+  id: number
+  name: string
+  category?: string | null
+  tags_text: string
+  created_at: string
+}
+
 export async function getPromptLibrary(): Promise<PromptLibrary> {
   const { data } = await client.get<PromptLibrary>('/prompts/library')
   return data
@@ -77,6 +106,11 @@ export async function deletePromptSave(id: number): Promise<void> {
   await client.delete(`/prompts/saves/${id}`)
 }
 
+export async function copyPromptSave(id: number): Promise<{ id: number }> {
+  const { data } = await client.post<{ id: number }>(`/prompts/saves/${id}/copy`)
+  return data
+}
+
 export async function patchPromptSave(id: number, body: Record<string, unknown>): Promise<void> {
   await client.patch(`/prompts/saves/${id}`, body)
 }
@@ -88,6 +122,51 @@ export async function addPromptHistory(body: {
   saveId?: number | null
 }): Promise<void> {
   await client.post('/prompts/history', body)
+}
+
+export async function listPromptHistory(): Promise<PromptHistoryItem[]> {
+  const { data } = await client.get<{ items: PromptHistoryItem[] }>('/prompts/history')
+  return data.items
+}
+
+export async function pinPromptHistory(id: number, pinned: boolean): Promise<void> {
+  await client.post(`/prompts/history/${id}/pin`, { pinned })
+}
+
+export async function listCustomTags(): Promise<PromptCustomTag[]> {
+  const { data } = await client.get<{ items: PromptCustomTag[] }>('/prompts/custom/tags')
+  return data.items
+}
+
+export async function addCustomTag(body: {
+  en: string
+  zh?: string
+  category?: string
+}): Promise<{ id: number }> {
+  const { data } = await client.post<{ id: number }>('/prompts/custom/tags', body)
+  return data
+}
+
+export async function deleteCustomTag(id: number): Promise<void> {
+  await client.delete(`/prompts/custom/tags/${id}`)
+}
+
+export async function listCustomPresets(): Promise<PromptCustomPreset[]> {
+  const { data } = await client.get<{ items: PromptCustomPreset[] }>('/prompts/custom/presets')
+  return data.items
+}
+
+export async function addCustomPreset(body: {
+  name: string
+  category?: string
+  tags: string
+}): Promise<{ id: number }> {
+  const { data } = await client.post<{ id: number }>('/prompts/custom/presets', body)
+  return data
+}
+
+export async function deleteCustomPreset(id: number): Promise<void> {
+  await client.delete(`/prompts/custom/presets/${id}`)
 }
 
 export async function exportPrompts(): Promise<Record<string, unknown>> {

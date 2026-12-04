@@ -1,9 +1,13 @@
 import client from './client'
 import type { Character, CharacterInput, Collection, Work } from '@/domain'
 
-export async function listCharacters(q?: string, workId?: number): Promise<Character[]> {
+export async function listCharacters(
+  q?: string,
+  workId?: number,
+  type?: string,
+): Promise<Character[]> {
   const { data } = await client.get<{ items: Character[] }>('/library/characters', {
-    params: { q, workId },
+    params: { q, workId, type },
   })
   return data.items
 }

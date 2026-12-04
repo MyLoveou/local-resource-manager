@@ -12,25 +12,25 @@
       <n-radio-group v-model:value="scope">
         <n-space>
           <n-radio value="image">
-            {{ t('4b495f516f31bf40') }}
+            {{ t('images' /* i18n: 图片 */) }}
           </n-radio>
           <n-radio value="video">
-            {{ t('83b0495158a7f9ec') }}
+            {{ t('videos' /* i18n: 视频 */) }}
           </n-radio>
           <n-radio value="media">
-            {{ t('9192c6bc565ab0ad') }}
+            {{ t('allMedia' /* i18n: 全部媒体 */) }}
           </n-radio>
         </n-space>
       </n-radio-group>
       <n-date-picker v-model:value="dateRange" type="daterange" clearable />
       <section v-if="scope === 'image' || scope === 'media'" class="timeline-editor__section">
-        <h4>{{ t('39fc0f7f8f04d6fe') }}</h4>
+        <h4>{{ t('imageCategories' /* i18n: 图片分类 */) }}</h4>
         <n-select
           v-model:value="imageInclude"
           multiple
           filterable
           clearable
-          :placeholder="t('6d41fb186558e2da')"
+          :placeholder="t('includeCategoriesEmptyAll' /* i18n: 包含分类（空 = 全部） */)"
           :options="imageOptions"
         />
         <n-select
@@ -38,18 +38,18 @@
           multiple
           filterable
           clearable
-          :placeholder="t('9404c4ea4561629c')"
+          :placeholder="t('excludeCategories' /* i18n: 排除分类 */)"
           :options="imageOptions"
         />
       </section>
       <section v-if="scope === 'video' || scope === 'media'" class="timeline-editor__section">
-        <h4>{{ t('6dd4a67fb7701240') }}</h4>
+        <h4>{{ t('videoCategories' /* i18n: 视频分类 */) }}</h4>
         <n-select
           v-model:value="videoInclude"
           multiple
           filterable
           clearable
-          :placeholder="t('6d41fb186558e2da')"
+          :placeholder="t('includeCategoriesEmptyAll' /* i18n: 包含分类（空 = 全部） */)"
           :options="videoOptions"
         />
         <n-select
@@ -57,7 +57,7 @@
           multiple
           filterable
           clearable
-          :placeholder="t('9404c4ea4561629c')"
+          :placeholder="t('excludeCategories' /* i18n: 排除分类 */)"
           :options="videoOptions"
         />
       </section>
@@ -66,7 +66,7 @@
         multiple
         filterable
         clearable
-        :placeholder="t('f5028957a27474f3')"
+        :placeholder="t('tagsAnd' /* i18n: 标签（AND） */)"
         :options="tagOptions"
       />
       <n-select
@@ -74,7 +74,7 @@
         multiple
         filterable
         clearable
-        :placeholder="t('ff23ae745eaf9677')"
+        :placeholder="t('charactersAnd' /* i18n: 角色（AND） */)"
         :options="characterOptions"
       />
       <n-select
@@ -82,18 +82,18 @@
         multiple
         filterable
         clearable
-        :placeholder="t('82e1865d2717b709')"
+        :placeholder="t('performersAnd' /* i18n: 扮演者（AND） */)"
         :options="personOptions"
       />
       <n-checkbox v-model:checked="includeUntimed">
-        {{ t('017c0977a2f5e34b') }}
+        {{ t('includeUnknownDates' /* i18n: 包含未知时间 */) }}
       </n-checkbox>
       <div class="timeline-editor__actions">
         <n-button @click="$emit('update:show', false)">
-          {{ t('76882f60d46d99d1') }}
+          {{ t('cancel' /* i18n: 取消 */) }}
         </n-button>
         <n-button type="primary" :loading="busy" :disabled="!name.trim()" @click="save">
-          {{ t('9fe16103b2e338ac') }}
+          {{ t('save' /* i18n: 保存 */) }}
         </n-button>
       </div>
     </div>
@@ -135,17 +135,19 @@ const props = defineProps<{
 const library = useLibraryStore()
 const kind = computed(() => props.kind ?? 'timeline')
 const kindLabel = computed(() =>
-  kind.value === 'map' ? t('a0aa1ca32ada36d8') : t('8f7cfd14630b68e7'),
+  kind.value === 'map' ? t('map' /* i18n: 地图 */) : t('timeline' /* i18n: 时间线 */),
 )
 const namePlaceholder = computed(() =>
-  kind.value === 'map' ? t('783fbbe2c3ea78a5') : t('74f1334c2120cb66'),
+  kind.value === 'map'
+    ? t('mapRuleNameEG2026' /* i18n: 地图规则名称，例如 2026 旅行 */)
+    : t('timelineNameEG2026Convention' /* i18n: 时间线名称，例如 2026 漫展 */),
 )
 const dialogTitle = computed(() => {
   return props.view
-    ? t('17911e59c508f8f2', {
+    ? t('editName1' /* i18n: 编辑{name1} */, {
         name1: kindLabel.value,
       })
-    : t('867b0149c58f964f', {
+    : t('newName1' /* i18n: 新建{name1} */, {
         name1: kindLabel.value,
       })
 })
@@ -304,16 +306,16 @@ async function save(): Promise<void> {
     emit('update:show', false)
     notify.toast.success(
       props.view
-        ? t('0e0ba2e87532c938', {
+        ? t('name1Saved' /* i18n: {name1}已保存 */, {
             name1: kindLabel.value,
           })
-        : t('f8c8ce04f4e38150', {
+        : t('name1Created' /* i18n: {name1}已创建 */, {
             name1: kindLabel.value,
           }),
     )
   } catch (error) {
     notify.fromError(error, {
-      context: t('a06fc968b23e5cf4', {
+      context: t('saveName1' /* i18n: 保存{name1} */, {
         name1: kindLabel.value,
       }),
     })

@@ -20,7 +20,7 @@
   - 顶栏导入：选类型与文件/文件夹，复制进库并 sha256 去重。新导入写 `thumbs/grid.webp`；旧资源仍可能拉原图。封面：手选锁定、旁海报、抽帧、音频内嵌、exe/lnk、EPUB/PDF/cbz。图片 EXIF 拍摄时间可手改；机身/镜头/ISO/光圈/快门只读展示（Pillow，不写回文件）。拍摄时间旧库不自动回填（有独立回填接口）。
   - 番剧/AV：作品级 Resource + 季集树（A-min）。整理、字幕组、女优仍 OUT。
   - 搜排：标题/作者/描述/分类/标签/文件名 LIKE；顶栏跨类型；标签多选 AND。壳层主题：内置 + 一份本机 css，顶栏批量条。
-  - 刮削：`/scrape/jobs` 搜索与确认回填。视频 TMDB + B 站公开稿件（BV、链接或名称）。番剧 Bangumi + 蜜柑发现。图片填公网页面链接，读 Open Graph（D-20260923-05）。确认队列按字段勾选。**番剧按季刮削**（D-20261122-01）：`scrape_jobs.season` 记录目标，预览旧值与写入都按季；贴 `bgm.tv/subject/N` 或 `bangumi:N` 可直取条目；作品级档案在第 1 季没有自有档案时同步为第 1 季档案；季封面落 `seasonNN-cover.*`（role=`season_cover`），季面板在季无档案时回退展示作品级档案；蜜柑候选标题/海报按真实搜索结果解析。
+  - 刮削：`/scrape/jobs` 搜索与确认回填。视频 TMDB + B 站公开稿件（BV、链接或名称）。番剧 Bangumi + 蜜柑发现。图片刮削已决定移除（D-20261129-01）；AV 刮削未接入，入口标「未接入」，批量报错是预期。确认队列按字段勾选。**番剧按季刮削**（D-20261122-01）：`scrape_jobs.season` 记录目标，预览旧值与写入都按季；贴 `bgm.tv/subject/N` 或 `bangumi:N` 可直取条目；作品级档案在第 1 季没有自有档案时同步为第 1 季档案；季封面落 `seasonNN-cover.*`（role=`season_cover`），季面板在季无档案时回退展示作品级档案；蜜柑候选标题/海报按真实搜索结果解析。
   - 下载：**已移除**（D-20261007-01）：不自建下载，统一委托第三方成熟下载器；原 HTTP 直链/磁力第一刀代码与测试已删除。下载产物按下载器自身目录结构存放，本应用不管理；入库只靠监视下载目录增量导入。
   - 设置：刮削凭证、系统路径与备份、按类型的消费渠道（内嵌 / 系统 / 自定义命令；工作目录默认只留在工作台）。自定义命令由主进程拆词执行，`{path}` 单独成参。
   - 工作目录：顶栏添加本地文件夹（只登记路径，不复制不扫描）。信息栏待办与备注。再次点击不打开文件夹。回收站里的同一路径再次添加会恢复。
@@ -44,7 +44,9 @@
   - **扮演者实体已实现**（`person-dimension`，2026-10-22）：`0024` 新增 persons/person_aliases/resource_persons；扮演者 CRUD、别名、资源多对多、批量设置、合并；`/persons` 人物页聚合图片/视频并显示相关角色；类型页/时间线/地图支持按扮演者筛选；角色↔扮演者通过共同关联资源派生。
   - **地图/GPS 已实现**（`photo-timeline-map` 后续，2026-10-20；2026-10-21 切换引擎并独立入口）：顶级「地图」`/maps` 与 `/maps/:id` 使用 Leaflet + MarkerCluster，内置 LayersControl 切换 OSM/Esri 浅色/深色底图，按 GPS 聚类；地图规则复用 `saved_views` 的 `kind='map'`，可新建/编辑/删除；`resources.map_visible` 独立控制加入地图（NULL=有 GPS 自动纳入，1=加入，0=排除），导入向导与信息栏可设置；图片/视频均解析 GPS（视频读取 ffprobe location/QuickTime ISO6709），地图查询使用 GPS + `map_visible`，不依赖时间线可见性；聚合点取簇内首张缩略图并叠加数量角标，单点使用缩略图圆形标记；点击聚合点查看该位置缩略图，点击缩略图打开资源，打开资源后保留聚合面板；右侧「城市 / 地点」面板使用本地城市库做最近城市分组（不上传坐标），点击城市聚焦；`PhotoTile` 返回 `lat/lng`；不引入反向地理编码或轨迹；OSM/Esri 在线瓦片会暴露当前地图视口/瓦片请求，不上传照片或精确坐标字段。
   - **应用内更新已实现**（`app-update`，2026-10-18）：electron-updater + GitHub Releases；启动/设置页检查、更新公告、下载、重启安装；版本 0.1.1 为首个 updater 版本（需手动装一次），之后 `v*` tag 由 CI 发布 Release；**v0.1.2 Release 已于 2026-10-19 发布成功（5 个资产）**；更新说明清洗、下载速度/剩余时间、手动下载兜底已在工作区实现，**不在 0.1.2 包内，待下个版本发布**；仍未签名，自动更新慢受 GitHub 网络影响；完整更新链路待安装版手验。
-  - **分区可见性已实现**（`section-visibility`，2026-10-07）：代码配置 `HIDDEN_SECTIONS`（`domain/visibility.ts`，默认 `/av /anime /novel /comic /game /model`）统一控制菜单、路由直达（重定向首页）、导入向导类型、首页概览卡；`/` 不可隐藏；搜索与合集混排不过滤；不改后端/DB，清空配置即恢复；`/anime` 于安装包反馈后追加；待 Electron 手验。
+  - **分区可见性已实现**（`section-visibility`，2026-10-07）：代码配置 `HIDDEN_SECTIONS`（`domain/visibility.ts`，默认 `/av /anime /novel /comic /game /model`）控制类型页签、路由直达（重定向首页）、导入向导类型、首页概览卡；2026-11-29 起侧栏菜单改由 `domain/capabilities.ts` 的 `status` 派生（`adapting` 显示并标「适配中」，`planned` 不进菜单），`HIDDEN_SECTIONS` 不再决定菜单；`/` 不可隐藏；搜索与合集混排不过滤；不改后端/DB，清空配置即恢复；待 Electron 手验。
+  - **类型优先 IA 第一刀已实现**（`ia-v2`，2026-11-29）：侧栏改为「资源库（九类）/组织（合集/搜索/回收站）/工具（AI/提示词）」；角色/人物/时间线/地图新增 `/library/:type/...` 入口，列表按关联资源类型过滤（后端 `?type=`，`resourceCount` 只统计该类型）；旧路径保留、详情深链不变；能力表 `domain/capabilities.ts` 为菜单与类型内入口唯一来源；文档见 `docs/requirements/features/ia-v2/设计.md`。
+  - **i18n 与搜索真源已收口**（2026-11-29）：1036 个哈希键改为可读 camelCase 键，zh/en 同步补全，en.ts 不再是中文副本；57 处硬编码中文抽为 key；搜索词唯一写入 `browseQuery.setQuery`（顶栏/搜索页/浏览筛选只派生）；合集写入走 `ensureCollection`/`addResourceIds`；实体编辑器、列表页、详情页、播放器骨架抽为共享组件/hook；新增 `check:import-boundaries` 与 `openapi:check` 发布门禁。
   - **Windows 生产包与校验流水线已实现**（`production-packaging`，2026-10-07）：`pnpm release:win` 一条命令产出 NSIS 安装包 + 绿色版 zip + SHA256；后端 PyInstaller onedir 随包（无需用户 Python）；生产态数据/日志落 `%APPDATA%/local-resource-manager`；verify 强制冻结后端 `/health` 冒烟；GitHub Actions `release-windows.yml` 复用同一入口；应用图标已设计（`build/icon.ico`，`build/generate-icon.py` 可复现）；安装目录默认 `%LOCALAPPDATA%\Programs\资源管理器`（可执行名保持 ASCII）；安装器提供「创建桌面快捷方式」复选框（默认勾选，静默安装仍创建）；安装与 dev 手工回归待跑。
 
 ### 怎么做的（路径级）

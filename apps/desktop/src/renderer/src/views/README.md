@@ -3,7 +3,6 @@
 ```
 views/
 ├── Home/index.vue       # 首页概览
-├── TypeBrowse/index.vue # 所有库类型网格（路由 meta.resourceType）
 └── Trash/index.vue      # 回收站
 ```
 

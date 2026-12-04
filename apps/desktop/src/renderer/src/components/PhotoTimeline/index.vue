@@ -4,7 +4,7 @@
       <n-select
         size="small"
         clearable
-        :placeholder="t('a627570a0e9eae8a')"
+        :placeholder="t('year' /* i18n: 年份 */)"
         :options="yearOptions"
         :value="year"
         class="photo-timeline__year"
@@ -13,7 +13,7 @@
       <n-select
         size="small"
         clearable
-        :placeholder="t('2cd5f5bb13e0fcf5')"
+        :placeholder="t('month' /* i18n: 月份 */)"
         :options="monthOptions"
         :value="month"
         class="photo-timeline__month-filter"
@@ -24,7 +24,7 @@
         multiple
         clearable
         filterable
-        :placeholder="t('f5028957a27474f3')"
+        :placeholder="t('tagsAnd' /* i18n: 标签（AND） */)"
         :options="tagOptions"
         :value="tagIds"
         class="photo-timeline__tags"
@@ -35,7 +35,7 @@
         multiple
         clearable
         filterable
-        :placeholder="t('f20d0caa37bfee65')"
+        :placeholder="t('characters' /* i18n: 角色 */)"
         :options="characterOptions"
         :value="characterIds"
         class="photo-timeline__characters"
@@ -46,7 +46,7 @@
         multiple
         clearable
         filterable
-        :placeholder="t('3d32d1a3e6899e5a')"
+        :placeholder="t('actors' /* i18n: 扮演者 */)"
         :options="personOptions"
         :value="personIds"
         class="photo-timeline__characters"
@@ -57,17 +57,17 @@
         :checked="includeAll"
         @update:checked="(checked: boolean) => (includeAll = checked)"
       >
-        {{ t('9ca5d213057e8a3c') }}
+        {{ t('showAllPhotos' /* i18n: 显示全部照片 */) }}
       </n-checkbox>
       <n-checkbox
         size="small"
         :checked="includeUntimed"
         @update:checked="(checked: boolean) => (includeUntimed = checked)"
       >
-        {{ t('017c0977a2f5e34b') }}
+        {{ t('includeUnknownDates' /* i18n: 包含未知时间 */) }}
       </n-checkbox>
       <n-button v-if="!embedded" size="small" :loading="backfilling" @click="runBackfill">
-        {{ t('a46193e439389ac9') }}
+        {{ t('backfillCaptureTime' /* i18n: 回填拍摄时间 */) }}
       </n-button>
     </div>
 
@@ -104,7 +104,12 @@
       <div v-if="loading" class="photo-timeline__skeleton">
         <span v-for="index in 3" :key="index" class="photo-timeline__skeleton-row" />
       </div>
-      <EmptyGuide v-else-if="!timeline || timeline.total === 0" :hint="t('6a5c462488e1179c')" />
+      <EmptyGuide
+        v-else-if="!timeline || timeline.total === 0"
+        :hint="
+          t('noPhotosToShowYetAfter' /* i18n: 还没有可显示的照片。导入后可按拍摄时间在这里浏览。 */)
+        "
+      />
       <template v-else>
         <div class="photo-timeline__virtual-spacer" :style="{ height: `${totalSize}px` }">
           <div
@@ -122,13 +127,7 @@
               <div class="photo-timeline__day-section">
                 <div class="photo-timeline__day-head">
                   <span class="photo-timeline__day-label">
-                    {{
-                      t('20e41e60b7d1e790', {
-                        name1: virtualDays[vItem.index].day.count,
-                        name2: dayLabel(virtualDays[vItem.index].date),
-                        name3: virtualDays[vItem.index].day.count,
-                      })
-                    }}
+                    {{ formatDayTitle(virtualDays[vItem.index]) }}
                   </span>
                   <div class="photo-timeline__day-actions">
                     <n-button
@@ -139,8 +138,8 @@
                     >
                       {{
                         dateNotes[virtualDays[vItem.index].date]
-                          ? t('b5e269b32f93de32')
-                          : t('638deb6b8e5050b2')
+                          ? t('editNote' /* i18n: 编辑备注 */)
+                          : t('addNote' /* i18n: 添加备注 */)
                       }}
                     </n-button>
                     <n-button
@@ -153,7 +152,7 @@
                         )
                       "
                     >
-                      {{ t('ec40a9738bb66be4') }}
+                      {{ t('viewDay' /* i18n: 查看当天 */) }}
                     </n-button>
                   </div>
                 </div>
@@ -193,7 +192,10 @@
             </template>
           </div>
         </div>
-        <p class="photo-timeline__total">{{ t('9fdefe565a393b3f') }} {{ timeline.total }} 张</p>
+        <p class="photo-timeline__total">
+          {{ t('total' /* i18n: 共 */) }}
+          {{ t('hardcodedCImageCount' /* i18n: {count} 张 */, { count: timeline.total }) }}
+        </p>
       </template>
     </div>
     <TimelineNoteModal
@@ -229,7 +231,9 @@ import type {
   SavedViewFilters,
   TimelineScope,
 } from '@/domain'
-import { useTimelineVirtual } from '@/hooks/useTimelineVirtual'
+import { photoViewScopeFor } from '@/domain/capabilities'
+import { photoDayMessage } from '@/domain/photo'
+import { useTimelineVirtual, type VirtualDay } from '@/hooks/useTimelineVirtual'
 import { useTimelineNotes } from '@/hooks/useTimelineNotes'
 import { useTimelineOptions } from '@/hooks/useTimelineOptions'
 import { useTimelineFilters } from '@/hooks/useTimelineFilters'
@@ -285,6 +289,8 @@ const library = useLibraryStore()
 
 const timeline = ref<PhotoTimelineData | null>(null)
 const loading = ref(false)
+let loadGeneration = 0
+const effectiveScope = computed(() => props.scope ?? photoViewScopeFor(props.type) ?? 'image')
 const backfilling = ref(false)
 const { includeAll, includeUntimed, year, month, tagIds, characterIds, personIds, readQuery } =
   useTimelineFilters(props)
@@ -299,7 +305,7 @@ const yearOptions = Array.from({ length: 10 }, (_, index) => {
 })
 const monthOptions = Array.from({ length: 12 }, (_, index) => {
   const value = index + 1
-  return { label: t('57ce658da127cf49', { name1: value }), value }
+  return { label: t('monthName1' /* i18n: {name1} 月 */, { name1: value }), value }
 })
 
 const {
@@ -359,16 +365,21 @@ function openPhoto(id: number): void {
   )
 }
 
+function formatDayTitle(day: VirtualDay): string {
+  const { key, values } = photoDayMessage(day.unknown ? null : dayLabel(day.date), day.day.count)
+  return t(key, values)
+}
+
 async function load(): Promise<void> {
+  const generation = ++loadGeneration
   loading.value = true
   try {
-    const scope = (props.scope ?? props.type) as TimelineScope
     const imageRule: CategoryRule = props.scope
       ? props.rules.image
       : { include: props.categoryIds, exclude: [] }
     const videoRule: CategoryRule = props.scope ? props.rules.video : { include: [], exclude: [] }
-    timeline.value = await getPhotoTimeline({
-      scope,
+    const result = await getPhotoTimeline({
+      scope: effectiveScope.value,
       characterIds: props.characterIds.length
         ? props.characterIds
         : props.hideFilters
@@ -403,11 +414,14 @@ async function load(): Promise<void> {
       dateTo: props.hideFilters ? props.rules.dateTo : null,
       includeUntimed: props.hideFilters ? props.rules.includeUntimed : includeUntimed.value,
     })
+    if (generation !== loadGeneration) return
+    timeline.value = result
     await loadDateNotes()
   } catch (error) {
-    notify.fromError(error, { context: t('e3bbc4d851170c60') })
+    if (generation === loadGeneration)
+      notify.fromError(error, { context: t('getPhotoTimeline' /* i18n: 获取照片时间线 */) })
   } finally {
-    loading.value = false
+    if (generation === loadGeneration) loading.value = false
   }
 }
 
@@ -416,15 +430,18 @@ async function runBackfill(): Promise<void> {
   try {
     const result = await backfillPhotos()
     notify.toast.success(
-      t('f3731557c189b0df', {
-        name1: result.scanned,
-        name2: result.takenAtUpdated,
-        name3: result.gpsUpdated,
-      }),
+      t(
+        'scannedName1PhotosName2DatesAnd' /* i18n: 已扫描 {name1} 张：补时间 {name2}，补位置 {name3} */,
+        {
+          name1: result.scanned,
+          name2: result.takenAtUpdated,
+          name3: result.gpsUpdated,
+        },
+      ),
     )
     await load()
   } catch (error) {
-    notify.fromError(error, { context: t('a46193e439389ac9') })
+    notify.fromError(error, { context: t('backfillCaptureTime' /* i18n: 回填拍摄时间 */) })
   } finally {
     backfilling.value = false
   }
@@ -439,6 +456,12 @@ function openDay(date: string | null): void {
   })
 }
 
+async function reloadPreservingScroll(): Promise<void> {
+  const top = scrollRef.value?.scrollTop ?? 0
+  await load()
+  await nextTick()
+  if (scrollRef.value) scrollRef.value.scrollTop = top
+}
 watch(
   [
     includeAll,
@@ -462,27 +485,18 @@ watch(
 
 watch(
   () =>
-    props.scope === 'media'
+    effectiveScope.value === 'media'
       ? library.resourceRevision('image') + library.resourceRevision('video')
-      : library.resourceRevision(props.type),
-  async () => {
-    const top = scrollRef.value?.scrollTop ?? 0
-    await load()
-    await nextTick()
-    if (scrollRef.value) scrollRef.value.scrollTop = top
-  },
+      : library.resourceRevision(effectiveScope.value),
+  reloadPreservingScroll,
 )
 
 watch(
   () => library.watchRevision,
   async () => {
-    const type = library.watchType
-    if (type !== 'image' && type !== 'video') return
-    if (props.scope !== 'media' && type !== props.type) return
-    const top = scrollRef.value?.scrollTop ?? 0
-    await load()
-    await nextTick()
-    if (scrollRef.value) scrollRef.value.scrollTop = top
+    const type = photoViewScopeFor(library.watchType)
+    if (!type || (effectiveScope.value !== 'media' && type !== effectiveScope.value)) return
+    await reloadPreservingScroll()
   },
 )
 
@@ -524,7 +538,7 @@ onMounted(() => {
   min-width: 18px;
   border: 0;
   border-radius: 3px;
-  background: var(--sm-color-bg-muted, #e5e7eb);
+  background: var(--sm-color-bg-muted);
   color: var(--sm-color-text-muted);
   font-size: 10px;
   overflow: hidden;
@@ -643,7 +657,7 @@ onMounted(() => {
   margin: 0 0 8px;
   padding: 8px 10px;
   border-left: 3px solid var(--sm-color-primary, #6366f1);
-  background: var(--sm-color-bg-muted, #f5f5f5);
+  background: var(--sm-color-bg-muted);
   border-radius: 4px;
   font-size: 12px;
   line-height: 1.5;
@@ -686,6 +700,6 @@ onMounted(() => {
   display: block;
   height: 180px;
   border-radius: 6px;
-  background: var(--sm-color-bg-muted, #f1f1f1);
+  background: var(--sm-color-bg-muted);
 }
 </style>

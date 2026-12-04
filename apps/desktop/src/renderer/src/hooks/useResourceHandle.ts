@@ -1,4 +1,5 @@
 import {
+  getResources,
   patchResource as patchResourceApi,
   postResourceCover as postCoverApi,
   postResourceSubtitle as postSubtitleApi,
@@ -11,12 +12,29 @@ import {
   batchResources as batchResourcesApi,
 } from '@/infrastructure/http'
 import type { Resource } from '@/domain'
+import { isCollectionCard } from '@/domain/collection'
 import type {
   ResourcePatch,
   TodoPatch,
   ResourceBatchAction,
   ResourceBatchResult,
 } from '@/infrastructure/http/resources'
+
+export async function collectTrashedIds(limit: number): Promise<number[]> {
+  const ids: number[] = []
+  let afterCreatedAt: string | undefined
+  let afterId: number | undefined
+  for (;;) {
+    const page = await getResources({ status: 'trashed', limit, afterCreatedAt, afterId })
+    const resources = page.items.filter((item): item is Resource => !isCollectionCard(item))
+    ids.push(...resources.flatMap((item) => (item.id === undefined ? [] : [item.id])))
+    if (!page.hasMore || resources.length === 0) return ids
+    const last = resources.at(-1)
+    afterCreatedAt = page.nextCreatedAt ?? last?.createdAt ?? undefined
+    afterId = page.nextId ?? last?.id
+    if (afterId === undefined) return ids
+  }
+}
 
 export function useResourceHandle() {
   const patchResource = (resourceId: number, patch: ResourcePatch): Promise<Resource> => {

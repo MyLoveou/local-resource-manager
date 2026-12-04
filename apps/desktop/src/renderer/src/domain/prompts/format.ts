@@ -39,10 +39,10 @@ export function pinyinOf(zh: string, dict: Record<string, string>): string {
 export function shrinkImage(file: File, max = 384): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onerror = () => reject(new Error(t('2d4e1bc346da8671')))
+    reader.onerror = () => reject(new Error(t('failedToReadImage' /* i18n: 读取图片失败 */)))
     reader.onload = () => {
       const image = new Image()
-      image.onerror = () => reject(new Error(t('95598af31a736b27')))
+      image.onerror = () => reject(new Error(t('failedToDecodeImage' /* i18n: 解析图片失败 */)))
       image.onload = () => {
         const scale = Math.min(1, max / Math.max(image.width, image.height))
         const canvas = document.createElement('canvas')
@@ -50,7 +50,7 @@ export function shrinkImage(file: File, max = 384): Promise<string> {
         canvas.height = Math.round(image.height * scale)
         const ctx = canvas.getContext('2d')
         if (!ctx) {
-          reject(new Error(t('90c494f40254025b')))
+          reject(new Error(t('canvasUnavailable' /* i18n: 画布不可用 */)))
           return
         }
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height)

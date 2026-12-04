@@ -1,11 +1,11 @@
-<template>
+﻿<template>
   <div class="series-detail">
     <header class="series-detail__head">
       <button type="button" class="series-detail__back" @click="goBack">
-        {{ t('53981d59f2d6dd55') }}
+        {{ t('back3' /* i18n: ← 返回 */) }}
       </button>
       <h1 class="series-detail__title">
-        {{ resource?.title || t('069aa5c9b5a69ca9') }}
+        {{ resource?.title || t('loading' /* i18n: 加载中… */) }}
       </h1>
       <span v-if="counts" class="series-detail__counts">{{ counts }}</span>
     </header>
@@ -13,7 +13,7 @@
     <p v-if="error" class="series-detail__error">
       {{ error }}
       <button type="button" @click="load">
-        {{ t('a1b7385e20997749') }}
+        {{ t('retry' /* i18n: 重试 */) }}
       </button>
     </p>
 
@@ -21,17 +21,17 @@
       <aside class="series-detail__aside">
         <img v-if="coverSrc" class="series-detail__cover" :src="coverSrc" alt="" />
         <div v-else class="series-detail__cover series-detail__cover--empty">
-          {{ t('709586a0fa427aa7') }}
+          {{ t('noCover' /* i18n: 无封面 */) }}
         </div>
         <dl class="series-detail__meta">
           <dt v-if="resource.sourceName">
-            {{ t('33e98190d02aad21') }}
+            {{ t('originalName' /* i18n: 原始名 */) }}
           </dt>
           <dd v-if="resource.sourceName">
             {{ resource.sourceName }}
           </dd>
-          <dt>{{ t('a455578786f455c7') }}</dt>
-          <dd>{{ resource.type === 'av' ? 'AV' : t('62210526199b942e') }}</dd>
+          <dt>{{ t('type' /* i18n: 类型 */) }}</dt>
+          <dd>{{ RESOURCE_TYPE_LABEL[resource.type] }}</dd>
         </dl>
       </aside>
 
@@ -41,7 +41,7 @@
           :resource-id="resource.id"
           :seasons="resource.seasons ?? []"
           :extras="resource.extras ?? []"
-          allow-scrape
+          :allow-scrape="canScrapeSeason"
           show-season-meta
           selectable
           :selected-file-id="selectedFileId"
@@ -52,10 +52,15 @@
           @refresh="load"
         />
         <p v-if="!hasEpisodes" class="series-detail__hint">
-          {{ t('2e72a082d3b4a7b9') }}
+          {{
+            t(
+              'thisWorkHasNoEpisodeData' /* i18n: 该作品还没有集数据。可以回到库中重新导入，或先用「补封面」生成封面。 */,
+            )
+          }}
         </p>
       </main>
       <SeasonScrape
+        v-if="canScrapeSeason"
         v-model:show="scrapeOpen"
         :resource-id="resource.id ?? 0"
         :season="scrapeSeason"
@@ -77,11 +82,20 @@ import SeasonScrape from '@/components/SeasonScrape/index.vue'
 import { getResource, resolveLibraryMediaUrl } from '@/infrastructure/http'
 import { openResource } from '@/infrastructure/consume/consumeResource'
 import { useSelectionStore } from '@/application/stores/selection'
-import type { Resource } from '@/domain'
+import {
+  RESOURCE_TYPE_LABEL,
+  canScrapeResourceType,
+  isSeriesResourceType,
+  type Resource,
+} from '@/domain'
 const route = useRoute()
 const router = useRouter()
 const selection = useSelectionStore()
 const resource = ref<Resource | null>(null)
+const canScrapeSeason = computed(() => {
+  const type = resource.value?.type
+  return type !== undefined && isSeriesResourceType(type) && canScrapeResourceType(type)
+})
 const error = ref('')
 const scrapeOpen = ref(false)
 const scrapeSeason = ref(1)
@@ -108,6 +122,7 @@ function openSeasonPanel(seasonNumber: number): void {
   selection.selectSeason(seasonNumber)
 }
 function openSeasonScrape(seasonNumber: number): void {
+  if (!canScrapeSeason.value) return
   scrapeSeason.value = seasonNumber
   scrapeOpen.value = true
 }
@@ -129,24 +144,27 @@ const counts = computed(() => {
   const episodes = episodeFileIds.value.length
   const extras = (resource.value.extras ?? []).length
   if (!seasons.length && !extras) return ''
-  return t('6dd9c3f2a8c4742e', {
-    name1: seasons.length,
-    name2: episodes,
-    name3: extras,
-  })
+  return t(
+    'seasonName1Name2EpisodesName3Extras' /* i18n: {name1} 季 · {name2} 集 · {name3} 特典 */,
+    {
+      name1: seasons.length,
+      name2: episodes,
+      name3: extras,
+    },
+  )
 })
 async function load(): Promise<void> {
   const id = Number(route.params.id)
   error.value = ''
   if (!Number.isFinite(id) || id <= 0) {
-    error.value = t('a4201660ed3e8ae4')
+    error.value = t('workNotFound' /* i18n: 作品不存在 */)
     return
   }
   try {
     resource.value = await getResource(id)
   } catch {
     resource.value = null
-    error.value = t('94e372e149fed4aa')
+    error.value = t('workNotFoundOrFailedTo' /* i18n: 作品不存在或加载失败 */)
   }
 }
 async function playEpisode(fileId: number): Promise<void> {
@@ -214,7 +232,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   aspect-ratio: 3 / 4;
   object-fit: cover;
   border-radius: 8px;
-  background: var(--sm-color-bg-muted, #eee);
+  background: var(--sm-color-bg-muted);
 }
 
 .series-detail__cover--empty {

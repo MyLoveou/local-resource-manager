@@ -14,7 +14,13 @@ from pathlib import Path
 from app.settings.application.errors import SettingsError
 from app.settings.domain.constants import KEY_SYSTEM
 
-_PATH_COLUMNS = (("files", "path"), ("ai_vectors", "source_path"), ("download_tasks", "save_path"))
+_PATH_COLUMNS = (
+    ("files", "path"),
+    ("ai_vectors", "source_path"),
+    ("ai_index_version_vectors", "source_path"),
+    ("ai_index_stage_vectors", "source_path"),
+    ("download_tasks", "save_path"),
+)
 _TARGET_SUBDIRS = (
     ("library_path", "library"),
     ("db_path", None),

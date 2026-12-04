@@ -15,7 +15,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Home',
     component: () => import('@/views/Home/index.vue'),
     meta: {
-      title: t('b0edab65850a4224'),
+      title: t('home' /* i18n: 首页 */),
       icon: 'home',
     },
   },
@@ -23,7 +23,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/library',
     redirect: '/library/image',
     meta: {
-      title: t('a65adfc00cb1e419'),
+      title: t('library' /* i18n: 资源库 */),
       icon: 'folder-multiple',
     },
   },
@@ -32,7 +32,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Library',
     component: libraryWorkspace,
     meta: {
-      title: t('a65adfc00cb1e419'),
+      title: t('library' /* i18n: 资源库 */),
       hideMenu: true,
     },
   },
@@ -41,7 +41,92 @@ export const routes: RouteRecordRaw[] = [
     name: 'PhotoDay',
     component: () => import('@/views/PhotoDay/index.vue'),
     meta: {
-      title: t('8f7cfd14630b68e7'),
+      title: t('timeline' /* i18n: 时间线 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/library/:type/characters',
+    name: 'TypeCharacters',
+    component: () => import('@/views/Characters/index.vue'),
+    meta: {
+      title: t('characters' /* i18n: 角色 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/library/:type/characters/:id',
+    name: 'TypeCharacterDetail',
+    component: () => import('@/views/CharacterDetail/index.vue'),
+    meta: {
+      title: t('characters' /* i18n: 角色 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/library/:type/persons',
+    name: 'TypePersons',
+    component: () => import('@/views/Persons/index.vue'),
+    meta: {
+      title: t('actors' /* i18n: 扮演者 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/library/:type/persons/:id',
+    name: 'TypePersonDetail',
+    component: () => import('@/views/PersonDetail/index.vue'),
+    meta: {
+      title: t('actors' /* i18n: 扮演者 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/library/:type/timelines',
+    name: 'TypeTimelines',
+    component: () => import('@/views/Timelines/index.vue'),
+    meta: {
+      photoView: 'timeline',
+      title: t('timeline' /* i18n: 时间线 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/library/:type/timelines/:id',
+    name: 'TypeTimelineDetail',
+    component: () => import('@/views/TimelineDetail/index.vue'),
+    meta: {
+      photoView: 'timeline',
+      title: t('timeline' /* i18n: 时间线 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/library/:type/maps',
+    name: 'TypeMaps',
+    component: () => import('@/views/Maps/index.vue'),
+    meta: {
+      photoView: 'map',
+      title: t('map' /* i18n: 地图 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/library/:type/maps/:id',
+    name: 'TypeMapDetail',
+    component: () => import('@/views/MapDetail/index.vue'),
+    meta: {
+      photoView: 'map',
+      title: t('map' /* i18n: 地图 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/library/:type/series/:id',
+    name: 'TypeSeriesDetail',
+    component: () => import('@/views/SeriesDetail/index.vue'),
+    meta: {
+      title: t('works' /* i18n: 作品 */),
       hideMenu: true,
     },
   },
@@ -50,7 +135,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'SeriesDetail',
     component: () => import('@/views/SeriesDetail/index.vue'),
     meta: {
-      title: t('45fcf54cec4af4ba'),
+      title: t('works' /* i18n: 作品 */),
       hideMenu: true,
     },
   },
@@ -59,7 +144,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Prompts',
     component: () => import('@/views/Prompts/index.vue'),
     meta: {
-      title: t('8f8cbffa6c0b3613'),
+      title: t('prompts' /* i18n: 提示词 */),
       icon: 'tag-text-outline',
     },
   },
@@ -68,7 +153,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Characters',
     component: () => import('@/views/Characters/index.vue'),
     meta: {
-      title: t('f20d0caa37bfee65'),
+      title: t('characters' /* i18n: 角色 */),
       icon: 'account-group',
     },
   },
@@ -77,7 +162,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'CharacterDetail',
     component: () => import('@/views/CharacterDetail/index.vue'),
     meta: {
-      title: t('f20d0caa37bfee65'),
+      title: t('characters' /* i18n: 角色 */),
       hideMenu: true,
     },
   },
@@ -86,7 +171,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Persons',
     component: () => import('@/views/Persons/index.vue'),
     meta: {
-      title: t('3d32d1a3e6899e5a'),
+      title: t('actors' /* i18n: 扮演者 */),
       icon: 'account-star',
     },
   },
@@ -95,7 +180,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'PersonDetail',
     component: () => import('@/views/PersonDetail/index.vue'),
     meta: {
-      title: t('3d32d1a3e6899e5a'),
+      title: t('actors' /* i18n: 扮演者 */),
       hideMenu: true,
     },
   },
@@ -104,7 +189,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'AI',
     component: () => import('@/views/AI/index.vue'),
     meta: {
-      title: t('a819cb74b49eb492'),
+      title: t('aiCenter' /* i18n: AI 中心 */),
       icon: 'robot',
       menuGroup: 'tools',
     },
@@ -114,7 +199,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Timelines',
     component: () => import('@/views/Timelines/index.vue'),
     meta: {
-      title: t('8f7cfd14630b68e7'),
+      title: t('timeline' /* i18n: 时间线 */),
       icon: 'chart-timeline-variant',
     },
   },
@@ -123,7 +208,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Maps',
     component: () => import('@/views/Maps/index.vue'),
     meta: {
-      title: t('a0aa1ca32ada36d8'),
+      title: t('map' /* i18n: 地图 */),
       icon: 'map',
     },
   },
@@ -132,7 +217,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'MapDetail',
     component: () => import('@/views/MapDetail/index.vue'),
     meta: {
-      title: t('a0aa1ca32ada36d8'),
+      title: t('map' /* i18n: 地图 */),
       hideMenu: true,
     },
   },
@@ -141,21 +226,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'TimelineDetail',
     component: () => import('@/views/TimelineDetail/index.vue'),
     meta: {
-      title: t('8f7cfd14630b68e7'),
-      hideMenu: true,
-    },
-  },
-  {
-    path: '/photos',
-    redirect: '/timelines/all',
-    meta: {
-      hideMenu: true,
-    },
-  },
-  {
-    path: '/photos/day/:date',
-    redirect: (to) => `/library/image/day/${String(to.params.date ?? '')}`,
-    meta: {
+      title: t('timeline' /* i18n: 时间线 */),
       hideMenu: true,
     },
   },
@@ -164,7 +235,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Search',
     component: () => import('@/views/Search/index.vue'),
     meta: {
-      title: t('eeadb5464fbb0f5a'),
+      title: t('search' /* i18n: 搜索 */),
       hideMenu: true,
     },
   },
@@ -174,7 +245,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Collections',
     component: () => import('@/views/Collections/index.vue'),
     meta: {
-      title: t('83fa08fa680ad053'),
+      title: t('collections' /* i18n: 合集 */),
       icon: 'folder-multiple',
     },
   },
@@ -183,7 +254,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'CollectionDetail',
     component: () => import('@/views/CollectionDetail/index.vue'),
     meta: {
-      title: t('83fa08fa680ad053'),
+      title: t('collections' /* i18n: 合集 */),
       hideMenu: true,
     },
   },
@@ -192,7 +263,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'Trash',
     component: () => import('@/views/Trash/index.vue'),
     meta: {
-      title: t('6cce120d360606c8'),
+      title: t('trash' /* i18n: 回收站 */),
       icon: 'delete',
     },
   },

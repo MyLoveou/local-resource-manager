@@ -110,6 +110,10 @@ class RelocateRequest(StrictApiModel):
     target_dir: str
 
 
+class ReleaseRelocationRequest(StrictApiModel):
+    release_token: str
+
+
 class RelocateStatusOut(ApiModel):
     """迁移进度：phase 为 idle/preparing/copying/rewriting/done/error。"""
 
@@ -121,6 +125,7 @@ class RelocateStatusOut(ApiModel):
 
 
 class RelocateResult(ApiModel):
+    release_token: str | None = None
     """迁移完成后的新位置；重启后生效。"""
 
     data_root: str

@@ -13,27 +13,27 @@
         </div>
       </div>
       <div class="timeline-detail__actions">
-        <n-button v-if="savedView" size="small" @click="noteOpen = true">
-          {{ t('ee52ffc8f0907a43') }}
+        <n-button v-if="view" size="small" @click="noteOpen = true">
+          {{ t('note2' /* i18n: 备注 */) }}
         </n-button>
-        <n-button v-if="savedView" size="small" @click="editOpen = true">
-          {{ t('2058a4d2874aeb56') }}
+        <n-button v-if="view" size="small" @click="editOpen = true">
+          {{ t('editRule' /* i18n: 编辑规则 */) }}
         </n-button>
         <n-popconfirm
-          v-if="savedView"
-          :positive-text="t('2c3ce618b0eef584')"
-          :negative-text="t('76882f60d46d99d1')"
+          v-if="view"
+          :positive-text="t('delete' /* i18n: 删除 */)"
+          :negative-text="t('cancel' /* i18n: 取消 */)"
           @positive-click="remove"
         >
           <template #trigger>
             <n-button size="small" type="error" ghost>
-              {{ t('2c3ce618b0eef584') }}
+              {{ t('delete' /* i18n: 删除 */) }}
             </n-button>
           </template>
-          删除时间线不会删除资源。
+          {{ t('hardcodedBDeleteTimelineKeepsResources' /* i18n: 删除时间线不会删除资源。 */) }}
         </n-popconfirm>
-        <n-button size="small" @click="router.push('/timelines')">
-          {{ t('10dad0f15fc9874e') }}
+        <n-button size="small" @click="router.push(backPath)">
+          {{ t('back2' /* i18n: 返回 */) }}
         </n-button>
       </div>
     </header>
@@ -41,28 +41,23 @@
       <span class="timeline-detail__scope">{{ scopeLabel }}</span>
       <n-button-group size="small">
         <n-button :type="layout === 'stream' ? 'primary' : 'default'" @click="setLayout('stream')">
-          {{ t('8f7cfd14630b68e7') }}
+          {{ t('timeline' /* i18n: 时间线 */) }}
         </n-button>
         <n-button :type="layout === 'grid' ? 'primary' : 'default'" @click="setLayout('grid')">
-          {{ t('344540b4ac1b703c') }}
+          {{ t('grid' /* i18n: 网格 */) }}
         </n-button>
       </n-button-group>
     </div>
     <div class="timeline-detail__body">
-      <PhotoTimeline :scope="scope" :rules="rules" :layout="layout" hide-filters />
+      <PhotoTimeline v-if="!loading" :scope="scope" :rules="rules" :layout="layout" hide-filters />
     </div>
-    <TimelineEditorModal
-      v-if="savedView"
-      v-model:show="editOpen"
-      :view="savedView"
-      @saved="onSaved"
-    />
+    <TimelineEditorModal v-if="view" v-model:show="editOpen" :view="view" @saved="onSaved" />
     <TimelineNoteModal
-      v-if="savedView"
+      v-if="view"
       v-model:show="noteOpen"
-      :saved-view-id="savedView.id"
+      :saved-view-id="view.id"
       :note="viewNote"
-      @saved="onNoteSaved"
+      @saved="viewNote = $event"
       @deleted="viewNote = null"
     />
   </div>
@@ -71,142 +66,48 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NButtonGroup, NPopconfirm } from 'naive-ui'
 import PhotoTimeline from '@/components/PhotoTimeline/index.vue'
 import TimelineEditorModal from '@/components/TimelineEditorModal/index.vue'
 import TimelineNoteModal from '@/components/TimelineNoteModal/index.vue'
-import { notify } from '@/application/notify'
-import {
-  deleteSavedView,
-  getSavedView,
-  getSavedViewNote,
-  type TimelineNote,
-} from '@/infrastructure/http'
-import { useLibraryStore } from '@/application/stores/library'
-import type { SavedView, SavedViewFilters, TimelineScope } from '@/domain'
+import { emptyFilters, useSavedViewDetail } from '@/hooks/useSavedViewDetail'
+import { useSavedViewNote } from '@/hooks/useTimelineNotes'
+import type { SavedViewFilters } from '@/domain'
 const route = useRoute()
 const router = useRouter()
-const library = useLibraryStore()
-const savedView = ref<SavedView | null>(null)
-const viewNote = ref<TimelineNote | null>(null)
+const { view, loading, load, onSaved, remove, subtitle, title, scopeLabel, scope, backPath } =
+  useSavedViewDetail('timeline')
+const viewNote = useSavedViewNote(() => view.value?.id)
 const editOpen = ref(false)
 const noteOpen = ref(false)
 const layout = ref<'stream' | 'grid'>('stream')
 function setLayout(next: 'stream' | 'grid'): void {
   layout.value = next
-  const query = {
-    ...route.query,
-  }
+  const query = { ...route.query }
   if (next === 'grid') query.view = 'grid'
   else delete query.view
-  void router.replace({
-    query,
-  })
+  void router.replace({ query })
 }
-const scope = computed<TimelineScope>(() => savedView.value?.scope ?? 'media')
-const rules = computed<SavedViewFilters>(
-  () =>
-    savedView.value?.filters ?? {
-      image: {
-        include: [],
-        exclude: [],
-      },
-      video: {
-        include: [],
-        exclude: [],
-      },
-      tagIds: [],
-      characterIds: [],
-      personIds: [],
-      includeUntimed: false,
-    },
-)
-const title = computed(() => savedView.value?.name ?? t('9192c6bc565ab0ad'))
-const scopeLabel = computed(() =>
-  scope.value === 'media'
-    ? t('0269734a3ad510b7')
-    : scope.value === 'image'
-      ? t('4b495f516f31bf40')
-      : t('83b0495158a7f9ec'),
-)
-const subtitle = computed(() => {
-  const filter = savedView.value?.filters
-  if (!filter) return t('4579bd7181374e6b')
-  const dates =
-    filter.dateFrom || filter.dateTo
-      ? `${filter.dateFrom ?? '…'} ~ ${filter.dateTo ?? '…'}`
-      : t('edf37fd59ae0f260')
-  return `${scopeLabel.value} · ${dates}`
-})
-async function load(): Promise<void> {
+const rules = computed<SavedViewFilters>(() => view.value?.filters ?? emptyFilters(false))
+function loadFromRoute(): void {
   const raw = String(route.params.id ?? 'all')
-  if (raw === 'all') {
-    savedView.value = null
-    viewNote.value = null
+  const id = Number(raw)
+  if (raw !== 'all' && (!Number.isSafeInteger(id) || id <= 0)) {
+    void router.replace(backPath.value)
     return
   }
-  try {
-    const view = await getSavedView(Number(raw))
-    savedView.value = view
-    viewNote.value = null
-    if (view.id != null) {
-      try {
-        viewNote.value = await getSavedViewNote(view.id)
-      } catch (error) {
-        notify.fromError(error, {
-          context: t('4935ab9050b72674'),
-        })
-      }
-    }
-  } catch (error) {
-    notify.fromError(error, {
-      context: t('a5463073fdbd1cd5'),
-    })
-    void router.replace('/timelines')
-  }
+  void load(raw === 'all' ? null : id)
 }
-function onSaved(next: SavedView): void {
-  savedView.value = next
-}
-function onNoteSaved(note: TimelineNote): void {
-  viewNote.value = note
-}
-async function remove(): Promise<void> {
-  if (!savedView.value) return
-  try {
-    await deleteSavedView(savedView.value.id)
-    library.invalidate({
-      savedViews: true,
-      home: true,
-    })
-    notify.toast.success(t('daa08d51b30de4c1'))
-    void router.push('/timelines')
-  } catch (error) {
-    notify.fromError(error, {
-      context: t('82a2c6f7565055d6'),
-    })
-  }
-}
-watch(
-  () => route.params.id,
-  () => {
-    void load()
-  },
-)
+watch(() => [route.params.type, route.params.id], loadFromRoute, { immediate: true })
 watch(
   () => route.query.view,
   (raw) => {
     layout.value = raw === 'grid' ? 'grid' : 'stream'
   },
-  {
-    immediate: true,
-  },
+  { immediate: true },
 )
-onMounted(() => {
-  void load()
-})
 </script>
 
 <style scoped lang="less">
@@ -249,7 +150,7 @@ onMounted(() => {
   margin-top: 8px;
   padding: 8px 10px;
   border-left: 3px solid var(--sm-color-primary, #6366f1);
-  background: var(--sm-color-bg-muted, #f5f5f5);
+  background: var(--sm-color-bg-muted);
   border-radius: 4px;
   font-size: 12px;
   line-height: 1.5;

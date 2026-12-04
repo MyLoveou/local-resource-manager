@@ -203,6 +203,7 @@ async def register_subtitles(
     resources: Any,
     resource_id: int,
     root: Path,
+    episode_sources: dict[Path, Path],
 ) -> int:
     """扫描源目录字幕，按集号/相似度挂到对应集上；返回挂载条数。"""
     candidates = await asyncio.to_thread(discover_subtitles, root)
@@ -213,10 +214,11 @@ async def register_subtitles(
     videos = {Path(str(row["video_path"])): row for row in rows}
 
     # 用**源视频文件名**匹配，而不是包内重命名后的路径
-    matched = match_all(list(videos.keys()), candidates)
+    matched = match_all(list(episode_sources), candidates)
     repo = SubtitleRepository(session)
     attached = 0
-    for video_path, subtitle_paths in matched.items():
+    for source, subtitle_paths in matched.items():
+        video_path = episode_sources[source]
         episode = videos.get(video_path)
         if episode is None:
             continue

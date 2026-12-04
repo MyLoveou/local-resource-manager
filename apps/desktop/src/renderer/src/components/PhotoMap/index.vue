@@ -2,20 +2,23 @@
   <div class="photo-map">
     <div ref="mapEl" class="photo-map__canvas" />
     <div v-if="loading" class="photo-map__hint">
-      {{ t('21d07dc2866669c4') }}
+      {{ t('readingGpsPoints' /* i18n: 正在读取 GPS 点… */) }}
     </div>
     <div v-else-if="points.length === 0" class="photo-map__hint">
-      {{ t('f84f9e014e09bc9f') }}
+      {{ t('theCurrentTimelineHasNoPhotos' /* i18n: 当前时间线没有带 GPS 的图片或视频。 */) }}
     </div>
     <div v-if="clusterOpen" class="photo-map__cluster">
       <div class="photo-map__cluster-head">
-        <strong>{{ t('173c8509b897e329') }} {{ clusterCount }} 张</strong>
+        <strong
+          >{{ t('currentLocation' /* i18n: 当前位置 · */) }}
+          {{ t('hardcodedCImageCount' /* i18n: {count} 张 */, { count: clusterCount }) }}</strong
+        >
         <div class="photo-map__cluster-actions">
           <n-button text size="tiny" @click="zoomCluster">
-            {{ t('81f6eb2fbc1025b2') }}
+            {{ t('zoomIn' /* i18n: 放大 */) }}
           </n-button>
           <n-button text size="tiny" @click="clusterOpen = false">
-            {{ t('40ca42b5d43c9ba4') }}
+            {{ t('close' /* i18n: 关闭 */) }}
           </n-button>
         </div>
       </div>
@@ -29,7 +32,7 @@
           @click="openPoint(point)"
         >
           <img v-if="point.thumb" :src="thumbUrl(point.thumb)" :alt="point.title" />
-          <span>{{ point.title || t('6a3475c1e0666c2d') }}</span>
+          <span>{{ point.title || t('unnamed' /* i18n: 未命名 */) }}</span>
         </button>
       </div>
     </div>
@@ -40,12 +43,12 @@
         :aria-expanded="!placesCollapsed"
         @click="placesCollapsed = !placesCollapsed"
       >
-        <span>{{ t('7f9dae98632d58b3') }}</span>
+        <span>{{ t('cityPlace' /* i18n: 城市 / 地点 */) }}</span>
         <span class="photo-map__places-count"
-          >{{ cityGroups.length }} {{ t('43c3e9646c0de2f9') }}</span
+          >{{ cityGroups.length }} {{ t('items3' /* i18n: 个 */) }}</span
         >
         <span class="photo-map__places-toggle">{{
-          placesCollapsed ? t('18ed789ba0adf619') : t('72b0e30e0441778d')
+          placesCollapsed ? t('expand' /* i18n: 展开 */) : t('collapse' /* i18n: 收起 */)
         }}</span>
       </button>
       <div v-if="!placesCollapsed" class="photo-map__places-list">
@@ -59,14 +62,15 @@
         >
           <span class="photo-map__place-name">{{ group.city }}</span>
           <span class="photo-map__place-meta">
-            {{ group.province || group.country }} · {{ group.count }} {{ t('db3f56a157195c06') }}
+            {{ group.province || group.country }} · {{ group.count }}
+            {{ t('photos' /* i18n: 张 */) }}
           </span>
         </button>
         <p v-if="citiesLoading" class="photo-map__places-empty">
-          {{ t('68be92021ccd6a4a') }}
+          {{ t('identifyingCities' /* i18n: 正在识别城市… */) }}
         </p>
         <p v-else-if="cityGroups.length === 0" class="photo-map__places-empty">
-          {{ t('f9768a875d705834') }}
+          {{ t('noCitiesYet' /* i18n: 暂无城市 */) }}
         </p>
       </div>
     </div>
@@ -366,9 +370,9 @@ function initMap(): void {
   L.control
     .layers(
       {
-        'OSM 标准': osm,
-        浅色: light,
-        深色: dark,
+        [t('hardcodedCOsmStandard' /* i18n: OSM 标准 */)]: osm,
+        [t('hardcodedCLight' /* i18n: 浅色 */)]: light,
+        [t('hardcodedCDark' /* i18n: 深色 */)]: dark,
       },
       {},
       {
@@ -438,7 +442,7 @@ async function loadPoints(): Promise<void> {
     })
   } catch (error) {
     notify.fromError(error, {
-      context: t('ef0b4b88c31bcdf3'),
+      context: t('readGpsFromMap' /* i18n: 读取地图 GPS */),
     })
   } finally {
     loading.value = false
@@ -485,7 +489,7 @@ onBeforeUnmount(() => {
   background: var(--sm-color-bg-surface);
   color: var(--sm-color-text-muted);
   font-size: 13px;
-  box-shadow: var(--sm-shadow-card, 0 4px 16px rgba(0, 0, 0, 0.12));
+  box-shadow: var(--sm-shadow-card);
 }
 
 .photo-map__cluster {
@@ -501,7 +505,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: color-mix(in srgb, var(--sm-color-bg-surface) 92%, transparent);
   backdrop-filter: blur(12px);
-  box-shadow: var(--sm-shadow-card, 0 8px 24px rgba(0, 0, 0, 0.18));
+  box-shadow: var(--sm-shadow-card);
 }
 
 .photo-map__cluster-head {
@@ -566,7 +570,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--sm-color-border);
   border-radius: 10px;
   background: color-mix(in srgb, var(--sm-color-bg-surface) 92%, transparent);
-  box-shadow: var(--sm-shadow-card, 0 8px 24px rgba(0, 0, 0, 0.18));
+  box-shadow: var(--sm-shadow-card);
   backdrop-filter: blur(12px);
 }
 
@@ -664,7 +668,7 @@ onBeforeUnmount(() => {
   border-radius: 9px;
   background: color-mix(in srgb, var(--sm-color-bg-surface) 92%, transparent);
   color: var(--sm-color-text);
-  box-shadow: var(--sm-shadow-card, 0 4px 16px rgba(0, 0, 0, 0.12));
+  box-shadow: var(--sm-shadow-card);
   backdrop-filter: blur(10px);
 }
 
@@ -691,7 +695,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--sm-color-border);
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: var(--sm-shadow-card, 0 4px 16px rgba(0, 0, 0, 0.12));
+  box-shadow: var(--sm-shadow-card);
 }
 
 :deep(.leaflet-bar a) {
@@ -734,7 +738,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   border: 2px solid rgba(255, 255, 255, 0.92);
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: linear-gradient(135deg, var(--sm-color-primary), var(--sm-color-accent));
   box-shadow: 0 4px 14px rgba(79, 70, 229, 0.42);
   color: #fff;
   font-size: 12px;
@@ -771,7 +775,7 @@ onBeforeUnmount(() => {
   padding: 0 5px;
   border: 2px solid #fff;
   border-radius: 999px;
-  background: #4f46e5;
+  background: var(--sm-color-primary);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
   color: #fff;
   font-size: 10px;

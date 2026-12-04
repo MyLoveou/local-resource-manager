@@ -1,0 +1,231 @@
+{
+  "apps/desktop/src/renderer/src/components/AI/AIJobsPanel.vue": [
+    "@/application/stores/ai"
+  ],
+  "apps/desktop/src/renderer/src/components/AI/AIModelsPanel.vue": [
+    "@/application/stores/ai"
+  ],
+  "apps/desktop/src/renderer/src/components/AI/AISimilarPanel.vue": [
+    "@/infrastructure/consume/consumeResource",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/AIInsightPanel/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/AISuggestionsPanel/index.vue": [
+    "@/application/stores/ai",
+    "@/infrastructure/http",
+    "@/infrastructure/http/collections"
+  ],
+  "apps/desktop/src/renderer/src/components/AudioPlayerOverlay/index.vue": [
+    "@/application/stores/audioPlayer"
+  ],
+  "apps/desktop/src/renderer/src/components/BrowseControls/index.vue": [
+    "@/application/stores/browseQuery",
+    "@/application/stores/viewOptions"
+  ],
+  "apps/desktop/src/renderer/src/components/CategoryManageModal/index.vue": [
+    "@/application/stores/categoryTree",
+    "@/application/stores/library"
+  ],
+  "apps/desktop/src/renderer/src/components/CollectionCard/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/EpisodeList/index.vue": [
+    "@/infrastructure/http",
+    "@/infrastructure/http/seriesAssets"
+  ],
+  "apps/desktop/src/renderer/src/components/ImageViewerHost/index.vue": [
+    "@/infrastructure/viewer/createInlineImageViewer"
+  ],
+  "apps/desktop/src/renderer/src/components/ImageViewerOverlay/index.vue": [
+    "@/application/stores/imageViewer",
+    "@/infrastructure/http",
+    "@/infrastructure/shell/openLibraryFile"
+  ],
+  "apps/desktop/src/renderer/src/components/ImportWizard/index.vue": [
+    "@/infrastructure/http/suggestions"
+  ],
+  "apps/desktop/src/renderer/src/components/InfoPanel/InfoPanelDetailTab.vue": [
+    "@/infrastructure/http",
+    "@/infrastructure/shell/openLibraryFile"
+  ],
+  "apps/desktop/src/renderer/src/components/ModelPreviewOverlay/index.vue": [
+    "@/application/stores/modelPreview"
+  ],
+  "apps/desktop/src/renderer/src/components/PhotoMap/index.vue": [
+    "@/infrastructure/consume/consumeResource",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/PhotoTimeline/PhotoRow.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/PhotoTimeline/index.vue": [
+    "@/application/stores/library",
+    "@/application/stores/selection",
+    "@/infrastructure/consume/consumeResource",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/PromptComposer/index.vue": [
+    "@/infrastructure/http/prompts"
+  ],
+  "apps/desktop/src/renderer/src/components/Prompts/PromptLibraryDrawer.vue": [
+    "@/infrastructure/http/prompts"
+  ],
+  "apps/desktop/src/renderer/src/components/ResourceBrowser/index.vue": [
+    "@/application/stores/audioPlayer",
+    "@/application/stores/browseQuery",
+    "@/application/stores/imageViewer",
+    "@/application/stores/library",
+    "@/application/stores/modelPreview",
+    "@/application/stores/selection",
+    "@/application/stores/shellBatch",
+    "@/application/stores/videoPlayer",
+    "@/application/stores/viewOptions",
+    "@/infrastructure/consume/consumeResource",
+    "@/infrastructure/consume/players",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/ScrapeConfirmQueue/ScrapeApplyFields.vue": [
+    "@/infrastructure/http/scrape"
+  ],
+  "apps/desktop/src/renderer/src/components/ScrapeConfirmQueue/ScrapeCandidateList.vue": [
+    "@/infrastructure/http/scrape"
+  ],
+  "apps/desktop/src/renderer/src/components/ScrapeConfirmQueue/index.vue": [
+    "@/application/stores/library",
+    "@/infrastructure/http",
+    "@/infrastructure/http/scrape"
+  ],
+  "apps/desktop/src/renderer/src/components/SeasonPanel/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/SettingsModal/SystemPathsPanel.vue": [
+    "@/application/stores/library",
+    "@/infrastructure/http/photos",
+    "@/infrastructure/http/settings"
+  ],
+  "apps/desktop/src/renderer/src/components/SettingsModal/index.vue": [
+    "@/application/stores/update",
+    "@/infrastructure/http/settings"
+  ],
+  "apps/desktop/src/renderer/src/components/SuggestionBadge/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/SuggestionReview/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/TimelineEditorModal/index.vue": [
+    "@/application/stores/library",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/TimelineNoteModal/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/components/ToolBar/BatchBar.vue": [
+    "@/application/stores/shellBatch"
+  ],
+  "apps/desktop/src/renderer/src/components/ToolBar/BatchModals.vue": [
+    "@/application/stores/categoryTree",
+    "@/application/stores/library",
+    "@/application/stores/shellBatch",
+    "@/infrastructure/http",
+    "@/infrastructure/http/collections"
+  ],
+  "apps/desktop/src/renderer/src/components/UpdateBanner/index.vue": [
+    "@/application/stores/update"
+  ],
+  "apps/desktop/src/renderer/src/components/VideoPlayer/index.vue": [
+    "@/infrastructure/http/audio",
+    "@/infrastructure/subtitles/assOverlay"
+  ],
+  "apps/desktop/src/renderer/src/components/VideoPlayerOverlay/index.vue": [
+    "@/application/stores/videoPlayer",
+    "@/infrastructure/http",
+    "@/infrastructure/http/audio",
+    "@/infrastructure/http/seriesAssets"
+  ],
+  "apps/desktop/src/renderer/src/components/WorkDirectoryModal/index.vue": [
+    "@/application/stores/library",
+    "@/infrastructure/http/workbench"
+  ],
+  "apps/desktop/src/renderer/src/ui/layouts/InfoPanel/InfoPanelCollectionsModal.vue": [
+    "@/application/stores/library",
+    "@/infrastructure/http/collections"
+  ],
+  "apps/desktop/src/renderer/src/ui/layouts/InfoPanel/index.vue": [
+    "@/application/stores/categoryTree",
+    "@/application/stores/library",
+    "@/application/stores/selection",
+    "@/infrastructure/http",
+    "@/infrastructure/http/audio"
+  ],
+  "apps/desktop/src/renderer/src/ui/layouts/ToolBar/index.vue": [
+    "@/application/stores/ai",
+    "@/application/stores/browseQuery",
+    "@/application/stores/library",
+    "@/application/stores/selection",
+    "@/application/stores/shellBatch",
+    "@/application/stores/theme",
+    "@/application/stores/update",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/views/AI/index.vue": [
+    "@/application/stores/ai",
+    "@/infrastructure/consume/consumeResource",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/views/CharacterDetail/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/views/Characters/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/views/CollectionDetail/index.vue": [
+    "@/application/stores/library",
+    "@/application/stores/selection",
+    "@/infrastructure/consume/consumeResource",
+    "@/infrastructure/http",
+    "@/infrastructure/http/collections"
+  ],
+  "apps/desktop/src/renderer/src/views/Collections/index.vue": [
+    "@/application/stores/library",
+    "@/application/stores/viewOptions",
+    "@/infrastructure/http/collections"
+  ],
+  "apps/desktop/src/renderer/src/views/Home/index.vue": [
+    "@/application/stores/library",
+    "@/infrastructure/consume/consumeResource",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/views/LibraryWorkspace/index.vue": [
+    "@/application/stores/browseQuery",
+    "@/application/stores/categoryTree",
+    "@/application/stores/library"
+  ],
+  "apps/desktop/src/renderer/src/views/Maps/index.vue": [
+    "@/application/stores/library",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/views/PersonDetail/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/views/Persons/index.vue": [
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/views/Prompts/index.vue": [
+    "@/infrastructure/http/prompts"
+  ],
+  "apps/desktop/src/renderer/src/views/Search/index.vue": [
+    "@/application/stores/browseQuery"
+  ],
+  "apps/desktop/src/renderer/src/views/SeriesDetail/index.vue": [
+    "@/application/stores/selection",
+    "@/infrastructure/consume/consumeResource",
+    "@/infrastructure/http"
+  ],
+  "apps/desktop/src/renderer/src/views/Timelines/index.vue": [
+    "@/application/stores/library",
+    "@/infrastructure/http"
+  ]
+}

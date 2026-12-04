@@ -25,6 +25,7 @@ DONE = "done"
 FAILED = "failed"
 CANCELLED = "cancelled"
 INTERRUPTED = "interrupted"
+SUPERSEDED = "superseded"
 
 ACTIVE_STATES = (QUEUED, RUNNING)
 RETENTION_DAYS = 7
@@ -69,6 +70,19 @@ async def create(
     except Exception:  # noqa: BLE001 - 唯一索引冲突即视为重复
         await session.rollback()
         return None
+
+
+async def requeue_import(session: AsyncSession, task_id: str) -> bool:
+    result = await session.execute(text('''
+        UPDATE tasks SET state = :queued, done = 0, total = 0, percent = 0, error = NULL,
+                         finished_at = NULL, started_at = NULL
+        WHERE id = :id AND kind = :kind AND state IN (:failed, :cancelled, :interrupted)
+          AND NOT EXISTS (SELECT 1 FROM tasks active WHERE active.kind = tasks.kind
+                          AND active.dedupe_key = tasks.dedupe_key AND active.state IN (:queued, :running))
+    '''), {'id': task_id, 'kind': KIND_IMPORT, 'queued': QUEUED, 'running': RUNNING,
+           'failed': FAILED, 'cancelled': CANCELLED, 'interrupted': INTERRUPTED})
+    await session.commit()
+    return result.rowcount == 1
 
 
 async def start(session: AsyncSession, task_id: str) -> None:
@@ -162,9 +176,10 @@ async def recover_on_startup(session: AsyncSession) -> dict[str, int]:
         result = await session.execute(
             text(
                 "UPDATE tasks SET state = :interrupted, heartbeat_at = :now"
-                " WHERE state = :running"
+                " WHERE state = :running OR (state = :queued AND kind = :import_kind)"
             ),
-            {"interrupted": INTERRUPTED, "running": RUNNING, "now": _now()},
+            {"interrupted": INTERRUPTED, "running": RUNNING, "queued": QUEUED,
+             "import_kind": KIND_IMPORT, "now": _now()},
         )
         await session.commit()
         interrupted = result.rowcount or 0
@@ -206,10 +221,11 @@ async def prune(session: AsyncSession, days: int = RETENTION_DAYS) -> int:
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
     result = await session.execute(
         text(
-            "DELETE FROM tasks WHERE state IN (:done, :failed, :cancelled)"
+            "DELETE FROM tasks WHERE state IN (:done, :failed, :cancelled, :superseded)"
             " AND COALESCE(finished_at, created_at) < :cutoff"
         ),
-        {"done": DONE, "failed": FAILED, "cancelled": CANCELLED, "cutoff": cutoff},
+        {"done": DONE, "failed": FAILED, "cancelled": CANCELLED,
+         "superseded": SUPERSEDED, "cutoff": cutoff},
     )
     await session.commit()
     return result.rowcount or 0

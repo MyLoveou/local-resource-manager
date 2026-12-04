@@ -6,6 +6,7 @@ from app.library.api.deps import get_repos
 from app.library.application.photos import PhotoTimelineService
 from app.library.application.schemas import PhotoBackfillResult, ThumbnailBackfillResult, PhotoTimeline
 from app.library.domain.models import CategoryRule, ResourceType
+from app.library.domain.type_profile import PHOTO_VIEW_TYPES
 from app.library.infrastructure.repositories import ResourceRepository, TaskSummaryRepository
 
 router = APIRouter(prefix="/photos", tags=["library-photos"])
@@ -42,29 +43,26 @@ async def photo_timeline(
     service: PhotoTimelineService = Depends(_service),
 ) -> PhotoTimeline:
     """Timeline by scope (image/video/media); per-type include/exclude rules."""
-    if scope not in ("image", "video", "media"):
+    if scope != "media" and scope not in PHOTO_VIEW_TYPES:
         raise HTTPException(status_code=422, detail="invalid scope")
     if type_ is not None:
         scope = type_.value
     legacy_categories = list(category_ids or [])
     if category_id is not None:
         legacy_categories.append(category_id)
-    image_include = list(image_category_ids or [])
-    video_include = list(video_category_ids or [])
-    if scope == "image":
-        image_include.extend(legacy_categories)
-    elif scope == "video":
-        video_include.extend(legacy_categories)
+    includes = {"image": list(image_category_ids or []), "video": list(video_category_ids or [])}
+    if scope in includes:
+        includes[scope].extend(legacy_categories)
     return await service.timeline(
         include_all=include_all,
         scope=scope,
         year=year,
         month=month,
         image_rule=CategoryRule(
-            include=image_include, exclude=list(image_exclude_category_ids or [])
+            include=includes["image"], exclude=list(image_exclude_category_ids or [])
         ),
         video_rule=CategoryRule(
-            include=video_include, exclude=list(video_exclude_category_ids or [])
+            include=includes["video"], exclude=list(video_exclude_category_ids or [])
         ),
         tag_ids=tag_ids,
         date_from=date_from,

@@ -1,5 +1,11 @@
 <template>
-  <div v-show="player.visible" class="audio-player-overlay" role="dialog" aria-modal="true">
+  <div
+    v-show="player.visible"
+    ref="overlayRef"
+    class="audio-player-overlay"
+    role="dialog"
+    aria-modal="true"
+  >
     <div class="audio-player-overlay__panel">
       <input
         class="audio-player-overlay__progress"
@@ -15,7 +21,7 @@
           circle
           quaternary
           :disabled="!player.hasPrev"
-          :aria-label="t('c8ab281c366b190d')"
+          :aria-label="t('previousTrack' /* i18n: 上一首 */)"
           @click="player.prev"
         >
           <template #icon>
@@ -28,7 +34,7 @@
           size="small"
           circle
           quaternary
-          :aria-label="playing ? t('0dee1893403b6fb8') : t('6cef178c677c26e2')"
+          :aria-label="playing ? t('pause' /* i18n: 暂停 */) : t('play' /* i18n: 播放 */)"
           @click="togglePlay"
         >
           <template #icon>
@@ -42,7 +48,7 @@
           circle
           quaternary
           :disabled="!player.hasNext"
-          :aria-label="t('c2f429c1e1d8d183')"
+          :aria-label="t('nextTrack' /* i18n: 下一首 */)"
           @click="player.next"
         >
           <template #icon>
@@ -63,7 +69,7 @@
       class="audio-player-overlay__close"
       size="small"
       circle
-      :aria-label="t('40ca42b5d43c9ba4')"
+      :aria-label="t('close' /* i18n: 关闭 */)"
       @click="close"
     >
       <template #icon>
@@ -79,46 +85,28 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { NButton, NIcon } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import { Howl } from 'howler'
 import { useAudioPlayerStore } from '@/application/stores/audioPlayer'
-import { getResource, resolveLibraryMediaUrl } from '@/infrastructure/http'
-import { FILE_ROLE, type Resource } from '@/domain'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { useOverlayEscape } from '@/hooks/useOverlayEscape'
+import { usePlayerResource } from '@/hooks/usePlayerResource'
 
 const player = useAudioPlayerStore()
-const current = ref<Resource | null>(null)
+const overlayRef = ref<HTMLElement | null>(null)
+const overlayVisible = computed(() => player.visible)
+useFocusTrap(overlayRef, overlayVisible)
+const { src } = usePlayerResource(
+  () => player.currentId,
+  () => player.visible,
+)
 const playing = ref(false)
 const progress = ref(0)
 const volume = ref(80)
 let howl: Howl | null = null
 let timer: number | null = null
-
-watch(
-  () => [player.visible, player.currentId] as const,
-  async ([visible, id]) => {
-    if (!visible || id == null) {
-      current.value = null
-      return
-    }
-    if (current.value?.id !== id) current.value = null
-    try {
-      const row = await getResource(id)
-      if (player.visible && player.currentId === id) current.value = row
-    } catch {
-      if (player.currentId === id) current.value = null
-    }
-  },
-  { immediate: true },
-)
-
-const src = computed(() => {
-  if (player.currentId == null || !player.visible) return ''
-  const files = current.value?.files ?? []
-  const primary = files.find((file) => file.role === FILE_ROLE.PRIMARY) ?? files[0]
-  return resolveLibraryMediaUrl(primary?.contentUrl ?? '')
-})
 
 function stopTimer(): void {
   if (timer != null) {
@@ -184,20 +172,14 @@ function close(): void {
   player.close()
 }
 
-function onKey(event: KeyboardEvent): void {
-  if (!player.visible || event.key !== 'Escape') return
-  event.preventDefault()
-  close()
-}
+useOverlayEscape(overlayVisible, close, { allowInTypingTarget: true })
 
 watch(src, (value) => {
   if (value) load()
   else unload()
 })
 
-onMounted(() => window.addEventListener('keydown', onKey))
 onUnmounted(() => {
-  window.removeEventListener('keydown', onKey)
   unload()
 })
 </script>
@@ -206,7 +188,7 @@ onUnmounted(() => {
 .audio-player-overlay {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: var(--sm-z-overlay);
   display: flex;
   align-items: center;
   justify-content: center;

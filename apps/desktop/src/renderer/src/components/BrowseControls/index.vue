@@ -4,7 +4,7 @@
       size="small"
       clearable
       :placeholder="placeholder"
-      :value="localQ"
+      :value="draftQ"
       @update:value="onQ"
       @keydown.enter.prevent="flushQ"
     />
@@ -16,7 +16,11 @@
       @update:value="(value: string) => patch({ sort: value })"
     />
     <n-button size="small" @click="toggleOrder">
-      {{ session.order === 'desc' ? t('7141ff9cbed4d42f') : t('2f64bf2e81e2bf21') }}
+      {{
+        session.order === 'desc'
+          ? t('descending' /* i18n: 降序 */)
+          : t('ascending' /* i18n: 升序 */)
+      }}
     </n-button>
     <n-select
       size="small"
@@ -24,7 +28,7 @@
       multiple
       filterable
       clearable
-      :placeholder="t('48626949531bd197')"
+      :placeholder="t('tags' /* i18n: 标签 */)"
       :options="tagOptions"
       :value="session.tagIds"
       @update:value="(value: number[]) => patch({ tagIds: value ?? [] })"
@@ -35,7 +39,7 @@
       multiple
       filterable
       clearable
-      :placeholder="t('f20d0caa37bfee65')"
+      :placeholder="t('characters' /* i18n: 角色 */)"
       :options="characterOptions"
       :value="session.characterIds"
       @update:value="(value: number[]) => patch({ characterIds: value ?? [] })"
@@ -46,7 +50,7 @@
       multiple
       filterable
       clearable
-      :placeholder="t('3d32d1a3e6899e5a')"
+      :placeholder="t('actors' /* i18n: 扮演者 */)"
       :options="personOptions"
       :value="session.personIds"
       @update:value="(value: number[]) => patch({ personIds: value ?? [] })"
@@ -57,7 +61,7 @@
       :checked="viewOptions.includeCollected"
       @update:checked="(checked: boolean) => viewOptions.setIncludeCollected(checked)"
     >
-      {{ t('3a9889d663593c08') }}
+      {{ t('showResourcesInCollection' /* i18n: 显示合集内资源 */) }}
     </n-checkbox>
   </div>
 </template>
@@ -68,11 +72,10 @@ const { t } = useI18n()
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { NButton, NCheckbox, NInput, NSelect } from 'naive-ui'
-import { getTags, listCharacters, listPersons } from '@/infrastructure/http'
 import { SORT_LABELS, allowedSortKeys, type ResourceStatus, type ResourceType } from '@/domain'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useViewOptionsStore } from '@/application/stores/viewOptions'
-import { useLibraryStore } from '@/application/stores/library'
+import { useEntityOptions } from '@/hooks/useEntityOptions'
 
 const props = defineProps<{
   type?: ResourceType
@@ -82,12 +85,12 @@ const props = defineProps<{
 
 const browse = useBrowseQueryStore()
 const viewOptions = useViewOptionsStore()
-const library = useLibraryStore()
 const session = computed(() => browse.ensure(props.type, props.status))
-const localQ = ref(session.value.q)
-const tagOptions = ref<{ label: string; value: number }[]>([])
-const characterOptions = ref<{ label: string; value: number }[]>([])
-const personOptions = ref<{ label: string; value: number }[]>([])
+// 仅作为输入防抖草稿，真源是 session.q；无类型的浏览页与顶栏共用全局 store.q
+const draftQ = ref(session.value.q)
+const isGlobalSearch = computed(() => props.type === undefined && props.status !== 'trashed')
+const entityOptions = useEntityOptions(() => props.type)
+const { tagOptions, characterOptions, personOptions } = entityOptions
 let timer: ReturnType<typeof setTimeout> | undefined
 
 const sortOptions = computed(() =>
@@ -100,58 +103,11 @@ const sortOptions = computed(() =>
 watch(
   () => session.value.q,
   (value) => {
-    localQ.value = value
+    draftQ.value = value
   },
 )
 
-onMounted(() => {
-  void loadTags()
-  void loadCharacters()
-  void loadPersons()
-})
-
-watch(
-  () => props.type,
-  () => {
-    void loadTags()
-  },
-)
-
-watch(
-  () => library.tagsRevision,
-  () => {
-    void loadTags()
-  },
-)
-
-async function loadCharacters(): Promise<void> {
-  try {
-    const characters = await listCharacters()
-    characterOptions.value = characters.map((character) => ({
-      label: character.workName ? `${character.name} · ${character.workName}` : character.name,
-      value: character.id,
-    }))
-  } catch {
-    characterOptions.value = []
-  }
-}
-
-async function loadPersons(): Promise<void> {
-  try {
-    const persons = await listPersons()
-    personOptions.value = persons.map((person) => ({ label: person.name, value: person.id }))
-  } catch {
-    personOptions.value = []
-  }
-}
-
-async function loadTags(): Promise<void> {
-  // 本类标签：给类型时只拉该类型实际打过的标签；全库页不传类型（全部标签）
-  const tags = await getTags(props.type)
-  tagOptions.value = tags.flatMap((tag) =>
-    tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }],
-  )
-}
+onMounted(() => void entityOptions.reload())
 
 onUnmounted(() => {
   if (timer) clearTimeout(timer)
@@ -171,17 +127,20 @@ function patch(partial: {
   browse.patch(props.type, props.status, partial)
 }
 
+function commitQ(): void {
+  if (isGlobalSearch.value) browse.setQuery(draftQ.value)
+  else patch({ q: draftQ.value })
+}
+
 function onQ(value: string): void {
-  localQ.value = value
+  draftQ.value = value
   if (timer) clearTimeout(timer)
-  timer = setTimeout(() => {
-    patch({ q: localQ.value })
-  }, 300)
+  timer = setTimeout(commitQ, 300)
 }
 
 function flushQ(): void {
   if (timer) clearTimeout(timer)
-  patch({ q: localQ.value })
+  commitQ()
 }
 
 function toggleOrder(): void {

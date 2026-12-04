@@ -2,7 +2,7 @@
   <div class="photo-day">
     <div class="photo-day__head">
       <n-button size="small" @click="back">
-        {{ t('3f86807a888f05bd') }}
+        {{ t('backToTimeline' /* i18n: 返回时间线 */) }}
       </n-button>
       <h2 class="photo-day__title">
         {{ title }}
@@ -59,8 +59,14 @@ const tagIds = computed(() =>
         })
     : [],
 )
-const title = computed(() => (isUnknown.value ? t('84e7964345766214') : rawDate.value))
-const emptyHint = computed(() => (isUnknown.value ? t('e466b91176a838ef') : t('6e92119d64b1578b')))
+const title = computed(() =>
+  isUnknown.value ? t('unknownDate' /* i18n: 未知时间 */) : rawDate.value,
+)
+const emptyHint = computed(() =>
+  isUnknown.value
+    ? t('noPhotosWithUnknownTime' /* i18n: 没有未知时间的照片。 */)
+    : t('noPhotosMatchOnThisDay' /* i18n: 这一天没有符合条件的照片。 */),
+)
 function back(): void {
   const query: Record<string, string> = {
     view: 'timeline',

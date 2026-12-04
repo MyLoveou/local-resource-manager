@@ -61,12 +61,7 @@ try {
     rmSync(join(ROOT, dir), { recursive: true, force: true })
   }
 
-  run('类型检查', 'pnpm', ['--filter', 'desktop', 'typecheck'])
-  run('文件规模', 'pnpm', ['check:file-size'])
-  run('SFC 块检查', 'pnpm', ['check:sfc-blocks'])
-  run('i18n 边界', 'pnpm', ['check:i18n-usage'])
-  run('前端测试', 'pnpm', ['--filter', 'desktop', 'test'])
-  run('Lint', 'pnpm', ['--filter', 'desktop', 'lint'])
+  run('桌面端门禁', 'pnpm', ['check:desktop'])
   run('后端测试', python, ['-m', 'pytest', '-q', 'tests'], {
     cwd: join(ROOT, 'apps/backend'),
     shell: false,

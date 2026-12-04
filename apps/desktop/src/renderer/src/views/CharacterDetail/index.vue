@@ -1,57 +1,26 @@
 <template>
   <div v-if="character" class="character-detail">
-    <header class="character-detail__head">
-      <img
-        v-if="character.coverPath"
-        class="character-detail__cover"
-        :src="resolveLibraryMediaUrl(character.coverPath)"
-        alt=""
-      />
-      <div class="character-detail__identity">
-        <h2>{{ character.name }}</h2>
-        <p v-if="character.workName">{{ t('4fb980bac1275f98') }}{{ character.workName }}</p>
-        <p v-if="character.aliases.length">
-          {{ t('1bfbb2cc601a885d') }}{{ character.aliases.join('、') }}
-        </p>
-        <p v-if="character.description" class="character-detail__description">
-          {{ character.description }}
-        </p>
-        <span class="character-detail__count"
-          >{{ character.resourceCount }} {{ t('413ddbd77b3677a9') }}</span
-        >
-      </div>
-      <div class="character-detail__actions">
-        <n-button size="small" @click="editOpen = true">
-          {{ t('2089471ff577b2ca') }}
-        </n-button>
-        <n-button size="small" @click="mergeOpen = true">
-          {{ t('e4e4f1b86a7be27c') }}
-        </n-button>
-        <n-popconfirm
-          :positive-text="t('2c3ce618b0eef584')"
-          :negative-text="t('76882f60d46d99d1')"
-          @positive-click="remove"
-        >
-          <template #trigger>
-            <n-button size="small" type="error" ghost>
-              {{ t('2c3ce618b0eef584') }}
-            </n-button>
-          </template>
-          删除角色不会删除资源。
-        </n-popconfirm>
-        <n-button size="small" @click="router.push('/characters')">
-          {{ t('10dad0f15fc9874e') }}
-        </n-button>
-      </div>
-    </header>
+    <EntityDetailHeader
+      :name="character.name"
+      :cover-url="character.coverPath ? resolveLibraryMediaUrl(character.coverPath) : null"
+      :work-name="character.workName"
+      :aliases="character.aliases"
+      :description="character.description"
+      :resource-count="character.resourceCount"
+      :delete-hint="t('hardcodedBDeleteCharacterKeepsResources' /* i18n: 删除角色不会删除资源。 */)"
+      back-to="/characters"
+      @edit="editOpen = true"
+      @merge="mergeOpen = true"
+      @delete="remove"
+    />
 
     <div class="character-detail__bar">
       <n-button-group size="small">
         <n-button :type="layout === 'stream' ? 'primary' : 'default'" @click="layout = 'stream'">
-          {{ t('8f7cfd14630b68e7') }}
+          {{ t('timeline' /* i18n: 时间线 */) }}
         </n-button>
         <n-button :type="layout === 'grid' ? 'primary' : 'default'" @click="layout = 'grid'">
-          {{ t('344540b4ac1b703c') }}
+          {{ t('grid' /* i18n: 网格 */) }}
         </n-button>
       </n-button-group>
     </div>
@@ -67,7 +36,7 @@
     </div>
 
     <section v-if="collections.length" class="character-detail__collections">
-      <h3>{{ t('2f29c6ba06960071') }}</h3>
+      <h3>{{ t('inCollections' /* i18n: 所在合集 */) }}</h3>
       <div class="character-detail__collection-grid">
         <CollectionCard
           v-for="collection in collections"
@@ -82,32 +51,19 @@
 
     <CharacterEditorModal v-model:show="editOpen" :character="character" @saved="onSaved" />
 
-    <n-modal
+    <EntityDetailMergeModal
       v-model:show="mergeOpen"
-      preset="card"
-      :title="t('f89c5794b878e7f5')"
-      style="width: 440px"
-    >
-      <p class="character-detail__merge-hint">
-        {{ t('c61513e4218fe0ed') }}{{ character.name }}」，资源关联和别名会转移，来源角色删除。
-      </p>
-      <n-select
-        v-model:value="mergeSourceId"
-        filterable
-        :placeholder="t('6f36d273c7a29f84')"
-        :options="mergeOptions"
-      />
-      <template #footer>
-        <div class="character-detail__merge-actions">
-          <n-button @click="mergeOpen = false">
-            {{ t('76882f60d46d99d1') }}
-          </n-button>
-          <n-button type="primary" :disabled="mergeSourceId === null" @click="merge">
-            {{ t('e4e4f1b86a7be27c') }}
-          </n-button>
-        </div>
-      </template>
-    </n-modal>
+      v-model:source-id="mergeSourceId"
+      :title="t('mergeCharacters' /* i18n: 合并角色 */)"
+      :hint="
+        t('mergeAnotherCharacterInto' /* i18n: 将另一个角色合并到「 */) +
+        character.name +
+        t('hardcodedBMergeCharacterSuffix' /* i18n: 」，资源关联和别名会转移，来源角色删除。 */)
+      "
+      :placeholder="t('selectACharacterToMerge' /* i18n: 选择要合并的角色 */)"
+      :options="mergeOptions"
+      @confirm="merge"
+    />
   </div>
 </template>
 
@@ -116,9 +72,11 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NButtonGroup, NModal, NPopconfirm, NSelect } from 'naive-ui'
+import { NButton, NButtonGroup } from 'naive-ui'
 import CharacterEditorModal from '@/components/CharacterEditorModal/index.vue'
 import CollectionCard from '@/components/CollectionCard/index.vue'
+import EntityDetailHeader from '@/components/EntityDetailHeader/index.vue'
+import EntityDetailMergeModal from '@/components/EntityDetailMergeModal/index.vue'
 import PhotoTimeline from '@/components/PhotoTimeline/index.vue'
 import { notify } from '@/application/notify'
 import {
@@ -164,7 +122,7 @@ async function load(): Promise<void> {
     allCharacters.value = options
   } catch (error) {
     notify.fromError(error, {
-      context: t('1c10a45dc8868677'),
+      context: t('loadCharacter' /* i18n: 读取角色 */),
     })
     void router.replace('/characters')
   }
@@ -177,11 +135,11 @@ async function remove(): Promise<void> {
   if (!character.value) return
   try {
     await deleteCharacter(character.value.id)
-    notify.toast.success(t('079cf4ba6fef1268'))
+    notify.toast.success(t('characterDeleted' /* i18n: 角色已删除 */))
     void router.push('/characters')
   } catch (error) {
     notify.fromError(error, {
-      context: t('b98a3bc0bcaec861'),
+      context: t('deleteCharacter' /* i18n: 删除角色 */),
     })
   }
 }
@@ -193,10 +151,10 @@ async function merge(): Promise<void> {
     mergeOpen.value = false
     mergeSourceId.value = null
     await load()
-    notify.toast.success(t('058f0498d6656881'))
+    notify.toast.success(t('charactersMerged' /* i18n: 角色已合并 */))
   } catch (error) {
     notify.fromError(error, {
-      context: t('f89c5794b878e7f5'),
+      context: t('mergeCharacters' /* i18n: 合并角色 */),
     })
   }
 }
@@ -214,55 +172,6 @@ onMounted(() => {
   height: 100%;
   overflow: auto;
   padding: 20px;
-}
-
-.character-detail__head {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.character-detail__cover {
-  width: 112px;
-  height: 112px;
-  object-fit: cover;
-  border-radius: 12px;
-  background: var(--sm-color-bg-muted, #f1f1f1);
-}
-
-.character-detail__identity {
-  flex: 1;
-  min-width: 0;
-
-  h2 {
-    margin: 0;
-    font-size: 20px;
-  }
-
-  p {
-    margin: 5px 0 0;
-    color: var(--sm-color-text-muted);
-    font-size: 12px;
-  }
-}
-
-.character-detail__description {
-  max-width: 760px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-
-.character-detail__count {
-  display: inline-block;
-  margin-top: 8px;
-  color: var(--sm-color-text-muted);
-  font-size: 11px;
-}
-
-.character-detail__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .character-detail__bar {
@@ -289,17 +198,5 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 12px;
-}
-
-.character-detail__merge-hint {
-  color: var(--sm-color-text-muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.character-detail__merge-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>

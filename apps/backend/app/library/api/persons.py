@@ -9,7 +9,7 @@ from app.library.application.schemas import (
     PersonMergeRequest,
     PersonPatch,
 )
-from app.library.domain.models import CharacterBrief, Person
+from app.library.domain.models import CharacterBrief, Person, ResourceType
 from app.library.infrastructure.repositories import PersonRepository
 from app.shared.db.db import get_session
 
@@ -23,9 +23,12 @@ def _repo(session: AsyncSession = Depends(get_session)) -> PersonRepository:
 @router.get("", response_model=PersonList)
 async def list_persons(
     q: str | None = Query(default=None, max_length=200),
+    resource_type: ResourceType | None = Query(default=None, alias="type"),
     repo: PersonRepository = Depends(_repo),
 ) -> PersonList:
-    return PersonList(items=await repo.list(q))
+    return PersonList(
+        items=await repo.list(q, resource_type=resource_type.value if resource_type else None)
+    )
 
 
 @router.get("/{person_id}", response_model=Person)

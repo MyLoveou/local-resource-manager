@@ -1,51 +1,22 @@
 <template>
   <div v-if="person" class="person-detail">
-    <header class="person-detail__head">
-      <img
-        v-if="person.coverPath"
-        class="person-detail__cover"
-        :src="resolveLibraryMediaUrl(person.coverPath)"
-        alt=""
-      />
-      <div class="person-detail__identity">
-        <h2>{{ person.name }}</h2>
-        <p v-if="person.aliases.length">
-          {{ t('1bfbb2cc601a885d') }}{{ person.aliases.join('、') }}
-        </p>
-        <p v-if="person.description" class="person-detail__description">
-          {{ person.description }}
-        </p>
-        <span class="person-detail__count"
-          >{{ person.resourceCount }} {{ t('413ddbd77b3677a9') }}</span
-        >
-      </div>
-      <div class="person-detail__actions">
-        <n-button size="small" @click="editOpen = true">
-          {{ t('2089471ff577b2ca') }}
-        </n-button>
-        <n-button size="small" @click="mergeOpen = true">
-          {{ t('e4e4f1b86a7be27c') }}
-        </n-button>
-        <n-popconfirm
-          :positive-text="t('2c3ce618b0eef584')"
-          :negative-text="t('76882f60d46d99d1')"
-          @positive-click="remove"
-        >
-          <template #trigger>
-            <n-button size="small" type="error" ghost>
-              {{ t('2c3ce618b0eef584') }}
-            </n-button>
-          </template>
-          删除扮演者不会删除资源。
-        </n-popconfirm>
-        <n-button size="small" @click="router.push('/persons')">
-          {{ t('10dad0f15fc9874e') }}
-        </n-button>
-      </div>
-    </header>
+    <EntityDetailHeader
+      :name="person.name"
+      :cover-url="person.coverPath ? resolveLibraryMediaUrl(person.coverPath) : null"
+      :aliases="person.aliases"
+      :description="person.description"
+      :resource-count="person.resourceCount"
+      :delete-hint="
+        t('hardcodedBDeleteCosplayerKeepsResources' /* i18n: 删除扮演者不会删除资源。 */)
+      "
+      back-to="/persons"
+      @edit="editOpen = true"
+      @merge="mergeOpen = true"
+      @delete="remove"
+    />
 
     <div v-if="characters.length" class="person-detail__characters">
-      <span>{{ t('28910363898415de') }}</span>
+      <span>{{ t('relatedCharacters' /* i18n: 相关角色： */) }}</span>
       <button
         v-for="character in characters"
         :key="character.id"
@@ -69,32 +40,19 @@
 
     <PersonEditorModal v-model:show="editOpen" :person="person" @saved="onSaved" />
 
-    <n-modal
+    <EntityDetailMergeModal
       v-model:show="mergeOpen"
-      preset="card"
-      :title="t('419796802c1911cb')"
-      style="width: 440px"
-    >
-      <p class="person-detail__merge-hint">
-        {{ t('0d9fc747c399f33c') }}{{ person.name }}」，资源关联和别名会转移。
-      </p>
-      <n-select
-        v-model:value="mergeSourceId"
-        filterable
-        :placeholder="t('bd17f71135876c69')"
-        :options="mergeOptions"
-      />
-      <template #footer>
-        <div class="person-detail__merge-actions">
-          <n-button @click="mergeOpen = false">
-            {{ t('76882f60d46d99d1') }}
-          </n-button>
-          <n-button type="primary" :disabled="mergeSourceId === null" @click="merge">
-            {{ t('e4e4f1b86a7be27c') }}
-          </n-button>
-        </div>
-      </template>
-    </n-modal>
+      v-model:source-id="mergeSourceId"
+      :title="t('mergeCosplayer' /* i18n: 合并扮演者 */)"
+      :hint="
+        t('mergeAnotherCosplayerInto' /* i18n: 将另一个扮演者合并到「 */) +
+        person.name +
+        t('hardcodedBMergeCosplayerSuffix' /* i18n: 」，资源关联和别名会转移。 */)
+      "
+      :placeholder="t('selectACosplayerToMerge' /* i18n: 选择要合并的扮演者 */)"
+      :options="mergeOptions"
+      @confirm="merge"
+    />
   </div>
 </template>
 
@@ -103,7 +61,8 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NPopconfirm, NModal, NSelect } from 'naive-ui'
+import EntityDetailHeader from '@/components/EntityDetailHeader/index.vue'
+import EntityDetailMergeModal from '@/components/EntityDetailMergeModal/index.vue'
 import PersonEditorModal from '@/components/PersonEditorModal/index.vue'
 import PhotoTimeline from '@/components/PhotoTimeline/index.vue'
 import { notify } from '@/application/notify'
@@ -150,7 +109,7 @@ async function load(): Promise<void> {
     allPersons.value = options
   } catch (error) {
     notify.fromError(error, {
-      context: t('f63f63c91eb110d7'),
+      context: t('loadCosplayers' /* i18n: 读取扮演者 */),
     })
     void router.replace('/persons')
   }
@@ -163,11 +122,11 @@ async function remove(): Promise<void> {
   if (!person.value) return
   try {
     await deletePerson(person.value.id)
-    notify.toast.success(t('4fc79ae1115d1fe1'))
+    notify.toast.success(t('cosplayerDeleted' /* i18n: 扮演者已删除 */))
     void router.push('/persons')
   } catch (error) {
     notify.fromError(error, {
-      context: t('e9eeafc7bf368b85'),
+      context: t('deleteCosplayer' /* i18n: 删除扮演者 */),
     })
   }
 }
@@ -178,10 +137,10 @@ async function merge(): Promise<void> {
     mergeOpen.value = false
     mergeSourceId.value = null
     await load()
-    notify.toast.success(t('1d7e7c2cd1b5b277'))
+    notify.toast.success(t('cosplayerMerged' /* i18n: 扮演者已合并 */))
   } catch (error) {
     notify.fromError(error, {
-      context: t('419796802c1911cb'),
+      context: t('mergeCosplayer' /* i18n: 合并扮演者 */),
     })
   }
 }
@@ -197,52 +156,6 @@ onMounted(() => void load())
   height: 100%;
   overflow: auto;
   padding: 20px;
-}
-
-.person-detail__head {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.person-detail__cover {
-  width: 112px;
-  height: 112px;
-  object-fit: cover;
-  border-radius: 12px;
-  background: var(--sm-color-bg-muted, #f1f1f1);
-}
-
-.person-detail__identity {
-  flex: 1;
-  min-width: 0;
-
-  h2 {
-    margin: 0;
-    font-size: 20px;
-  }
-  p {
-    margin: 5px 0 0;
-    color: var(--sm-color-text-muted);
-    font-size: 12px;
-  }
-}
-
-.person-detail__description {
-  max-width: 760px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-.person-detail__count {
-  display: inline-block;
-  margin-top: 8px;
-  color: var(--sm-color-text-muted);
-  font-size: 11px;
-}
-.person-detail__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .person-detail__characters {
@@ -268,15 +181,5 @@ onMounted(() => void load())
   height: min(680px, 72vh);
   min-height: 360px;
   margin-top: 14px;
-}
-.person-detail__merge-hint {
-  color: var(--sm-color-text-muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-.person-detail__merge-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>

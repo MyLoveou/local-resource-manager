@@ -1,28 +1,32 @@
-<template>
+﻿<template>
   <div class="persons">
     <div class="persons__head">
-      <h2>{{ t('3d32d1a3e6899e5a') }}</h2>
+      <h2>{{ heading }}</h2>
       <n-button size="small" type="primary" @click="editorOpen = true">
-        {{ t('2f7b0adfad858651') }}
+        {{ t('newActor' /* i18n: 新建扮演者 */) }}
       </n-button>
     </div>
     <p class="persons__hint">
-      {{ t('472c7fb8500e8daa') }}
+      {{
+        t(
+          'theRealLifeCoserPerformerCharacters' /* i18n: 现实中的 coser/出镜者；角色与扮演者是不同维度。 */,
+        )
+      }}
     </p>
     <div class="persons__toolbar">
       <n-input
         v-model:value="q"
         size="small"
         clearable
-        :placeholder="t('5f8b47f0823dca80')"
+        :placeholder="t('searchCosplayerAlias' /* i18n: 搜索扮演者 / 别名 */)"
         @update:value="load"
       />
     </div>
     <div v-if="loading" class="persons__empty">
-      {{ t('069aa5c9b5a69ca9') }}
+      {{ t('loading' /* i18n: 加载中… */) }}
     </div>
     <div v-else-if="persons.length === 0" class="persons__empty">
-      {{ t('b6982aa7b6d790a5') }}
+      {{ t('noCosplayersYet' /* i18n: 还没有扮演者 */) }}
     </div>
     <div v-else class="persons__grid">
       <button
@@ -30,7 +34,7 @@
         :key="person.id"
         type="button"
         class="persons__card"
-        @click="router.push(`/persons/${person.id}`)"
+        @click="openPerson(person.id)"
       >
         <span class="persons__cover">
           <img
@@ -43,7 +47,7 @@
         </span>
         <span class="persons__body">
           <strong>{{ person.name }}</strong>
-          <span>{{ person.resourceCount }} {{ t('413ddbd77b3677a9') }}</span>
+          <span>{{ person.resourceCount }} {{ t('resources' /* i18n: 项资源 */) }}</span>
         </span>
       </button>
     </div>
@@ -54,30 +58,42 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { NButton, NInput } from 'naive-ui'
 import PersonEditorModal from '@/components/PersonEditorModal/index.vue'
 import { notify } from '@/application/notify'
 import { listPersons, resolveLibraryMediaUrl } from '@/infrastructure/http'
+import { profileFor } from '@/domain'
 import type { Person } from '@/domain'
+import type { ResourceType } from '@/domain/resource'
+const route = useRoute()
 const router = useRouter()
 const persons = ref<Person[]>([])
 const q = ref('')
 const loading = ref(false)
 const editorOpen = ref(false)
+const type = computed(() => (typeof route.params.type === 'string' ? route.params.type : ''))
+const heading = computed(() => {
+  const label = type.value ? profileFor(type.value as ResourceType)?.label : undefined
+  return label ? `${label} · ${t('actors' /* i18n: 扮演者 */)}` : t('actors' /* i18n: 扮演者 */)
+})
+function openPerson(id: number): void {
+  void router.push(type.value ? `/library/${type.value}/persons/${id}` : `/persons/${id}`)
+}
 async function load(): Promise<void> {
   loading.value = true
   try {
-    persons.value = await listPersons(q.value.trim() || undefined)
+    persons.value = await listPersons(q.value.trim() || undefined, type.value || undefined)
   } catch (error) {
     notify.fromError(error, {
-      context: t('f63f63c91eb110d7'),
+      context: t('loadCosplayers' /* i18n: 读取扮演者 */),
     })
   } finally {
     loading.value = false
   }
 }
+watch(type, () => void load())
 onMounted(() => void load())
 </script>
 
@@ -138,7 +154,7 @@ onMounted(() => void load())
   height: 72px;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--sm-color-bg-muted, #f1f1f1);
+  background: var(--sm-color-bg-muted);
 
   img {
     width: 100%;

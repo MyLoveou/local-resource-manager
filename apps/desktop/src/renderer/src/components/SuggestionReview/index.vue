@@ -2,30 +2,33 @@
   <n-modal
     :show="show"
     preset="card"
-    :title="t('ed1f204847bd0555')"
+    :title="t('importSuggestions' /* i18n: 导入建议 */)"
     style="width: 760px"
     @update:show="onShow"
   >
     <div class="review">
       <p v-if="loading" class="review__empty">
-        {{ t('069aa5c9b5a69ca9') }}
+        {{ t('loading' /* i18n: 加载中… */) }}
       </p>
       <p v-else-if="!groups.length" class="review__empty">
-        {{ t('9b15923d5d484e3e') }}
+        {{ t('noSuggestionsPendingReview' /* i18n: 没有待审阅的建议 */) }}
       </p>
       <template v-else>
         <div class="review__head">
-          <span class="review__count"
-            >{{ t('9fdefe565a393b3f') }} {{ total }} 条 · {{ groups.length }} 组</span
-          >
+          <span class="review__count">{{
+            t('hardcodedCReviewSummary' /* i18n: 共 {total} 条 · {groups} 组 */, {
+              total,
+              groups: groups.length,
+            })
+          }}</span>
           <n-button size="tiny" quaternary @click="selectHighOnly">
-            {{ t('a94fcc335962af06') }}
+            {{ t('selectHighConfidenceOnly' /* i18n: 只选高置信 */) }}
           </n-button>
           <n-button size="tiny" quaternary @click="selectAll">
-            {{ t('f9f1ad9cee1733b2') }}
+            {{ t('selectAll' /* i18n: 全选 */) }}
           </n-button>
           <n-button size="tiny" quaternary @click="clearAll">
-            {{ t('37b6c4ec87d7f891') }}
+            {{ t('selectNone' /* i18n: 全不选 */) }}
           </n-button>
         </div>
         <ul class="review__list">
@@ -59,10 +62,10 @@
     <template #footer>
       <div class="review__footer">
         <n-button quaternary :disabled="busy || !groups.length" @click="rejectAll">
-          {{ t('e0d4cd59e36e6d0e') }}
+          {{ t('ignoreAll' /* i18n: 全部忽略 */) }}
         </n-button>
         <n-button quaternary :disabled="busy || !selected.size" @click="rejectSelected">
-          {{ t('2c2c5bfbd4fabc89') }}
+          {{ t('ignoreSelected' /* i18n: 忽略所选 */) }}
         </n-button>
         <n-button
           type="primary"
@@ -70,7 +73,11 @@
           :loading="busy"
           @click="applySelected"
         >
-          {{ t('73afd6984a66b50e') }}{{ selected.size }}）
+          {{
+            t('hardcodedCAcceptSelectedCount' /* i18n: 采纳所选（{count}） */, {
+              count: selected.size,
+            })
+          }}
         </n-button>
       </div>
     </template>
@@ -143,7 +150,7 @@ async function load(): Promise<void> {
     if (page.total === 0) emit('changed')
   } catch (err) {
     notify.fromError(err, {
-      context: t('dd2a11588c5f16ca'),
+      context: t('failedToReadImportSuggestions' /* i18n: 读取导入建议失败 */),
     })
     groups.value = []
     total.value = 0
@@ -168,7 +175,7 @@ async function applySelected(): Promise<void> {
       groups: payload,
     })
     notify.toast.success(
-      t('0682cc811d19ee56', {
+      t('acceptedName1Suggestions' /* i18n: 已采纳 {name1} 条建议 */, {
         name1: result.accepted,
       }),
     )
@@ -176,7 +183,7 @@ async function applySelected(): Promise<void> {
     await load()
   } catch (err) {
     notify.fromError(err, {
-      context: t('5c036b0bb799eba5'),
+      context: t('failedToAcceptSuggestions' /* i18n: 采纳建议失败 */),
     })
   } finally {
     busy.value = false
@@ -191,7 +198,7 @@ async function rejectSelected(): Promise<void> {
       groups: payload,
     })
     notify.toast.success(
-      t('fa5d7bae8ffa2199', {
+      t('ignoredName1Suggestions' /* i18n: 已忽略 {name1} 条建议 */, {
         name1: result.rejected,
       }),
     )
@@ -199,7 +206,7 @@ async function rejectSelected(): Promise<void> {
     await load()
   } catch (err) {
     notify.fromError(err, {
-      context: t('40d5053bfccfbb40'),
+      context: t('failedToIgnoreSuggestions' /* i18n: 忽略建议失败 */),
     })
   } finally {
     busy.value = false
@@ -221,7 +228,7 @@ async function rejectAll(): Promise<void> {
           },
     )
     notify.toast.success(
-      t('fa5d7bae8ffa2199', {
+      t('ignoredName1Suggestions' /* i18n: 已忽略 {name1} 条建议 */, {
         name1: result.rejected,
       }),
     )
@@ -229,7 +236,7 @@ async function rejectAll(): Promise<void> {
     await load()
   } catch (err) {
     notify.fromError(err, {
-      context: t('40d5053bfccfbb40'),
+      context: t('failedToIgnoreSuggestions' /* i18n: 忽略建议失败 */),
     })
   } finally {
     busy.value = false

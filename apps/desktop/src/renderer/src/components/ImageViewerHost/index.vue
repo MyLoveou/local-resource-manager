@@ -21,7 +21,7 @@
     <div v-if="loadError" class="image-viewer-host__error">
       <p>{{ errorText }}</p>
       <n-button size="small" @click="$emit('openExternal')">
-        {{ t('b94fd6dfc4e0ccf9') }}
+        {{ t('openWithExternalApp' /* i18n: 用外部应用打开 */) }}
       </n-button>
     </div>
   </div>
@@ -53,7 +53,11 @@ let resizeFrame = 0
 let resizeTimer = 0
 let observer: ResizeObserver | null = null
 const errorText = computed(() =>
-  isLikelyUnsupportedInlineFormat(props.format) ? t('3ac3ff2c7103ec01') : t('09dbc80abfa57f09'),
+  isLikelyUnsupportedInlineFormat(props.format)
+    ? t(
+        'canTDisplayThisImageIn' /* i18n: 无法在应用内显示此图片（常见于 HEIC），请用系统看图软件打开。 */,
+      )
+    : t('canTDisplayThisImageOpen' /* i18n: 无法显示此图片，请用系统应用打开。 */),
 )
 function destroyViewer(): void {
   observer?.disconnect()

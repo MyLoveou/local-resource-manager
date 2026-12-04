@@ -1,27 +1,19 @@
 /**
  * 资源领域类型（与后端 OpenAPI 契约对齐，camelCase）
- * 后端对应：apps/backend/app/shared/models.py
+ * 后端传输类型通过 OpenAPI 声明接入，UI 保留归一化后的资源模型。
  */
 
 import type { StorageKind } from './libraryTypes'
 import type { CharacterBrief } from './character'
 import type { PersonBrief } from './person'
+import type { CollectionCardData } from './collection'
+import type { components, paths } from './api-schema'
 
 /** 资源类型。anime/av 是作品，不是单集。 */
-export type ResourceType =
-  | 'image'
-  | 'video'
-  | 'anime'
-  | 'av'
-  | 'audio'
-  | 'novel'
-  | 'game'
-  | 'model'
-  | 'comic'
-  | 'work_directory'
+export type ResourceType = components['schemas']['ResourceType']
 
 /** 资源状态：正常 / 回收站（软删）/ 文件丢失 */
-export type ResourceStatus = 'active' | 'trashed' | 'lost'
+export type ResourceStatus = components['schemas']['ResourceStatus']
 
 /** 资源（图片/视频）—— 元数据主体 */
 export interface Resource {
@@ -222,43 +214,11 @@ export function localInputToTakenAt(local: string): string | null {
 }
 
 /** 资源列表查询 */
-export interface ResourcePageQuery {
-  type?: ResourceType
-  status?: ResourceStatus
-  limit?: number
-  offset?: number
-  afterCreatedAt?: string | null
-  afterId?: number | null
-  afterKey?: string | null
-  q?: string
-  tagIds?: number[]
-  categoryId?: number | null
-  categoryIds?: number[]
-  uncategorized?: boolean
-  dateFrom?: string
-  dateTo?: string
-  takenDate?: string
-  untimed?: boolean
-  timelineVisible?: boolean
-  timelineMedia?: boolean
-  mapVisible?: boolean
-  mapOnly?: boolean
-  characterIds?: number[]
-  personIds?: number[]
-  /** 主库默认隐藏合集成员；true 时一并返回 */
-  includeCollected?: boolean
-  sort?: string
-  order?: 'asc' | 'desc'
-}
+export type ResourcePageQuery = NonNullable<
+  paths['/library/resources']['get']['parameters']['query']
+>
 
 /** 资源列表分页信封 */
-export interface ResourcePage {
-  items: Resource[]
-  total: number
-  limit: number
-  offset: number
-  hasMore: boolean
-  nextCreatedAt?: string | null
-  nextId?: number | null
-  nextKey?: string | null
+export type ResourcePage = Omit<components['schemas']['ResourcePage'], 'items'> & {
+  items: (Resource | CollectionCardData)[]
 }

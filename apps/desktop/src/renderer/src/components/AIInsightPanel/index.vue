@@ -1,52 +1,60 @@
 <template>
   <section v-if="insight" class="ai-insight">
     <div class="ai-insight__row">
-      <strong>{{ t('fcae68ee4399c3bf') }}</strong>
+      <strong>{{ t('aiSearchExplanation' /* i18n: AI 检索解读 */) }}</strong>
       <n-tag size="small" :bordered="false">
         {{ sourceLabel }}
       </n-tag>
       <button type="button" class="ai-insight__toggle" @click="expanded = !expanded">
-        {{ expanded ? t('72b0e30e0441778d') : t('18ed789ba0adf619') }}
+        {{ expanded ? t('collapse' /* i18n: 收起 */) : t('expand' /* i18n: 展开 */) }}
       </button>
     </div>
     <p class="ai-insight__strategy">
       {{ insight.strategy }}
     </p>
     <p v-if="!expanded" class="ai-insight__summary">
-      {{ insight.source === 'text' ? insight.raw : insight.caption || t('f5b6c0bd66dbed05') }}
+      {{
+        insight.source === 'text'
+          ? insight.raw
+          : insight.caption || t('noVlmTextYet' /* i18n: 暂无 VLM 文案 */)
+      }}
     </p>
 
     <template v-if="expanded">
       <div class="ai-insight__grid">
         <div v-if="insight.source === 'text'" class="ai-insight__item">
-          <span>{{ t('d46546edd23f08f2') }}</span>
-          <p>{{ insight.raw || t('254797293eeba807') }}</p>
+          <span>{{ t('originalQuery' /* i18n: 原始查询 */) }}</span>
+          <p>{{ insight.raw || t('none' /* i18n: 无 */) }}</p>
         </div>
         <div v-if="insight.source === 'text'" class="ai-insight__item">
-          <span>{{ t('936c87002157bea8') }}</span>
-          <p>{{ insight.semanticText || insight.raw || t('254797293eeba807') }}</p>
+          <span>{{ t('semanticSearchText' /* i18n: 语义检索文本 */) }}</span>
+          <p>{{ insight.semanticText || insight.raw || t('none' /* i18n: 无 */) }}</p>
         </div>
 
         <template v-if="insight.source !== 'text'">
           <div class="ai-insight__item">
-            <span>{{ t('13246052f9ced3a9') }}</span>
-            <p>{{ insight.caption || t('f5b6c0bd66dbed05') }}</p>
+            <span>{{ t('imageRecognition' /* i18n: 图片识别 */) }}</span>
+            <p>{{ insight.caption || t('noVlmTextYet' /* i18n: 暂无 VLM 文案 */) }}</p>
           </div>
           <div class="ai-insight__item">
-            <span>{{ t('5d3972cbf735a173') }}</span>
+            <span>{{ t('peopleYoloOrientation' /* i18n: 人数（YOLO）/ 方向 */) }}</span>
             <p>{{ peopleText }}</p>
           </div>
         </template>
 
         <div class="ai-insight__item">
-          <span>{{ t('d9c5d82c53c67f41') }}</span>
-          <p>{{ insight.filters.length ? insight.filters.join(' · ') : t('254797293eeba807') }}</p>
+          <span>{{ t('hardConditions' /* i18n: 硬条件 */) }}</span>
+          <p>
+            {{ insight.filters.length ? insight.filters.join(' · ') : t('none' /* i18n: 无 */) }}
+          </p>
         </div>
       </div>
 
       <div v-if="insight.labels.length" class="ai-insight__chips">
         <span>{{
-          insight.source === 'image' ? t('68ea2d060c945f41') : t('e7f47ca7549ebb56')
+          insight.source === 'image'
+            ? t('clipTags' /* i18n: CLIP 标签 */)
+            : t('recognizedTags' /* i18n: 识别标签 */)
         }}</span>
         <n-tag v-for="label in insight.labels" :key="label" size="small" :bordered="false">
           {{ label }}
@@ -54,7 +62,9 @@
       </div>
       <div v-if="insight.tags.length" class="ai-insight__chips">
         <span>{{
-          insight.source === 'image' ? t('56b2bf8d5f85f7b4') : t('ca8e4129424e7d99')
+          insight.source === 'image'
+            ? t('imageTags' /* i18n: 图片标签 */)
+            : t('queryTags' /* i18n: 查询标签 */)
         }}</span>
         <n-tag v-for="tag in insight.tags" :key="tag" size="small" :bordered="false">
           {{ tag }}
@@ -65,13 +75,19 @@
         v-if="insight.source === 'text' && !insight.filters.length && !insight.labels.length"
         class="ai-insight__note"
       >
-        {{ t('c11d7dc3a2de5e87') }}
+        {{
+          t(
+            'noPeopleCountOrientationOrFixed' /* i18n: 未识别到人数、方向或固定标签条件，当前仅使用原始查询的 CLIP 语义向量。 */,
+          )
+        }}
       </p>
       <p v-for="note in insight.notes" :key="note" class="ai-insight__note">
         {{ note }}
       </p>
       <p class="ai-insight__foot">
-        {{ t('6fef95fe9f37023a') }}
+        {{
+          t('thisShowsTheRetrievalBasisNot' /* i18n: 这里展示的是检索依据，不是模型内部思维链。 */)
+        }}
       </p>
     </template>
   </section>
@@ -88,13 +104,15 @@ const props = defineProps<{
 }>()
 const expanded = ref(false)
 const sourceLabel = computed(() =>
-  props.insight?.source === 'image' ? t('14e64a1e5b5c35f1') : t('f091790930ac79f8'),
+  props.insight?.source === 'image'
+    ? t('imageQuery' /* i18n: 图片查询 */)
+    : t('textQuery' /* i18n: 文字查询 */),
 )
 const peopleText = computed(() => {
   const count = props.insight?.personCount
-  const orientation = props.insight?.orientation || t('e36d7aa89785c569')
-  return t('4309cbc486bb8079', {
-    name1: count ?? t('e36d7aa89785c569'),
+  const orientation = props.insight?.orientation || t('unknown' /* i18n: 未知 */)
+  return t('name1PeopleName2' /* i18n: {name1} 人 · {name2} */, {
+    name1: count ?? t('unknown' /* i18n: 未知 */),
     name2: orientation,
   })
 })

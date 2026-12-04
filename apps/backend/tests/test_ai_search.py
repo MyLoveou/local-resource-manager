@@ -2,21 +2,31 @@
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import numpy as np
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.ai.application.query import parse_query
+from app.ai.application.image_actions import has_pending_vectors, pending_ocr
+from app.ai.application.image_source import OCR_PROCESSOR, VECTOR_PROCESSOR, analysis_key
+from app.ai.application import image_actions, image_work
+from app.ai.application.image_results import image_results, record_result
+from app.ai.application.index_versions import publish_version, restore_version
+from app.ai.application.jobs import Job, JobManager
+from app.ai.application.subtitle_search import find_subtitles, run_subtitle_index
+from app.ai.infrastructure.image_ocr import MODEL_ID as OCR_MODEL
 from app.ai.application.service import AIService
 from app.ai.infrastructure.model_store import MODEL_ID
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
 from app.library.infrastructure.repositories import ResourceRepository
+from app.library.infrastructure.repositories_subtitles import SubtitleRepository
 from app.shared.db.migrations import migrate
 
 
@@ -75,6 +85,123 @@ class AISearchTests(unittest.IsolatedAsyncioTestCase):
 
         red_hat = parse_query("红帽子")
         self.assertEqual(red_hat.labels, ["红色帽子"])
+
+    async def test_resumes_only_uncommitted_image_work(self) -> None:
+        async with self.factory() as session:
+            finished = await self._resource(session, "finished")
+            remaining = await self._resource(session, "remaining")
+            await image_work.enqueue(session, "restart", "ocr", [finished, remaining])
+            await image_work.complete(session, "restart", finished, failed=False)
+        manager = JobManager()
+        runner = AsyncMock()
+        with (
+            patch.object(image_actions, "jobs", manager),
+            patch.object(image_actions, "get_session_factory", return_value=self.factory),
+            patch.object(image_actions, "_run_one", runner),
+        ):
+            async with self.factory() as session:
+                await image_actions.recover_image_work(session)
+            for _ in range(100):
+                if manager.get("restart").status == "done":
+                    break
+                await asyncio.sleep(0.01)
+            self.assertEqual(manager.get("restart").done, 2)
+            self.assertEqual(manager.get("restart").status, "done")
+            self.assertEqual([call.args[2] for call in runner.await_args_list], [remaining])
+            async with self.factory() as session:
+                self.assertEqual(await image_work.incomplete_runs(session), [])
+
+    async def test_staged_vectors_switch_on_publish_and_keep_previous_version(self) -> None:
+        async with self.factory() as session:
+            rid = await self._resource(session, "versioned")
+            params = {"id": rid, "model": MODEL_ID}
+            await session.execute(text(
+                "INSERT INTO ai_vectors (resource_id, model_id, dim, vector) VALUES (:id, :model, 1, X'01000000')"
+            ), params)
+            await session.execute(text(
+                "INSERT INTO ai_hashes(resource_id, dhash) VALUES (:id, 'old-hash')"
+            ), params)
+            await session.execute(text(
+                "INSERT INTO ai_index_stage_vectors "
+                "(resource_id, model_id, dim, vector, updated_at) "
+                "VALUES (:id, :model, 1, X'02000000', datetime('now'))"
+            ), params)
+            await session.commit()
+            self.assertEqual(await session.scalar(text("SELECT hex(vector) FROM ai_vectors")), "01000000")
+            await publish_version(session, "rebuild")
+            self.assertEqual(await session.scalar(text("SELECT hex(vector) FROM ai_vectors")), "02000000")
+            versions = (await session.execute(text(
+                "SELECT hex(vector) FROM ai_index_version_vectors ORDER BY version_id"
+            ))).scalars().all()
+            self.assertEqual(versions, ["01000000", "02000000"])
+            self.assertEqual(await session.scalar(text("SELECT count(*) FROM ai_index_stage_vectors")), 0)
+            first = await session.scalar(text("SELECT min(id) FROM ai_index_versions"))
+            await restore_version(session, first, "rollback")
+            self.assertEqual(await session.scalar(text("SELECT hex(vector) FROM ai_vectors")), "01000000")
+            self.assertEqual(await session.scalar(text("SELECT dhash FROM ai_hashes")), "old-hash")
+
+    async def test_searches_indexed_subtitle_and_returns_the_video_not_the_subtitle_file(self) -> None:
+        subtitle = self.root / "line.srt"
+        subtitle.write_text("1\n00:01:23,250 --> 00:01:25,000\n<b>字幕验收</b>\n", encoding="utf-8")
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            resource = await repo.create(Resource(type=ResourceType.VIDEO, title="影片"))
+            video = await repo.add_file(resource.id, path=str(self.root / "video.mp4"),
+                                       role="primary", sha256=None, size=0, format_="mp4")
+            track = await repo.add_file(resource.id, path=str(subtitle),
+                                       role="subtitle", sha256=None, size=subtitle.stat().st_size, format_="srt")
+            await SubtitleRepository(session).attach(resource.id, track.id, title="简体")
+            await session.commit()
+        with patch("app.ai.application.subtitle_search.get_session_factory", return_value=self.factory):
+            await run_subtitle_index(Job(id="subtitles", kind="subtitle-index"))
+        async with self.factory() as session:
+            hit, = await find_subtitles(session, "字幕", 10)
+            self.assertEqual((hit.file_id, hit.start_ms, hit.excerpt), (video.id, 83250, "字幕验收"))
+
+    async def test_changed_image_is_requeued_for_ocr(self) -> None:
+        async with self.factory() as session:
+            rid = await self._resource(session, "editable")
+            path = self.root / "editable.jpg"
+            path.write_bytes(b"original")
+            await record_result(
+                session, rid, "ocr", OCR_MODEL, input_key=analysis_key(path, OCR_MODEL, OCR_PROCESSOR),
+            )
+            self.assertEqual(await pending_ocr(session), [])
+            path.write_bytes(b"changed image data")
+            self.assertEqual(await pending_ocr(session), [rid])
+
+    async def test_short_chinese_text_is_recalled_without_a_vector_model(self) -> None:
+        async with self.factory() as session:
+            resource_id = await self._resource(session, 'screenshot')
+            await record_result(session, resource_id, 'ocr', 'local-ocr', searchable_text='车站出口 横图标记',
+                                result={'lines': [{'text': '车站出口 横图标记', 'confidence': 0.9,
+                                                   'box': [[0, 0], [1, 0], [1, 1], [0, 1]]}]})
+            await record_result(session, resource_id, 'ocr', 'local-ocr', error='再次识别失败')
+            await session.commit()
+            with patch('app.ai.application.service.is_installed', return_value=False):
+                for term in ('站', '出口', '横图'):
+                    response = await AIService(session).search(term)
+                    self.assertEqual([item.id for item in response.items], [resource_id])
+                    self.assertEqual(response.indexed, 0)
+                    self.assertIn('OCR 文字命中', response.explanations[0].reasons)
+                    self.assertNotIn('横图', response.explanations[0].reasons)
+            ocr = (await image_results(session, resource_id))[0]
+            self.assertEqual(ocr.status, 'error')
+            self.assertEqual(ocr.lines[0].box[2], (1, 1))
+
+    async def test_trashed_index_does_not_mask_a_new_image(self) -> None:
+        async with self.factory() as session:
+            old = await self._resource(session, 'old')
+            new = await self._resource(session, 'new')
+            (self.root / 'new.jpg').touch()
+            await ResourceRepository(session).trash(old)
+            await session.execute(text('''INSERT INTO ai_vectors(resource_id, model_id, dim, vector, source_path)
+                VALUES (:id, :model, 1, X'0000803F', '')'''), {'id': old, 'model': MODEL_ID})
+            await session.commit()
+            self.assertTrue(await has_pending_vectors(session))
+            await record_result(session, new, 'vector', MODEL_ID, error='invalid image',
+                                input_key=analysis_key(self.root / 'new.jpg', MODEL_ID, VECTOR_PROCESSOR))
+            self.assertFalse(await has_pending_vectors(session))
 
     async def test_text_search_orders_by_cosine(self) -> None:
         vector_a = np.zeros(512, dtype="float32")

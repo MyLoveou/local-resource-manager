@@ -3,10 +3,14 @@
     v-if="summary.pending > 0"
     type="button"
     class="suggestion-badge"
-    :title="`${summary.highConfidence} 条高置信建议`"
+    :title="
+      t('hardcodedCHighConfidenceSuggestions' /* i18n: {count} 条高置信建议 */, {
+        count: summary.highConfidence,
+      })
+    "
     @click="open = true"
   >
-    {{ t('3333dddafcbce679') }} {{ summary.pending }}
+    {{ t('pendingReview' /* i18n: 待审阅 */) }} {{ summary.pending }}
   </button>
   <SuggestionReview v-model:show="open" @changed="refresh" />
 </template>
@@ -66,7 +70,7 @@ onUnmounted(() => {
   position: absolute;
   right: 16px;
   bottom: 16px;
-  z-index: 30;
+  z-index: var(--sm-z-badge);
   padding: 6px 12px;
   border: 1px solid var(--sm-color-primary);
   border-radius: 999px;

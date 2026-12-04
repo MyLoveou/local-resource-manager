@@ -17,7 +17,14 @@ from app.scrape.domain.models import ScrapeJobStatus
 from app.scrape.infrastructure.repo import ScrapeRepository
 from app.shared.db.db import get_session
 
+from app.scrape.application.text_undo import undo
+
 router = APIRouter()
+
+
+@router.post('/resources/{rid}/undo-text')
+async def undo_text(rid: int, season: int | None = None, session: AsyncSession = Depends(get_session)):
+    return await undo(session, rid, season)
 
 
 @router.get("/health")

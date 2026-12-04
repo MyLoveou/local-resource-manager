@@ -12,6 +12,8 @@ from app.library.domain.media_types import (
 )
 from app.library.domain.models import ResourceType
 
+PURGE_STAGE_PREFIX = ".purge-"
+
 
 def default_library_store(db_path: Path) -> Path:
     """实现默认：与 db 同级的 library/。产品设置项本轮不做。"""
@@ -39,6 +41,10 @@ class ResourcePackage:
     @property
     def root(self) -> Path:
         return self._store_root / self._type.value / str(self._resource_id)
+
+    @property
+    def purge_root(self) -> Path:
+        return self.root.with_name(f"{PURGE_STAGE_PREFIX}{self._resource_id}")
 
     def ensure_dir(self) -> Path:
         """创建资源包目录。"""

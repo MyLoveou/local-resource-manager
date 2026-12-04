@@ -1,21 +1,8 @@
 import { t } from '@/i18n'
+import type { components } from '@/domain/api-schema'
 /** 任务中心 HTTP 客户端 */
 import client from './client'
-export interface TaskItem {
-  id: string
-  kind: string
-  resourceId?: number | null
-  title: string
-  state: string
-  done: number
-  total: number
-  percent: number
-  attempts: number
-  error?: string | null
-  createdAt?: string | null
-  startedAt?: string | null
-  finishedAt?: string | null
-}
+export type TaskItem = components['schemas']['TaskOut']
 export async function listTasks(
   params: {
     active?: boolean
@@ -40,14 +27,18 @@ export async function retryTask(id: string): Promise<TaskItem> {
 export function taskKindLabel(kind: string): string {
   switch (kind) {
     case 'scrape':
-      return t('30a1b98cbc6eb7d1')
+      return t('scrape' /* i18n: 刮削 */)
     case 'import':
-      return t('937222df3c4b7aa5')
+      return t('import' /* i18n: 导入 */)
     case 'ai_index':
-      return t('9c7b3242c31ccf7b')
+      return t('aiIndex' /* i18n: AI 索引 */)
     case 'cover':
-      return t('58f9578337079e9e')
+      return t('cover' /* i18n: 封面 */)
+    case 'relocate':
+      return t('relocateTask' /* i18n: 迁移数据目录 */)
+    case 'update':
+      return t('applicationUpdateTask' /* i18n: 应用更新 */)
     default:
-      return kind
+      return kind.startsWith('ai_') ? 'AI' : kind
   }
 }

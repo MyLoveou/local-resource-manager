@@ -2,7 +2,7 @@
   <n-modal
     :show="show"
     preset="card"
-    :title="t('5a95df08f8d1e595')"
+    :title="t('settings' /* i18n: 设置 */)"
     style="width: 640px"
     @update:show="onShow"
   >
@@ -12,9 +12,9 @@
       :value="activeTab"
       @update:value="activeTab = $event"
     >
-      <n-tab-pane name="scrape" :tab="t('30a1b98cbc6eb7d1')">
+      <n-tab-pane name="scrape" :tab="t('scrape' /* i18n: 刮削 */)">
         <p v-if="view?.scrape.tmdb.envLocked" class="set-modal__hint">
-          {{ t('39d641cd294bf244') }}
+          {{ t('tmdbKeyIsProvidedByAn' /* i18n: TMDB Key 由环境变量提供 */) }}
         </p>
         <n-form-item label="TMDB API Key">
           <n-input
@@ -26,9 +26,9 @@
           />
         </n-form-item>
         <p v-if="view?.scrape.bangumi.envLocked" class="set-modal__hint">
-          {{ t('ccf7a225d08bc4f9') }}
+          {{ t('bangumiTokenIsProvidedByAn' /* i18n: Bangumi Token 由环境变量提供 */) }}
         </p>
-        <n-form-item :label="t('93dce8e8a6e54a50')">
+        <n-form-item :label="t('bangumiTokenOptional' /* i18n: Bangumi Token（可选） */)">
           <n-input
             v-model:value="bangumiToken"
             type="password"
@@ -38,21 +38,25 @@
           />
         </n-form-item>
         <p v-if="view?.scrape.mikan.envLocked" class="set-modal__hint">
-          {{ t('a5902f030bdfad3b') }}
+          {{ t('mikanAddressIsProvidedByAn' /* i18n: 蜜柑地址由环境变量提供 */) }}
         </p>
-        <n-form-item :label="t('8fff62aab75067e4')">
+        <n-form-item :label="t('mikanBaseUrl' /* i18n: 蜜柑 Base URL */)">
           <n-input v-model:value="mikanUrl" :disabled="busy || view?.scrape.mikan.envLocked" />
         </n-form-item>
         <n-button size="small" type="primary" :loading="busy" @click="saveScrape">
-          {{ t('9fe16103b2e338ac') }}
+          {{ t('save' /* i18n: 保存 */) }}
         </n-button>
       </n-tab-pane>
-      <n-tab-pane name="system" :tab="t('761166e30fd6d173')">
+      <n-tab-pane name="system" :tab="t('system' /* i18n: 系统 */)">
         <SystemPathsPanel :view="view" @update:view="view = $event" />
       </n-tab-pane>
-      <n-tab-pane name="consume" :tab="t('e79c7889f66d4ce5')">
+      <n-tab-pane name="consume" :tab="t('playbackChannel' /* i18n: 消费渠道 */)">
         <p class="set-modal__hint">
-          {{ t('4f8aa6081c22e6d7') }}
+          {{
+            t(
+              'theCustomCommandIsSplitOn' /* i18n: 自定义命令按空格拆成参数，{path} 单独成一段，不要加引号。例如：mpv {path} */,
+            )
+          }}
         </p>
         <div v-for="row in channelRows" :key="row.type" class="set-modal__channel">
           <div class="set-modal__label">
@@ -69,21 +73,25 @@
             v-if="channels[row.type]?.mode === 'command'"
             size="small"
             :value="channels[row.type]?.command ?? ''"
-            :placeholder="t('be60e46743027553')"
+            :placeholder="t('programPath' /* i18n: 程序 {path} */)"
             :disabled="busy"
             @update:value="(value: string) => setCommand(row.type, value)"
           />
         </div>
         <n-button size="small" type="primary" :loading="busy" @click="saveConsume">
-          {{ t('9fe16103b2e338ac') }}
+          {{ t('save' /* i18n: 保存 */) }}
         </n-button>
       </n-tab-pane>
-      <n-tab-pane name="watch" :tab="t('ea7759bb9429e260')">
+      <n-tab-pane name="watch" :tab="t('watchedFolders' /* i18n: 监视目录 */)">
         <p v-if="watchEnvLocked" class="set-modal__hint">
-          {{ t('7a04e61441da8680') }}
+          {{ t('watchedFoldersAreProvidedByAn' /* i18n: 监视目录由环境变量提供，不能在此修改 */) }}
         </p>
         <p v-else class="set-modal__hint">
-          {{ t('4a946761c8fb0710') }}
+          {{
+            t(
+              'sourceFoldersAreWatchedPerResource' /* i18n: 按资源类型监视源目录，目录内新增文件会自动进入对应类型。保存后立即生效。 */,
+            )
+          }}
         </p>
         <div v-for="row in watchRows" :key="row.type" class="set-modal__watch">
           <div class="set-modal__watch-head">
@@ -91,7 +99,7 @@
               {{ row.label }}
             </div>
             <n-button size="tiny" :disabled="busy || watchEnvLocked" @click="addWatchDir(row.type)">
-              {{ t('d8c279d49d279377') }}
+              {{ t('addFolder' /* i18n: 添加目录 */) }}
             </n-button>
           </div>
           <div class="set-modal__watch-tags">
@@ -106,7 +114,7 @@
               {{ dir }}
             </n-tag>
             <span v-if="!watchDirs[row.type]?.length" class="set-modal__watch-empty">{{
-              t('0e37794d4590895d')
+              t('notWatched' /* i18n: 未监视 */)
             }}</span>
           </div>
         </div>
@@ -117,12 +125,16 @@
           :disabled="watchEnvLocked"
           @click="saveWatch"
         >
-          {{ t('9fe16103b2e338ac') }}
+          {{ t('save' /* i18n: 保存 */) }}
         </n-button>
       </n-tab-pane>
-      <n-tab-pane name="parse" :tab="t('c643d5a120b2ba93')">
+      <n-tab-pane name="parse" :tab="t('nameParsing' /* i18n: 命名解析 */)">
         <p class="set-modal__hint">
-          {{ t('c7f855a27eafe4f6') }}
+          {{
+            t(
+              'oneRegexPerLineWithNamed' /* i18n: 每行一条正则，命名组：title / author / bv / ep / date。用户规则优先于内置 bilidown 规则；不匹配时按文件名原样导入。文件名带 BV 的视频会自动获取元数据。 */,
+            )
+          }}
         </p>
         <n-input
           type="textarea"
@@ -138,7 +150,7 @@
             :disabled="busy"
             @update:value="parseTitleWithEp = $event"
           />
-          <span>{{ t('5e54d8a6b80f32dd') }}</span>
+          <span>{{ t('titlesHaveAnEpPrefix43' /* i18n: 标题带 EP 前缀（43. 标题） */) }}</span>
         </div>
         <div class="set-modal__parse-switches">
           <n-switch
@@ -146,21 +158,25 @@
             :disabled="busy"
             @update:value="parseAutoCollection = $event"
           />
-          <span>{{ t('f8bb949fe07ec2a5') }}</span>
+          <span>{{
+            t(
+              'groupWatchedVideosIntoCollectionsAutomatically' /* i18n: 监视视频自动归集合集（按目录名） */,
+            )
+          }}</span>
         </div>
         <n-button size="small" type="primary" :loading="busy" @click="saveParse">
-          {{ t('9fe16103b2e338ac') }}
+          {{ t('save' /* i18n: 保存 */) }}
         </n-button>
       </n-tab-pane>
-      <n-tab-pane name="update" :tab="t('c1a5e842390650eb')">
+      <n-tab-pane name="update" :tab="t('update' /* i18n: 更新 */)">
         <p class="set-modal__hint">
-          {{ t('20e741195461bf16') }}{{ update.status.currentVersion || '—' }}
+          {{ t('currentVersion' /* i18n: 当前版本： */) }}{{ update.status.currentVersion || '—' }}
         </p>
-        <p class="set-modal__hint">{{ t('fe3900b31b3cc8ef') }}{{ updatePhaseLabel }}</p>
-        <n-progress
+        <p class="set-modal__hint">{{ t('status' /* i18n: 状态： */) }}{{ updatePhaseLabel }}</p>
+        <TaskProgress
           v-if="update.status.phase === 'downloading'"
-          type="line"
-          :percentage="update.status.percent ?? 0"
+          :percentage="update.status.percent"
+          processing
           :height="6"
         />
         <p v-if="update.status.phase === 'downloading'" class="set-modal__progress">
@@ -171,7 +187,7 @@
         }}</pre>
         <div class="set-modal__parse-switches">
           <n-button size="small" :loading="update.status.phase === 'checking'" @click="checkUpdate">
-            {{ t('8d48fb38980ce3c3') }}
+            {{ t('checkForUpdates' /* i18n: 检查更新 */) }}
           </n-button>
           <n-button
             v-if="update.status.phase === 'available'"
@@ -179,7 +195,7 @@
             type="primary"
             @click="update.download()"
           >
-            {{ t('f8d43689bb6caf10') }}
+            {{ t('downloadUpdate' /* i18n: 下载更新 */) }}
           </n-button>
           <n-button
             v-if="update.status.phase === 'downloaded'"
@@ -187,14 +203,18 @@
             type="primary"
             @click="update.install()"
           >
-            {{ t('e6e7276d11d97ca5') }}
+            {{ t('restartAndInstall' /* i18n: 重启安装 */) }}
           </n-button>
           <n-button v-if="showManualDownload" size="small" quaternary @click="openReleasePage">
-            {{ t('48696fe112593132') }}
+            {{ t('downloadManually' /* i18n: 手动下载 */) }}
           </n-button>
         </div>
         <p class="set-modal__hint set-modal__speed-tip">
-          {{ t('1114a8822973f793') }}
+          {{
+            t(
+              'automaticDownloadsGoThroughGithubAnd' /* i18n: 自动下载走 GitHub，速度受网络影响；较慢时可手动下载安装包。 */,
+            )
+          }}
         </p>
       </n-tab-pane>
     </n-tabs>
@@ -202,6 +222,7 @@
 </template>
 
 <script setup lang="ts">
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
@@ -210,7 +231,6 @@ import {
   NFormItem,
   NInput,
   NModal,
-  NProgress,
   NSelect,
   NSwitch,
   NTabPane,
@@ -229,6 +249,7 @@ import {
   type SettingsView,
 } from '@/infrastructure/http/settings'
 import { TYPE_PROFILES } from '@/domain'
+import { formatBytes, formatDuration } from '@/domain/format'
 import { useUpdateStore } from '@/application/stores/update'
 import SystemPathsPanel from './SystemPathsPanel.vue'
 const props = defineProps<{
@@ -240,55 +261,39 @@ const updatePhaseLabel = computed(() => {
   const status = update.status
   switch (status.phase) {
     case 'idle':
-      return t('66bbccbe28df4060')
+      return t('notChecked' /* i18n: 未检查 */)
     case 'checking':
-      return t('4fe264dd1cb2f89c')
+      return t('checking' /* i18n: 检查中… */)
     case 'available':
-      return t('2427a8e54ef52531', {
+      return t('newVersionName1Available' /* i18n: 发现新版本 {name1} */, {
         name1: status.version ?? '',
       })
     case 'downloading':
-      return t('d7cb6bd79356192b', {
-        name1: status.percent ?? 0,
-      })
+      return status.percent == null
+        ? t('downloading' /* i18n: 正在下载 */)
+        : t('downloadingName1' /* i18n: 下载中 {name1}% */, { name1: status.percent })
     case 'downloaded':
-      return t('7b30f557a2b8572a')
+      return t('downloadedWaitingRestartToInstall' /* i18n: 已下载，待重启安装 */)
     case 'up-to-date':
-      return t('ead6b3485132999d')
+      return t('alreadyUpToDate' /* i18n: 已是最新版本 */)
     case 'error':
-      return status.message || t('b0f028b19643baff')
+      return status.message || t('updateFailed' /* i18n: 更新失败 */)
     case 'unsupported':
-      return status.message || t('c1f3e7b6c6740c44')
+      return status.message || t('autoUpdateIsSupportedOnlyIn' /* i18n: 仅安装版支持自动更新 */)
     default:
       return status.phase
   }
 })
 const RELEASE_PAGE = 'https://github.com/MyLoveou/local-resource-manager/releases/latest'
-function formatBytes(value = 0): string {
-  if (value <= 0) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB']
-  const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1)
-  const size = value / 1024 ** index
-  return `${size >= 100 || index === 0 ? size.toFixed(0) : size.toFixed(1)} ${units[index]}`
-}
-function formatDuration(seconds: number): string {
-  const total = Math.max(0, Math.round(seconds))
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const rest = total % 60
-  if (hours > 0)
-    return `${hours}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
-  return `${minutes}:${String(rest).padStart(2, '0')}`
-}
 const updateProgressDetail = computed(() => {
   const { transferred, total, bytesPerSecond } = update.status
-  if (!transferred) return t('74c890db3fe92533')
+  if (!transferred) return t('connecting' /* i18n: 连接中… */)
   const parts = [`${formatBytes(transferred)}${total ? ` / ${formatBytes(total)}` : ''}`]
   if (bytesPerSecond && bytesPerSecond > 0) {
     parts.push(`${formatBytes(bytesPerSecond)}/s`)
     if (total && total > transferred) {
       parts.push(
-        t('a1124255380d3806', {
+        t('aboutName1Left' /* i18n: 剩余约 {name1} */, {
           name1: formatDuration((total - transferred) / bytesPerSecond),
         }),
       )
@@ -303,18 +308,21 @@ async function checkUpdate(): Promise<void> {
   try {
     await update.check()
     if (update.status.phase === 'unsupported') {
-      notify.toast.warning(update.status.message || t('98deb6ffbd0b882f'))
+      notify.toast.warning(
+        update.status.message ||
+          t('thisVersionDoesNotSupportAutomatic' /* i18n: 当前版本不支持自动更新，请手动下载 */),
+      )
     }
   } catch (error) {
     notify.fromError(error, {
-      context: t('8d48fb38980ce3c3'),
+      context: t('checkForUpdates' /* i18n: 检查更新 */),
     })
   }
 }
 async function openReleasePage(): Promise<void> {
   const api = window.electron
   if (!api?.openExternal) {
-    notify.toast.error(t('257c321ebb12e6ac'))
+    notify.toast.error(t('openingABrowserIsNotSupported' /* i18n: 当前环境不支持打开浏览器 */))
     return
   }
   const result = await api.openExternal(RELEASE_PAGE)
@@ -336,24 +344,24 @@ const parseRulesText = ref('')
 const parseTitleWithEp = ref(false)
 const parseAutoCollection = ref(false)
 const MODE_LABEL: Record<ChannelMode, string> = {
-  embedded: t('a0684f81b1c3628b'),
-  system: t('2cedd64685421939'),
-  command: t('81e77ed404bb186a'),
-  workbench: t('9798d7599d82475e'),
+  embedded: t('inlinePreview' /* i18n: 内嵌预览 */),
+  system: t('systemDefault' /* i18n: 系统默认 */),
+  command: t('customCommand' /* i18n: 自定义命令 */),
+  workbench: t('workbench' /* i18n: 工作台 */),
 }
 const tmdbPlaceholder = computed(() =>
   view.value?.scrape.tmdb.configured
-    ? t('3c3d45649defebae', {
+    ? t('configuredName1' /* i18n: 已配置 {name1} */, {
         name1: view.value.scrape.tmdb.hint ?? '',
       }).trim()
-    : t('1e0d38e3b73721de'),
+    : t('notConfigured' /* i18n: 未配置 */),
 )
 const bangumiPlaceholder = computed(() =>
   view.value?.scrape.bangumi.configured
-    ? t('3c3d45649defebae', {
+    ? t('configuredName1' /* i18n: 已配置 {name1} */, {
         name1: view.value.scrape.bangumi.hint ?? '',
       }).trim()
-    : t('a63e5fc489d51243'),
+    : t('optional' /* i18n: 可选 */),
 )
 const channelRows = computed(() =>
   TYPE_PROFILES.map((profile) => {
@@ -402,7 +410,7 @@ async function load(): Promise<void> {
     parseAutoCollection.value = view.value.parse?.autoCollection ?? false
   } catch (error) {
     notify.fromError(error, {
-      context: t('50cae01e79f9a810'),
+      context: t('readSettings' /* i18n: 读取设置 */),
     })
   }
 }
@@ -422,7 +430,7 @@ async function saveScrape(): Promise<void> {
     body.mikanBaseUrl = mikanUrl.value.trim()
   }
   if (!Object.keys(body).length) {
-    notify.toast.info(t('9ffa96e0f4145270'))
+    notify.toast.info(t('noChangesToSave' /* i18n: 没有要保存的更改 */))
     return
   }
   busy.value = true
@@ -431,10 +439,10 @@ async function saveScrape(): Promise<void> {
     tmdbKey.value = ''
     bangumiToken.value = ''
     mikanUrl.value = view.value.scrape.mikan.baseUrl
-    notify.toast.success(t('ad7ec2fa3f986672'))
+    notify.toast.success(t('saved' /* i18n: 已保存 */))
   } catch (error) {
     notify.fromError(error, {
-      context: t('bae8dd5fe2dc4361'),
+      context: t('saveScrapingSettings' /* i18n: 保存刮削设置 */),
     })
   } finally {
     busy.value = false
@@ -475,10 +483,10 @@ async function saveConsume(): Promise<void> {
     channels.value = {
       ...(view.value.consume?.channels ?? {}),
     }
-    notify.toast.success(t('ad7ec2fa3f986672'))
+    notify.toast.success(t('saved' /* i18n: 已保存 */))
   } catch (error) {
     notify.fromError(error, {
-      context: t('0eb8811f2b1d4593'),
+      context: t('savePlaybackChannel' /* i18n: 保存消费渠道 */),
     })
   } finally {
     busy.value = false
@@ -487,7 +495,7 @@ async function saveConsume(): Promise<void> {
 async function addWatchDir(type: string): Promise<void> {
   const api = window.electron
   if (!api?.selectDirectory) {
-    notify.toast.error(t('1ae145b943e11eff'))
+    notify.toast.error(t('folderSelectionIsNotAvailableIn' /* i18n: 当前环境不能选择文件夹 */))
     return
   }
   const result = await api.selectDirectory()
@@ -495,7 +503,7 @@ async function addWatchDir(type: string): Promise<void> {
   if (!result) return
   const current = watchDirs.value[type] ?? []
   if (current.includes(result)) {
-    notify.toast.info(t('6cebde10ff8e3867'))
+    notify.toast.info(t('thisFolderIsAlreadyInThe' /* i18n: 该目录已在监视列表中 */))
     return
   }
   watchDirs.value = {
@@ -519,10 +527,10 @@ async function saveWatch(): Promise<void> {
     watchDirs.value = {
       ...(view.value.watch?.dirs ?? {}),
     }
-    notify.toast.success(t('ca0f5f39d5530433'))
+    notify.toast.success(t('savedWatchingIsNowActive' /* i18n: 已保存，监视已生效 */))
   } catch (error) {
     notify.fromError(error, {
-      context: t('3f4332e341a5cabe'),
+      context: t('saveWatchedFolder' /* i18n: 保存监视目录 */),
     })
   } finally {
     busy.value = false
@@ -541,10 +549,10 @@ async function saveParse(): Promise<void> {
       autoCollection: parseAutoCollection.value,
     })
     parseRulesText.value = (view.value.parse?.rules ?? []).join('\n')
-    notify.toast.success(t('ad7ec2fa3f986672'))
+    notify.toast.success(t('saved' /* i18n: 已保存 */))
   } catch (error) {
     notify.fromError(error, {
-      context: t('ed47c8774af370d2'),
+      context: t('saveNamingRules' /* i18n: 保存命名解析规则 */),
     })
   } finally {
     busy.value = false

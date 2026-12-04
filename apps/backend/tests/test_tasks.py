@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from unittest.mock import AsyncMock, patch
 
+from app.ai.application.jobs import JobManager
+from app.library.api import imports as import_api
+from app.library.infrastructure.import_job_store import ImportJobStore
+from app.scrape.application.task_recovery import claim_task, reconcile_tasks, retry_failed_task
+from app.scrape.infrastructure.repo import ScrapeRepository
 from app.shared import tasks
 from app.shared.db.migrations import migrate
+from app.tasks_api import router as task_api
 
 
 class TasksTests(unittest.IsolatedAsyncioTestCase):
@@ -54,6 +62,67 @@ class TasksTests(unittest.IsolatedAsyncioTestCase):
             )
             self.assertIsNotNone(first)
             self.assertIsNone(second)
+
+    async def test_active_view_includes_ai_and_cancel_waits_for_import_boundary(self) -> None:
+        imports = ImportJobStore()
+        ai = JobManager()
+        job = ai.create("ocr", total=4, done=1)
+        ai.update(job, status="running")
+        async with self.factory() as session:
+            task_id = await tasks.create(session, kind=tasks.KIND_IMPORT, title="images")
+            await tasks.start(session, task_id)
+            current = await imports.create_if_idle()
+            current.task_id = task_id
+            current.cancel_supported = True
+            imports.mark_running(current)
+            with patch.object(task_api, "job_store", imports), patch("app.tasks_api.ai_activity.jobs", ai):
+                result = await task_api.list_tasks(active=True, session=session)
+                self.assertEqual({row.kind for row in result.items}, {"import", "ai_ocr"})
+                self.assertEqual(next(row for row in result.items if row.kind == "ai_ocr").percent, 25)
+                response = await task_api.cancel_task(task_id, session)
+                self.assertTrue(response.cancel_requested)
+                self.assertFalse(response.cancelable)
+                self.assertEqual(response.state, tasks.RUNNING)
+                await imports.finish(current, cancelled=True)
+                await tasks.cancel(session, task_id)
+                self.assertEqual(current.status, "cancelled")
+
+    async def test_recovered_scrape_claims_the_original_task_and_retry_requeues_executor(self) -> None:
+        async with self.factory() as session:
+            await session.execute(tasks.text("INSERT INTO resources(id, type, title) VALUES (1, 'video', 'fixture')"))
+            repo = ScrapeRepository(session)
+            job = await repo.create_job(1, query="lookup")
+            original = await tasks.create(
+                session, kind=tasks.KIND_SCRAPE, title="lookup", resource_id=1,
+                dedupe_key="scrape:1:lookup",
+            )
+            await tasks.start(session, original)
+            await tasks.recover_on_startup(session)
+            await reconcile_tasks(session)
+            self.assertEqual(await claim_task(session, job), original)
+            job.fail("offline")
+            await repo.save_job(job)
+            await tasks.fail(session, original, "offline")
+            self.assertTrue(await retry_failed_task(session, job.id, original))
+            self.assertEqual((await repo.get_job(job.id)).status.value, "queued")
+            row, = await tasks.list_tasks(session)
+            self.assertEqual((row["id"], row["state"]), (original, tasks.QUEUED))
+
+    async def test_resume_import_keeps_the_durable_task(self) -> None:
+        store = ImportJobStore()
+        async with self.factory() as session:
+            task_id = await tasks.create(session, kind=tasks.KIND_IMPORT, title='test',
+                                         payload={'type': 'image', 'sourceKind': 'file', 'paths': [__file__]})
+            await tasks.start(session, task_id)
+            await tasks.recover_on_startup(session)
+            with (patch.object(import_api, 'get_session_factory', return_value=self.factory),
+                  patch.object(import_api, 'job_store', store),
+                  patch.object(import_api.ImportService, 'run', new_callable=AsyncMock)):
+                response = await task_api.retry_task(task_id, session)
+                self.assertEqual((response.id, response.state), (task_id, tasks.QUEUED))
+                await asyncio.gather(*import_api._import_tasks)
+            row, = await tasks.list_tasks(session)
+            self.assertEqual((row['id'], row['state'], row['attempts']), (task_id, tasks.DONE, 2))
 
     async def test_finished_task_allows_new_one(self) -> None:
         async with self.factory() as session:

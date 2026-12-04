@@ -2,7 +2,7 @@
   <n-modal
     v-model:show="collectionOpen"
     preset="card"
-    :title="t('7ee3c7692a020eb1')"
+    :title="t('addToCollection' /* i18n: 加入合集 */)"
     style="width: 380px"
     :mask-closable="!collectionBusy"
     :close-on-esc="!collectionBusy"
@@ -11,26 +11,32 @@
       <n-select
         v-model:value="collectionId"
         :options="collectionOptions"
-        :placeholder="t('9185af86ece9227e')"
+        :placeholder="t('selectAnExistingCollection' /* i18n: 选择已有合集 */)"
         filterable
         :disabled="collectionBusy"
         @update:value="collectionTitle = ''"
       />
       <n-input
         v-model:value="collectionTitle"
-        :placeholder="t('d896eaa71f023e39')"
+        :placeholder="t('orEnterANewCollectionName' /* i18n: 或输入新合集名称 */)"
         :disabled="collectionBusy"
         @update:value="collectionId = null"
         @keydown.enter.prevent="confirmCollection"
       />
       <p class="batch-modals__hint">
-        {{ t('f38ffb230002c73e') }} {{ ids.length }} 项加入合集；资源仍保留在主库。
+        {{ t('theSelected' /* i18n: 将把已选 */) }}
+        {{
+          t(
+            'hardcodedBBatchAddToCollectionSuffix' /* i18n: {count} 项加入合集；资源仍保留在主库。 */,
+            { count: ids.length },
+          )
+        }}
       </p>
     </div>
     <template #footer>
       <div class="batch-modals__actions">
         <n-button size="small" :disabled="collectionBusy" @click="collectionOpen = false">
-          {{ t('76882f60d46d99d1') }}
+          {{ t('cancel' /* i18n: 取消 */) }}
         </n-button>
         <n-button
           size="small"
@@ -39,7 +45,7 @@
           :disabled="collectionBusy || (!collectionId && !collectionTitle.trim())"
           @click="confirmCollection"
         >
-          {{ t('9ca9cba35a0b0472') }}
+          {{ t('ok' /* i18n: 确定 */) }}
         </n-button>
       </div>
     </template>
@@ -48,7 +54,7 @@
   <n-modal
     v-model:show="categoryOpen"
     preset="card"
-    :title="t('56076742f3ac0e90')"
+    :title="t('setCategory' /* i18n: 设置分类 */)"
     style="width: 400px"
     :mask-closable="!categoryBusy"
   >
@@ -58,16 +64,22 @@
         multiple
         filterable
         clearable
-        :placeholder="t('abdca467032cd826')"
+        :placeholder="t('selectCategoriesMultiple' /* i18n: 选择分类（可多选） */)"
         :options="categoryOptions"
         :disabled="categoryBusy"
       />
-      <p class="batch-modals__hint">{{ t('2c00cbb4005956b1') }}</p>
+      <p class="batch-modals__hint">
+        {{
+          t(
+            'appendKeepsExistingCategoriesRemoveOnly' /* i18n: 追加不会清空已有分类；移除只移除勾选的分类。 */,
+          )
+        }}
+      </p>
     </div>
     <template #footer>
       <div class="batch-modals__actions">
         <n-button size="small" :disabled="categoryBusy" @click="categoryOpen = false">
-          {{ t('76882f60d46d99d1') }}
+          {{ t('cancel' /* i18n: 取消 */) }}
         </n-button>
         <n-button
           size="small"
@@ -77,7 +89,7 @@
           :disabled="categoryBusy || categoryIds.length === 0"
           @click="confirmCategories('remove')"
         >
-          {{ t('bc63c1415984c172') }}
+          {{ t('remove2' /* i18n: 移除 */) }}
         </n-button>
         <n-button
           size="small"
@@ -86,7 +98,7 @@
           :disabled="categoryBusy || categoryIds.length === 0"
           @click="confirmCategories('add')"
         >
-          {{ t('afca16bbb0db49c0') }}
+          {{ t('append' /* i18n: 追加 */) }}
         </n-button>
       </div>
     </template>
@@ -95,7 +107,7 @@
   <n-modal
     v-model:show="characterOpen"
     preset="card"
-    :title="t('a0337c8ac2a8b190')"
+    :title="t('setCharacter' /* i18n: 设置角色 */)"
     style="width: 420px"
     :mask-closable="!characterBusy"
   >
@@ -104,14 +116,14 @@
       multiple
       filterable
       clearable
-      :placeholder="t('31afeebc7334564b')"
+      :placeholder="t('selectCharactersAnd' /* i18n: 选择角色（AND） */)"
       :options="characterOptions"
       :disabled="characterBusy"
     />
     <template #footer>
       <div class="batch-modals__actions">
         <n-button size="small" :disabled="characterBusy" @click="characterOpen = false">
-          {{ t('76882f60d46d99d1') }}
+          {{ t('cancel' /* i18n: 取消 */) }}
         </n-button>
         <n-button
           size="small"
@@ -120,7 +132,7 @@
           :disabled="characterBusy || characterIds.length === 0"
           @click="confirmCharacters"
         >
-          {{ t('b73c3f4fb9025e8d') }}
+          {{ t('addCharacters' /* i18n: 加入角色 */) }}
         </n-button>
       </div>
     </template>
@@ -129,7 +141,7 @@
   <n-modal
     v-model:show="personOpen"
     preset="card"
-    :title="t('bdb36fdea45944ef')"
+    :title="t('setCosplayer' /* i18n: 设置扮演者 */)"
     style="width: 420px"
     :mask-closable="!personBusy"
   >
@@ -138,14 +150,14 @@
       multiple
       filterable
       clearable
-      :placeholder="t('2a425aaae981d256')"
+      :placeholder="t('selectCosplayersAnd' /* i18n: 选择扮演者（AND） */)"
       :options="personOptions"
       :disabled="personBusy"
     />
     <template #footer>
       <div class="batch-modals__actions">
         <n-button size="small" :disabled="personBusy" @click="personOpen = false">
-          {{ t('76882f60d46d99d1') }}
+          {{ t('cancel' /* i18n: 取消 */) }}
         </n-button>
         <n-button
           size="small"
@@ -154,7 +166,7 @@
           :disabled="personBusy || personIds.length === 0"
           @click="confirmPersons"
         >
-          {{ t('583ec0d0d631dbea') }}
+          {{ t('addCosplayers' /* i18n: 加入扮演者 */) }}
         </n-button>
       </div>
     </template>
@@ -183,8 +195,8 @@ import {
 } from '@/domain'
 import { getCategoryTree, listCharacters, listPersons } from '@/infrastructure/http'
 import {
-  addCollectionItems,
-  createCollection,
+  addResourceIds,
+  ensureCollection,
   listCollections,
 } from '@/infrastructure/http/collections'
 
@@ -223,7 +235,7 @@ async function loadCollections(): Promise<void> {
   try {
     collections.value = await listCollections()
   } catch (error) {
-    notify.fromError(error, { context: t('c69c6532120ceb40') })
+    notify.fromError(error, { context: t('loadCollections' /* i18n: 读取合集 */) })
   }
 }
 
@@ -234,39 +246,32 @@ async function confirmCollection(): Promise<void> {
   if (!title && collectionId.value == null) return
   collectionBusy.value = true
   try {
-    let targetId = collectionId.value
-    let targetTitle =
-      collections.value.find((collection) => collection.id === targetId)?.title ?? ''
-    if (title) {
-      const created = await createCollection({ title })
-      targetId = created.id ?? null
-      targetTitle = created.title
-    }
-    if (targetId == null) return
-    let added = 0
-    let skipped = 0
-    let missing = 0
-    for (let index = 0; index < ids.length; index += 200) {
-      const result = await addCollectionItems(targetId, ids.slice(index, index + 200))
-      added += result.added
-      skipped += result.skipped
-      missing += result.missing
-    }
+    const targetId = await ensureCollection({ id: title ? undefined : collectionId.value, title })
+    const targetTitle =
+      title || collections.value.find((collection) => collection.id === targetId)?.title || ''
+    const { added, skipped, missing } = await addResourceIds(targetId, ids)
     const extras = [
-      skipped > 0 ? t('60a6b5717d161faa', { name1: skipped }) : '',
-      missing > 0 ? t('538ef8288a68c79b', { name1: missing }) : '',
+      skipped > 0
+        ? t('skippedName1DuplicateItems' /* i18n: 跳过重复 {name1} 项 */, { name1: skipped })
+        : '',
+      missing > 0
+        ? t('skippedName1MissingItems' /* i18n: 跳过缺失 {name1} 项 */, { name1: missing })
+        : '',
     ].filter(Boolean)
-    const summary = t('98bf8e9ed5dce8db', {
-      name1: added,
-      name2: targetTitle || t('83fa08fa680ad053'),
-      name3: extras.length ? `（${extras.join('，')}）` : '',
-    })
+    const summary = t(
+      'addedName1ItemsToName2Name3' /* i18n: 已加入 {name1} 项到「{name2}」{name3} */,
+      {
+        name1: added,
+        name2: targetTitle || t('collections' /* i18n: 合集 */),
+        name3: extras.length ? `（${extras.join('，')}）` : '',
+      },
+    )
     shellBatch.message = summary
     notify.toast.success(summary)
     collectionOpen.value = false
     emit('done')
   } catch (error) {
-    notify.fromError(error, { context: t('7ee3c7692a020eb1') })
+    notify.fromError(error, { context: t('addToCollection' /* i18n: 加入合集 */) })
   } finally {
     collectionBusy.value = false
   }
@@ -285,7 +290,7 @@ async function loadCategories(): Promise<void> {
   try {
     categoryTree.value = await categoryStore.load(props.categoryType)
   } catch (error) {
-    notify.fromError(error, { context: t('3cc18dac92072916') })
+    notify.fromError(error, { context: t('loadCategories' /* i18n: 读取分类 */) })
   }
 }
 
@@ -300,9 +305,12 @@ async function confirmCategories(mode: 'add' | 'remove'): Promise<void> {
     )
     if (!ok) {
       notify.toast.error(
-        t('ab25265cad03e808', {
-          name1: mode === 'add' ? t('afca16bbb0db49c0') : t('bc63c1415984c172'),
-        }),
+        t(
+          'categorizingName1DidNotFullySucceed' /* i18n: 分类{name1}未完全成功，请查看批量提示后重试 */,
+          {
+            name1: mode === 'add' ? t('append' /* i18n: 追加 */) : t('remove2' /* i18n: 移除 */),
+          },
+        ),
       )
       return
     }
@@ -327,7 +335,7 @@ async function loadCharacters(): Promise<void> {
       value: character.id,
     }))
   } catch (error) {
-    notify.fromError(error, { context: t('1c10a45dc8868677') })
+    notify.fromError(error, { context: t('loadCharacter' /* i18n: 读取角色 */) })
   }
 }
 
@@ -339,7 +347,9 @@ async function confirmCharacters(): Promise<void> {
       ...characterIds.value,
     ])
     if (!ok) {
-      notify.toast.error(t('daa221784c447e7f'))
+      notify.toast.error(
+        t('settingCharactersDidNotFullySucceed' /* i18n: 设置角色未完全成功，请查看批量提示 */),
+      )
       return
     }
     characterOpen.value = false
@@ -362,7 +372,7 @@ async function loadPersons(): Promise<void> {
       value: person.id,
     }))
   } catch (error) {
-    notify.fromError(error, { context: t('f63f63c91eb110d7') })
+    notify.fromError(error, { context: t('loadCosplayers' /* i18n: 读取扮演者 */) })
   }
 }
 
@@ -374,7 +384,9 @@ async function confirmPersons(): Promise<void> {
       ...personIds.value,
     ])
     if (!ok) {
-      notify.toast.error(t('fa00b3451f870026'))
+      notify.toast.error(
+        t('settingCosplayersDidNotFullySucceed' /* i18n: 设置扮演者未完全成功，请查看批量提示 */),
+      )
       return
     }
     personOpen.value = false

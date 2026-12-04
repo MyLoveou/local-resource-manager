@@ -1,28 +1,45 @@
-"""刮削队列的接线检查。
+"""Exercise the queue worker through real enqueue and completion signals."""
 
-上一版提交里 `_worker_loop` 调用了不存在的 `_open_task`，直到用户点刮削才报
-`name '_open_task' is not defined`。函数级单测不会碰 worker，所以这里用一层
-廉价但有效的契约测试兜住：模块里该有的符号必须真的存在且可调用。
-"""
-
-from __future__ import annotations
-
-import inspect
+import asyncio
 import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.scrape.application import queue as scrape_queue
+from app.scrape.domain.models import ScrapeJobStatus
 
 
-class QueueContractTests(unittest.TestCase):
-    def test_task_helpers_exist(self) -> None:
-        for name in ("_open_task", "_close_task"):
-            self.assertTrue(hasattr(scrape_queue, name), f"缺少 {name}")
-            self.assertTrue(inspect.iscoroutinefunction(getattr(scrape_queue, name)))
-
-    def test_worker_references_defined_symbols(self) -> None:
-        source = inspect.getsource(scrape_queue._worker_loop)
-        for name in ("_open_task", "_close_task", "run_search", "JOB_TIMEOUT_SEC"):
-            self.assertIn(name, source)
+class QueueContractTests(unittest.IsolatedAsyncioTestCase):
+    async def test_worker_finishes_or_fails_the_claimed_task(self) -> None:
+        queue = asyncio.Queue()
+        session = MagicMock()
+        sessions = MagicMock()
+        sessions.return_value.__aenter__.return_value = session
+        job = SimpleNamespace(id=7, is_terminal=False)
+        with (
+            patch.object(scrape_queue, '_queue', queue),
+            patch.object(scrape_queue, 'get_session_factory', return_value=sessions),
+            patch.object(scrape_queue.ScrapeRepository, 'get_job', AsyncMock(return_value=job)),
+            patch.object(scrape_queue, 'claim_task', AsyncMock(side_effect=['original', 'retry'])) as claim,
+            patch.object(scrape_queue, 'run_search', AsyncMock(side_effect=[
+                SimpleNamespace(status=ScrapeJobStatus.DONE), RuntimeError('offline'),
+            ])),
+            patch.object(scrape_queue.tasks, 'finish', AsyncMock()) as finish,
+            patch.object(scrape_queue.tasks, 'fail', AsyncMock()) as fail,
+            patch.object(scrape_queue, '_mark_failed', AsyncMock()) as mark_failed,
+        ):
+            worker = asyncio.create_task(scrape_queue._worker_loop())
+            try:
+                for _ in range(2):
+                    await scrape_queue.enqueue_job(job.id)
+                    await asyncio.wait_for(queue.join(), timeout=3)
+                self.assertEqual(claim.await_count, 2)
+                finish.assert_awaited_once_with(session, 'original')
+                mark_failed.assert_awaited_once_with(job.id, 'offline')
+                fail.assert_awaited_once_with(session, 'retry', 'offline')
+            finally:
+                worker.cancel()
+                await asyncio.gather(worker, return_exceptions=True)
 
     def test_timeout_is_bounded(self) -> None:
         self.assertGreaterEqual(scrape_queue.JOB_TIMEOUT_SEC, 0)

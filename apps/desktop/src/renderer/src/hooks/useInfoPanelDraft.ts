@@ -12,14 +12,16 @@ import { t } from '@/i18n'
 import {
   COVER_FILE_FILTER,
   FILE_ROLE,
+  consumeKindOf,
   localInputToTakenAt,
   profileFor,
   takenAtToLocalInput,
 } from '@/domain'
 import type { CategoryNode, MetadataDraft, Resource } from '@/domain'
+import type { CaptureInfoPanelSelection } from './useInfoPanelSelection'
 
 export function useInfoPanelDraft(deps: {
-  selectedId: Ref<number | null>
+  captureSelection: CaptureInfoPanelSelection
   resource: Ref<Resource | null>
   errorMessage: Ref<string>
   categories: Ref<CategoryNode[]>
@@ -89,12 +91,14 @@ export function useInfoPanelDraft(deps: {
     )
   }
 
-  const dirty = computed(() => !snapshotEqualsSaved())
+  const dirty = computed(() => !!deps.captureSelection() && !snapshotEqualsSaved())
 
   /** 图片主文件即作品，不能换封面；其余类型可手选海报。 */
   const canChangeCover = computed(
     () =>
-      deps.resource.value != null && profileFor(deps.resource.value.type)?.allowsUserCover === true,
+      !!deps.captureSelection() &&
+      deps.resource.value != null &&
+      profileFor(deps.resource.value.type)?.allowsUserCover === true,
   )
 
   const modalCoverUrl = computed(() => resolveCardImageUrl(deps.resource.value ?? {}))
@@ -120,10 +124,12 @@ export function useInfoPanelDraft(deps: {
     if (draft.tagInput.trim()) commitTagInput()
   }
 
-  async function persist(includeTextFields: boolean): Promise<boolean> {
-    const id = deps.selectedId.value
-    const row = deps.resource.value
-    if (id === null || row === null) return false
+  async function persist(
+    includeTextFields: boolean,
+    target = deps.captureSelection(),
+  ): Promise<boolean> {
+    if (!target?.isCurrent() || saving.value) return false
+    const { id, resource: row } = target
     flushTagInput()
     saving.value = true
     deps.errorMessage.value = ''
@@ -140,16 +146,18 @@ export function useInfoPanelDraft(deps: {
         rating: draft.ratingStars * 2,
         categoryIds: [...draft.categoryIds],
         tagNames: [...draft.tagNames],
-        ...(row.type === 'image'
+        ...(consumeKindOf(row.type) === 'overlay-image'
           ? {
               exifTakenAt: localInputToTakenAt(draft.takenAtLocal),
             }
           : {}),
       })
-      deps.resource.value = patched
-      const pending = draft.pendingCoverPath
-      applyResourceToDraft(patched)
-      draft.pendingCoverPath = pending
+      if (target.isCurrent()) {
+        deps.resource.value = patched
+        const pending = draft.pendingCoverPath
+        applyResourceToDraft(patched)
+        draft.pendingCoverPath = pending
+      }
       library.invalidate({
         resources: [patched.type],
         categories: [patched.type],
@@ -158,7 +166,7 @@ export function useInfoPanelDraft(deps: {
       })
       return true
     } catch (error) {
-      deps.errorMessage.value = t('cb16e56579b5d001')
+      if (target.isCurrent()) deps.errorMessage.value = t('saveFailed' /* i18n: 保存失败 */)
       console.error(error)
       return false
     } finally {
@@ -190,6 +198,7 @@ export function useInfoPanelDraft(deps: {
   })
 
   function openModal(): void {
+    if (!deps.captureSelection()) return
     modalTextSnapshot.value = {
       title: draft.title,
       description: draft.description,
@@ -200,28 +209,33 @@ export function useInfoPanelDraft(deps: {
   }
 
   async function saveModal(): Promise<void> {
-    const id = deps.selectedId.value
-    if (id === null) return
+    const target = deps.captureSelection()
+    if (!target) return
     const pending = draft.pendingCoverPath
-    const ok = await persist(true)
-    if (!ok) return
+    const ok = await persist(true, target)
+    if (!ok || !target.isCurrent()) return
+    modalTextSnapshot.value = null
     if (pending) {
       try {
-        const updated = await replaceCover(id, pending)
-        deps.resource.value = updated
-        applyResourceToDraft(updated)
+        const updated = await replaceCover(target.id, pending)
+        if (target.isCurrent()) {
+          deps.resource.value = updated
+          applyResourceToDraft(updated)
+        }
         library.invalidate({
           resources: [updated.type],
           home: true,
         })
       } catch (error) {
-        deps.errorMessage.value = t('048c560e7f279edf')
-        draft.pendingCoverPath = pending
+        if (target.isCurrent()) {
+          deps.errorMessage.value = t('failedToChangeCover' /* i18n: 更换封面失败 */)
+          draft.pendingCoverPath = pending
+        }
         console.error(error)
         return
       }
     }
-    editOpen.value = false
+    if (target.isCurrent()) editOpen.value = false
   }
 
   function cancelModal(): void {
@@ -230,6 +244,7 @@ export function useInfoPanelDraft(deps: {
       draft.description = modalTextSnapshot.value.description
       draft.synopsis = modalTextSnapshot.value.synopsis
     }
+    modalTextSnapshot.value = null
     draft.pendingCoverPath = null
     editOpen.value = false
   }
@@ -240,31 +255,35 @@ export function useInfoPanelDraft(deps: {
   }
 
   async function pickCoverImmediate(): Promise<void> {
-    const id = deps.selectedId.value
-    if (id === null || !canChangeCover.value) return
+    const target = deps.captureSelection()
+    if (!target || !canChangeCover.value) return
     const paths = (await window.electron.selectFiles([COVER_FILE_FILTER])) ?? []
     const path = paths[0]
-    if (!path) return
+    if (!path || !target.isCurrent()) return
     deps.errorMessage.value = ''
     try {
-      const updated = await replaceCover(id, path)
-      deps.resource.value = updated
-      applyResourceToDraft(updated)
+      const updated = await replaceCover(target.id, path)
+      if (target.isCurrent()) {
+        deps.resource.value = updated
+        applyResourceToDraft(updated)
+      }
       library.invalidate({
         resources: [updated.type],
         home: true,
       })
     } catch (error) {
-      deps.errorMessage.value = t('048c560e7f279edf')
+      if (target.isCurrent())
+        deps.errorMessage.value = t('failedToChangeCover' /* i18n: 更换封面失败 */)
       console.error(error)
     }
   }
 
   async function pickCoverForModal(): Promise<void> {
-    if (!canChangeCover.value) return
+    const target = deps.captureSelection()
+    if (!target || !canChangeCover.value) return
     const paths = (await window.electron.selectFiles([COVER_FILE_FILTER])) ?? []
     const path = paths[0]
-    if (path) draft.pendingCoverPath = path
+    if (path && target.isCurrent() && editOpen.value) draft.pendingCoverPath = path
   }
 
   return {

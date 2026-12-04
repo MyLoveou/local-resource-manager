@@ -9,12 +9,16 @@ from datetime import UTC, datetime
 import httpx
 from pathlib import Path
 
-from sqlalchemy import case, distinct, func, select, text
+from sqlalchemy import distinct, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.application.errors import AIServiceError
 from app.ai.application.jobs import Job, jobs
-from app.ai.application.labels import PROMPTS, select_labels
+from app.ai.application.image_results import record_result
+from app.ai.application.image_index import encode_labels, index_image_batches
+from app.ai.application.index_versions import clear_stage, publish_version
+from app.ai.application.image_source import VECTOR_PROCESSOR, analysis_key, image_paths, pending_inputs
+from app.ai.application import image_work
 from app.ai.application.query import AttributeFilter
 from app.ai.application.search import SearchMixin
 from app.ai.application.schemas import (
@@ -38,8 +42,7 @@ from app.ai.infrastructure.model_store import (
     installed_size,
     is_installed,
 )
-from app.ai.infrastructure.caption_provider import caption_provider
-from app.ai.infrastructure.image_hash import dhash_many
+from app.ai.infrastructure.caption_provider import PROMPT_VERSION, caption_provider
 from app.ai.infrastructure.person_detector import person_detector
 from app.ai.infrastructure.runtime import runtime
 from app.library.domain.models import ResourceStatus, ResourceType
@@ -48,9 +51,6 @@ from app.library.infrastructure.orm import FileRow, ResourceRow
 from app.shared.config import settings
 from app.shared.db.db import get_session_factory
 from app.shared.log import logger, operations_logger
-
-INDEX_BATCH_SIZE = 8
-
 
 def job_schema(job: Job) -> AIJob:
     return AIJob(
@@ -78,6 +78,9 @@ def _model_info() -> AIModelInfo:
 
 
 class AIService(SearchMixin):
+    def text_embeddings_available(self) -> bool:
+        return is_installed() and runtime.dependency_ready()
+
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
@@ -372,6 +375,7 @@ class AIService(SearchMixin):
         if jobs.has_active():
             raise AIServiceError("有 AI 任务运行时不能清空历史")
         await self.session.execute(text("DELETE FROM ai_jobs"))
+        await self.session.execute(text("DELETE FROM ai_image_work"))
         await self.session.commit()
         operations_logger.info("ai.jobs.clear")
 
@@ -485,131 +489,39 @@ class AIService(SearchMixin):
         jobs.start(job, lambda current: self._run_index(current, full))
         return job_schema(job)
 
-    async def _collect_images(self) -> list[tuple[int, Path]]:
-        stmt = (
-            select(ResourceRow.id, FileRow.path, FileRow.role)
-            .join(FileRow, FileRow.resource_id == ResourceRow.id)
-            .where(
-                ResourceRow.type == ResourceType.IMAGE.value,
-                ResourceRow.status == ResourceStatus.ACTIVE.value,
-                FileRow.role.in_(("primary", "thumbnail")),
-            )
-            .order_by(
-                case((FileRow.role == "primary", 0), else_=1),
-                ResourceRow.id,
-            )
-        )
-        rows = (await self.session.execute(stmt)).all()
-        chosen: dict[int, Path] = {}
-        for resource_id, raw_path, _role in rows:
-            if resource_id in chosen or not raw_path:
-                continue
-            path = Path(raw_path)
-            if path.is_file():
-                chosen[resource_id] = path
-        return list(chosen.items())
-
-    @staticmethod
-    def _orientation(width: int, height: int) -> str:
-        if width >= height * 1.05:
-            return "landscape"
-        if height >= width * 1.05:
-            return "portrait"
-        return "square"
-
-    async def _save_attribute(
-        self,
-        session: AsyncSession,
-        resource_id: int,
-        feature: str,
-        value: object,
-        *,
-        value_num: float | None = None,
-        value_text: str | None = None,
-        confidence: float | None = None,
-        model: str | None = None,
-    ) -> None:
-        await session.execute(
-            text(
-                "INSERT INTO ai_attributes "
-                "(resource_id, feature, value_json, value_num, value_text, confidence, model, updated_at) "
-                "VALUES (:resource_id, :feature, :value_json, :value_num, :value_text, :confidence, :model, datetime('now')) "
-                "ON CONFLICT(resource_id, feature) DO UPDATE SET "
-                "value_json = excluded.value_json, value_num = excluded.value_num, "
-                "value_text = excluded.value_text, confidence = excluded.confidence, "
-                "model = excluded.model, updated_at = datetime('now')"
-            ),
-            {
-                "resource_id": resource_id,
-                "feature": feature,
-                "value_json": json.dumps(value, ensure_ascii=False),
-                "value_num": value_num,
-                "value_text": value_text,
-                "confidence": confidence,
-                "model": model,
-            },
-        )
-
-    async def _indexed_ids(self) -> set[int]:
-        rows = (
-            await self.session.execute(
-                text("SELECT resource_id FROM ai_vectors WHERE model_id = :model"),
-                {"model": MODEL_ID},
-            )
-        ).scalars()
-        return set(rows)
-
     async def _run_index(self, job: Job, full: bool = False) -> None:
         factory = get_session_factory()
         async with factory() as session:
-            service = AIService(session)
-            all_images = await service._collect_images()
-            indexed = set() if full else await service._indexed_ids()
-            images = [
-                (resource_id, path)
-                for resource_id, path in all_images
-                if resource_id not in indexed
-            ]
+            if full:
+                await clear_stage(session)
+
+            async def remaining_images(exclude: set[int]) -> list[tuple[int, Path]]:
+                candidates = [(rid, path) for rid, path in await image_paths(session, thumbnails=True)
+                              if rid not in exclude]
+                if full:
+                    return candidates
+                return await pending_inputs(
+                    session, "vector", MODEL_ID, VECTOR_PROCESSOR, paths=candidates,
+                )
+
+            images = await remaining_images(set())
             jobs.update(
                 job,
                 total=len(images),
                 done=0,
                 message="准备建立索引" if full else "准备增量索引",
             )
-            if full:
-                await session.execute(
-                    text("DELETE FROM ai_vectors WHERE model_id = :model"),
-                    {"model": MODEL_ID},
-                )
-                await session.execute(
-                    text(
-                        "DELETE FROM ai_attributes "
-                        "WHERE feature IN ('person_count', 'orientation', 'caption') "
-                        "OR feature LIKE 'label:%'"
-                    )
-                )
-                await session.execute(text("DELETE FROM ai_hashes"))
-                await session.commit()
-
-            label_vectors = await asyncio.to_thread(
-                runtime.encode_text, list(PROMPTS)
-            )
+            label_vectors = await encode_labels()
             processed: set[int] = set()
-            await service._index_image_batches(
-                session, job, images, label_vectors, processed
+            await index_image_batches(
+                session, job, images, label_vectors, processed, stage=full
             )
 
             # Resources can be imported while an index run is active. Catch
             # them up before reporting completion, so a follow-up import does
             # not require the user to remember to index again.
             for _ in range(2):
-                refreshed = await service._collect_images()
-                indexed_now = set() if full else await service._indexed_ids()
-                missing = [
-                    (resource_id, path)
-                    for resource_id, path in refreshed
-                    if resource_id not in processed and resource_id not in indexed_now
-                ]
+                missing = await remaining_images(processed)
                 if not missing:
                     break
                 jobs.update(
@@ -617,16 +529,16 @@ class AIService(SearchMixin):
                     total=len(processed) + len(missing),
                     message=f"发现 {len(missing)} 张新增图片，继续补索引",
                 )
-                await service._index_image_batches(
-                    session, job, missing, label_vectors, processed
+                await index_image_batches(
+                    session, job, missing, label_vectors, processed, stage=full
                 )
 
-            final_indexed = set() if full else await service._indexed_ids()
-            remaining = [
-                (resource_id, path)
-                for resource_id, path in await service._collect_images()
-                if resource_id not in processed and resource_id not in final_indexed
-            ]
+            remaining = await remaining_images(processed)
+            if full:
+                if job.failed:
+                    await clear_stage(session)
+                    raise AIServiceError(f"有 {job.failed} 张图片无法重建，已保留当前索引")
+                await publish_version(session, job.id)
             if remaining:
                 jobs.update(
                     job,
@@ -634,107 +546,6 @@ class AIService(SearchMixin):
                 )
             else:
                 jobs.update(job, message=f"索引完成，共 {len(processed)} 张")
-
-    async def _index_image_batches(
-        self,
-        session: AsyncSession,
-        job: Job,
-        images: list[tuple[int, Path]],
-        label_vectors,
-        processed: set[int],
-    ) -> None:
-        for offset in range(0, len(images), INDEX_BATCH_SIZE):
-            batch = images[offset : offset + INDEX_BATCH_SIZE]
-            paths = [path for _resource_id, path in batch]
-            vectors = await asyncio.to_thread(runtime.encode_images, paths)
-            detections = await asyncio.to_thread(person_detector.count_many, paths)
-            hashes = await asyncio.to_thread(dhash_many, paths)
-            for (resource_id, path), vector, detection, digest in zip(
-                batch, vectors, detections, hashes, strict=True
-            ):
-                if digest is not None:
-                    await session.execute(
-                        text(
-                            "INSERT INTO ai_hashes (resource_id, dhash, updated_at) "
-                            "VALUES (:resource_id, :dhash, datetime('now')) "
-                            "ON CONFLICT(resource_id) DO UPDATE SET "
-                            "dhash = excluded.dhash, updated_at = datetime('now')"
-                        ),
-                        {"resource_id": resource_id, "dhash": digest},
-                    )
-                if vector is not None:
-                    await session.execute(
-                        text(
-                            "INSERT INTO ai_vectors "
-                            "(resource_id, model_id, dim, vector, source_path, updated_at) "
-                            "VALUES (:resource_id, :model, :dim, :vector, :path, datetime('now')) "
-                            "ON CONFLICT(resource_id) DO UPDATE SET "
-                            "model_id = excluded.model_id, dim = excluded.dim, "
-                            "vector = excluded.vector, source_path = excluded.source_path, "
-                            "updated_at = datetime('now')"
-                        ),
-                        {
-                            "resource_id": resource_id,
-                            "model": MODEL_ID,
-                            "dim": int(vector.shape[0]),
-                            "vector": vector.astype("<f4").tobytes(),
-                            "path": str(path),
-                        },
-                    )
-                if vector is not None:
-                    label_scores = label_vectors @ vector.astype("float32")
-                    selected = select_labels([float(value) for value in label_scores])
-                    for spec, score in selected:
-                        await self._save_attribute(
-                            session,
-                            resource_id,
-                            f"label:{spec.label}",
-                            {"label": spec.label, "score": score},
-                            value_num=score,
-                            value_text=spec.label,
-                            confidence=score,
-                            model="clip-label",
-                        )
-                    caption = "、".join(spec.label for spec, _score in selected)
-                    if caption:
-                        await self._save_attribute(
-                            session,
-                            resource_id,
-                            "caption",
-                            {"text": caption},
-                            value_text=caption,
-                            confidence=1.0,
-                            model="clip-label",
-                        )
-                if detection is not None:
-                    await self._save_attribute(
-                        session,
-                        resource_id,
-                        "person_count",
-                        detection.count,
-                        value_num=detection.count,
-                        confidence=detection.confidence,
-                        model="yolov8n",
-                    )
-                    orientation = self._orientation(
-                        detection.width, detection.height
-                    )
-                    await self._save_attribute(
-                        session,
-                        resource_id,
-                        "orientation",
-                        orientation,
-                        value_text=orientation,
-                        confidence=1.0,
-                        model="image-dimensions",
-                    )
-                processed.add(resource_id)
-            await session.commit()
-            jobs.update(
-                job,
-                done=len(processed),
-                message=f"已索引 {len(processed)}/{job.total}",
-            )
 
     async def _filter_resource_ids(
         self, filters: list[AttributeFilter]
@@ -843,55 +654,33 @@ class AIService(SearchMixin):
             raise AIServiceError(
                 f"尚未安装可用的 VLM 模型，请先运行：ollama pull {caption_provider.model}"
             )
+        images = await image_paths(self.session)
+        if resource_ids:
+            selected = set(resource_ids)
+            images = [(rid, path) for rid, path in images if rid in selected]
+        if only_pending:
+            rows = (await self.session.execute(text(
+                "SELECT resource_id, input_key FROM ai_documents WHERE status = 'ready'"
+            ))).all()
+            stored = dict(rows)
+            model = caption_provider.model
+            images = await asyncio.to_thread(lambda: [
+                (rid, path) for rid, path in images
+                if stored.get(rid) != analysis_key(path, model, PROMPT_VERSION)
+            ])
         if jobs.has_active():
             raise AIServiceError("已有 AI 任务在运行")
-        operations_logger.info(
-            "ai.caption.requested resource_ids=%s only_pending=%s",
-            resource_ids,
-            only_pending,
-        )
-        job = jobs.create("caption")
-        jobs.start(
-            job,
-            lambda current: self._run_analyze(current, resource_ids, only_pending),
-        )
+        job = jobs.create("caption", total=len(images))
+        if not images:
+            jobs.update(job, status="done", message="没有待分析图片")
+            return job_schema(job)
+        try:
+            await image_work.enqueue(self.session, job.id, "caption_batch", [rid for rid, _ in images])
+        except Exception:
+            jobs.update(job, status="error", message="无法保存图片任务")
+            raise
+        jobs.start(job, self.run_caption_batch)
         return job_schema(job)
-
-    async def _collect_analysis_images(
-        self,
-        resource_ids: list[int] | None,
-        only_pending: bool = True,
-    ) -> list[tuple[int, Path]]:
-        stmt = (
-            select(ResourceRow.id, FileRow.path)
-            .join(FileRow, FileRow.resource_id == ResourceRow.id)
-            .where(
-                ResourceRow.type == ResourceType.IMAGE.value,
-                ResourceRow.status == ResourceStatus.ACTIVE.value,
-                FileRow.role == "primary",
-            )
-            .order_by(ResourceRow.id)
-        )
-        if resource_ids:
-            stmt = stmt.where(ResourceRow.id.in_(resource_ids))
-        if only_pending:
-            stmt = stmt.where(
-                text(
-                    "NOT EXISTS ("
-                    "SELECT 1 FROM ai_documents d "
-                    "WHERE d.resource_id = resources.id AND d.status = 'ready'"
-                    ")"
-                )
-            )
-        rows = (await self.session.execute(stmt)).all()
-        chosen: dict[int, Path] = {}
-        for resource_id, raw_path in rows:
-            if resource_id in chosen or not raw_path:
-                continue
-            path = Path(raw_path)
-            if path.is_file():
-                chosen[resource_id] = path
-        return list(chosen.items())
 
     async def _analysis_contexts(self, resource_ids: list[int]) -> dict[int, dict]:
         wanted = set(resource_ids)
@@ -1026,30 +815,22 @@ class AIService(SearchMixin):
             json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
-    async def _run_analyze(
-        self,
-        job: Job,
-        resource_ids: list[int] | None,
-        only_pending: bool = True,
-    ) -> None:
+    async def run_caption_batch(self, job: Job) -> None:
         factory = get_session_factory()
         async with factory() as session:
             service = AIService(session)
-            images = await service._collect_analysis_images(resource_ids, only_pending)
-            logger.info(
-                "AI caption job %s started: total=%s only_pending=%s model=%s",
-                job.id,
-                len(images),
-                only_pending,
-                caption_provider.model,
-            )
-            jobs.update(
-                job,
-                total=len(images),
-                done=0,
-                failed=0,
-                message="准备分析文案" if images else "没有待分析图片",
-            )
+            pending = await image_work.pending_items(session, job.id)
+            paths = dict(await image_paths(session))
+            images = [(rid, paths[rid]) for rid in pending if rid in paths]
+            for rid in pending:
+                if rid not in paths:
+                    await image_work.complete(session, job.id, rid, failed=True)
+                    jobs.update(job, done=job.done + 1, failed=job.failed + 1)
+            model = caption_provider.model
+            keys = await asyncio.to_thread(lambda: {
+                rid: analysis_key(path, model, PROMPT_VERSION) for rid, path in images
+            })
+            jobs.update(job, message="准备分析文案" if images else "没有待分析图片")
             contexts = await service._analysis_contexts([rid for rid, _ in images])
             concurrency = await service.effective_concurrency()
             logger.info(
@@ -1070,157 +851,150 @@ class AIService(SearchMixin):
                 asyncio.create_task(analyze_one(rid, path)) for rid, path in images
             ]
 
-            def cancel_pending() -> None:
-                for task in tasks:
-                    if not task.done():
-                        task.cancel()
-
-            failed = 0
+            failed = job.failed
+            previous_done = job.done
             consecutive_failures = 0
             repeat_failures = 0
-            for index, (resource_id, path) in enumerate(images, start=1):
-                try:
-                    result = await tasks[index - 1]
-                    if isinstance(result, Exception):
-                        raise result
-                    document = result
-                except Exception as exc:
-                    kind = self._failure_kind(exc)
-                    fallback_document = None
-                    if kind == "token_repeat_limit" and anime_tagger.is_installed():
-                        try:
-                            fallback_document = await asyncio.to_thread(
-                                anime_tagger.anime_tagger.analyze, path
-                            )
-                        except Exception as fallback_error:
-                            logger.warning(
-                                "anime fallback failed for resource %s: %s",
-                                resource_id,
-                                fallback_error,
-                            )
-                    if fallback_document is not None:
-                        document = fallback_document
-                        repeat_failures = 0
-                        logger.info(
-                            "AI caption job %s used anime fallback for resource=%s",
-                            job.id,
-                            resource_id,
-                        )
-                    else:
-                        failed += 1
-                        if kind == "token_repeat_limit":
-                            repeat_failures += 1
-                        else:
+            try:
+                for index, (resource_id, path) in enumerate(images, start=1):
+                    try:
+                        result = await tasks[index - 1]
+                        if isinstance(result, Exception):
+                            raise result
+                        if keys[resource_id] != analysis_key(path, model, PROMPT_VERSION) or keys[resource_id] is None:
+                            raise ValueError("图片在识别过程中发生变化")
+                        document = result
+                    except Exception as exc:
+                        kind = self._failure_kind(exc)
+                        fallback_document = None
+                        if kind == "token_repeat_limit" and anime_tagger.is_installed():
+                            try:
+                                fallback_document = await asyncio.to_thread(
+                                    anime_tagger.anime_tagger.analyze, path
+                                )
+                            except Exception as fallback_error:
+                                logger.warning(
+                                    "anime fallback failed for resource %s: %s",
+                                    resource_id,
+                                    fallback_error,
+                                )
+                        if fallback_document is not None:
+                            document = fallback_document
                             repeat_failures = 0
-                        if isinstance(exc, (httpx.HTTPStatusError, ValueError)):
-                            consecutive_failures = 0
+                            logger.info(
+                                "AI caption job %s used anime fallback for resource=%s",
+                                job.id,
+                                resource_id,
+                            )
                         else:
-                            consecutive_failures += 1
-                        detail = str(exc)
-                        await asyncio.to_thread(
-                            self._archive_failure, job.id, resource_id, path, kind, detail
-                        )
-                        if isinstance(exc, httpx.HTTPStatusError) and exc.response is not None:
-                            detail = f"{detail} | response={exc.response.text[:800]}"
-                        logger.warning(
-                            "AI caption job %s failed kind=%s resource=%s path=%s: %s",
-                            job.id,
-                            kind,
-                            resource_id,
-                            path,
-                            detail,
-                            exc_info=True,
-                        )
-                        jobs.update(
-                            job,
-                            done=index,
-                            failed=failed,
-                            message=f"已处理 {index}/{len(images)}，失败 {failed} 张：{exc}",
-                        )
-                        if consecutive_failures >= 3:
-                            cancel_pending()
-                            raise RuntimeError(
-                                f"连续 {consecutive_failures} 张分析失败，任务已停止：{exc}"
-                            ) from exc
-                        if repeat_failures >= 10:
-                            cancel_pending()
-                            hint = (
-                                "可安装 WD14 动漫标签模型作为兜底"
-                                if not anime_tagger.is_installed()
-                                else "WD14 兜底也未能处理这批图片"
+                            failed += 1
+                            if kind == "token_repeat_limit":
+                                repeat_failures += 1
+                            else:
+                                repeat_failures = 0
+                            if isinstance(exc, (httpx.HTTPStatusError, ValueError)):
+                                consecutive_failures = 0
+                            else:
+                                consecutive_failures += 1
+                            detail = str(exc)
+                            await record_result(session, resource_id, 'caption', caption_provider.model,
+                                                error=detail or type(exc).__name__)
+                            await image_work.complete(session, job.id, resource_id, failed=True)
+                            await asyncio.to_thread(
+                                self._archive_failure, job.id, resource_id, path, kind, detail
                             )
-                            raise RuntimeError(
-                                "连续 10 张图片触发 token repeat limit；"
-                                f"当前视觉模型可能不适合这批图片，任务已暂停。{hint}"
+                            if isinstance(exc, httpx.HTTPStatusError) and exc.response is not None:
+                                detail = f"{detail} | response={exc.response.text[:800]}"
+                            logger.warning(
+                                "AI caption job %s failed kind=%s resource=%s path=%s: %s",
+                                job.id,
+                                kind,
+                                resource_id,
+                                path,
+                                detail,
+                                exc_info=True,
                             )
-                        continue
+                            jobs.update(
+                                job,
+                                done=previous_done + index,
+                                failed=failed,
+                                message=f"已处理 {previous_done + index}/{job.total}，失败 {failed} 张：{exc}",
+                            )
+                            if consecutive_failures >= 3:
+                                count = await image_work.fail_pending(session, job.id)
+                                jobs.update(job, done=job.done + count, failed=job.failed + count)
+                                raise RuntimeError(
+                                    f"连续 {consecutive_failures} 张分析失败，任务已停止：{exc}"
+                                ) from exc
+                            if repeat_failures >= 10:
+                                count = await image_work.fail_pending(session, job.id)
+                                jobs.update(job, done=job.done + count, failed=job.failed + count)
+                                hint = (
+                                    "可安装 WD14 动漫标签模型作为兜底"
+                                    if not anime_tagger.is_installed()
+                                    else "WD14 兜底也未能处理这批图片"
+                                )
+                                raise RuntimeError(
+                                    "连续 10 张图片触发 token repeat limit；"
+                                    f"当前视觉模型可能不适合这批图片，任务已暂停。{hint}"
+                                )
+                            continue
 
-                consecutive_failures = 0
-                await session.execute(
-                    text(
-                        "INSERT INTO ai_documents "
-                        "(resource_id, caption, short_caption, tags_json, attributes_json, ocr_text, "
-                        "model_id, prompt_version, status, updated_at) "
-                        "VALUES (:resource_id, :caption, :short_caption, :tags, :attributes, :ocr, "
-                        ":model, :prompt_version, 'ready', datetime('now')) "
-                        "ON CONFLICT(resource_id) DO UPDATE SET "
-                        "caption = excluded.caption, short_caption = excluded.short_caption, "
-                        "tags_json = excluded.tags_json, attributes_json = excluded.attributes_json, "
-                        "ocr_text = excluded.ocr_text, model_id = excluded.model_id, "
-                        "prompt_version = excluded.prompt_version, status = 'ready', "
-                        "updated_at = datetime('now')"
-                    ),
-                    {
-                        "resource_id": resource_id,
-                        "caption": document.caption,
-                        "short_caption": document.short_caption,
-                        "tags": json.dumps(document.tags, ensure_ascii=False),
-                        "attributes": json.dumps(document.attributes, ensure_ascii=False),
-                        "ocr": document.ocr_text,
-                        "model": document.model_id,
-                        "prompt_version": document.prompt_version,
-                    },
-                )
-                await session.execute(
-                    text("DELETE FROM ai_tags WHERE resource_id = :id"),
-                    {"id": resource_id},
-                )
-                tag_source = "wd14" if document.model_id == anime_tagger.MODEL_ID else "vlm"
-                for tag in dict.fromkeys(document.tags):
-                    if not tag:
-                        continue
+                    consecutive_failures = 0
                     await session.execute(
                         text(
-                            "INSERT OR IGNORE INTO ai_tags "
-                            "(resource_id, tag, category, confidence, source, model_id) "
-                            "VALUES (:resource_id, :tag, NULL, NULL, :source, :model)"
+                            "INSERT INTO ai_documents "
+                            "(resource_id, caption, short_caption, tags_json, attributes_json, ocr_text, "
+                            "model_id, prompt_version, status, updated_at, input_key) "
+                            "VALUES (:resource_id, :caption, :short_caption, :tags, :attributes, :ocr, "
+                            ":model, :prompt_version, 'ready', datetime('now'), :input_key) "
+                            "ON CONFLICT(resource_id) DO UPDATE SET "
+                            "caption = excluded.caption, short_caption = excluded.short_caption, "
+                            "tags_json = excluded.tags_json, attributes_json = excluded.attributes_json, "
+                            "ocr_text = excluded.ocr_text, model_id = excluded.model_id, "
+                            "prompt_version = excluded.prompt_version, status = 'ready', "
+                            "updated_at = datetime('now'), input_key = excluded.input_key"
                         ),
                         {
                             "resource_id": resource_id,
-                            "tag": tag,
-                            "source": tag_source,
+                            "caption": document.caption,
+                            "short_caption": document.short_caption,
+                            "tags": json.dumps(document.tags, ensure_ascii=False),
+                            "attributes": json.dumps(document.attributes, ensure_ascii=False),
+                            "ocr": document.ocr_text,
                             "model": document.model_id,
+                            "prompt_version": document.prompt_version,
+                            "input_key": keys[resource_id],
                         },
                     )
-                await session.commit()
-                jobs.update(
-                    job,
-                    done=index,
-                    failed=failed,
-                    message=f"已分析 {index}/{len(images)}",
-                )
-            logger.info(
-                "AI caption job %s finished: success=%s failed=%s",
-                job.id,
-                len(images) - failed,
-                failed,
-            )
-            jobs.update(
-                job,
-                failed=failed,
-                message=(
-                    f"完成：成功 {len(images) - failed} 张，失败 {failed} 张"
-                    if images
-                    else "没有待分析图片"
-                ),
-            )
+                    await session.execute(
+                        text("DELETE FROM ai_tags WHERE resource_id = :id"),
+                        {"id": resource_id},
+                    )
+                    tag_source = "wd14" if document.model_id == anime_tagger.MODEL_ID else "vlm"
+                    for tag in dict.fromkeys(document.tags):
+                        if not tag:
+                            continue
+                        await session.execute(
+                            text(
+                                "INSERT OR IGNORE INTO ai_tags "
+                                "(resource_id, tag, category, confidence, source, model_id) "
+                                "VALUES (:resource_id, :tag, NULL, NULL, :source, :model)"
+                            ),
+                            {
+                                "resource_id": resource_id,
+                                "tag": tag,
+                                "source": tag_source,
+                                "model": document.model_id,
+                            },
+                        )
+                    await record_result(session, resource_id, 'caption', document.model_id, input_key=keys[resource_id])
+                    await image_work.complete(session, job.id, resource_id, failed=False)
+                    jobs.update(job, done=previous_done + index, failed=failed,
+                                message=f"已分析 {previous_done + index}/{job.total}")
+                jobs.update(job, failed=failed, message=f"完成：成功 {job.done - failed} 张，失败 {failed} 张")
+            finally:
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)

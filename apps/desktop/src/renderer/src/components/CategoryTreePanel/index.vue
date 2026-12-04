@@ -2,17 +2,17 @@
   <aside class="category-panel" :class="{ 'category-panel--collapsed': collapsed }">
     <div class="category-panel__head">
       <button type="button" class="category-panel__title" @click="collapsed = !collapsed">
-        <span>{{ t('f7bbdb0b25f2f1f2') }}</span>
+        <span>{{ t('category' /* i18n: 分类 */) }}</span>
         <span class="category-panel__chevron">{{ collapsed ? '▸' : '▾' }}</span>
       </button>
       <button
         v-if="!collapsed"
         type="button"
         class="category-panel__manage"
-        :title="t('6023645cad8de202')"
+        :title="t('manageCategories' /* i18n: 管理分类 */)"
         @click="$emit('manage')"
       >
-        {{ t('bac30a102bcc2825') }}
+        {{ t('manage' /* i18n: 管理 */) }}
       </button>
     </div>
     <div v-if="!collapsed" class="category-panel__body">
@@ -22,7 +22,7 @@
         :class="{ 'category-panel__all--active': selectedId === null && !uncategorized }"
         @click="select(null, false)"
       >
-        {{ t('2f92b351a679e12d') }}
+        {{ t('all' /* i18n: 全部 */) }}
       </button>
       <button
         type="button"
@@ -30,10 +30,10 @@
         :class="{ 'category-panel__all--active': uncategorized }"
         @click="select(null, true)"
       >
-        {{ t('9f77503ad0050a5d') }}
+        {{ t('uncategorized' /* i18n: 未分类 */) }}
       </button>
       <div v-if="nodes.length === 0" class="category-panel__empty">
-        {{ t('63e4fb5fc66bdd6f') }}
+        {{ t('noCategoriesYet' /* i18n: 还没有分类 */) }}
       </div>
       <n-tree
         v-else
@@ -103,7 +103,7 @@ function renderLabel({ option }: { option: TreeOption }): ReturnType<typeof h> {
         {
           class: 'category-panel__plus',
           type: 'button',
-          title: t('1384dde03e599f11'),
+          title: t('addSubcategory' /* i18n: 添加子分类 */),
           onClick: (event: MouseEvent) => {
             event.stopPropagation()
             emit('createChild', Number(option.key))

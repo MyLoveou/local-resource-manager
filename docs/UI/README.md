@@ -20,7 +20,8 @@
 | [`../requirements/features/lrm-ui.md`](../requirements/features/lrm-ui.md) | 主需求：三栏布局与页面结构（已定稿） |
 | [`../requirements/features/wch-ui.md`](../requirements/features/wch-ui.md) | 工作台增量 UI（草案） |
 | [`../requirements/features/scrape-confirm-ux/界面方向.md`](../requirements/features/scrape-confirm-ux/界面方向.md) | 刮削确认分栏 |
-| [`../requirements/features/ui-shell-redesign/设计.md`](../requirements/features/ui-shell-redesign/设计.md) | Shell、导航分组、顶部工具组、选中态操作栏、AI 中心入口 |
+| [`../requirements/features/ui-shell-redesign/设计.md`](../requirements/features/ui-shell-redesign/设计.md) | Shell、顶部工具组、选中态操作栏、AI 中心入口（导航部分由 ia-v2 取代） |
+| [`../requirements/features/ia-v2/设计.md`](../requirements/features/ia-v2/设计.md) | 类型优先的信息架构、菜单/路由映射、类型能力矩阵（现行） |
 
 ## 待补规格
 

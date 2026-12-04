@@ -6,15 +6,19 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.ai.application.jobs import jobs as ai_jobs
+from app.library.infrastructure.import_job_store import job_store as import_jobs
 
 from app.settings.application.errors import SettingsError
-from app.settings.application.relocate import relocate_data, relocation_status
+from app.settings.application.relocate import release_relocation, run_reserved_relocation, relocation_status
 from app.settings.application.schemas import ConsumeSettingsPatch, ParseRulesPatch, RelocateRequest, RelocateResult, RelocateStatusOut, RestorePrepareRequest, RestorePrepareResult, ScrapeSettingsPatch, SystemSettingPatch, WatchSettingsPatch
+from app.settings.application.schemas import ReleaseRelocationRequest
 from app.settings.application.service import backup_database, backup_library, get_view, patch_consume, patch_parse, patch_scrape, patch_watch, pathc_system_settings
 from app.settings.application.restore import prepare_restore
 from app.shared.config import settings
 from app.shared.db.db import get_session
 from app.shared.log import logger
+from app.shared.maintenance import reserve_relocation
 router = APIRouter()
 _VERSION = os.environ.get("BACKEND_VERSION", "0.0.0")
 
@@ -93,7 +97,13 @@ async def pathc_settings(body: SystemSettingPatch, session: AsyncSession = Depen
 async def post_relocate(body: RelocateRequest):
     """迁移数据目录：复制库与资源到空目录并改写路径，重启后生效。"""
     try:
-        return await asyncio.to_thread(relocate_data, settings.db_path, body.target_dir)
+        if ai_jobs.has_active() or import_jobs.is_running():
+            raise SettingsError("还有进行中的导入或 AI 任务，请等它们结束后再迁移", 409)
+        if not reserve_relocation():
+            raise SettingsError("已有后台写入或迁移正在进行，请等它结束", 409)
+        return await asyncio.shield(asyncio.to_thread(
+            run_reserved_relocation, settings.db_path, body.target_dir, wait_for_switch=True,
+        ))
     except SettingsError as exc:
         raise _err(exc) from exc
 
@@ -101,6 +111,14 @@ async def post_relocate(body: RelocateRequest):
 @router.get("/relocate/status", response_model=RelocateStatusOut)
 async def get_relocate_status():
     return RelocateStatusOut(**relocation_status())
+
+
+@router.post("/relocate/release", status_code=204)
+async def post_release_relocation(body: ReleaseRelocationRequest):
+    try:
+        release_relocation(body.release_token)
+    except SettingsError as exc:
+        raise _err(exc) from exc
 
 # 更新监视目录
 @router.patch("/watch")

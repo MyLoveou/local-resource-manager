@@ -8,9 +8,9 @@ describe('mapHttpError', () => {
       {
         message: 'Network Error',
       },
-      t('dcdc2db74dcf4fb1'),
+      t('getHomeOverview' /* i18n: 获取首页概览 */),
     )
-    assert.equal(mapped.title, t('7061b82ecce57f19'))
+    assert.equal(mapped.title, t('failedToGetHomeOverview' /* i18n: 获取首页概览失败 */))
     assert.match(mapped.description ?? '', /无法连接后端/)
   })
   it('maps timeout', () => {
@@ -44,11 +44,11 @@ describe('mapHttpError', () => {
         response: {
           status: 400,
           data: {
-            detail: t('291ab53cf313ca3e'),
+            detail: t('unrecognized' /* i18n: 无法识别 */),
           },
         },
       }).description,
-      t('291ab53cf313ca3e'),
+      t('unrecognized' /* i18n: 无法识别 */),
     )
     assert.equal(
       mapHttpError({
@@ -57,13 +57,13 @@ describe('mapHttpError', () => {
           data: {
             detail: [
               {
-                msg: t('72e1a86b4b2ffd02'),
+                msg: t('missingField' /* i18n: 字段缺失 */),
               },
             ],
           },
         },
       }).description,
-      t('72e1a86b4b2ffd02'),
+      t('missingField' /* i18n: 字段缺失 */),
     )
   })
 })

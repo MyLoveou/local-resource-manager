@@ -1,9 +1,15 @@
-﻿<template>
+<template>
   <div class="ai-center">
     <header class="ai-center__head">
       <div>
-        <h2>{{ t('a819cb74b49eb492') }}</h2>
-        <p>{{ t('a1161e293715cf78') }}</p>
+        <h2>{{ t('aiCenter' /* i18n: AI 中心 */) }}</h2>
+        <p>
+          {{
+            t(
+              'localChineseImageSearchModelsAnd' /* i18n: 本地中文搜图、模型与索引任务；图片不会上传。 */,
+            )
+          }}
+        </p>
       </div>
       <n-tag :type="statusTagType" size="small" :bordered="false">
         {{ statusLabel }}
@@ -27,8 +33,14 @@
 
     <template v-if="activeTab === 'search'">
       <section v-if="!ai.modelInstalled" class="ai-setup">
-        <h3>{{ t('e5bd3ca9b2663fd8') }}</h3>
-        <p>{{ t('44e6e3eecfcaba6f') }}</p>
+        <h3>{{ t('installChineseClipModel' /* i18n: 安装中文 CLIP 模型 */) }}</h3>
+        <p>
+          {{
+            t(
+              'installClipForVisualSearch' /* i18n: 安装约 195 MB 的本地模型后，可按画面内容搜索。OCR 和标题可直接搜索。 */,
+            )
+          }}
+        </p>
         <div class="ai-setup__actions">
           <n-button
             type="primary"
@@ -36,194 +48,225 @@
             :disabled="ai.jobActive"
             @click="install"
           >
-            {{ t('6e8768bc18a55660') }}
+            {{ t('installModel' /* i18n: 安装模型 */) }}
           </n-button>
           <span v-if="installJobActive" class="ai-muted">
             {{ jobProgressText }}
           </span>
         </div>
-        <n-progress v-if="installJobActive" type="line" :percentage="jobPercent" :height="6" />
+        <TaskProgress
+          v-if="installJobActive"
+          type="line"
+          :percentage="jobPercent"
+          processing
+          :height="6"
+        />
       </section>
 
-      <template v-else>
-        <section v-if="!ai.canSearch" class="ai-setup">
-          <h3>{{ t('ffa0bb32c450af6e') }}</h3>
-          <p>
-            {{ t('b1328c14202b3f84') }} {{ ai.total }} 张图片，已索引 {{ ai.indexed }} 张。
-            首次索引只在本机计算向量。
-          </p>
-          <div class="ai-setup__actions">
-            <n-button
-              type="primary"
-              :loading="indexJobActive"
-              :disabled="ai.jobActive"
-              @click="buildIndex(false)"
-            >
-              {{ t('98dc20189abb92cb') }}
-            </n-button>
-            <n-button size="small" :disabled="ai.jobActive" @click="rebuildIndex">
-              {{ t('a989f69b151799b7') }}
-            </n-button>
-            <span v-if="indexJobActive" class="ai-muted">
-              {{ jobProgressText }}
-            </span>
-          </div>
-          <n-progress v-if="indexJobActive" type="line" :percentage="jobPercent" :height="6" />
-        </section>
+      <section v-else-if="!ai.canSearch" class="ai-setup">
+        <h3>{{ t('buildImageIndex' /* i18n: 建立图片索引 */) }}</h3>
+        <p>
+          {{ t('thisLibraryHas' /* i18n: 当前图库有 */) }}
+          {{
+            t('hardcodedALibraryIndexSummary' /* i18n: {total} 张图片，已索引 {indexed} 张。 */, {
+              total: ai.total,
+              indexed: ai.indexed,
+            })
+          }}
+          {{ t('hardcodedAFirstIndexLocalOnly' /* i18n: 首次索引只在本机计算向量。 */) }}
+        </p>
+        <div class="ai-setup__actions">
+          <n-button
+            type="primary"
+            :loading="indexJobActive"
+            :disabled="ai.jobActive"
+            @click="buildIndex(false)"
+          >
+            {{ t('incrementalIndex' /* i18n: 增量索引 */) }}
+          </n-button>
+          <n-button size="small" :disabled="ai.jobActive" @click="rebuildIndex">
+            {{ t('rebuildAll' /* i18n: 重建全部 */) }}
+          </n-button>
+          <span v-if="indexJobActive" class="ai-muted">
+            {{ jobProgressText }}
+          </span>
+        </div>
+        <TaskProgress
+          v-if="indexJobActive"
+          type="line"
+          :percentage="jobPercent"
+          processing
+          :height="6"
+        />
+      </section>
 
-        <template v-else>
-          <div class="ai-searchbar">
-            <n-input
-              v-model:value="query"
-              size="small"
-              clearable
-              :placeholder="t('da4094f85e65bd6a')"
-              :disabled="ai.jobActive"
-              @keydown.enter.prevent="runSearch"
-            />
-            <n-button
-              type="primary"
-              size="small"
-              :loading="ai.searching"
-              :disabled="ai.jobActive"
-              @click="runSearch"
-            >
-              {{ t('eeadb5464fbb0f5a') }}
-            </n-button>
-            <label class="ai-min-score">
-              <span>{{ t('bdb51bed79d9258f') }}</span>
-              <n-input-number
-                v-model:value="minScore"
-                size="small"
-                :min="0"
-                :max="1"
-                :step="0.05"
-                :show-button="false"
-              />
-            </label>
-          </div>
-          <div v-if="ai.recentQueries.length" class="ai-history">
-            <span class="ai-muted">{{ t('86751ae2cc6516c1') }}</span>
-            <button
-              v-for="item in ai.recentQueries"
-              :key="item"
-              type="button"
-              class="ai-history__item"
-              @click="useRecentQuery(item)"
-            >
-              {{ item }}
-            </button>
-            <button type="button" class="ai-history__clear" @click="ai.clearRecentQueries()">
-              {{ t('6cbfb2f7bdeb912e') }}
-            </button>
-          </div>
-          <p v-if="indexJobActive" class="ai-muted">
-            {{ t('6ba3b90401a7ac8c') }}
-          </p>
-          <p v-else-if="ai.jobActive" class="ai-muted">
-            {{ t('08a31088ecd2c6cd') }}
-          </p>
-          <p class="ai-muted">
-            {{ t('fba2cf74f61deb96') }} {{ ai.results?.indexed ?? ai.indexed }} / {{ ai.total }} 张
-            <template v-if="ai.results">
-              {{ t('0120f99adccf346b') }} {{ ai.results.matched }} 张 · 显示
-              {{ ai.results.returned }} 张
-              <template v-if="ai.results.captionMatched">
-                {{ t('01d8e47a1ac8e29a') }} {{ ai.results.captionMatched }} 张
-              </template>
-              <template v-if="ai.results.filteredLowScore">
-                {{ t('75ddaa4d6d1ee95e') }} {{ ai.results.filteredLowScore }} 张
-              </template>
-              <template v-if="ai.results.feedbackAdjusted">
-                {{ t('419fc6f9fb63996f') }} {{ ai.results.feedbackAdjusted }} 张
-              </template>
-            </template>
-          </p>
-          <div v-if="ai.results?.filters.length" class="ai-filters">
-            <n-tag
-              v-for="filter in ai.results.filters"
-              :key="filter"
-              size="small"
-              :bordered="false"
-            >
-              {{ filter }}
-            </n-tag>
-          </div>
-
-          <AIInsightPanel :insight="ai.results?.queryInsight ?? null" />
-
-          <div v-if="ai.searching" class="ai-empty">
-            <n-spin size="small" /> {{ t('d4555949df194fda') }}
-          </div>
-          <div v-else-if="ai.results?.items.length" class="ai-results">
-            <div v-if="feedbackNotice" class="ai-feedback-notice">
-              {{ feedbackNotice }}
-            </div>
-            <div v-for="(item, index) in ai.results.items" :key="item.id" class="ai-result-item">
-              <button
-                type="button"
-                class="ai-result"
-                :title="matchReason(ai.results.explanations[index])"
-                @click="openResult(item)"
-              >
-                <img :src="resolveCardImageUrl(item)" :alt="item.title" loading="lazy" />
-                <span class="ai-result__score">
-                  {{ searchScoreLabel(ai.results.scores[index] ?? 0) }}
-                </span>
-                <span class="ai-result__title">{{ item.title }}</span>
-                <span v-if="matchReason(ai.results.explanations[index])" class="ai-result__why">
-                  {{ matchReason(ai.results.explanations[index]) }}
-                </span>
-              </button>
-              <div class="ai-result__feedback">
-                <button
-                  type="button"
-                  :class="{ 'is-relevant': feedbackMark(item) === 'relevant' }"
-                  :aria-pressed="feedbackMark(item) === 'relevant'"
-                  :title="
-                    feedbackMark(item) === 'relevant'
-                      ? t('9130ba8413efb9ee')
-                      : t('0ffc409544931cbf')
-                  "
-                  @click.stop="sendFeedback(item, index, 'relevant')"
-                >
-                  {{ t('53b3c78105b1f8ab') }}
-                </button>
-                <button
-                  type="button"
-                  :class="{ 'is-irrelevant': feedbackMark(item) === 'irrelevant' }"
-                  :aria-pressed="feedbackMark(item) === 'irrelevant'"
-                  :title="
-                    feedbackMark(item) === 'irrelevant'
-                      ? t('af3d1582aa2016a9')
-                      : t('28273fd993a9a1fc')
-                  "
-                  @click.stop="sendFeedback(item, index, 'irrelevant')"
-                >
-                  {{ t('6c9fae8ea9aa03b2') }}
-                </button>
-              </div>
-              <p v-if="feedbackMark(item)" class="ai-result__feedback-state">
-                {{
-                  feedbackMark(item) === 'relevant' ? t('6ebdea432415a35d') : t('daf9b03ec1e6bafb')
-                }}
-              </p>
-            </div>
-          </div>
-          <div v-else-if="ai.results && ai.results.matched === 0" class="ai-empty">
-            {{ t('efa2eb1c91eaa4c3') }}
-          </div>
-          <div v-else-if="ai.results" class="ai-empty">
-            {{ t('d6c555dc2782edd3') }}
-          </div>
-          <div v-else class="ai-empty">
-            {{ t('38a08eae54374eaf') }}
-          </div>
+      <div class="ai-searchbar">
+        <n-input
+          v-model:value="query"
+          size="small"
+          clearable
+          :placeholder="t('searchImagesByText' /* i18n: 搜索图片文字、标题、标签或画面描述 */)"
+          @keydown.enter.prevent="runSearch"
+        />
+        <n-button type="primary" size="small" :loading="ai.searching" @click="runSearch">
+          {{ t('search' /* i18n: 搜索 */) }}
+        </n-button>
+        <label class="ai-min-score">
+          <span>{{ t('minScore' /* i18n: 最低分 */) }}</span>
+          <n-input-number
+            v-model:value="minScore"
+            size="small"
+            :min="0"
+            :max="1"
+            :step="0.05"
+            :show-button="false"
+          />
+        </label>
+      </div>
+      <div v-if="ai.recentQueries.length" class="ai-history">
+        <span class="ai-muted">{{ t('recentSearches' /* i18n: 最近搜索 */) }}</span>
+        <button
+          v-for="item in ai.recentQueries"
+          :key="item"
+          type="button"
+          class="ai-history__item"
+          @click="useRecentQuery(item)"
+        >
+          {{ item }}
+        </button>
+        <button type="button" class="ai-history__clear" @click="ai.clearRecentQueries()">
+          {{ t('clear2' /* i18n: 清除 */) }}
+        </button>
+      </div>
+      <p v-if="indexJobActive" class="ai-muted">
+        {{ t('indexIsRebuildingSearchWillBe' /* i18n: 索引重建中，完成后即可搜索。 */) }}
+      </p>
+      <p v-else-if="ai.jobActive" class="ai-muted">
+        {{ t('anAiTaskIsRunningSearch' /* i18n: AI 任务运行中，暂不能开始搜索。 */) }}
+      </p>
+      <p class="ai-muted">
+        {{ t('indexed' /* i18n: 已索引 */) }}
+        {{
+          t('hardcodedAIndexedOfTotal' /* i18n: {indexed} / {total} 张 */, {
+            indexed: ai.results?.indexed ?? ai.indexed,
+            total: ai.total,
+          })
+        }}
+        <template v-if="ai.results">
+          {{ t('match' /* i18n: · 匹配 */) }}
+          {{
+            t('hardcodedAMatchSummary' /* i18n: {matched} 张 · 显示 {returned} 张 */, {
+              matched: ai.results.matched,
+              returned: ai.results.returned,
+            })
+          }}
+          <template v-if="ai.results.captionMatched">
+            {{ t('captionHit' /* i18n: · 文案命中 */) }}
+            {{
+              t('hardcodedAImageCount' /* i18n: {count} 张 */, {
+                count: ai.results.captionMatched,
+              })
+            }}
+          </template>
+          <template v-if="ai.results.filteredLowScore">
+            {{ t('belowThreshold' /* i18n: · 低于阈值 */) }}
+            {{
+              t('hardcodedAImageCount' /* i18n: {count} 张 */, {
+                count: ai.results.filteredLowScore,
+              })
+            }}
+          </template>
+          <template v-if="ai.results.feedbackAdjusted">
+            {{ t('feedbackRerank' /* i18n: · 反馈重排 */) }}
+            {{
+              t('hardcodedAImageCount' /* i18n: {count} 张 */, {
+                count: ai.results.feedbackAdjusted,
+              })
+            }}
+          </template>
         </template>
-      </template>
+      </p>
+      <div v-if="ai.results?.filters.length" class="ai-filters">
+        <n-tag v-for="filter in ai.results.filters" :key="filter" size="small" :bordered="false">
+          {{ filter }}
+        </n-tag>
+      </div>
+
+      <AIInsightPanel :insight="ai.results?.queryInsight ?? null" />
+
+      <div v-if="ai.searching" class="ai-empty">
+        <n-spin size="small" /> {{ t('computingSimilarity' /* i18n: 正在计算相似度 */) }}
+      </div>
+      <div v-else-if="ai.results?.items.length" class="ai-results">
+        <div v-if="feedbackNotice" class="ai-feedback-notice">
+          {{ feedbackNotice }}
+        </div>
+        <div v-for="(item, index) in ai.results.items" :key="item.id" class="ai-result-item">
+          <button
+            type="button"
+            class="ai-result"
+            :title="matchReason(ai.results.explanations[index])"
+            @click="openResult(item)"
+          >
+            <img :src="resolveCardImageUrl(item)" :alt="item.title" loading="lazy" />
+            <span class="ai-result__score">
+              {{ searchScoreLabel(ai.results.scores[index] ?? 0) }}
+            </span>
+            <span class="ai-result__title">{{ item.title }}</span>
+            <span v-if="matchReason(ai.results.explanations[index])" class="ai-result__why">
+              {{ matchReason(ai.results.explanations[index]) }}
+            </span>
+          </button>
+          <div class="ai-result__feedback">
+            <button
+              type="button"
+              :class="{ 'is-relevant': feedbackMark(item) === 'relevant' }"
+              :aria-pressed="feedbackMark(item) === 'relevant'"
+              :title="
+                feedbackMark(item) === 'relevant'
+                  ? t('markedAsRelevantClickAgainTo' /* i18n: 已标为相关，再次点击取消 */)
+                  : t('markAsRelevant' /* i18n: 标记为相关 */)
+              "
+              @click.stop="sendFeedback(item, index, 'relevant')"
+            >
+              {{ t('relevant' /* i18n: 相关 */) }}
+            </button>
+            <button
+              type="button"
+              :class="{ 'is-irrelevant': feedbackMark(item) === 'irrelevant' }"
+              :aria-pressed="feedbackMark(item) === 'irrelevant'"
+              :title="
+                feedbackMark(item) === 'irrelevant'
+                  ? t('markedAsIrrelevantClickAgainTo' /* i18n: 已标为不相关，再次点击取消 */)
+                  : t('markAsIrrelevant' /* i18n: 标记为不相关 */)
+              "
+              @click.stop="sendFeedback(item, index, 'irrelevant')"
+            >
+              {{ t('irrelevant' /* i18n: 不相关 */) }}
+            </button>
+          </div>
+          <p v-if="feedbackMark(item)" class="ai-result__feedback-state">
+            {{
+              feedbackMark(item) === 'relevant'
+                ? t('markedAsRelevantClickAgainTo2' /* i18n: 已标为相关，再次点击可取消 */)
+                : t('markedAsIrrelevantClickAgainTo2' /* i18n: 已标为不相关，再次点击可取消 */)
+            }}
+          </p>
+        </div>
+      </div>
+      <div v-else-if="ai.results && ai.results.matched === 0" class="ai-empty">
+        {{ t('noImagesMatchTheCurrentFilters' /* i18n: 没有符合当前特征的图片。 */) }}
+      </div>
+      <div v-else-if="ai.results" class="ai-empty">
+        {{ t('noSimilarImagesFoundTryA' /* i18n: 没有找到相近图片，换一种说法试试。 */) }}
+      </div>
+      <div v-else class="ai-empty">
+        {{ t('enterADescriptionToStartSearching' /* i18n: 输入描述后开始搜索。 */) }}
+      </div>
     </template>
 
     <AISimilarPanel v-else-if="activeTab === 'similar'" :resource-id="similarResourceId" />
+    <AISubtitlePanel v-else-if="activeTab === 'subtitles'" />
 
     <AIModelsPanel v-else-if="activeTab === 'models'" />
 
@@ -234,20 +277,12 @@
 </template>
 
 <script setup lang="ts">
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  NButton,
-  NButtonGroup,
-  NCheckbox,
-  NInput,
-  NInputNumber,
-  NProgress,
-  NSpin,
-  NTag,
-} from 'naive-ui'
+import { NButton, NButtonGroup, NCheckbox, NInput, NInputNumber, NSpin, NTag } from 'naive-ui'
 import { useAIStore } from '@/application/stores/ai'
 import { notify } from '@/application/notify'
 import { openResource } from '@/infrastructure/consume/consumeResource'
@@ -258,41 +293,43 @@ import AISuggestionsPanel from '@/components/AISuggestionsPanel/index.vue'
 import AIJobsPanel from '@/components/AI/AIJobsPanel.vue'
 import AIModelsPanel from '@/components/AI/AIModelsPanel.vue'
 import AISimilarPanel from '@/components/AI/AISimilarPanel.vue'
+import AISubtitlePanel from '@/components/AI/AISubtitlePanel.vue'
 import { matchReason, searchScoreLabel } from '@/domain/aiFormat'
 const tabs = [
   {
     value: 'search',
-    label: t('eeadb5464fbb0f5a'),
+    label: t('search' /* i18n: 搜索 */),
   },
   {
     value: 'similar',
-    label: t('01ea7b36f2f995bc'),
+    label: t('findSimilar' /* i18n: 找相似 */),
   },
   {
     value: 'models',
-    label: t('0e3cacc08cf655a3'),
+    label: t('models' /* i18n: 模型 */),
   },
+  { value: 'subtitles', label: t('subtitleSearch' /* i18n: 字幕搜索 */) },
   {
     value: 'jobs',
-    label: t('2e46ddfca6006c35'),
+    label: t('task' /* i18n: 任务 */),
   },
   {
     value: 'suggestions',
-    label: t('cd4b9c129980c299'),
+    label: t('recommended' /* i18n: 建议 */),
   },
 ] as const
 const similarModes = [
   {
     value: 'auto',
-    label: t('82630801d88d273f'),
+    label: t('overall' /* i18n: 综合 */),
   },
   {
     value: 'semantic',
-    label: t('b081fcab118c2f9f'),
+    label: t('semantic' /* i18n: 语义 */),
   },
   {
     value: 'duplicate',
-    label: t('7cb248e1169d8a89'),
+    label: t('nearDuplicates' /* i18n: 近似重复 */),
   },
 ] as const
 type TabValue = (typeof tabs)[number]['value']
@@ -320,11 +357,11 @@ function readTab(value: unknown): TabValue {
   return tabs.some((tab) => tab.value === value) ? (value as TabValue) : 'search'
 }
 const statusLabel = computed(() => {
-  if (ai.loading && !ai.status) return t('08bff2bd7cfc50da')
-  if (ai.status?.dependencyReady === false) return t('b1bc11a61dbb55b6')
-  if (!ai.modelInstalled) return t('e4579ff503b1cbfb')
-  if (ai.indexed > 0) return t('9ad132f615fcbb5d')
-  return t('523b51d8f6a7848a')
+  if (ai.loading && !ai.status) return t('detecting' /* i18n: 检测中 */)
+  if (ai.status?.dependencyReady === false) return t('missingDependencies' /* i18n: 依赖缺失 */)
+  if (!ai.modelInstalled) return t('imageTextSearchReady' /* i18n: 文字搜索可用 */)
+  if (ai.indexed > 0) return t('aiReady' /* i18n: AI 就绪 */)
+  return t('waitingForIndex' /* i18n: 等待索引 */)
 })
 const statusTagType = computed(() => {
   if (!ai.modelInstalled || ai.status?.dependencyReady === false) return 'warning'
@@ -332,7 +369,7 @@ const statusTagType = computed(() => {
   return 'info'
 })
 const installJobActive = computed(() => ai.job?.kind === 'install' && ai.jobActive)
-const jobPercent = computed(() => ai.job?.percent ?? 0)
+const jobPercent = computed(() => ai.job?.percent ?? null)
 const indexJobActive = computed(() => ai.job?.kind === 'index' && ai.jobActive)
 const jobProgressText = computed(() => {
   const job = ai.job
@@ -356,18 +393,23 @@ async function sendFeedback(
     if (cancel) {
       await ai.removeFeedback(text, item.id)
       delete feedbackMarks.value[item.id]
-      feedbackNotice.value = action === 'relevant' ? t('dd680df9d8700c44') : t('830052082f115f0a')
+      feedbackNotice.value =
+        action === 'relevant'
+          ? t('clearedRelevantMark' /* i18n: 已取消相关标记 */)
+          : t('clearedIrrelevantMark' /* i18n: 已取消不相关标记 */)
       return
     }
     await ai.feedback(text, item.id, action, ai.results?.scores[index] ?? 0, index + 1)
     feedbackMarks.value[item.id] = action
-    feedbackNotice.value = action === 'relevant' ? t('fee6d3ff25e71911') : t('c34c4f649558d806')
+    feedbackNotice.value =
+      action === 'relevant'
+        ? t('markedAsRelevantClickAgainTo3' /* i18n: 已标为相关，再点一次可取消 */)
+        : t('markedAsIrrelevantClickAgainTo3' /* i18n: 已标为不相关，再点一次可取消 */)
   } catch {
     feedbackNotice.value = ''
   }
 }
 async function runSearch(): Promise<void> {
-  if (!ai.canSearch) return
   await ai.search(query.value, 30, minScore.value)
   feedbackMarks.value = {
     ...(ai.results?.feedback ?? {}),
@@ -384,7 +426,14 @@ async function buildIndex(full = false): Promise<void> {
 }
 async function rebuildIndex(): Promise<void> {
   if (ai.jobActive) return
-  if (!(await notify.confirm({ title: t('c9ddaadc0bcc653d'), content: t('a2c9234adc419862') })))
+  if (
+    !(await notify.confirm({
+      title: t('rebuildIndex' /* i18n: 重建索引 */),
+      content: t(
+        'thisWillRebuildTheEntireClip' /* i18n: 将重建全部 CLIP 索引，图片较多时可能需要几分钟。继续？ */,
+      ),
+    }))
+  )
     return
   await ai.buildIndex(true)
 }
@@ -401,8 +450,8 @@ async function useRecentQuery(value: string): Promise<void> {
 async function clearJobHistory(): Promise<void> {
   if (
     !(await notify.confirm({
-      title: t('854202f8ed5c2a26'),
-      content: t('8eb717e5590e662b'),
+      title: t('clearTaskHistory' /* i18n: 清空任务历史 */),
+      content: t('clearAiTaskHistory' /* i18n: 确定清空 AI 任务历史？ */),
       level: 'warning',
     }))
   )
@@ -478,9 +527,9 @@ onMounted(async () => {
 .ai-center__error {
   margin: 14px 0 0;
   padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--sm-color-danger, #d03050) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sm-color-danger) 35%, transparent);
   border-radius: 8px;
-  color: var(--sm-color-danger, #d03050);
+  color: var(--sm-color-danger);
   font-size: 12px;
 }
 
@@ -618,9 +667,9 @@ onMounted(async () => {
 .ai-runtime-hint {
   margin: 8px 0 0;
   padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--sm-color-warning, #f0a020) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sm-color-warning) 35%, transparent);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--sm-color-warning, #f0a020) 8%, transparent);
+  background: color-mix(in srgb, var(--sm-color-warning) 8%, transparent);
   color: var(--sm-color-text);
   font-size: 12px;
 }
@@ -648,9 +697,9 @@ onMounted(async () => {
   .ai-runtime-hint {
     margin: 8px 0 0;
     padding: 8px 10px;
-    border: 1px solid color-mix(in srgb, var(--sm-color-warning, #f0a020) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--sm-color-warning) 35%, transparent);
     border-radius: 8px;
-    background: color-mix(in srgb, var(--sm-color-warning, #f0a020) 8%, transparent);
+    background: color-mix(in srgb, var(--sm-color-warning) 8%, transparent);
     color: var(--sm-color-text);
     font-size: 12px;
   }
@@ -714,9 +763,9 @@ onMounted(async () => {
   .ai-runtime-hint {
     margin: 8px 0 0;
     padding: 8px 10px;
-    border: 1px solid color-mix(in srgb, var(--sm-color-warning, #f0a020) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--sm-color-warning) 35%, transparent);
     border-radius: 8px;
-    background: color-mix(in srgb, var(--sm-color-warning, #f0a020) 8%, transparent);
+    background: color-mix(in srgb, var(--sm-color-warning) 8%, transparent);
     color: var(--sm-color-text);
     font-size: 12px;
   }
@@ -731,7 +780,7 @@ onMounted(async () => {
 }
 
 .ai-job-row__failed {
-  color: var(--sm-color-danger, #d03050);
+  color: var(--sm-color-danger);
   font-size: 11px;
 }
 
@@ -834,15 +883,15 @@ onMounted(async () => {
   }
 
   button.is-relevant {
-    border-color: var(--sm-color-success, #18a058);
-    background: color-mix(in srgb, var(--sm-color-success, #18a058) 12%, transparent);
-    color: var(--sm-color-success, #18a058);
+    border-color: var(--sm-color-success);
+    background: color-mix(in srgb, var(--sm-color-success) 12%, transparent);
+    color: var(--sm-color-success);
   }
 
   button.is-irrelevant {
-    border-color: var(--sm-color-danger, #d03050);
-    background: color-mix(in srgb, var(--sm-color-danger, #d03050) 12%, transparent);
-    color: var(--sm-color-danger, #d03050);
+    border-color: var(--sm-color-danger);
+    background: color-mix(in srgb, var(--sm-color-danger) 12%, transparent);
+    color: var(--sm-color-danger);
   }
 }
 

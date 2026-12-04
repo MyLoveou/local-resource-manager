@@ -25,7 +25,7 @@ from app.library.infrastructure.repositories import (
 )
 from app.shared.db.migrations import migrate
 from app.shared.fs.file_ops import FileOps
-from app.library.domain.models import ResourceStatus, ResourceType
+from app.library.domain.models import Resource, ResourceStatus, ResourceType
 
 from app.main import app
 
@@ -275,11 +275,12 @@ class BatchTagExportTests(unittest.IsolatedAsyncioTestCase):
                 ResourceSortField.CREATED_AT, "desc",
             )
             resource_ids = {
-                item.id for item in page.items if not isinstance(item, dict)
+                item.id for item in page.items if isinstance(item, Resource)
             }
             self.assertNotIn(a, resource_ids)
             self.assertIn(b, resource_ids)
-            self.assertTrue(any(isinstance(item, dict) for item in page.items))
+            serialized = page.model_dump(by_alias=True, mode="json")
+            self.assertTrue(any(item.get("cardType") == "collection" for item in serialized["items"]))
             self.assertEqual(page.total, 2)
 
             with_all = await svc.list_page(

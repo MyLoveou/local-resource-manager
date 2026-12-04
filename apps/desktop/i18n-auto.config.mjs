@@ -5,7 +5,7 @@
  * domain/application/infrastructure 等非组件模块必须用全局 `t`
  * （渲染进程 `@/i18n`，主进程 `src/main/i18n.ts`），否则模块加载即抛错。
  *
- * 由 `scripts/i18n-auto.mjs` 读取：只把这些 include 的 .vue 送进转换器。
+ * `scripts/i18n-auto.mjs` 用这份清单限定模板硬编码文案的转换范围。
  */
 export const include = ['src/renderer/src/**/*.vue']
 

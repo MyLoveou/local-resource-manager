@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <button type="button" class="collection-card" @click="$emit('open')">
     <span class="collection-card__stack">
       <span
@@ -18,7 +18,7 @@
     </span>
     <span class="collection-card__shade" />
     <span class="collection-card__title">{{ title }}</span>
-    <span class="collection-card__count">{{ memberCount }} {{ t('3744577a3bc242ae') }}</span>
+    <span class="collection-card__count">{{ memberCount }} {{ t('items' /* i18n: 项 */) }}</span>
   </button>
 </template>
 
@@ -47,13 +47,13 @@ defineEmits<{ open: [] }>()
   overflow: hidden;
   padding: 0;
   cursor: pointer;
-  background: var(--sm-color-bg-muted, #f1f1f1);
+  background: var(--sm-color-bg-muted);
   text-align: left;
   isolation: isolate;
   transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
   &:focus-visible {
-    outline: 2px solid var(--sm-color-accent, #2563eb);
+    outline: 2px solid var(--sm-color-accent);
     outline-offset: 2px;
   }
 

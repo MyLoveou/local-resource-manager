@@ -1,7 +1,7 @@
 <template>
   <div class="restart-backend">
     <n-button size="small" :loading="restarting" @click="run">
-      {{ t('d59fbb1eb997485e') }}
+      {{ t('restartBackend' /* i18n: 重启后端 */) }}
     </n-button>
   </div>
 </template>
@@ -17,9 +17,15 @@ async function run(): Promise<void> {
   restarting.value = true
   try {
     const result = await window.electron.restartBackend()
-    notify.toast.success(result.changed ? t('fbf38248b3d84750') : t('324eaddc3f5b83ec'))
+    notify.toast.success(
+      result.changed
+        ? t(
+            'backendRestartedAddressChangedWindowReopened' /* i18n: 后端已重启（地址变化，窗口已重开） */,
+          )
+        : t('backendRestarted' /* i18n: 后端已重启 */),
+    )
   } catch {
-    notify.toast.error(t('081ef53c92e13258'))
+    notify.toast.error(t('failedToRestartBackend' /* i18n: 重启后端失败 */))
   } finally {
     restarting.value = false
   }

@@ -13,15 +13,20 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.ai.api.router import router as ai_router
 from app.ai.application.jobs import Job, jobs
+from app.ai.application.image_actions import has_pending_vectors, pending_ocr, queue_image_action, recover_image_work
+from app.ai.application.index_versions import clear_stage
 from app.ai.application.service import AIService
-from app.ai.infrastructure.model_store import MODEL_ID, is_installed
+from app.ai.infrastructure.model_store import is_installed
 from app.ai.infrastructure import ollama_runtime
 from app.library.api.router import router as library_router
+from app.library.application.packages.purge import recover_pending_purges
+from app.library.application.packages.resource_package import default_library_store
 from app.library.infrastructure.repositories import ResourceRepository
 from app.library.infrastructure.seed import replace_remote_demo_covers
 from app.scrape.api.router import router as scrape_router
 from app.settings.api.router import router as settings_router
 from app.scrape.application.queue import recover_unfinished, start_scrape_worker, stop_scrape_worker
+from app.scrape.application.task_recovery import reconcile_tasks as reconcile_scrape_tasks
 from app.shared.api_envelope import (
     http_exception_handler,
     unhandled_exception_handler,
@@ -37,6 +42,7 @@ from app.shared.utils.watch_manager import watch_manager
 from app.shared.utils.watch_bridge import watch_bridge
 from app.shared.middleware.auth import require_token
 from app.shared.middleware.logging import log_requests
+from app.shared.middleware.maintenance import guard_writes
 from app.shared.proxy import apply_system_proxy
 from app.settings.application.service import load_watch_dirs
 from app.settings.application.restore import apply_pending_restore
@@ -93,27 +99,14 @@ async def _auto_index_loop(factory) -> None:
     while True:
         await asyncio.sleep(max(10, int(settings.auto_index_interval)))
         try:
-            if not settings.auto_index or not is_installed() or jobs.has_active():
-                continue
             async with factory() as session:
-                total = await session.scalar(
-                    text(
-                        "SELECT COUNT(DISTINCT resources.id) FROM resources "
-                        "JOIN files ON files.resource_id = resources.id "
-                        "WHERE resources.type = 'image' AND resources.status = 'active' "
-                        "AND files.role = 'primary'"
-                    )
-                )
-                indexed = await session.scalar(
-                    text("SELECT COUNT(*) FROM ai_vectors WHERE model_id = :model"),
-                    {"model": MODEL_ID},
-                )
-                if int(total or 0) > int(indexed or 0):
-                    logger.info(
-                        "auto index: %s images pending",
-                        int(total or 0) - int(indexed or 0),
-                    )
-                    await AIService(session).build_index(full=False)
+                if settings.auto_index and is_installed() and not jobs.has_active():
+                    if await has_pending_vectors(session):
+                        await AIService(session).build_index(full=False)
+                if settings.auto_ocr and not jobs.has_active_kind('ocr'):
+                    resource_ids = await pending_ocr(session)
+                    if resource_ids and not jobs.has_active_kind('ocr'):
+                        await queue_image_action(session, 'ocr', resource_ids)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -164,6 +157,9 @@ async def lifespan(_: FastAPI):
     ollama_task: asyncio.Task[None] | None = None
     apply_system_proxy()
     try:
+        # A new lifespan may restore a database or start with a different data root.
+        # Reopen the pool against the same file that ensure_db migrates below.
+        await dispose_engine()
         if apply_pending_restore(db_path):
             logger.info("已应用待恢复备份")
         is_new = ensure_db()
@@ -182,33 +178,46 @@ async def lifespan(_: FastAPI):
             if isinstance(stored_library, str) and stored_library.strip():
                 set_library_root(Path(stored_library.strip()))
         async with factory() as session:
+            await session.execute(text("""
+                UPDATE ai_jobs SET status = 'done',
+                    done = (SELECT count(*) FROM ai_image_work WHERE job_id = ai_jobs.id),
+                    failed = (SELECT count(*) FROM ai_image_work WHERE job_id = ai_jobs.id AND state = 'failed'),
+                    updated_at = datetime('now')
+                WHERE status IN ('queued', 'running')
+                  AND EXISTS (SELECT 1 FROM ai_image_work WHERE job_id = ai_jobs.id)
+                  AND NOT EXISTS (SELECT 1 FROM ai_image_work WHERE job_id = ai_jobs.id AND state = 'pending')
+            """))
             await session.execute(
                 text(
                     "UPDATE ai_jobs SET status = 'error', "
                     "message = '应用重启，任务已中断', "
                     "updated_at = datetime('now') "
-                    "WHERE status IN ('queued', 'running')"
+                    "WHERE status IN ('queued', 'running') "
+                    "AND NOT EXISTS (SELECT 1 FROM ai_image_work WHERE job_id = ai_jobs.id AND state = 'pending')"
                 )
             )
-            await session.commit()
+            await clear_stage(session)
         async with factory() as session:
             repo = ResourceRepository(session)
+            await recover_pending_purges(repo, default_library_store(db_path))
             rewritten = 0
             if not is_new:
                 rewritten = await replace_remote_demo_covers(repo)
             if rewritten:
                 logger.info("已将 %s 条远程演示封面改为本地图", rewritten)
-        start_scrape_worker()
-        await recover_unfinished()
         # 上次进程留下的 running 一律标 interrupted（导入需用户点继续）
         from app.shared import tasks as _tasks
         from app.shared.db.db import get_session_factory as _session_factory
 
         async with _session_factory()() as _session:
             await _tasks.recover_on_startup(_session)
+            await reconcile_scrape_tasks(_session)
+            await recover_image_work(_session)
+        await recover_unfinished()
+        start_scrape_worker()
         auto_index_task = (
             asyncio.create_task(_auto_index_loop(factory))
-            if settings.auto_index
+            if settings.auto_index or settings.auto_ocr
             else None
         )
         ollama_task = asyncio.create_task(_auto_start_ollama(factory))
@@ -234,8 +243,11 @@ async def lifespan(_: FastAPI):
         raise
     yield
     logger.info("数据库关闭连接")
-    if ollama_task is not None:
-        ollama_task.cancel()
+    background = [task for task in (auto_index_task, ollama_task) if task is not None]
+    for task in background:
+        task.cancel()
+    await asyncio.gather(*background, return_exceptions=True)
+    await jobs.shutdown()
     await stop_scrape_worker()
     watch_manager.shutdown()
     await watch_bridge.stop()
@@ -249,6 +261,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.middleware("http")(guard_writes)
 app.middleware("http")(log_requests)
 app.middleware("http")(require_token)
 app.middleware("http")(wrap_json_envelope)

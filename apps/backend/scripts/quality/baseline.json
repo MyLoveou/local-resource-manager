@@ -1,0 +1,108 @@
+{
+  "model": "chinese-clip-vit-base-patch16",
+  "samples": 5,
+  "top1": 5,
+  "top3": 5,
+  "results": [
+    {
+      "file": "img100.jpg",
+      "rank": 1,
+      "tags": [
+        "蓝色",
+        "紫色",
+        "卧室",
+        "手机",
+        "二次元",
+        "书",
+        "跑步",
+        "泳装",
+        "外套"
+      ],
+      "missingTags": [],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img101.jpg",
+      "rank": 1,
+      "tags": [
+        "紫色",
+        "蓝色",
+        "赛博朋克",
+        "紫色帽子",
+        "跳舞",
+        "室内",
+        "蓝色帽子",
+        "外套",
+        "泳装"
+      ],
+      "missingTags": [],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img102.jpg",
+      "rank": 1,
+      "tags": [
+        "水",
+        "二次元",
+        "雪景",
+        "银色",
+        "红色",
+        "树",
+        "跑步",
+        "和服",
+        "泳装"
+      ],
+      "missingTags": [
+        "室外"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img103.jpg",
+      "rank": 1,
+      "tags": [
+        "紫色",
+        "银色",
+        "书",
+        "手机",
+        "跳舞",
+        "卧室",
+        "和服"
+      ],
+      "missingTags": [
+        "黑色"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "import-preview.png",
+      "rank": 1,
+      "tags": [
+        "紫色",
+        "白色",
+        "紫色帽子",
+        "手机",
+        "制服",
+        "西装",
+        "跑步",
+        "赛博朋克",
+        "雪景"
+      ],
+      "missingTags": [],
+      "missingText": [
+        "确认导入",
+        "调整文件归属"
+      ],
+      "ocrLines": 20,
+      "unexpectedText": false
+    }
+  ]
+}

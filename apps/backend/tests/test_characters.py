@@ -39,10 +39,12 @@ class CharacterTests(unittest.IsolatedAsyncioTestCase):
         await self.engine.dispose()
         self._tmp.cleanup()
 
-    async def _create_resource(self, session, title: str) -> int:
+    async def _create_resource(
+        self, session, title: str, type_: ResourceType = ResourceType.IMAGE
+    ) -> int:
         repo = ResourceRepository(session)
         resource = await repo.create(
-            Resource(type=ResourceType.IMAGE, title=title, status=ResourceStatus.ACTIVE)
+            Resource(type=type_, title=title, status=ResourceStatus.ACTIVE)
         )
         assert resource.id is not None
         await repo.add_file(
@@ -117,3 +119,21 @@ class CharacterTests(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(photos.total, 1)
             self.assertEqual(photos.days[0].photos[0].id, resource_id)
+
+    async def test_character_list_filters_by_resource_type(self) -> None:
+        async with self.factory() as session:
+            repo = CharacterRepository(session)
+            character = await repo.create("跨类型角色", None, None, None, [])
+            assert character.id is not None
+            image_id = await self._create_resource(session, "img")
+            video_id = await self._create_resource(session, "vid", ResourceType.VIDEO)
+            await repo.add_resources([image_id, video_id], [character.id])
+
+            images = await repo.list(resource_type="image")
+            self.assertEqual([item.id for item in images], [character.id])
+            self.assertEqual(images[0].resource_count, 1)
+
+            videos = await repo.list(resource_type="video")
+            self.assertEqual([item.id for item in videos], [character.id])
+
+            self.assertEqual(await repo.list(resource_type="anime"), [])

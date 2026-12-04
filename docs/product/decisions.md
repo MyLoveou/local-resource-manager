@@ -7,6 +7,34 @@
 
 ## 有效决策
 
+### D-20261129-03 · i18n 键可读、搜索单一真源、重复实现收口
+
+- 日期：2026-11-29
+- 问题：i18n 键是 16 位哈希（不可 grep），en.ts 是中文副本，模板仍有硬编码中文；搜索词有 5 个所有者；合集写入、筛选加载、播放器骨架、列表页/详情页/编辑器各有 2-4 份重复；视图可直接依赖 infrastructure/store，且前端类型靠手写镜像后端。
+- 结论：1036 个哈希键改为由英文文案派生的可读 camelCase 键（不含点号，避免被 vue-i18n 当路径解析），zh/en 同步；57 处硬编码中文抽为 `hardcodedA/B/C` 前缀 key；搜索词唯一写入 `browseQuery.setQuery`，ToolBar/Search/BrowseControls 只派生；重复实现合并为 `useEntityOptions`、`useOverlayEscape`、`usePlayerResource`、`useSavedViewCards`、`useSavedViewDetail`、`useEntityEditor` 与 `EntityEditorModal`、`SavedViewGrid`，合集写入收口到 `ensureCollection`/`addResourceIds`；新增分层边界与 OpenAPI 类型门禁。
+- 落点：`apps/desktop/src/locales/*`、`domain`/`hooks` 新增文件、`browseQuery.ts`、`ToolBar`、`views/Search`、`BrowseControls`、`infrastructure/http/collections.ts`、`scripts/check-import-boundaries.mjs`、`scripts/gen-api-types.mjs`。
+- 证据：typecheck、lint 0/0、29 tests、build、format:check、file-size、sfc-blocks、i18n-usage、openapi:check、import-boundaries 均通过。
+- 未做：播放器舞台内核与 imageViewer/audioPlayer store 合并放第二阶段；相对路径 import 不扫描；en 译文为机器初翻，需母语校对。
+
+### D-20261129-02 · 导航改为类型优先，类型能力由一张表派生
+
+- 日期：2026-11-29
+- 问题：一级导航按「浏览/视图/组织/工具」的功能轴组织，类型只能进资源库后再切页签；`/characters`、`/persons`、`/timelines`、`/maps` 是全局页面，没有类型上下文；能力差异散在 6 处白名单。
+- 结论：一级导航改为「资源库（九类）+ 组织（合集/搜索/回收站）+ 工具（AI/提示词）」；角色/人物/时间线/地图改为类型内入口（`/library/:type/...`），实体仍全局存；合集保持跨类型；时间线/地图只服务 image/video。
+- 能力表：`apps/desktop/src/renderer/src/domain/capabilities.ts` 声明每类型 `status / nav / relations / ai`，菜单与类型内入口从表派生；`status=adapting` 的菜单项禁用，`planned` 不出现。
+- 兼容：旧列表路径保留可访问、不进菜单；详情页深链不断；`/photos` 与 legacy 类型路径保留重定向。
+- 落点：`domain/capabilities.ts`、`domain/menu.ts`、`router/route.ts`、`views/LibraryWorkspace`、`views/{Characters,Persons,Timelines,Maps}`、`docs/requirements/features/ia-v2/设计.md`。
+- 证据：typecheck / lint / 29 tests / build / file-size / sfc-blocks / i18n-usage 通过；后端 489 passed（含新增类型过滤用例）。
+- 暂缓：后端挂接校验、InfoPanel 选择器收窄、漫画阅读器、work_directory、旧列表路径下线。
+
+### D-20261129-01 · 图片刮削不做并移除，AV 刮削在接入前标记「未接入」
+
+- 日期：2026-11-29
+- 问题：刮削白名单三处不一致（后端 providers 含 IMAGE、ToolBar 只留 video/anime、`domain/scrape.ts` 又给 AV 声明 provider）；图片刮削长期没有专用适配器，产品上已无必要；AV 没有适配器，批量刮削必失败，容易被当成回归。
+- 结论：图片刮削**不做**——移除图片专用 provider、入口与相关测试；通用 Open Graph 页面抓取是否保留由后续清理决定。AV 刮削标**「未接入」**——入口禁用或隐藏并给「尚未接入」文案，不再把资源送进队列后报错。刮削的承诺范围收敛为「视频 + 番剧」。
+- 落点：`apps/backend/app/scrape/application/providers/__init__.py`、`apps/desktop/src/renderer/src/ui/layouts/ToolBar/index.vue`、`apps/desktop/src/renderer/src/domain/scrape.ts`、`docs/requirements/by-area/metadata-and-scraping.md`。
+- 不做：不新增图片适配器；不把 AV 刮削报错当回归；本次只记录方向，不动已入库资源的刮削字段。
+
 ### D-20261128-02 · 格式统一走 Prettier，i18n 边界用清单 + 门禁守住
 
 - 日期：2026-11-28

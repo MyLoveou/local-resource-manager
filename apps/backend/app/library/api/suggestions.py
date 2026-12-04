@@ -7,6 +7,7 @@
 """
 
 from fastapi import APIRouter, Depends, Query
+from app.library.application.import_rules import ImportRules, load_rules, save_rules
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.application.smart_import.pipeline import suggestion_page
@@ -44,6 +45,16 @@ async def suggestions_summary(
     session: AsyncSession = Depends(get_session),
 ) -> SuggestionSummary:
     return SuggestionSummary(**await SuggestionRepository(session).summary())
+
+
+@router.get("/rules", response_model=ImportRules)
+async def read_rules(session: AsyncSession = Depends(get_session)):
+    return await load_rules(session)
+
+
+@router.put("/rules", response_model=ImportRules)
+async def write_rules(body: ImportRules, session: AsyncSession = Depends(get_session)):
+    return await save_rules(session, body)
 
 
 @router.get("/settings", response_model=ImportAiSettings)

@@ -30,14 +30,40 @@ from app.ai.application.schemas import (
 )
 from app.ai.application.category_hint import suggest_categories
 from app.ai.application.tag_hint import new_tag_candidates
-from app.ai.application.service import AIService, AIServiceError
+from app.ai.application.image_actions import image_path, queue_image_action
+from app.ai.application.image_results import ImageCapability, ImageResult, image_results
+from app.ai.application.index_versions import IndexVersion, list_versions, restore_version
+from app.ai.application.jobs import jobs
+from app.ai.application.subtitle_search import SubtitleHit, find_subtitles, run_subtitle_index
+from app.ai.application.service import AIService, AIServiceError, job_schema
 from app.shared.db.db import get_session
+from app.shared.db.db import get_session_factory
 
 router = APIRouter(tags=["ai"])
 
 
 def _service(session: AsyncSession) -> AIService:
     return AIService(session)
+
+
+@router.get('/images/{resource_id}', response_model=list[ImageResult])
+async def inspect_image(resource_id: int, session: AsyncSession = Depends(get_session)) -> list[ImageResult]:
+    try:
+        await image_path(session, resource_id)
+        return await image_results(session, resource_id)
+    except AIServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
+
+
+@router.post('/images/{resource_id}/{capability}', response_model=AIJob, status_code=202)
+async def run_image_action(
+    resource_id: int, capability: ImageCapability, session: AsyncSession = Depends(get_session),
+) -> AIJob:
+    try:
+        await image_path(session, resource_id)
+        return job_schema(await queue_image_action(session, capability, [resource_id]))
+    except AIServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
 
 
 @router.get("/status", response_model=AIStatus)
@@ -147,6 +173,66 @@ async def build_index(
         return await _service(session).build_index(bool(body.full) if body else False)
     except AIServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/duplicates/scan")
+async def scan_duplicates(distance: int = Query(4, ge=0, le=8), session: AsyncSession = Depends(get_session)):
+    import asyncio
+    from sqlalchemy import text
+    from app.ai.application.duplicate_scan import scan
+    from app.library.infrastructure.media_paths import file_content_url
+    rows = (await session.execute(text("""SELECT r.id,r.title,f.id,f.path FROM resources r
+        JOIN files f ON f.id=(SELECT MIN(id) FROM files WHERE resource_id=r.id AND role='primary')
+        WHERE r.type='image' AND r.status='active' ORDER BY r.id"""))).all()
+    result = await asyncio.to_thread(scan, rows, distance)
+    for group in result['groups']:
+        for item in group:
+            item['preview'] = file_content_url(item['id'],item['fileId'])
+    return result
+
+
+@router.get("/index/versions", response_model=list[IndexVersion])
+async def get_index_versions(session: AsyncSession = Depends(get_session)) -> list[IndexVersion]:
+    return await list_versions(session)
+
+
+@router.post("/index/versions/{version_id}/restore", response_model=AIJob, status_code=202)
+async def restore_index_version(version_id: int) -> AIJob:
+    if jobs.has_active():
+        raise HTTPException(409, "请等正在执行的 AI 任务结束后再切换索引")
+    try:
+        job = jobs.create("index")
+    except AIServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
+
+    async def run(current):
+        async with get_session_factory()() as session:
+            await restore_version(session, version_id, current.id)
+        jobs.update(current, message="索引版本已切换")
+
+    jobs.start(job, run)
+    return job_schema(job)
+
+
+@router.post("/subtitles/index", response_model=AIJob, status_code=202)
+async def start_subtitle_index() -> AIJob:
+    if jobs.has_active_kind("subtitle-index"):
+        raise HTTPException(409, "字幕索引正在更新")
+    try:
+        job = jobs.create("subtitle-index")
+    except AIServiceError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
+    jobs.start(job, run_subtitle_index)
+    return job_schema(job)
+
+
+@router.get("/subtitles/search", response_model=list[SubtitleHit])
+async def search_subtitles(
+    q: str = Query(min_length=1, max_length=100),
+    limit: int = Query(default=40, ge=1, le=100),
+    session: AsyncSession = Depends(get_session),
+) -> list[SubtitleHit]:
+    return await find_subtitles(session, q, limit)
 
 
 @router.get("/suggestions", response_model=list[AISuggestionItem])

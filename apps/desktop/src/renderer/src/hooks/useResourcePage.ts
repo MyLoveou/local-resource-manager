@@ -5,6 +5,7 @@ import { computed, onMounted, ref, toValue, watch, type MaybeRefOrGetter } from 
 import { getResources, invalidateResourceCache } from '@/infrastructure/http'
 import { useLibraryStore } from '@/application/stores/library'
 import type { CollectionCardData, Resource, ResourceStatus, ResourceType } from '@/domain'
+import { isResourceSortKey } from '@/domain/libraryTypes'
 
 const DEFAULT_LIMIT = 80
 
@@ -42,7 +43,10 @@ export function useResourcePage(options: {
   const type = computed(() => toValue(options.type))
   const status = computed(() => toValue(options.status) ?? 'active')
   const q = computed(() => toValue(options.q) ?? '')
-  const sort = computed(() => toValue(options.sort) ?? 'createdAt')
+  const sort = computed(() => {
+    const value = toValue(options.sort)
+    return isResourceSortKey(value) ? value : 'createdAt'
+  })
   const order = computed(() => toValue(options.order) ?? 'desc')
   const tagIds = computed(() => toValue(options.tagIds) ?? [])
   const characterIds = computed(() => toValue(options.characterIds) ?? [])

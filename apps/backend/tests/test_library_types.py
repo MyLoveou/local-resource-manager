@@ -108,9 +108,11 @@ class LibraryTypePlatformTests(unittest.IsolatedAsyncioTestCase):
             )
             rid = (await repo.list(ResourceType.GAME, None, 10, 0, "desc"))[0].id
             assert rid is not None
-            ok = await LibraryQueryService(
+            svc = LibraryQueryService(
                 repo, TaskSummaryRepository(session), file_ops=self.ops, store_root=self.store
-            ).purge(rid)
+            )
+            await svc.trash(rid)
+            ok = await svc.purge(rid)
             self.assertTrue(ok)
             self.assertIsNone(await repo.get(rid))
             self.assertTrue(exe.is_file())

@@ -4,9 +4,9 @@
     <div v-if="hasOverviewData">
       <section v-if="recent.length" class="home__section">
         <div class="home__section-head">
-          <h2>{{ t('eb8b4693225cd8e2') }}</h2>
+          <h2>{{ t('recentlyAdded' /* i18n: 最近添加 */) }}</h2>
           <button type="button" class="home__more" @click="openLibrary">
-            {{ t('fb3d72db7cf5d0cd') }}
+            {{ t('viewAll' /* i18n: 查看全部 */) }}
           </button>
         </div>
         <div class="home__recent">
@@ -26,7 +26,7 @@
 
       <section v-if="resumeList.length" class="home__section">
         <div class="home__section-head">
-          <h2>{{ t('b0eed94937da35ce') }}</h2>
+          <h2>{{ t('continueWatching' /* i18n: 继续观看 */) }}</h2>
         </div>
         <div class="home__resume">
           <button
@@ -41,7 +41,7 @@
               <span class="home__resume-fill" :style="{ width: `${item.percent}%` }" />
             </span>
             <span class="home__resume-text">
-              <strong>{{ item.title || t('6a3475c1e0666c2d') }}</strong>
+              <strong>{{ item.title || t('unnamed' /* i18n: 未命名 */) }}</strong>
               <span>{{ resumeLabel(item) }}</span>
             </span>
           </button>
@@ -50,9 +50,9 @@
 
       <section v-if="collections.length" class="home__section">
         <div class="home__section-head">
-          <h2>{{ t('83fa08fa680ad053') }}</h2>
+          <h2>{{ t('collections' /* i18n: 合集 */) }}</h2>
           <button type="button" class="home__more" @click="router.push('/collections')">
-            {{ t('fb3d72db7cf5d0cd') }}
+            {{ t('viewAll' /* i18n: 查看全部 */) }}
           </button>
         </div>
         <div class="home__collections">
@@ -69,7 +69,7 @@
 
       <section v-if="savedTimelines.length" class="home__section">
         <div class="home__section-head">
-          <h2>{{ t('8f7cfd14630b68e7') }}</h2>
+          <h2>{{ t('timeline' /* i18n: 时间线 */) }}</h2>
         </div>
         <div class="home__timelines">
           <button
@@ -87,8 +87,8 @@
       <section class="overview-container">
         <div class="overview-content">
           <div class="overview-heading">
-            <h2>{{ t('b2cf39fa3e2ec440') }}</h2>
-            <span>{{ t('e467b9b150d73cfc') }}</span>
+            <h2>{{ t('overview' /* i18n: 概览 */) }}</h2>
+            <span>{{ t('clickACardToOpenIts' /* i18n: 点击卡片进入对应资源库 */) }}</span>
           </div>
           <div class="overview-content-cards">
             <button
@@ -125,23 +125,23 @@
 
         <div class="overview-task">
           <div class="overview-heading">
-            <h2>{{ t('3a1ffce58550c8c1') }}</h2>
+            <h2>{{ t('inProgress2' /* i18n: 进行中的任务 */) }}</h2>
           </div>
           <ul v-if="activeWork.length" class="overview-list">
             <li v-for="item in activeWork" :key="item.id">
               <button type="button" class="overview-link" @click="openWork(item)">
-                {{ item.title || t('e0dc48a72b532d7e') }}
+                {{ item.title || t('untitledTask' /* i18n: 未命名任务 */) }}
               </button>
             </li>
           </ul>
           <p v-else class="overview-empty">
-            {{ t('ad7fc80cb9693644') }}
+            {{ t('noTasksInProgress' /* i18n: 暂无进行中的任务 */) }}
           </p>
         </div>
 
         <div class="overview-current">
           <div class="overview-heading">
-            <h2>{{ t('7a49dd3d5730cf75') }}</h2>
+            <h2>{{ t('recentlyPlayed' /* i18n: 最近消费 */) }}</h2>
           </div>
           <div v-if="recentConsumption.length" class="overview-consumption">
             <button
@@ -166,7 +166,7 @@
                 </span>
               </span>
               <span class="overview-consume__meta">
-                <strong>{{ item.title || t('7bd92fa217da9e3c') }}</strong>
+                <strong>{{ item.title || t('untitledResource' /* i18n: 未命名资源 */) }}</strong>
                 <span class="overview-consume__sub">
                   {{ typeLabel(item.type) }}
                   <template v-if="item.format"> · {{ item.format }}</template>
@@ -176,12 +176,15 @@
             </button>
           </div>
           <p v-else class="overview-empty">
-            {{ t('019e328fffa79d8b') }}
+            {{ t('noPlayHistoryYet' /* i18n: 还没有消费记录 */) }}
           </p>
         </div>
       </section>
     </div>
-    <EmptyGuide v-else :hint="t('c957cb962ecb1a34')" />
+    <EmptyGuide
+      v-else
+      :hint="t('noResourcesYetImportSomeContent' /* i18n: 还没有资源，先导入一些内容吧。 */)"
+    />
   </div>
 </template>
 
@@ -200,6 +203,7 @@ import type { ResumeItem } from '@/domain/progress'
 import { openResource } from '@/infrastructure/consume/consumeResource'
 import type { ConsumptionItem, HomeSummary, Resource, ResourceType, SavedView } from '@/domain'
 import { profileFor } from '@/domain'
+import { formatDuration } from '@/domain/format'
 import { typeMap } from '@/utils/typeMap'
 import { useLibraryStore } from '@/application/stores/library'
 import { notify } from '@/application/notify'
@@ -207,11 +211,11 @@ import { isSectionHidden } from '@/domain/visibility'
 import EmptyGuide from '@/components/EmptyGuide/index.vue'
 import CollectionCard from '@/components/CollectionCard/index.vue'
 const ACTION_LABEL: Record<string, string> = {
-  embedded: t('da8791847058710c'),
-  system: t('9700cdf8793118c7'),
-  command: t('80045cba91324f6c'),
-  workbench: t('9798d7599d82475e'),
-  open: t('fe5713fd68887100'),
+  embedded: t('playInline' /* i18n: 内嵌播放 */),
+  system: t('openWithSystem' /* i18n: 系统打开 */),
+  command: t('openWithCommand' /* i18n: 命令打开 */),
+  workbench: t('workbench' /* i18n: 工作台 */),
+  open: t('open' /* i18n: 打开 */),
 }
 const overviewData = ref<HomeSummary | null>(null)
 const resumeList = ref<ResumeItem[]>([])
@@ -224,6 +228,8 @@ const savedTimelines = computed(() => overviewData.value?.savedTimelines ?? [])
 const visibleStats = computed(() =>
   Object.entries(overviewData.value?.stats.byType ?? {})
     .filter(([type]) => {
+      // 工作目录不计入资源库类型卡片：点击无对应资源库页面，改由「进行中的工作」打开
+      if (type === 'work_directory') return false
       const path = profileFor(type as ResourceType)?.routePath
       return !path || !isSectionHidden(path)
     })
@@ -254,32 +260,39 @@ function previewsFor(type: string): string[] {
 function actionLabel(action: string): string {
   return ACTION_LABEL[action] ?? action
 }
-function formatDuration(seconds: number): string {
-  const total = Math.max(0, Math.round(seconds))
-  const minutes = Math.floor(total / 60)
-  const rest = total % 60
-  return `${minutes}:${String(rest).padStart(2, '0')}`
-}
 function formatDateTime(value?: string | null): string {
   return value ? value.replace('T', ' ').slice(0, 16) : ''
 }
 function openType(type: string): void {
+  // 工作目录不是资源库类型：卡片已过滤，这里兜底，避免跳转到不存在的 /work
+  if (type === 'work_directory') return
   const profile = profileFor(type as ResourceType)
   void router.push(profile?.routePath ?? `/library/${type}`)
 }
 function openWork(item: Resource): void {
   if (item.id == null) return
+  // 工作目录直接交给系统文件管理器打开，不再跳 /work
+  if (item.type === 'work_directory') {
+    void openResource(item)
+    return
+  }
   void router.push({
-    path: '/work',
+    path: `/library/${item.type}`,
     query: {
       select: String(item.id),
     },
   })
 }
 function openConsumed(item: ConsumptionItem): void {
-  const path = item.type === 'work_directory' ? '/work' : `/library/${item.type}`
+  if (item.type === 'work_directory') {
+    void openResource({
+      id: item.resourceId,
+      type: 'work_directory',
+    })
+    return
+  }
   void router.push({
-    path,
+    path: `/library/${item.type}`,
     query: {
       select: String(item.resourceId),
     },
@@ -295,20 +308,20 @@ function resumeLabel(item: ResumeItem): string {
   const parts: string[] = []
   if (item.seasonNumber)
     parts.push(
-      t('5a0fcfdc3e58d2b1', {
+      t('seasonName1' /* i18n: 第 {name1} 季 */, {
         name1: item.seasonNumber,
       }),
     )
   if (item.episodeNumber)
     parts.push(
-      t('b875f97017b4de62', {
+      t('episodeName1' /* i18n: 第 {name1} 集 */, {
         name1: item.episodeNumber,
       }),
     )
   const remain = item.duration ? Math.max(0, Math.round(item.duration - item.position)) : 0
   parts.push(
     remain > 0
-      ? t('805d549a1414eb45', {
+      ? t('name1Left' /* i18n: 剩余 {name1} */, {
           name1: formatDuration(remain),
         })
       : `${Math.round(item.percent)}%`,
@@ -338,7 +351,7 @@ const initOverviewData = async (): Promise<void> => {
     overviewData.value = await getHome()
   } catch (err) {
     notify.fromError(err, {
-      context: t('d15ab9840e679147'),
+      context: t('failedToLoadHomeData' /* i18n: 读取首页数据失败 */),
     })
   }
   try {
@@ -457,7 +470,7 @@ watch(
     border-radius: 8px;
     overflow: hidden;
     aspect-ratio: 4 / 3;
-    background: var(--sm-color-bg-muted, #f1f1f1);
+    background: var(--sm-color-bg-muted);
     cursor: pointer;
 
     img {
@@ -534,7 +547,7 @@ watch(
     padding: 0;
     border: 1px solid var(--sm-color-border);
     border-radius: 12px;
-    background: var(--sm-color-bg-muted, #f1f1f1);
+    background: var(--sm-color-bg-muted);
     cursor: pointer;
     isolation: isolate;
     text-align: left;
@@ -548,7 +561,7 @@ watch(
     }
 
     &:focus-visible {
-      outline: 2px solid var(--sm-color-accent, #2563eb);
+      outline: 2px solid var(--sm-color-accent);
       outline-offset: 2px;
     }
   }
@@ -676,7 +689,7 @@ watch(
     height: 62px;
     overflow: hidden;
     border-radius: 7px;
-    background: var(--sm-color-bg-muted, #f1f1f1);
+    background: var(--sm-color-bg-muted);
 
     img {
       width: 100%;

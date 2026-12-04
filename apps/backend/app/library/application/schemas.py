@@ -1,6 +1,6 @@
 """资源库应用 DTO（API 契约，继承 ApiModel 以输出 camelCase）。"""
 from enum import Enum
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import Field
 
@@ -83,19 +83,6 @@ class ResourceSortField(str, Enum):
     EPISODE_COUNT = "episodeCount"
 
 
-class ResourcePage(ApiModel):
-    """资源列表分页信封。全库混排时 items 含 Resource 与 CollectionCard。"""
-
-    items: list[Any]
-    total: int
-    limit: int
-    offset: int
-    has_more: bool
-    next_created_at: str | None = None
-    next_id: int | None = None
-    next_key: str | None = None
-
-
 class CollectionCard(ApiModel):
     """全库混排的合集卡。"""
 
@@ -105,6 +92,19 @@ class CollectionCard(ApiModel):
     member_count: int = 0
     updated_at: str | None = None
     preview_thumbnails: list[str] = Field(default_factory=list)
+
+
+class ResourcePage(ApiModel):
+    """资源列表分页信封。全库混排时 items 含 Resource 与 CollectionCard。"""
+
+    items: list[Resource | CollectionCard]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
+    next_created_at: str | None = None
+    next_id: int | None = None
+    next_key: str | None = None
 
 
 class HomeSummary(Overview):
@@ -365,6 +365,7 @@ class ImportCreate(StrictApiModel):
     type: ResourceType
     source_kind: SourceKind
     paths: list[str] = Field(min_length=1)
+    plan_id: str | None = None
     storage_kind: StorageKind | None = None
     timeline_visible: bool | None = None
     map_visible: bool | None = None
@@ -428,6 +429,9 @@ class ImportJob(ApiModel):
     """导入进度。"""
 
     job_id: str
+    task_id: str | None = None
+    cancelable: bool = False
+    cancel_requested: bool = False
     status: str
     phase: str
     total: int

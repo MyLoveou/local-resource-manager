@@ -11,16 +11,19 @@
       @card-click="(event, id) => $emit('cardClick', event, id)"
     />
     <div v-if="tiles.length > 0" class="justified-media-grid__footer">
-      <span v-if="loadingMore">{{ t('069aa5c9b5a69ca9') }}</span>
+      <span v-if="loadingMore">{{ t('loading' /* i18n: 加载中… */) }}</span>
       <button
         v-else-if="hasMore"
         type="button"
         class="justified-media-grid__more"
         @click="$emit('loadMore')"
       >
-        {{ t('8268bb02c02a0235') }}
+        {{ t('loadMore' /* i18n: 加载更多 */) }}
       </button>
-      <span v-else>{{ t('e8ebf6ac2b49613b') }} {{ total }} 项</span>
+      <span v-else
+        >{{ t('allLoaded' /* i18n: 已加载全部 */) }}
+        {{ t('hardcodedCItemCount' /* i18n: {count} 项 */, { count: total }) }}</span
+      >
     </div>
   </div>
 </template>

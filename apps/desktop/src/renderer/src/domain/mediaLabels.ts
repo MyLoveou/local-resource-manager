@@ -25,11 +25,11 @@ const CLARITY_SHORT_SIDE: [number, string][] = [
 const EFFICIENT_CODECS = ['hevc', 'h265', 'hev1', 'hvc1', 'av1', 'av01', 'vp9', 'vp09'] as const
 const EFFICIENT_CODEC_BPP_WEIGHT = 1.6
 const QUALITY_BPP_LABELS: [number, string][] = [
-  [0.2, t('583c57fdc8aae574')],
-  [0.1, t('78000b41c50ab510')],
-  [0.05, t('213958db697fe025')],
+  [0.2, t('high' /* i18n: 高 */)],
+  [0.1, t('medium' /* i18n: 中 */)],
+  [0.05, t('fair' /* i18n: 一般 */)],
 ]
-const QUALITY_BPP_FALLBACK = t('1a6832669a547d49')
+const QUALITY_BPP_FALLBACK = t('low' /* i18n: 偏低 */)
 const EMPTY_LABEL = '—'
 const BITRATE_MBPS = 1_000_000
 const BITRATE_KBPS = 1_000
@@ -83,15 +83,7 @@ export function qualityLabel(
   }
   return QUALITY_BPP_FALLBACK
 }
-export function formatDuration(seconds?: number | null): string {
-  if (seconds == null || seconds < 0 || Number.isNaN(seconds)) return EMPTY_LABEL
-  const total = Math.round(seconds)
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  return `${m}:${String(s).padStart(2, '0')}`
-}
+export { formatDuration } from './format'
 export function formatFps(fps?: number | null): string {
   if (fps == null || fps <= 0) return EMPTY_LABEL
   const rounded = Math.round(fps * 100) / 100

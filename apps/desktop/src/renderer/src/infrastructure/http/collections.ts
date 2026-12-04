@@ -54,6 +54,41 @@ export async function addCollectionItems(
   return data
 }
 
+const COLLECTION_ITEMS_BATCH_SIZE = 200
+
+/** 拿到可写入的合集 id：已有 id 直接用，否则按标题新建。标题为空视为调用错误。 */
+export async function ensureCollection(input: {
+  id?: number | null
+  title: string
+}): Promise<number> {
+  if (input.id != null) return input.id
+  const title = input.title.trim()
+  if (!title) throw new Error('collection title is required')
+  const created = await createCollection({ title })
+  return created.id
+}
+
+/**
+ * 批量把资源加入合集（后端 /items/batch 语义），按 200 分片，汇总计数。
+ * 分片之间顺序执行，避免把同一合集写乱。
+ */
+export async function addResourceIds(
+  collectionId: number,
+  ids: number[],
+): Promise<{ added: number; skipped: number; missing: number }> {
+  const result = { added: 0, skipped: 0, missing: 0 }
+  for (let start = 0; start < ids.length; start += COLLECTION_ITEMS_BATCH_SIZE) {
+    const part = await addCollectionItems(
+      collectionId,
+      ids.slice(start, start + COLLECTION_ITEMS_BATCH_SIZE),
+    )
+    result.added += part.added
+    result.skipped += part.skipped
+    result.missing += part.missing
+  }
+  return result
+}
+
 export async function removeCollectionItem(id: number, resourceId: number): Promise<void> {
   await client.delete(`/library/collections/${id}/items/${resourceId}`)
 }

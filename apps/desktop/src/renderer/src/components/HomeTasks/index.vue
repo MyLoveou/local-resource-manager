@@ -1,25 +1,60 @@
 <template>
-  <section v-if="active.length" class="home__section">
-    <div class="home__section-head">
-      <h2>{{ t('c690168931d0f11e') }} {{ active.length }}</h2>
+  <section v-if="active.length || failed.length" class="home__section">
+    <div v-if="active.length" class="home__section-head">
+      <h2>{{ t('inProgress' /* i18n: 进行中 */) }} {{ active.length }}</h2>
       <button type="button" class="home__more" @click="load">
-        {{ t('e710e991514b6009') }}
+        {{ t('refresh' /* i18n: 刷新 */) }}
       </button>
     </div>
-    <ul class="home-tasks">
+    <ul v-if="active.length" class="home-tasks">
       <li v-for="task in active" :key="task.id" class="home-tasks__row">
         <span class="home-tasks__kind">{{ taskKindLabel(task.kind) }}</span>
-        <span class="home-tasks__title" :title="task.title">{{ task.title }}</span>
-        <n-progress
+        <span class="home-tasks__title" :title="task.message || task.title">{{ task.title }}</span>
+        <TaskProgress
           class="home-tasks__bar"
           type="line"
-          :percentage="Math.round(task.percent)"
+          :percentage="task.percent"
+          processing
           :show-indicator="false"
           :height="6"
         />
-        <span class="home-tasks__percent">{{ Math.round(task.percent) }}%</span>
-        <n-button size="tiny" :disabled="busyId === task.id" @click="cancel(task.id)">
-          {{ t('76882f60d46d99d1') }}
+        <span v-if="task.percent != null" class="home-tasks__percent"
+          >{{ Math.round(task.percent) }}%</span
+        >
+        <span v-if="task.cancelRequested">{{
+          t('finishingCurrentImport' /* i18n: 正在结束已开始的导入项… */)
+        }}</span>
+        <n-button
+          v-if="task.cancelable"
+          size="tiny"
+          :disabled="cancellingId === task.id"
+          @click="cancel(task.id)"
+        >
+          {{ t('cancel' /* i18n: 取消 */) }}
+        </n-button>
+      </li>
+    </ul>
+    <div v-if="failed.length" class="home__section-head">
+      <h2>{{ t('failedTasks' /* i18n: 失败任务 */) }} {{ failed.length }}</h2>
+    </div>
+    <ul v-if="failed.length" class="home-tasks">
+      <li v-for="task in failed" :key="task.id" class="home-tasks__row">
+        <span class="home-tasks__kind">{{ taskKindLabel(task.kind) }}</span>
+        <span class="home-tasks__title" :title="task.error || task.title">
+          {{ task.title }}
+        </span>
+        <small v-if="task.error">{{ task.error }}</small>
+        <n-button
+          v-if="task.retryable"
+          size="tiny"
+          :loading="retryingId === task.id"
+          @click="retry(task.id)"
+        >
+          {{
+            task.kind === 'import'
+              ? t('resumeImport' /* i18n: 继续导入 */)
+              : t('retry' /* i18n: 重试 */)
+          }}
         </n-button>
       </li>
     </ul>
@@ -27,43 +62,14 @@
 </template>
 
 <script setup lang="ts">
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { NButton, NProgress } from 'naive-ui'
-import { cancelTask, listTasks, taskKindLabel, type TaskItem } from '@/infrastructure/http/tasks'
-import { notify } from '@/application/notify'
-const active = ref<TaskItem[]>([])
-const busyId = ref('')
-let timer: number | null = null
-async function load(): Promise<void> {
-  try {
-    active.value = await listTasks({
-      active: true,
-    })
-  } catch {
-    active.value = []
-  }
-}
-async function cancel(id: string): Promise<void> {
-  busyId.value = id
-  try {
-    await cancelTask(id)
-    notify.toast.success(t('29f2863b77cf45c2'))
-    await load()
-  } catch {
-    notify.toast.error(t('fd65c5308119f1cb'))
-  } finally {
-    busyId.value = ''
-  }
-}
-onMounted(() => {
-  void load()
-  timer = window.setInterval(load, 2000)
-})
-onBeforeUnmount(() => {
-  if (timer !== null) window.clearInterval(timer)
-})
+import { NButton } from 'naive-ui'
+import { useTaskActivity } from '@/hooks/useTaskActivity'
+
+const { active, failed, load, cancel, retry, cancellingId, retryingId, taskKindLabel } =
+  useTaskActivity()
 </script>
 
 <style scoped lang="less">
@@ -87,7 +93,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--sm-color-bg-muted, #eee);
+  background: var(--sm-color-bg-muted);
 }
 
 .home-tasks__title {

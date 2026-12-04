@@ -1,8 +1,8 @@
-<template>
+﻿<template>
   <div class="scrape-fields">
     <label class="scrape-fields__row">
       <n-checkbox :checked="applyTitle" @update:checked="$emit('update:applyTitle', $event)">{{
-        t('0befa149e78b620c')
+        t('title' /* i18n: 标题 */)
       }}</n-checkbox>
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ current.title || '—' }}</span>
@@ -13,7 +13,7 @@
       <n-checkbox
         :checked="applySynopsis"
         @update:checked="$emit('update:applySynopsis', $event)"
-        >{{ t('5f1bfb4314c0b66c') }}</n-checkbox
+        >{{ t('description' /* i18n: 简介 */) }}</n-checkbox
       >
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ current.synopsis || '—' }}</span>
@@ -24,7 +24,7 @@
     </label>
     <label v-if="!seasonMode" class="scrape-fields__row">
       <n-checkbox :checked="applyAuthor" @update:checked="$emit('update:applyAuthor', $event)">{{
-        t('770721a5f6b9060a')
+        t('author' /* i18n: 作者 */)
       }}</n-checkbox>
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ current.author || '—' }}</span>
@@ -33,7 +33,7 @@
     </label>
     <label v-if="!seasonMode" class="scrape-fields__row">
       <n-checkbox :checked="applyTags" @update:checked="$emit('update:applyTags', $event)">{{
-        t('948d3b2b9c7acdfd')
+        t('tagsAppendOnly' /* i18n: 标签（只追加） */)
       }}</n-checkbox>
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ tagText(current.tags) }}</span>
@@ -42,7 +42,7 @@
     </label>
     <label class="scrape-fields__row">
       <n-checkbox :checked="applyCatalog" @update:checked="$emit('update:applyCatalog', $event)">{{
-        t('d73df6a144c27d3f')
+        t('workProfile' /* i18n: 作品档案 */)
       }}</n-checkbox>
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ current.catalogSummary || '—' }}</span>
@@ -51,7 +51,7 @@
     </label>
     <div class="scrape-fields__cover-block">
       <n-checkbox :checked="applyCover" @update:checked="$emit('update:applyCover', $event)">
-        {{ t('58f9578337079e9e') }}
+        {{ t('cover' /* i18n: 封面 */) }}
       </n-checkbox>
       <div v-if="applyCover" class="scrape-fields__covers">
         <button
@@ -64,12 +64,12 @@
         >
           <img
             :src="scrapeImageSrc(url)"
-            :alt="t('31d193ec6cb16113')"
+            :alt="t('coverCandidates' /* i18n: 封面候选 */)"
             referrerpolicy="no-referrer"
           />
         </button>
         <p v-if="preview.coverUrls.length === 0" class="scrape-fields__hint">
-          {{ t('f4471ceb5d84cbda') }}
+          {{ t('noCoverImageForThisItem' /* i18n: 此条无封面图 */) }}
         </p>
       </div>
       <n-checkbox
@@ -77,7 +77,7 @@
         :checked="replaceUserCover"
         @update:checked="$emit('update:replaceUserCover', $event)"
       >
-        {{ t('1d2ebed2a7dc8e5c') }}
+        {{ t('overwriteMyManuallySetCover' /* i18n: 覆盖我手动指定的封面 */) }}
       </n-checkbox>
     </div>
   </div>
@@ -202,7 +202,7 @@ function tagText(tags: string[] | undefined): string {
   height: 108px;
   object-fit: cover;
   display: block;
-  background: var(--sm-color-bg-muted, #eee);
+  background: var(--sm-color-bg-muted);
 }
 
 .scrape-fields__cover--picked {

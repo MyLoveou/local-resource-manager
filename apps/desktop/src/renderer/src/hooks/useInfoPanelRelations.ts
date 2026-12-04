@@ -7,9 +7,10 @@ import { useLibraryStore } from '@/application/stores/library'
 import { listCharacters, listPersons, patchResource } from '@/infrastructure/http'
 import { t } from '@/i18n'
 import type { Resource } from '@/domain'
+import type { CaptureInfoPanelSelection } from './useInfoPanelSelection'
 
 export function useInfoPanelRelations(deps: {
-  selectedId: Ref<number | null>
+  captureSelection: CaptureInfoPanelSelection
   resource: Ref<Resource | null>
 }) {
   const library = useLibraryStore()
@@ -45,30 +46,30 @@ export function useInfoPanelRelations(deps: {
   }
 
   async function updatePersons(ids: number[]): Promise<void> {
-    const id = deps.selectedId.value
-    if (id === null) return
+    const target = deps.captureSelection()
+    if (!target) return
     personBusy.value = true
     try {
-      const patched = await patchResource(id, { personIds: ids })
-      deps.resource.value = patched
+      const patched = await patchResource(target.id, { personIds: ids })
+      if (target.isCurrent()) deps.resource.value = patched
       library.invalidate({ resources: [patched.type], home: true })
     } catch (error) {
-      notify.fromError(error, { context: t('74c121b031fa45db') })
+      notify.fromError(error, { context: t('failedToUpdatePerson' /* i18n: 更新人物失败 */) })
     } finally {
       personBusy.value = false
     }
   }
 
   async function updateCharacters(ids: number[]): Promise<void> {
-    const id = deps.selectedId.value
-    if (id === null) return
+    const target = deps.captureSelection()
+    if (!target) return
     characterBusy.value = true
     try {
-      const patched = await patchResource(id, { characterIds: ids })
-      deps.resource.value = patched
+      const patched = await patchResource(target.id, { characterIds: ids })
+      if (target.isCurrent()) deps.resource.value = patched
       library.invalidate({ resources: [patched.type], home: true })
     } catch (error) {
-      notify.fromError(error, { context: t('031f2cd69e56cae5') })
+      notify.fromError(error, { context: t('failedToUpdateCharacter' /* i18n: 更新角色失败 */) })
     } finally {
       characterBusy.value = false
     }

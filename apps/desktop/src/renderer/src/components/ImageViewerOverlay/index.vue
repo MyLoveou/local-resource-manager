@@ -1,5 +1,11 @@
 <template>
-  <div v-show="visible" class="image-viewer-overlay" role="dialog" aria-modal="true">
+  <div
+    v-show="visible"
+    ref="overlayRef"
+    class="image-viewer-overlay"
+    role="dialog"
+    aria-modal="true"
+  >
     <div class="image-viewer-overlay__stage">
       <ImageViewerHost
         v-if="visible && imageSrc"
@@ -9,20 +15,24 @@
         @open-external="openExternal"
       />
       <p v-if="trashed" class="image-viewer-overlay__trash">
-        {{ t('76ccf10766b449db') }}
+        {{ t('recycleBinPreviewTheFileStill' /* i18n: 回收站预览 · 文件仍在，彻底删除前可查看 */) }}
       </p>
     </div>
     <n-button class="image-viewer-overlay__similar" size="small" @click="findSimilar">
-      {{ t('01ea7b36f2f995bc') }}
+      {{ t('findSimilar' /* i18n: 找相似 */) }}
     </n-button>
     <n-button
       class="image-viewer-overlay__slideshow"
       size="small"
       :disabled="!hasNext"
-      :title="hasNext ? t('3a3ab01ea79e18dc') : t('5c89cf2420e58046')"
+      :title="
+        hasNext
+          ? t('switchToTheNextImageEvery' /* i18n: 每 3 秒切换到下一张 */)
+          : t('noNextImage' /* i18n: 没有下一张图片 */)
+      "
       @click="toggleSlideshow"
     >
-      {{ slideshow ? t('0dee1893403b6fb8') : t('cb154a69b49b66f1') }}
+      {{ slideshow ? t('pause' /* i18n: 暂停 */) : t('slideshow' /* i18n: 幻灯片 */) }}
     </n-button>
     <n-button
       class="image-viewer-overlay__compare-button"
@@ -30,13 +40,15 @@
       :disabled="!canCompare"
       @click="toggleCompare"
     >
-      {{ t('a4ea6cb5ef9f9d39') }}
+      {{ t('compare' /* i18n: 对比 */) }}
     </n-button>
     <div v-if="compareOpen" class="image-viewer-overlay__compare">
       <div class="image-viewer-overlay__compare-head">
         <span
-          >{{ current?.title || t('e7b86370a53af7b3') }} ↔
-          {{ compareSecond?.title || '选择对比图' }}</span
+          >{{ current?.title || t('currentImage' /* i18n: 当前图片 */) }} ↔
+          {{
+            compareSecond?.title || t('hardcodedCSelectCompareImage' /* i18n: 选择对比图 */)
+          }}</span
         >
         <div class="image-viewer-overlay__compare-actions">
           <n-select
@@ -54,7 +66,7 @@
             +
           </n-button>
           <n-button size="tiny" @click="closeCompare">
-            {{ t('40ca42b5d43c9ba4') }}
+            {{ t('close' /* i18n: 关闭 */) }}
           </n-button>
         </div>
       </div>
@@ -76,7 +88,7 @@
       class="image-viewer-overlay__close"
       size="small"
       circle
-      :aria-label="t('40ca42b5d43c9ba4')"
+      :aria-label="t('close' /* i18n: 关闭 */)"
       @click="close"
     >
       ×
@@ -86,7 +98,7 @@
       size="small"
       circle
       :disabled="!hasPrev"
-      :aria-label="t('3ad39d2ee5a8a2e2')"
+      :aria-label="t('previous' /* i18n: 上一张 */)"
       @click="prev"
     >
       ‹
@@ -96,7 +108,7 @@
       size="small"
       circle
       :disabled="!hasNext"
-      :aria-label="t('ff91b06beaf9ab74')"
+      :aria-label="t('next' /* i18n: 下一张 */)"
       @click="() => void next()"
     >
       ›
@@ -116,6 +128,9 @@ import { useImageViewerStore } from '@/application/stores/imageViewer'
 import { FILE_ROLE, type Resource } from '@/domain'
 import { getResource, resolveLibraryMediaUrl } from '@/infrastructure/http'
 import { notify } from '@/application/notify'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { useOverlayEscape } from '@/hooks/useOverlayEscape'
+import { usePlayerResource } from '@/hooks/usePlayerResource'
 import { openPrimaryDefault } from '@/infrastructure/shell/openLibraryFile'
 import {
   isAnimatedImageFormat,
@@ -123,25 +138,21 @@ import {
   isWebpFormat,
   webpUrlIsAnimated,
 } from '@/utils/imageFormat'
+import { isTypingTarget } from '@/utils/isTypingTarget'
 const viewer = useImageViewerStore()
 const router = useRouter()
 const { visible, currentId, hasPrev, hasNext, playlistIds } = storeToRefs(viewer)
+const overlayRef = ref<HTMLElement | null>(null)
+useFocusTrap(overlayRef, visible)
 const { close, prev, next } = viewer
-const current = ref<Resource | null>(null)
-const format = computed(() => {
-  const files = current.value?.files ?? []
-  return (files.find((file) => file.role === FILE_ROLE.PRIMARY) ?? files[0])?.format ?? null
+const {
+  current,
+  src: imageSrc,
+  primaryFile,
+} = usePlayerResource(currentId, visible, {
+  previewFallback: (primary) => isLikelyUnsupportedInlineFormat(primary?.format),
 })
-const imageSrc = computed(() => {
-  if (currentId.value == null || !visible.value) return ''
-  const files = current.value?.files ?? []
-  const preview = files.find((file) => file.role === FILE_ROLE.PREVIEW)
-  if (isLikelyUnsupportedInlineFormat(format.value) && preview?.contentUrl) {
-    return resolveLibraryMediaUrl(preview.contentUrl)
-  }
-  const primary = files.find((file) => file.role === FILE_ROLE.PRIMARY) ?? files[0]
-  return resolveLibraryMediaUrl(primary?.contentUrl ?? '')
-})
+const format = computed(() => primaryFile.value?.format ?? null)
 const animated = ref(false)
 const slideshow = ref(false)
 let slideshowTimer: ReturnType<typeof setInterval> | null = null
@@ -151,7 +162,7 @@ const compareSecondId = ref<number | null>(null)
 const compareScale = ref(1)
 const compareOptions = computed(() =>
   playlistIds.value.map((id, index) => ({
-    label: t('6228c9214de34285', {
+    label: t('imageName1' /* i18n: 第 {name1} 张 */, {
       name1: index + 1,
     }),
     value: id,
@@ -234,7 +245,7 @@ function toggleSlideshow(): void {
     return
   }
   if (!hasNext.value) {
-    notify.toast.info(t('5c89cf2420e58046'))
+    notify.toast.info(t('noNextImage' /* i18n: 没有下一张图片 */))
     return
   }
   slideshow.value = true
@@ -310,44 +321,21 @@ function prefetchNeighbors(id: number): void {
 watch(
   () => [visible.value, currentId.value, playlistIds.value] as const,
   ([open, id]) => {
-    if (!open || id == null) {
-      current.value = null
-      return
-    }
-    if (current.value?.id !== id) current.value = null
+    if (!open || id == null) return
     prefetchNeighbors(id)
-    void getResource(id)
-      .then((row) => {
-        if (currentId.value === id) current.value = row
-      })
-      .catch(() => {
-        if (currentId.value === id) current.value = null
-      })
   },
 )
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  return Boolean(
-    target.closest(
-      'input, textarea, [contenteditable="true"], .n-input, .n-base-selection, .n-select, .n-rate',
-    ),
-  )
-}
+useOverlayEscape(visible, close, {
+  allowInTypingTarget: true,
+  exitFullscreenFirst: true,
+  beforeClose: () => {
+    if (!compareOpen.value) return false
+    closeCompare()
+    return true
+  },
+})
 function onKey(event: KeyboardEvent): void {
-  if (!visible.value) return
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    if (compareOpen.value) {
-      closeCompare()
-      return
-    }
-    if (document.fullscreenElement) {
-      void document.exitFullscreen()
-      return
-    }
-    close()
-    return
-  }
+  if (!visible.value || event.key === 'Escape') return
   if (isTypingTarget(event.target)) return
   if (event.key === 'ArrowLeft') {
     event.preventDefault()
@@ -372,7 +360,7 @@ onUnmounted(() => {
 .image-viewer-overlay {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: var(--sm-z-overlay);
   background: #111;
 }
 

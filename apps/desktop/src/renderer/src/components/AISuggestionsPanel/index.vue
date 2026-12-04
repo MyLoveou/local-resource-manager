@@ -1,29 +1,43 @@
 <template>
   <section class="ai-panel">
     <div class="ai-panel__row">
-      <strong>{{ t('776fe697941e69f6') }}</strong>
+      <strong>{{ t('aiSuggestions' /* i18n: AI 建议 */) }}</strong>
       <n-tag size="small" :bordered="false">
-        {{ ai.suggestions.length }} {{ t('db3f56a157195c06') }}
+        {{ ai.suggestions.length }} {{ t('photos' /* i18n: 张 */) }}
       </n-tag>
       <n-button size="tiny" :loading="ai.suggestionsLoading" @click="ai.refreshSuggestions()">
-        {{ t('e710e991514b6009') }}
+        {{ t('refresh' /* i18n: 刷新 */) }}
       </n-button>
     </div>
     <p class="ai-muted">
-      {{ t('999514651cbc641f') }}
+      {{
+        t(
+          'appliedAfterReviewTagsArePicked' /* i18n: 审核后应用。标签只从你已有的词表里挑选——模型新造的泛词不会出现在这里；实体只会添加，不覆盖已有内容。 */,
+        )
+      }}
     </p>
     <div v-if="ai.suggestionsLoading" class="ai-empty">
-      <n-spin size="small" /> {{ t('f182670a2358a908') }}
+      <n-spin size="small" /> {{ t('loadingSuggestions' /* i18n: 正在读取建议 */) }}
     </div>
     <div v-else-if="!ai.suggestions.length" class="ai-empty">
-      {{ t('59f6b530bdb53cf7') }}
+      {{
+        t(
+          'noSuggestionsYetOnlyTagsYou' /* i18n: 暂无建议。这里只显示「你词表里已有、但这张图还没加」的标签；先把常用标签用起来，或补充角色 / 扮演者 / 合集。 */,
+        )
+      }}
     </div>
     <div v-else class="ai-suggestion-list">
       <article v-for="item in ai.suggestions" :key="item.resourceId" class="ai-suggestion">
         <button
           type="button"
           class="ai-suggestion__cover"
-          :title="`打开 ${item.title || `资源 #${item.resourceId}`}`"
+          :title="
+            t('hardcodedBOpenResource' /* i18n: 打开 {title} */, {
+              title:
+                item.title ||
+                t('hardcodedBResourceFallback' /* i18n: 资源 #{id} */, { id: item.resourceId }),
+            })
+          "
           @click="emit('open', item)"
         >
           <img
@@ -32,15 +46,19 @@
             :alt="item.title"
             loading="lazy"
           />
-          <span v-else>{{ t('39e883fe9ca9653b') }}</span>
+          <span v-else>{{ t('noImage' /* i18n: 无图 */) }}</span>
         </button>
         <div class="ai-suggestion__main">
           <div class="ai-panel__row">
-            <strong>{{ t('ed617d7f568d9365', { name1: item.resourceId }) }}</strong>
+            <strong>{{
+              t('itemTitleResourceName1' /* i18n: item.title || 资源 #{name1} */, {
+                name1: item.resourceId,
+              })
+            }}</strong>
             <n-tag size="tiny" :bordered="false"> #{{ item.resourceId }} </n-tag>
           </div>
           <div v-if="item.tags.length" class="ai-suggestion__group">
-            <span>{{ t('a1c67842bd0a78f3') }}</span>
+            <span>{{ t('tagsMultiSelect' /* i18n: 标签（可多选） */) }}</span>
             <button
               v-for="tag in item.tags"
               :key="`tag-${item.resourceId}-${tag}`"
@@ -53,7 +71,7 @@
               {{ tag }}
             </button>
             <button type="button" class="ai-suggestion__select" @click="selectAllTags(item)">
-              {{ t('f9f1ad9cee1733b2') }}
+              {{ t('selectAll' /* i18n: 全选 */) }}
             </button>
             <button
               v-if="selectedTagCount(item)"
@@ -61,11 +79,11 @@
               class="ai-suggestion__select"
               @click="clearSelectedTags(item)"
             >
-              {{ t('e545eddc51d2184d') }}
+              {{ t('clear' /* i18n: 清空 */) }}
             </button>
           </div>
           <div v-if="item.newTags.length" class="ai-suggestion__group">
-            <span>{{ t('21831ea74469a601') }}</span>
+            <span>{{ t('newAiWordsNotInYour' /* i18n: AI 新词（未在你的词表） */) }}</span>
             <button
               v-for="cand in item.newTags"
               :key="`newtag-${item.resourceId}-${cand.name}`"
@@ -74,8 +92,16 @@
               :disabled="suggestionBusy === item.resourceId"
               :title="
                 cand.similarTo
-                  ? `将添加你词表里的「${cand.similarTo}」（相似度 ${Math.round((cand.similarity ?? 0) * 100)}%）`
-                  : t('797f67a1b26ac89f')
+                  ? t(
+                      'hardcodedBAddVocabularyTagHint' /* i18n: 将添加你词表里的「{name}」（相似度 {similarity}%） */,
+                      {
+                        name: cand.similarTo,
+                        similarity: Math.round((cand.similarity ?? 0) * 100),
+                      },
+                    )
+                  : t(
+                      'noSimilarWordInYourVocabulary' /* i18n: 词表里没有相近的词，点击会新建该标签 */,
+                    )
               "
               @click="applyNewTag(item, cand)"
             >
@@ -84,7 +110,7 @@
             </button>
           </div>
           <div v-if="item.categories.length" class="ai-suggestion__group">
-            <span>{{ t('f7bbdb0b25f2f1f2') }}</span>
+            <span>{{ t('category' /* i18n: 分类 */) }}</span>
             <button
               v-for="entity in item.categories"
               :key="`category-${item.resourceId}-${entity.id}`"
@@ -93,7 +119,12 @@
               :disabled="suggestionBusy === item.resourceId"
               :title="
                 entity.confidence
-                  ? `置信度 ${Math.round(entity.confidence * 100)}%（同标签资源的分类）`
+                  ? t(
+                      'hardcodedBCategoryConfidenceHint' /* i18n: 置信度 {confidence}%（同标签资源的分类） */,
+                      {
+                        confidence: Math.round(entity.confidence * 100),
+                      },
+                    )
                   : undefined
               "
               @click="applyEntity(item, 'categories', entity)"
@@ -102,7 +133,7 @@
             </button>
           </div>
           <div v-if="item.characters.length" class="ai-suggestion__group">
-            <span>{{ t('f20d0caa37bfee65') }}</span>
+            <span>{{ t('characters' /* i18n: 角色 */) }}</span>
             <button
               v-for="entity in item.characters"
               :key="`character-${item.resourceId}-${entity.id}`"
@@ -115,7 +146,7 @@
             </button>
           </div>
           <div v-if="item.persons.length" class="ai-suggestion__group">
-            <span>{{ t('3d32d1a3e6899e5a') }}</span>
+            <span>{{ t('actors' /* i18n: 扮演者 */) }}</span>
             <button
               v-for="entity in item.persons"
               :key="`person-${item.resourceId}-${entity.id}`"
@@ -128,7 +159,7 @@
             </button>
           </div>
           <div v-if="item.collections.length" class="ai-suggestion__group">
-            <span>{{ t('83fa08fa680ad053') }}</span>
+            <span>{{ t('collections' /* i18n: 合集 */) }}</span>
             <button
               v-for="entity in item.collections"
               :key="`collection-${item.resourceId}-${entity.id}`"
@@ -148,13 +179,13 @@
           :disabled="selectedTagCount(item) === 0"
           @click="applyTags(item)"
         >
-          {{ t('3010cb225fd06b80') }} {{ selectedTagCount(item) }}
+          {{ t('applySelected' /* i18n: 应用选中 */) }} {{ selectedTagCount(item) }}
         </n-button>
       </article>
     </div>
     <div v-if="ai.suggestionsHasMore" class="ai-panel__actions">
       <n-button size="small" :loading="ai.suggestionsLoadingMore" @click="ai.loadMoreSuggestions()">
-        {{ t('d4257475a139055c') }}
+        {{ t('loadMoreSuggestions' /* i18n: 加载更多建议 */) }}
       </n-button>
     </div>
   </section>
@@ -167,7 +198,7 @@ import { ref } from 'vue'
 import { NButton, NSpin, NTag } from 'naive-ui'
 import { useAIStore } from '@/application/stores/ai'
 import { notify } from '@/application/notify'
-import { addCollectionItems } from '@/infrastructure/http/collections'
+import { addResourceIds } from '@/infrastructure/http/collections'
 import { batchResources, resolveCardImageUrl } from '@/infrastructure/http'
 import type { AIEntitySuggestion, AISuggestionItem } from '@/infrastructure/http'
 const emit = defineEmits<{
@@ -220,7 +251,9 @@ async function applyNewTag(
   try {
     const result = await batchResources('add_tags', [item.resourceId], [tag])
     if (result.failed.length) {
-      notify.toast.error(result.failed[0]?.message || t('e1bad4c99094eeab'))
+      notify.toast.error(
+        result.failed[0]?.message || t('failedToApplyTags' /* i18n: 应用标签失败 */),
+      )
       return
     }
     await ai.refreshSuggestions()
@@ -235,7 +268,9 @@ async function applyTags(item: AISuggestionItem): Promise<void> {
   try {
     const result = await batchResources('add_tags', [item.resourceId], tags)
     if (result.failed.length) {
-      notify.toast.error(result.failed[0]?.message || t('e1bad4c99094eeab'))
+      notify.toast.error(
+        result.failed[0]?.message || t('failedToApplyTags' /* i18n: 应用标签失败 */),
+      )
       return
     }
     clearSelectedTags(item)
@@ -253,13 +288,15 @@ async function applyEntity(
   suggestionBusy.value = item.resourceId
   try {
     if (kind === 'collections') {
-      await addCollectionItems(entity.id, [item.resourceId])
+      await addResourceIds(entity.id, [item.resourceId])
     } else if (kind === 'categories') {
       const result = await batchResources('add_categories', [item.resourceId], undefined, [
         entity.id,
       ])
       if (result.failed.length)
-        notify.toast.error(result.failed[0]?.message || t('1fd4c155ea43d75d'))
+        notify.toast.error(
+          result.failed[0]?.message || t('failedToSetCategory' /* i18n: 设置分类失败 */),
+        )
     } else if (kind === 'characters') {
       const result = await batchResources(
         'add_characters',
@@ -269,7 +306,9 @@ async function applyEntity(
         [entity.id],
       )
       if (result.failed.length)
-        notify.toast.error(result.failed[0]?.message || t('032fe73bce499be9'))
+        notify.toast.error(
+          result.failed[0]?.message || t('failedToAddCharacter' /* i18n: 添加角色失败 */),
+        )
     } else {
       const result = await batchResources(
         'add_persons',
@@ -280,12 +319,14 @@ async function applyEntity(
         [entity.id],
       )
       if (result.failed.length)
-        notify.toast.error(result.failed[0]?.message || t('1ed0c4b908e790a2'))
+        notify.toast.error(
+          result.failed[0]?.message || t('failedToAddActor' /* i18n: 添加扮演者失败 */),
+        )
     }
     await ai.refreshSuggestions()
   } catch (error) {
     notify.fromError(error, {
-      context: t('0747bd169cd0e681'),
+      context: t('failedToApplyAiSuggestions' /* i18n: 应用 AI 建议失败 */),
     })
   } finally {
     suggestionBusy.value = 0

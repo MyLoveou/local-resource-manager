@@ -46,8 +46,8 @@ function asHttp(error: unknown): HttpLike | null {
   if (row.response || row.code || typeof row.message === 'string') return row
   return null
 }
-export function mapHttpError(error: unknown, context = t('a9ec081191491867')): MappedError {
-  const title = t('1dbd3f23e625c5e8', {
+export function mapHttpError(error: unknown, context = t('actions' /* i18n: 操作 */)): MappedError {
+  const title = t('name1Failed' /* i18n: {name1}失败 */, {
     name1: context,
   })
   const http = asHttp(error)
@@ -56,14 +56,16 @@ export function mapHttpError(error: unknown, context = t('a9ec081191491867')): M
     if (timedOut) {
       return {
         title,
-        description: t('68a958109e62e8ce'),
+        description: t('requestTimedOutTryAgainLater' /* i18n: 请求超时，请稍后重试 */),
         level: 'error',
       }
     }
     if (!http.response) {
       return {
         title,
-        description: t('dded35b13446522d'),
+        description: t(
+          'cannotConnectToTheBackendService' /* i18n: 无法连接后端服务，请确认应用已正常启动 */,
+        ),
         level: 'error',
       }
     }
@@ -78,21 +80,21 @@ export function mapHttpError(error: unknown, context = t('a9ec081191491867')): M
     if (status === 401 || status === 403) {
       return {
         title,
-        description: t('731cda69211f43e9'),
+        description: t('accessDenied' /* i18n: 无访问权限 */),
         level: 'error',
       }
     }
     if (status === 404) {
       return {
         title,
-        description: t('a37fb8cf1fe48295'),
+        description: t('theRequestedResourceDoesNotExist' /* i18n: 请求的资源不存在 */),
         level: 'error',
       }
     }
     if (status >= 500) {
       return {
         title,
-        description: t('cbfdcb329bbfbffa'),
+        description: t('serviceErrorCheckTheLogsOr' /* i18n: 服务异常，请查看日志或稍后重试 */),
         level: 'error',
       }
     }
@@ -106,7 +108,7 @@ export function mapHttpError(error: unknown, context = t('a9ec081191491867')): M
   }
   return {
     title,
-    description: t('0afd51211369611c'),
+    description: t('anUnknownErrorOccurred' /* i18n: 发生未知错误 */),
     level: 'error',
   }
 }

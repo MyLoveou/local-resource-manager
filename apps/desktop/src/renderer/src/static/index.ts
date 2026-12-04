@@ -1,18 +1,18 @@
 import { t } from '@/i18n'
 export const NextAndPre = {
   video: {
-    prev: t('0b6755a4ef9d0714'),
-    next: t('519544a033d4242a'),
+    prev: t('previousEpisode' /* i18n: 上一集 */),
+    next: t('nextEpisode' /* i18n: 下一集 */),
   },
   image: {
-    prev: t('3ad39d2ee5a8a2e2'),
-    next: t('ff91b06beaf9ab74'),
+    prev: t('previous' /* i18n: 上一张 */),
+    next: t('next' /* i18n: 下一张 */),
   },
 }
 export const SYSTEM_SETTING_PATH_MAP = {
-  dbPath: t('a2b6bd365fa69138'),
-  libraryPath: t('a65adfc00cb1e419'),
-  logDir: t('81a7512412950d7c'),
-  downloadDir: t('5f0ad0fe42372c4a'),
-  backupDir: t('13e78712dc924df1'),
+  dbPath: t('database' /* i18n: 数据库 */),
+  libraryPath: t('library' /* i18n: 资源库 */),
+  logDir: t('logs' /* i18n: 日志 */),
+  downloadDir: t('downloadStaging' /* i18n: 下载暂存 */),
+  backupDir: t('backup' /* i18n: 备份 */),
 } as const

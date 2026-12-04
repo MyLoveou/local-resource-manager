@@ -16,13 +16,13 @@ export async function readThemeCssFile(filePath: unknown): Promise<ThemeCssResul
   if (typeof filePath !== 'string' || filePath.length === 0 || !isAbsolute(filePath)) {
     return {
       ok: false,
-      message: t('4d3de182e439c22d'),
+      message: t('invalidPath' /* i18n: 路径无效 */),
     }
   }
   if (!filePath.toLowerCase().endsWith('.css')) {
     return {
       ok: false,
-      message: t('db691c2c5fda4197'),
+      message: t('onlyCssFilesAreSupported' /* i18n: 仅支持 .css 文件 */),
     }
   }
   try {
@@ -30,13 +30,13 @@ export async function readThemeCssFile(filePath: unknown): Promise<ThemeCssResul
     if (!stat.isFile()) {
       return {
         ok: false,
-        message: t('4a08e254eac31481'),
+        message: t('notAFile' /* i18n: 不是文件 */),
       }
     }
     if (stat.size > MAX_THEME_CSS_BYTES) {
       return {
         ok: false,
-        message: t('128db3b5d690839e'),
+        message: t('themeFileExceeds256Kb' /* i18n: 主题文件超过 256KB */),
       }
     }
     const raw = await fs.readFile(filePath, 'utf8')
@@ -44,7 +44,7 @@ export async function readThemeCssFile(filePath: unknown): Promise<ThemeCssResul
     if (!css) {
       return {
         ok: false,
-        message: t('aad6a89da00098a6'),
+        message: t('themeFileIsEmpty' /* i18n: 主题文件为空 */),
       }
     }
     return {
@@ -54,7 +54,7 @@ export async function readThemeCssFile(filePath: unknown): Promise<ThemeCssResul
   } catch {
     return {
       ok: false,
-      message: t('9f344d7df9a0c4e5'),
+      message: t('failedToReadThemeFile' /* i18n: 无法读取主题文件 */),
     }
   }
 }

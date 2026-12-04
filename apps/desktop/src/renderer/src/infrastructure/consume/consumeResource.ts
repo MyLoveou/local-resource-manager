@@ -46,11 +46,11 @@ export type ResourceOpenOptions = {
 function fail(description: string, offerSettings = false): void {
   notify.push({
     level: 'error',
-    title: t('ace475ff27e62970'),
+    title: t('cannotOpen' /* i18n: 无法打开 */),
     description,
     action: offerSettings
       ? {
-          label: t('0e8fedc92076e344'),
+          label: t('configureOpenWith' /* i18n: 配置打开方式 */),
           onClick: () =>
             window.dispatchEvent(
               new CustomEvent('sm:open-settings', {
@@ -77,31 +77,36 @@ export async function openResource(
   // 系列必须带具体集；只拿到作品卡时给出可执行提示，而不是静默失败
   const seriesNeedsFile = kind === 'overlay-series' && options.fileId == null
   if (mode === 'embedded' && (kind == null || seriesNeedsFile)) {
-    if (seriesNeedsFile) fail(t('e6b8d4e423340caf'))
+    if (seriesNeedsFile) fail(t('pleaseSelectAnEpisodeToPlay' /* i18n: 请从选集里选择一集播放 */))
     return false
   }
   void postConsumption(row.id, mode).catch(() => undefined)
-  if (mode === 'workbench') return false
+  if (mode === 'workbench') {
+    // 工作目录：交给系统文件管理器打开，失败时给出错误并保留设置入口
+    const message = await openAny(row)
+    if (message) fail(message || t('failedToOpenWorkDirectory' /* i18n: 打开工作目录失败 */), true)
+    return !message
+  }
   if (mode === 'command') {
     const path = launchOrPrimaryPath(row)
     if (!path) {
-      fail(t('bcc0ff28b0d1d22f'))
+      fail(t('fileNotFound' /* i18n: 找不到文件 */))
       return false
     }
     if (!command.includes('{path}')) {
-      fail(t('eed11fb321a8c323'), true)
+      fail(t('commandMustIncludePath' /* i18n: 命令须包含 {path} */), true)
       return false
     }
     const api = window.electron
     if (!api?.runCommand) {
-      fail(t('dbfc22ab2570a4fa'))
+      fail(t('cannotRunCommandsInThisEnvironment' /* i18n: 当前环境不能执行命令 */))
       return false
     }
     const result = await api.runCommand({
       template: command,
       path,
     })
-    if (!result.ok) fail(result.message || t('84a5adc632e6a753'), true)
+    if (!result.ok) fail(result.message || t('commandNotFound' /* i18n: 找不到命令 */), true)
     return result.ok
   }
   if (mode === 'system') {

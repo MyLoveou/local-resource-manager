@@ -2,7 +2,7 @@
   <n-modal
     :show="show"
     preset="card"
-    :title="t('6023645cad8de202')"
+    :title="t('manageCategories' /* i18n: 管理分类 */)"
     style="width: 440px"
     :mask-closable="false"
     @update:show="(value: boolean) => $emit('update:show', value)"
@@ -11,33 +11,37 @@
       <n-select
         :value="selectedId ?? 0"
         :options="nodeOptions"
-        :placeholder="t('4d048a9f362a47b9')"
+        :placeholder="t('selectACategoryToEditOr' /* i18n: 选择要编辑的分类，或新建 */)"
         @update:value="selectNode"
       />
       <n-button size="small" secondary @click="startCreate">
-        {{ t('7e3cdfaacb7a2ccf') }}
+        {{ t('newRootCategory' /* i18n: 新建根分类 */) }}
       </n-button>
-      <n-input v-model:value="name" :placeholder="t('6a9c42e46d03fc9c')" />
+      <n-input v-model:value="name" :placeholder="t('categoryName' /* i18n: 分类名称 */)" />
       <n-select
         :value="parentValue"
         :options="parentOptions"
-        :placeholder="t('f86f81cec24f6ccf')"
+        :placeholder="t('parentCategory' /* i18n: 父分类 */)"
         @update:value="(value: number) => (parentValue = value)"
       />
-      <n-input-number v-model:value="sort" :min="0" :placeholder="t('5c4ed4ddd4ac8bb6')" />
+      <n-input-number v-model:value="sort" :min="0" :placeholder="t('order' /* i18n: 排序 */)" />
       <div class="category-manage__actions">
         <n-popconfirm
           v-if="selectedId !== null"
-          :positive-text="t('2c3ce618b0eef584')"
-          :negative-text="t('76882f60d46d99d1')"
+          :positive-text="t('delete' /* i18n: 删除 */)"
+          :negative-text="t('cancel' /* i18n: 取消 */)"
           @positive-click="remove"
         >
           <template #trigger>
             <n-button size="small" type="error" ghost>
-              {{ t('2c3ce618b0eef584') }}
+              {{ t('delete' /* i18n: 删除 */) }}
             </n-button>
           </template>
-          只允许删除没有子分类、没有资源的分类。
+          {{
+            t(
+              'hardcodedBOnlyDeleteEmptyCategory' /* i18n: 只允许删除没有子分类、没有资源的分类。 */,
+            )
+          }}
         </n-popconfirm>
         <span class="category-manage__spacer" />
         <n-button
@@ -47,7 +51,7 @@
           :loading="busy"
           @click="save"
         >
-          {{ selectedId === null ? t('825c4c611ebeddda') : t('9fe16103b2e338ac') }}
+          {{ selectedId === null ? t('create' /* i18n: 创建 */) : t('save' /* i18n: 保存 */) }}
         </n-button>
       </div>
     </div>
@@ -99,7 +103,7 @@ watch(
 const flatOptions = computed(() => flattenWithPath(props.nodes))
 const nodeOptions = computed(() => [
   {
-    label: t('b73faedf239bfca6'),
+    label: t('newCategory' /* i18n: 新建分类 */),
     value: 0,
   },
   ...flatOptions.value.map((item) => ({
@@ -109,7 +113,7 @@ const nodeOptions = computed(() => [
 ])
 const parentOptions = computed(() => [
   {
-    label: t('d94ddbe64dce41c7'),
+    label: t('rootCategory' /* i18n: 根分类 */),
     value: 0,
   },
   ...flatOptions.value
@@ -168,18 +172,18 @@ async function save(): Promise<void> {
         parentId: parentValue.value || null,
         sort: sort.value,
       })
-      notify.toast.success(t('28515b47eb480f22'))
+      notify.toast.success(t('categoryCreated' /* i18n: 分类已创建 */))
     } else {
       await store.update(selectedId.value, props.type, {
         name: name.value.trim(),
         parentId: parentValue.value || null,
         sort: sort.value,
       })
-      notify.toast.success(t('c6a1050f458a81cc'))
+      notify.toast.success(t('categorySaved' /* i18n: 分类已保存 */))
     }
   } catch (error) {
     notify.fromError(error, {
-      context: t('32b7b9f598594261'),
+      context: t('saveCategory' /* i18n: 保存分类 */),
     })
   } finally {
     busy.value = false
@@ -194,10 +198,10 @@ async function remove(): Promise<void> {
       savedViews: true,
     })
     startCreate()
-    notify.toast.success(t('492e50b6e68de9f7'))
+    notify.toast.success(t('categoryDeleted' /* i18n: 分类已删除 */))
   } catch (error) {
     notify.fromError(error, {
-      context: t('977ed7b3565845cc'),
+      context: t('deleteCategory' /* i18n: 删除分类 */),
     })
   } finally {
     busy.value = false

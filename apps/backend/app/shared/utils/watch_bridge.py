@@ -14,7 +14,9 @@ import uuid
 from pathlib import Path
 from typing import Awaitable, Callable
 
-from app.library.application.import_service import ImportService, hash_file
+from app.library.application.import_service import ImportService
+from app.library.application.ingest.fingerprint import hash_file
+from app.shared.maintenance import background_write
 from app.library.application.importers import importer_for
 from app.library.application.packages.layouts import layout_for
 from app.library.application.packages.resource_package import ResourcePackage, default_library_store
@@ -311,7 +313,8 @@ class WatchBridge:
                 except asyncio.TimeoutError:
                     break
             try:
-                await self._handle_batch(batch)
+                async with background_write():
+                    await self._handle_batch(batch)
             finally:
                 for _ in batch:
                     self._queue.task_done()

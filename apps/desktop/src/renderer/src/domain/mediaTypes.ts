@@ -34,7 +34,7 @@ export const RESOURCE_FILE_FILTERS: Record<ResourceType, FileDialogFilter> = Obj
   ]),
 ) as Record<ResourceType, FileDialogFilter>
 export const SUBTITLE_FILE_FILTER: FileDialogFilter = {
-  name: t('398e2cc4c083d306'),
+  name: t('subtitles' /* i18n: 字幕 */),
   extensions: [...SUBTITLE_EXTENSIONS],
 }
 export const COVER_FILE_FILTER: FileDialogFilter = RESOURCE_FILE_FILTERS.image

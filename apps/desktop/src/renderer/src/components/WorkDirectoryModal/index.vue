@@ -1,0 +1,110 @@
+<template>
+  <n-modal
+    v-model:show="show"
+    preset="card"
+    :title="t('addWorkDirectory' /* i18n: 添加工作目录 */)"
+    style="width: 460px"
+    :mask-closable="!busy"
+    :close-on-esc="!busy"
+  >
+    <div class="work-directory-form">
+      <n-input
+        v-model:value="path"
+        :placeholder="t('workDirectoryPathPlaceholder' /* i18n: 输入文件夹的绝对路径 */)"
+        :disabled="busy"
+        clearable
+        @keydown.enter.prevent="submit"
+      />
+      <p class="work-directory-form__hint">
+        {{ t('workDirectoryPathHint' /* i18n: 只登记目录路径，目录内的文件不会被复制或扫描。 */) }}
+      </p>
+    </div>
+    <template #footer>
+      <div class="work-directory-form__actions">
+        <n-button size="small" :disabled="busy" @click="close">
+          {{ t('cancel' /* i18n: 取消 */) }}
+        </n-button>
+        <n-button
+          size="small"
+          type="primary"
+          :loading="busy"
+          :disabled="busy || !path.trim()"
+          @click="submit"
+        >
+          {{ t('addWorkDirectory' /* i18n: 添加工作目录 */) }}
+        </n-button>
+      </div>
+    </template>
+  </n-modal>
+</template>
+
+<script setup lang="ts">
+/**
+ * 添加工作目录：手动输入本地绝对路径，后端校验目录存在后登记为 work_directory 资源。
+ * Electron 原生目录选择器不在本组件范围，后续可替换输入框。
+ */
+import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { NButton, NInput, NModal } from 'naive-ui'
+import { notify } from '@/application/notify'
+import { useLibraryStore } from '@/application/stores/library'
+import { createWorkDirectory } from '@/infrastructure/http/workbench'
+
+const { t } = useI18n()
+const library = useLibraryStore()
+const show = defineModel<boolean>('show', { default: false })
+const path = ref('')
+const busy = ref(false)
+
+watch(show, (open) => {
+  if (!open) return
+  path.value = ''
+  busy.value = false
+})
+
+function close(): void {
+  if (busy.value) return
+  show.value = false
+}
+
+async function submit(): Promise<void> {
+  const value = path.value.trim()
+  if (!value || busy.value) return
+  busy.value = true
+  try {
+    await createWorkDirectory(value)
+    notify.toast.success(t('workDirectoryAdded' /* i18n: 工作目录已添加 */))
+    library.invalidate({
+      resources: ['work_directory'],
+      home: true,
+    })
+    show.value = false
+  } catch (error) {
+    notify.fromError(error, {
+      context: t('addWorkDirectory' /* i18n: 添加工作目录 */),
+    })
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<style scoped lang="less">
+.work-directory-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.work-directory-form__hint {
+  margin: 0;
+  color: var(--sm-color-text-muted);
+  font-size: 12px;
+}
+
+.work-directory-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+</style>

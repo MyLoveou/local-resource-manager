@@ -1,17 +1,38 @@
 <template>
   <section class="ai-panel">
     <div class="ai-panel__row">
-      <strong>{{ t('fe7008838b6085a3') }}</strong>
+      <strong>{{ t('chineseClip' /* i18n: 中文 CLIP */) }}</strong>
       <n-tag size="small" :bordered="false" :type="ai.modelInstalled ? 'success' : 'warning'">
-        {{ ai.modelInstalled ? t('d6c4e2c10fa20961') : t('83611414169851ea') }}
+        {{
+          ai.modelInstalled
+            ? t('installed' /* i18n: 已安装 */)
+            : t('notInstalled' /* i18n: 未安装 */)
+        }}
       </n-tag>
     </div>
-    <p class="ai-muted">{{ t('82df27fb0cf8cdbe') }}</p>
     <p class="ai-muted">
-      {{ t('fba2cf74f61deb96') }} {{ ai.status?.indexed ?? 0 }} 张 · 人数特征
-      {{ ai.status?.personCountIndexed ?? 0 }} 张
+      {{
+        t(
+          'chineseClipVitB16Yolov8n' /* i18n: Chinese-CLIP ViT-B/16 + YOLOv8n 人物检测 · 512 维 · 约 195 MB · 本地 CPU 推理 */,
+        )
+      }}
     </p>
-    <p class="ai-muted">{{ t('b47957a78f5ceddd') }}</p>
+    <p class="ai-muted">
+      {{ t('indexed' /* i18n: 已索引 */) }}
+      {{ t('hardcodedAImageCount' /* i18n: {count} 张 */, { count: ai.status?.indexed ?? 0 }) }} ·
+      {{
+        t('hardcodedAPersonFeatureCount' /* i18n: 人数特征 {count} 张 */, {
+          count: ai.status?.personCountIndexed ?? 0,
+        })
+      }}
+    </p>
+    <p class="ai-muted">
+      {{
+        t(
+          'theModelDownloadsToTheLocal' /* i18n: 模型会下载到本机数据目录；不会把图片或描述发到外部服务。 */,
+        )
+      }}
+    </p>
     <div class="ai-panel__actions">
       <n-button
         v-if="!ai.modelInstalled"
@@ -20,7 +41,7 @@
         :disabled="ai.jobActive"
         @click="install"
       >
-        {{ t('6e8768bc18a55660') }}
+        {{ t('installModel' /* i18n: 安装模型 */) }}
       </n-button>
       <n-button
         v-else
@@ -28,7 +49,7 @@
         :disabled="ai.jobActive"
         @click="buildIndex(false)"
       >
-        {{ t('98dc20189abb92cb') }}
+        {{ t('incrementalIndex' /* i18n: 增量索引 */) }}
       </n-button>
       <n-button
         v-if="ai.modelInstalled"
@@ -36,28 +57,43 @@
         :disabled="ai.jobActive"
         @click="rebuildIndex"
       >
-        {{ t('a989f69b151799b7') }}
+        {{ t('rebuildAll' /* i18n: 重建全部 */) }}
       </n-button>
     </div>
-    <p class="ai-muted">{{ t('0da23ea848b0e8d8') }}</p>
-    <n-progress
+    <p class="ai-muted">
+      {{
+        t(
+          'buildingTheIndexOnlyComputesClip' /* i18n: 建立索引只计算 CLIP/人数/hash，不会自动分析文案。 */,
+        )
+      }}
+    </p>
+    <TaskProgress
       v-if="installJobActive || indexJobActive"
       class="ai-panel__progress"
       type="line"
       :percentage="jobPercent"
+      processing
       :height="6"
     />
     <p v-if="installJobActive || indexJobActive" class="ai-muted">{{ jobProgressText }}</p>
+    <IndexVersionsPanel />
 
     <div class="ai-panel__divider" />
     <div class="ai-panel__row">
-      <strong>{{ t('6d4bb0d7b2a1e46d') }}</strong>
+      <strong>{{ t('captionTags' /* i18n: 文案 / 标签 */) }}</strong>
       <n-tag size="small" :bordered="false" :type="ai.status?.captionReady ? 'success' : 'warning'">
-        {{ ai.status?.captionReady ? t('50cec89d58c7fec2') : t('9ee1f07e785f0916') }}
+        {{
+          ai.status?.captionReady
+            ? t('vlmAvailable' /* i18n: VLM 可用 */)
+            : t('vlmNotConfigured' /* i18n: 未配置 VLM */)
+        }}
       </n-tag>
     </div>
     <p class="ai-muted">
-      {{ t('fd3cf03dba008ec5') }} {{ ai.status?.captionIndexed ?? 0 }} 张
+      {{ t('analyzed' /* i18n: 已分析 */) }}
+      {{
+        t('hardcodedAImageCount' /* i18n: {count} 张 */, { count: ai.status?.captionIndexed ?? 0 })
+      }}
       <template v-if="ai.status?.captionReady"> · {{ ai.status?.captionModel }} </template>
     </p>
     <template v-if="ai.status?.captionReady">
@@ -68,23 +104,37 @@
           :disabled="ai.jobActive"
           @click="analyzeCaptions(true)"
         >
-          {{ t('7be59a185745442d') }}
+          {{ t('analyzeUnanalyzedImages' /* i18n: 分析未分析图片 */) }}
         </n-button>
         <n-button size="small" quaternary :disabled="ai.jobActive" @click="analyzeCaptions(false)">
-          {{ t('d743fe7f5a8876a4') }}
+          {{ t('reanalyzeAll' /* i18n: 重新分析全部 */) }}
         </n-button>
       </div>
-      <p class="ai-muted">{{ t('769456e6c336985c') }}</p>
+      <p class="ai-muted">
+        {{
+          t(
+            'captionAnalysisDoesNotRebuildThe' /* i18n: 分析文案不会重建中文 CLIP 索引；可单独重跑全部或只补未分析的图片。 */,
+          )
+        }}
+      </p>
     </template>
-    <p v-if="!ai.status?.vlmRuntimeReady" class="ai-muted">{{ t('33239994bc6b71bb') }}</p>
+    <p v-if="!ai.status?.vlmRuntimeReady" class="ai-muted">
+      {{
+        t(
+          'ollamaNotDetectedInstallItChoose' /* i18n: 未检测到 Ollama。请先安装、选择本地 ollama.exe，或手动启动本地服务。 */,
+        )
+      }}
+    </p>
     <template v-if="!ai.status?.vlmRuntimeReady">
       <div class="ai-panel__actions">
         <n-button size="small" :loading="detectingOllama" @click="detectOllama">
-          {{ t('64aa866e376d3dd2') }}
+          {{ t('detectOllama' /* i18n: 检测 Ollama */) }}
         </n-button>
-        <n-button size="small" @click="chooseOllama">{{ t('066ddb28f45d1498') }}</n-button>
+        <n-button size="small" @click="chooseOllama">{{
+          t('chooseProgram' /* i18n: 选择程序 */)
+        }}</n-button>
         <n-button size="small" type="primary" @click="installOllama">
-          {{ t('7f794c7e43930561') }}
+          {{ t('downloadAndInstall' /* i18n: 下载安装 */) }}
         </n-button>
         <n-button
           v-if="ai.vlmRuntime?.detected && !ai.vlmRuntime?.running"
@@ -93,11 +143,11 @@
           :loading="startingOllama"
           @click="startOllama"
         >
-          {{ t('433a76112ebe3d75') }}
+          {{ t('startOllama' /* i18n: 启动 Ollama */) }}
         </n-button>
       </div>
       <p v-if="ai.vlmRuntime?.binaryPath" class="ai-muted">
-        {{ t('d1c40cca43998f39') }}{{ ai.vlmRuntime.binaryPath }}
+        {{ t('found' /* i18n: 已找到： */) }}{{ ai.vlmRuntime.binaryPath }}
       </p>
       <p v-if="ai.vlmRuntime?.error" class="ai-center__error">
         {{ ai.vlmRuntime.error }}
@@ -105,8 +155,15 @@
     </template>
     <template v-else>
       <p class="ai-muted">
-        {{ t('a084729b4d93831d') }} <code>qwen2.5vl:3b</code>（中文、视觉、约 3.2GB）； 也可输入其他
-        Ollama 视觉模型，例如 <code>qwen2.5vl:7b</code>、<code>llava:7b</code>。
+        {{ t('downloadAVisionModelRecommended' /* i18n: 下载视觉模型。推荐 */) }}
+        <code>qwen2.5vl:3b</code
+        >{{
+          t(
+            'hardcodedAVisionModelHint' /* i18n: （中文、视觉、约 3.2GB）；也可输入其他 Ollama 视觉模型，例如 */,
+          )
+        }}
+        <code>qwen2.5vl:7b</code>{{ t('hardcodedAListSeparator' /* i18n: 、 */)
+        }}<code>llava:7b</code>{{ t('hardcodedASentencePeriod' /* i18n: 。 */) }}
       </p>
       <div class="ai-fusionbar">
         <n-input
@@ -122,22 +179,26 @@
           :disabled="!vlmModel.trim() || ai.jobActive"
           @click="pullVLM"
         >
-          {{ t('87adfd728271c9ba') }}
+          {{ t('downloadModel' /* i18n: 下载模型 */) }}
         </n-button>
       </div>
     </template>
     <div v-if="ai.vlmModelDetails.length" class="ai-model-list">
-      <p class="ai-muted">{{ t('83678d3feca93ecd') }}</p>
+      <p class="ai-muted">{{ t('downloadedModels' /* i18n: 已下载模型 */) }}</p>
       <div v-for="model in ai.vlmModelDetails" :key="model.name" class="ai-model-row">
         <div class="ai-model-row__main">
           <strong>{{ model.name }}</strong>
           <p class="ai-muted">
             {{ formatBytes(model.sizeBytes) }} ·
-            {{ model.supportsVision ? t('af95b1fa5ea06891') : t('f56b9e072a5f68e8') }}
+            {{
+              model.supportsVision
+                ? t('supportsVisionAnalysis' /* i18n: 支持视觉分析 */)
+                : t('doesNotSupportVisionAnalysis' /* i18n: 不支持视觉分析 */)
+            }}
           </p>
         </div>
         <n-tag v-if="model.selected" size="small" type="success" :bordered="false">
-          {{ t('02bf197b6d78f62a') }}
+          {{ t('current2' /* i18n: 当前 */) }}
         </n-tag>
         <n-button
           v-else-if="model.supportsVision"
@@ -146,38 +207,53 @@
           :disabled="ai.jobActive"
           @click="switchVLMModel(model.name)"
         >
-          {{ t('ee9a1530c3cbda5a') }}
+          {{ t('switch' /* i18n: 切换 */) }}
         </n-button>
         <n-tag v-else size="small" type="warning" :bordered="false">
-          {{ t('8e1d5322b48e576c') }}
+          {{ t('notUsableForCaptions' /* i18n: 不可用于文案 */) }}
         </n-tag>
       </div>
     </div>
-    <p v-else-if="ai.status?.vlmRuntimeReady" class="ai-muted">{{ t('5f5570c7a3f638f5') }}</p>
-    <n-progress
+    <p v-else-if="ai.status?.vlmRuntimeReady" class="ai-muted">
+      {{ t('noVisionModelDownloadedYet' /* i18n: 尚未下载视觉模型。 */) }}
+    </p>
+    <TaskProgress
       v-if="captionJobActive || vlmPullActive"
       class="ai-panel__progress"
       type="line"
       :percentage="jobPercent"
+      processing
       :height="6"
     />
     <p v-if="captionJobActive || vlmPullActive" class="ai-muted">{{ jobProgressText }}</p>
     <div class="ai-panel__divider" />
     <div class="ai-panel__row">
-      <strong>{{ t('0864081b2b80fd2c') }}</strong>
+      <strong>{{ t('animeTagFallback' /* i18n: 动漫标签兜底 */) }}</strong>
       <n-tag
         size="small"
         :bordered="false"
         :type="ai.status?.animeTaggerReady ? 'success' : 'default'"
       >
-        {{ ai.status?.animeTaggerReady ? t('d6c4e2c10fa20961') : t('83611414169851ea') }}
+        {{
+          ai.status?.animeTaggerReady
+            ? t('installed' /* i18n: 已安装 */)
+            : t('notInstalled' /* i18n: 未安装 */)
+        }}
       </n-tag>
     </div>
     <p class="ai-muted">
-      {{ t('7adf9ddc3a2bc002') }}
       {{
-        ai.status?.animeTaggerReady ? formatBytes(ai.status?.animeTaggerSize ?? 0) : '326 MB'
-      }}，不随安装包提供。
+        t(
+          'wd14IsForAnimeImagesIt' /* i18n: WD14 用于动漫图片；当 VLM 触发 token repeat 时自动生成标签。约 */,
+        )
+      }}
+      {{
+        t('hardcodedAAnimeTaggerSizeNote' /* i18n: {size}，不随安装包提供。 */, {
+          size: ai.status?.animeTaggerReady
+            ? formatBytes(ai.status?.animeTaggerSize ?? 0)
+            : '326 MB',
+        })
+      }}
     </p>
     <div class="ai-panel__actions">
       <n-button
@@ -188,42 +264,68 @@
         :disabled="ai.jobActive"
         @click="installAnime"
       >
-        {{ t('aa0f3f9ce34de53f') }}
+        {{ t('installWd14326Mb' /* i18n: 安装 WD14（约 326 MB） */) }}
       </n-button>
-      <span v-else class="ai-muted">{{ t('3404bd717e776387') }}</span>
+      <span v-else class="ai-muted">{{
+        t('wd14IsUsedAutomaticallyWhenThe' /* i18n: VLM 连续失败时会自动使用 WD14。 */)
+      }}</span>
     </div>
-    <n-progress
+    <TaskProgress
       v-if="animeJobActive"
       class="ai-panel__progress"
       type="line"
       :percentage="jobPercent"
+      processing
       :height="6"
     />
     <p v-if="animeJobActive" class="ai-muted">{{ jobProgressText }}</p>
     <div class="ai-panel__divider" />
     <div class="ai-panel__row">
-      <strong>{{ t('29113f685ba19f0a') }}</strong>
+      <strong>{{ t('aiConcurrency' /* i18n: AI 并发 */) }}</strong>
       <n-tag size="small" :bordered="false">
-        {{ t('02bf197b6d78f62a') }} {{ ai.performance?.effective ?? 1 }} 路
+        {{ t('current2' /* i18n: 当前 */) }}
+        {{
+          t('hardcodedAConcurrencyLane' /* i18n: {count} 路 */, {
+            count: ai.performance?.effective ?? 1,
+          })
+        }}
       </n-tag>
     </div>
     <template v-if="ai.performance">
       <p class="ai-muted">
-        CPU {{ ai.performance.device.cpuCount }} 核 · 内存
-        {{ formatBytes(ai.performance.device.memoryAvailableBytes) }} {{ t('b5f0ec0ece741aa7') }}
+        CPU
+        {{
+          t('hardcodedACpuCores' /* i18n: {count} 核 */, { count: ai.performance.device.cpuCount })
+        }}
+        ·
+        {{ t('hardcodedAMemory' /* i18n: 内存 */) }}
+        {{ formatBytes(ai.performance.device.memoryAvailableBytes) }}
+        {{ t('available' /* i18n: 可用 / */) }}
         {{ formatBytes(ai.performance.device.memoryTotalBytes) }}
       </p>
       <p class="ai-muted">
         <template v-if="ai.performance.device.gpuName">
           GPU {{ ai.performance.device.gpuName }} ·
-          {{ formatBytes(ai.performance.device.vramFreeBytes) }} {{ t('37f8d7a54ac04d7b') }}
+          {{ formatBytes(ai.performance.device.vramFreeBytes) }}
+          {{ t('vramAvailable' /* i18n: 显存可用 / */) }}
           {{ formatBytes(ai.performance.device.vramTotalBytes) }}
         </template>
-        <template v-else>{{ t('df430fdb8cd1bcfc') }}</template>
+        <template v-else>{{
+          t('noNvidiaGpuDetectedUsingConservative' /* i18n: 未检测到 NVIDIA GPU，按 CPU 保守设置 */)
+        }}</template>
       </p>
       <p class="ai-muted">
-        {{ t('76a844f1c72281f5') }} {{ ai.performance.safe }} 路、微加速
-        {{ ai.performance.balanced }} 路、全力 {{ ai.performance.max }} 路。
+        {{ t('recommendedDoesNotAffectOtherApps' /* i18n: 推荐：不影响其他应用 */) }}
+        {{
+          t(
+            'hardcodedAPerformanceLanes' /* i18n: {safe} 路、微加速 {balanced} 路、全力 {max} 路。 */,
+            {
+              safe: ai.performance.safe,
+              balanced: ai.performance.balanced,
+              max: ai.performance.max,
+            },
+          )
+        }}
       </p>
       <div class="ai-performance-modes">
         <n-button
@@ -247,30 +349,39 @@
           @update:value="(value: number | null) => value && ai.savePerformance({ manual: value })"
         />
       </div>
-      <p class="ai-muted">{{ t('ae9455b155eb343f') }}</p>
+      <p class="ai-muted">
+        {{
+          t(
+            'tooMuchConcurrencyMayQueueOllama' /* i18n: 并发过高可能让 Ollama 排队、显存不足或影响其他应用；建议先按推荐值测试。 */,
+          )
+        }}
+      </p>
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
+import TaskProgress from '@/components/TaskProgress.vue'
+import IndexVersionsPanel from './IndexVersionsPanel.vue'
 /** AI 中心的模型 tab：CLIP、VLM/Ollama、WD14 与并发档位。 */
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NInput, NInputNumber, NProgress, NTag } from 'naive-ui'
+import { NButton, NInput, NInputNumber, NTag } from 'naive-ui'
 import { notify } from '@/application/notify'
 import { useAIStore } from '@/application/stores/ai'
+import { formatBytes } from '@/domain/format'
 
 const { t } = useI18n()
 const ai = useAIStore()
 
 const performanceModes = [
-  { key: 'safe', label: t('36dadfbbfc44054a') },
-  { key: 'balanced', label: t('a46092baa80104b1') },
-  { key: 'max', label: t('da48293228358516') },
-  { key: 'manual', label: t('b93694cbeea47ff5') },
+  { key: 'safe', label: t('doesNotAffectOtherApps' /* i18n: 不影响其他应用 */) },
+  { key: 'balanced', label: t('slightBoost' /* i18n: 微加速 */) },
+  { key: 'max', label: t('fullPower' /* i18n: 全力 */) },
+  { key: 'manual', label: t('manual' /* i18n: 手动 */) },
 ] as const
 
-const jobPercent = computed(() => ai.job?.percent ?? 0)
+const jobPercent = computed(() => ai.job?.percent ?? null)
 const installJobActive = computed(() => ai.job?.kind === 'install' && ai.jobActive)
 const indexJobActive = computed(() => ai.job?.kind === 'index' && ai.jobActive)
 const captionJobActive = computed(() => ai.job?.kind === 'caption' && ai.jobActive)
@@ -302,12 +413,6 @@ const jobProgressText = computed(() => {
   return job.message || ''
 })
 
-function formatBytes(value: number): string {
-  if (!value) return '0 B'
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(0)} KB`
-  return `${(value / 1024 / 1024).toFixed(1)} MB`
-}
-
 async function install(): Promise<void> {
   if (ai.jobActive) return
   await ai.installModel()
@@ -318,7 +423,14 @@ async function buildIndex(full = false): Promise<void> {
 }
 async function rebuildIndex(): Promise<void> {
   if (ai.jobActive) return
-  if (!(await notify.confirm({ title: t('c9ddaadc0bcc653d'), content: t('a2c9234adc419862') })))
+  if (
+    !(await notify.confirm({
+      title: t('rebuildIndex' /* i18n: 重建索引 */),
+      content: t(
+        'thisWillRebuildTheEntireClip' /* i18n: 将重建全部 CLIP 索引，图片较多时可能需要几分钟。继续？ */,
+      ),
+    }))
+  )
     return
   await ai.buildIndex(true)
 }

@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.library.domain.media_types import (
-    FILE_ROLE_PAGE,
     FILE_ROLE_PRIMARY,
     FILE_ROLE_THUMBNAIL,
     is_series_type,
@@ -47,6 +46,9 @@ from app.library.infrastructure.media_paths import (
     media_path as _media_path,
 )
 from app.library.infrastructure.repositories_series import attach_series_tree
+from app.library.infrastructure.resource_query import (
+    PHOTO_VIEW_TYPE_VALUES, filter_resources, has_taken_date, resource_keyset_clause, resource_sort_expr,
+)
 from app.shared.media_auth import unsigned_media_path
 from app.library.infrastructure.orm import (
     CategoryRow,
@@ -253,14 +255,12 @@ class ResourceRepository:
         existing.restore()
         return await self.update(resource_id, existing)
 
-    async def delete_row(self, resource_id: int) -> bool:
-        """硬删除资源行（CASCADE files/todos/tags）。"""
-        row = await self._session.get(ResourceRow, resource_id)
-        if row is None:
-            return False
-        await self._session.delete(row)
-        await self._session.commit()
-        return True
+    async def delete_trashed_row(self, resource_id: int) -> bool:
+        """仅删除回收站条目，由用例提交事务。"""
+        result = await self._session.execute(delete(ResourceRow).where(
+            ResourceRow.id == resource_id, ResourceRow.status == ResourceStatus.TRASHED.value,
+        ))
+        return result.rowcount > 0
 
     async def _hydrate(self, row: ResourceRow) -> Resource:
         """详情：分类/标签/文件/待办一次加载（同 session 仍串行查询，避免 N 次 get）。"""
@@ -356,251 +356,6 @@ class ResourceRepository:
             return None
         return await self._hydrate(row)
 
-    def _file_agg(self, expr):
-        return select(expr).where(FileRow.resource_id == ResourceRow.id).correlate(ResourceRow).scalar_subquery()
-
-    def _sort_expr(self, sort: str):
-        area = func.max(FileRow.width * FileRow.height)
-        mapping = {
-            "createdAt": ResourceRow.created_at,
-            "updatedAt": ResourceRow.updated_at,
-            "title": ResourceRow.title,
-            "rating": ResourceRow.rating,
-            "size": self._file_agg(func.sum(FileRow.size)),
-            "width": self._file_agg(func.max(FileRow.width)),
-            "height": self._file_agg(func.max(FileRow.height)),
-            "duration": self._file_agg(func.max(FileRow.duration)),
-            "bitrate": self._file_agg(func.max(FileRow.bitrate)),
-            "takenAt": self._file_agg(func.max(FileRow.exif_taken_at)),
-            "pixelArea": select(area)
-            .where(
-                FileRow.resource_id == ResourceRow.id,
-                FileRow.width.is_not(None),
-                FileRow.height.is_not(None),
-            )
-            .correlate(ResourceRow)
-            .scalar_subquery(),
-            "resolution": select(area)
-            .where(
-                FileRow.resource_id == ResourceRow.id,
-                FileRow.width.is_not(None),
-                FileRow.height.is_not(None),
-            )
-            .correlate(ResourceRow)
-            .scalar_subquery(),
-            "pageCount": select(func.count())
-            .where(FileRow.resource_id == ResourceRow.id, FileRow.role == FILE_ROLE_PAGE)
-            .correlate(ResourceRow)
-            .scalar_subquery(),
-            "episodeCount": (
-                select(func.count())
-                .select_from(EpisodeRow)
-                .join(SeasonRow, EpisodeRow.season_id == SeasonRow.id)
-                .where(SeasonRow.resource_id == ResourceRow.id)
-                .correlate(ResourceRow)
-                .scalar_subquery()
-            ),
-        }
-        return mapping.get(sort, ResourceRow.created_at)
-
-    def _search_filter(self, stmt, q: str | None, tag_ids: list[int] | None):
-        from app.library.application.list_query import CLARITY_PX, like_pattern
-
-        if q:
-            pattern = like_pattern(q)
-            file_conds = [
-                func.lower(FileRow.path).like(pattern, escape="\\"),
-                func.lower(func.coalesce(FileRow.format, "")).like(pattern, escape="\\"),
-            ]
-            if q.isdigit() and int(q) in CLARITY_PX:
-                file_conds.append(or_(FileRow.width == int(q), FileRow.height == int(q)))
-            file_hit = exists(
-                select(FileRow.id).where(FileRow.resource_id == ResourceRow.id, or_(*file_conds))
-            )
-            tag_hit = exists(
-                select(ResourceTagRow.resource_id)
-                .join(TagRow, TagRow.id == ResourceTagRow.tag_id)
-                .where(
-                    ResourceTagRow.resource_id == ResourceRow.id,
-                    func.lower(TagRow.name).like(pattern, escape="\\"),
-                )
-            )
-            cat_hit = exists(
-                select(ResourceCategoryRow.resource_id)
-                .join(CategoryRow, CategoryRow.id == ResourceCategoryRow.category_id)
-                .where(
-                    ResourceCategoryRow.resource_id == ResourceRow.id,
-                    func.lower(CategoryRow.name).like(pattern, escape="\\"),
-                )
-            )
-            stmt = stmt.where(
-                or_(
-                    func.lower(ResourceRow.title).like(pattern, escape="\\"),
-                    func.lower(func.coalesce(ResourceRow.author, "")).like(pattern, escape="\\"),
-                    func.lower(func.coalesce(ResourceRow.description, "")).like(pattern, escape="\\"),
-                    func.lower(func.coalesce(ResourceRow.synopsis, "")).like(pattern, escape="\\"),
-                    cat_hit,
-                    tag_hit,
-                    file_hit,
-                )
-            )
-        for tag_id in tag_ids or []:
-            stmt = stmt.where(
-                exists(
-                    select(ResourceTagRow.resource_id).where(
-                        ResourceTagRow.resource_id == ResourceRow.id,
-                        ResourceTagRow.tag_id == tag_id,
-                    )
-                )
-            )
-        return stmt
-
-    def _keyset_clause(self, sort_expr, order: str, after_key: str, after_id: int):
-        from app.library.application.list_query import NULL_CURSOR
-
-        is_desc = order == "desc"
-        id_cmp = ResourceRow.id < after_id if is_desc else ResourceRow.id > after_id
-        if after_key == NULL_CURSOR:
-            return and_(sort_expr.is_(None), id_cmp)
-        value_cmp = sort_expr < after_key if is_desc else sort_expr > after_key
-        same = and_(sort_expr == after_key, id_cmp)
-        if is_desc:
-            return or_(and_(sort_expr.is_not(None), or_(value_cmp, same)), sort_expr.is_(None))
-        return or_(and_(sort_expr.is_not(None), or_(value_cmp, same)), sort_expr.is_(None))
-
-    def _taken_date_exists(self, date_value: str | None):
-        conditions = [
-            FileRow.resource_id == ResourceRow.id,
-            FileRow.role == FILE_ROLE_PRIMARY,
-        ]
-        if date_value is None:
-            conditions.append(FileRow.exif_taken_at.is_not(None))
-        else:
-            conditions.append(func.substr(FileRow.exif_taken_at, 1, 10) == date_value)
-        return exists(select(FileRow.id).where(*conditions))
-
-    def _timeline_visible_clause(self, visible: bool):
-        has_taken = self._taken_date_exists(None)
-        if visible:
-            return or_(
-                ResourceRow.timeline_visible == 1,
-                and_(ResourceRow.timeline_visible.is_(None), has_taken),
-            )
-        return or_(
-            ResourceRow.timeline_visible == 0,
-            and_(ResourceRow.timeline_visible.is_(None), ~has_taken),
-        )
-
-    def _map_visible_clause(self, visible: bool):
-        if visible:
-            return ResourceRow.map_visible.is_not(0)
-        return ResourceRow.map_visible == 0
-
-    def _map_only_clause(self):
-        return exists(
-            select(FileRow.id).where(
-                FileRow.resource_id == ResourceRow.id,
-                FileRow.role == FILE_ROLE_PRIMARY,
-                FileRow.exif_lat.is_not(None),
-                FileRow.exif_lng.is_not(None),
-            )
-        )
-
-    def _filter(
-        self,
-        stmt,
-        type_: ResourceType | None,
-        status: ResourceStatus | None,
-        q: str | None = None,
-        tag_ids: list[int] | None = None,
-        category_id: int | None = None,
-        exclude_collected: bool = False,
-        taken_date: str | None = None,
-        untimed: bool = False,
-        timeline_visible: bool | None = None,
-        timeline_media: bool = False,
-        category_ids: list[int] | None = None,
-        uncategorized: bool = False,
-        exclude_category_ids: list[int] | None = None,
-        map_visible: bool | None = None,
-        map_only: bool = False,
-        character_ids: list[int] | None = None,
-        person_ids: list[int] | None = None,
-    ):
-        if type_ is not None:
-            stmt = stmt.where(ResourceRow.type == type_.value)
-        if timeline_media:
-            stmt = stmt.where(
-                ResourceRow.type.in_((ResourceType.IMAGE.value, ResourceType.VIDEO.value))
-            )
-        if status is not None:
-            stmt = stmt.where(ResourceRow.status == status.value)
-        if category_id is not None:
-            stmt = stmt.where(
-                ResourceRow.id.in_(
-                    select(ResourceCategoryRow.resource_id).where(
-                        ResourceCategoryRow.category_id == category_id
-                    )
-                )
-            )
-        if category_ids:
-            stmt = stmt.where(
-                ResourceRow.id.in_(
-                    select(ResourceCategoryRow.resource_id).where(
-                        ResourceCategoryRow.category_id.in_(category_ids)
-                    )
-                )
-            )
-        if exclude_category_ids:
-            stmt = stmt.where(
-                ResourceRow.id.not_in(
-                    select(ResourceCategoryRow.resource_id).where(
-                        ResourceCategoryRow.category_id.in_(exclude_category_ids)
-                    )
-                )
-            )
-        if uncategorized:
-            stmt = stmt.where(
-                ~exists(
-                    select(ResourceCategoryRow.resource_id).where(
-                        ResourceCategoryRow.resource_id == ResourceRow.id
-                    )
-                )
-            )
-        if exclude_collected:
-            stmt = stmt.where(
-                ResourceRow.id.not_in(select(CollectionItemRow.resource_id))
-            )
-        if taken_date is not None:
-            stmt = stmt.where(self._taken_date_exists(taken_date))
-        if untimed:
-            stmt = stmt.where(~self._taken_date_exists(None))
-        if timeline_visible is not None:
-            stmt = stmt.where(self._timeline_visible_clause(timeline_visible))
-        if map_visible is not None:
-            stmt = stmt.where(self._map_visible_clause(map_visible))
-        if map_only:
-            stmt = stmt.where(self._map_only_clause())
-        if character_ids:
-            stmt = stmt.where(
-                exists(
-                    select(ResourceCharacterRow.resource_id).where(
-                        ResourceCharacterRow.resource_id == ResourceRow.id,
-                        ResourceCharacterRow.character_id.in_(character_ids),
-                    )
-                )
-            )
-        if person_ids:
-            stmt = stmt.where(
-                exists(
-                    select(ResourcePersonRow.resource_id).where(
-                        ResourcePersonRow.resource_id == ResourceRow.id,
-                        ResourcePersonRow.person_id.in_(person_ids),
-                    )
-                )
-            )
-        return self._search_filter(stmt, q, tag_ids)
-
     async def count(
         self,
         type_: ResourceType | None = None,
@@ -621,7 +376,7 @@ class ResourceRepository:
         person_ids: list[int] | None = None,
     ) -> int:
         """按 list 筛选条件统计资源数量。"""
-        stmt = self._filter(
+        stmt = filter_resources(
             select(func.count()).select_from(ResourceRow),
             type_,
             status,
@@ -727,8 +482,8 @@ class ResourceRepository:
     ) -> tuple[list[Resource], list[str]]:
         from app.library.application.list_query import serialize_sort_value
 
-        sort_expr = self._sort_expr(sort)
-        stmt = self._filter(
+        sort_expr = resource_sort_expr(sort)
+        stmt = filter_resources(
             select(ResourceRow, sort_expr.label("sort_value")),
             type_, status, q, tag_ids, category_id, exclude_collected,
             taken_date, untimed, timeline_visible, timeline_media,
@@ -739,7 +494,7 @@ class ResourceRepository:
             cursor_key = after_created_at
         stmt = stmt.order_by(sort_expr.is_(None), desc(sort_expr) if order == "desc" else asc(sort_expr), desc(ResourceRow.id) if order == "desc" else asc(ResourceRow.id))
         if cursor_key is not None and after_id is not None:
-            stmt = stmt.where(self._keyset_clause(sort_expr, order, cursor_key, after_id)).limit(limit)
+            stmt = stmt.where(resource_keyset_clause(sort_expr, order, cursor_key, after_id)).limit(limit)
         else:
             stmt = stmt.limit(limit).offset(offset)
         rows = (await self._session.execute(stmt)).all()
@@ -1401,9 +1156,7 @@ class ResourceRepository:
                 select(FileRow, ResourceRow.type)
                 .join(ResourceRow, ResourceRow.id == FileRow.resource_id)
                 .where(
-                    ResourceRow.type.in_(
-                        (ResourceType.IMAGE.value, ResourceType.VIDEO.value)
-                    ),
+                    ResourceRow.type.in_(PHOTO_VIEW_TYPE_VALUES),
                     ResourceRow.status == ResourceStatus.ACTIVE.value,
                     FileRow.role == FILE_ROLE_PRIMARY,
                 )
@@ -1432,7 +1185,7 @@ class ResourceRepository:
         """Single-type timeline tiles; unknown time optional."""
         primary = aliased(FileRow)
         thumb = aliased(FileRow)
-        base = self._filter(
+        base = filter_resources(
             select(ResourceRow.id),
             type_,
             ResourceStatus.ACTIVE,
@@ -1527,7 +1280,7 @@ class ResourceRepository:
 
         unknown: list[dict[str, Any]] = []
         if include_untimed:
-            has_taken = self._taken_date_exists(None)
+            has_taken = has_taken_date(None)
             unknown_rows = (
                 await self._session.execute(
                     join.where(~has_taken).order_by(desc(ResourceRow.id))

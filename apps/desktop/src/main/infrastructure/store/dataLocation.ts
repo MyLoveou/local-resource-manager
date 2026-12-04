@@ -34,7 +34,8 @@ export function loadDataRoot(): string | null {
 /** 原子写入数据目录（先写临时文件再改名，断电不会留下半个 JSON） */
 export function saveDataRoot(root: string): void {
   const value = root.trim()
-  if (!value || !isAbsolute(value)) throw new Error(t('96f0f0dcc7f10e60'))
+  if (!value || !isAbsolute(value))
+    throw new Error(t('dataDirectoryMustBeAnAbsolute' /* i18n: 数据目录必须是绝对路径 */))
   const file = dataLocationFile()
   mkdirSync(dirname(file), {
     recursive: true,

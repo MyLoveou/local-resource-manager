@@ -4,14 +4,19 @@
       class="tool-bar__search"
       size="small"
       clearable
-      :placeholder="t('52e0c352b7507bb0')"
+      :placeholder="t('searchResourcesCommandsOrAi' /* i18n: 搜索资源、命令或 AI */)"
       :value="globalQ"
       @update:value="onGlobalQ"
       @keydown.enter.prevent="flushGlobalQ"
     />
     <n-button size="small" type="primary" @click="wizardRef?.open()">
-      {{ t('937222df3c4b7aa5') }}
+      {{ t('import' /* i18n: 导入 */) }}
     </n-button>
+    <n-dropdown trigger="click" :options="addOptions" @select="onAddSelect">
+      <n-button size="small">
+        {{ t('addWorkDirectory' /* i18n: 添加工作目录 */) }}
+      </n-button>
+    </n-dropdown>
     <n-dropdown
       v-if="showCluster && !isTrash"
       trigger="click"
@@ -19,7 +24,7 @@
       @select="onOrganizeSelect"
     >
       <n-button size="small">
-        {{ t('ef54db7819d6f713') }}
+        {{ t('organize2' /* i18n: 整理 */) }}
       </n-button>
     </n-dropdown>
     <n-dropdown trigger="click" :options="aiOptions" @select="onAISelect">
@@ -27,7 +32,7 @@
     </n-dropdown>
     <n-dropdown trigger="click" :options="settingsOptions" @select="onSettingsSelect">
       <n-button size="small">
-        {{ t('5a95df08f8d1e595') }}
+        {{ t('settings' /* i18n: 设置 */) }}
       </n-button>
     </n-dropdown>
     <RestartBackendButton />
@@ -42,6 +47,7 @@
       {{ aiStatusLabel }}
     </n-button>
     <ImportWizard ref="wizardRef" />
+    <WorkDirectoryModal v-model:show="workDirectoryOpen" />
     <SettingsModal v-model:show="settingsOpen" :tab="settingsTab" />
     <ScrapeConfirmQueue v-model:show="scrapeOpen" :resource-ids="scrapeIds" />
     <BatchModals
@@ -64,6 +70,7 @@ import { NButton, NDropdown, NInput, NPopconfirm, type DropdownOption } from 'na
 import { storeToRefs } from 'pinia'
 import { notify } from '@/application/notify'
 import ImportWizard from '@/components/ImportWizard/index.vue'
+import WorkDirectoryModal from '@/components/WorkDirectoryModal/index.vue'
 import RestartBackendButton from '@/components/RestartBackendButton/index.vue'
 import SettingsModal from '@/components/SettingsModal/index.vue'
 import ScrapeConfirmQueue from '@/components/ScrapeConfirmQueue/index.vue'
@@ -77,7 +84,7 @@ import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore } from '@/application/stores/library'
 import { getResource } from '@/infrastructure/http'
-import type { ResourceType } from '@/domain'
+import { canScrapeResourceType, type ResourceType } from '@/domain'
 const wizardRef = ref<{
   open: () => void
 } | null>(null)
@@ -92,46 +99,49 @@ const scrapeOpen = ref(false)
 const scrapeIds = ref<number[]>([])
 const settingsOpen = ref(false)
 const settingsTab = ref('scrape')
+const workDirectoryOpen = ref(false)
 const route = useRoute()
 const router = useRouter()
-const globalQ = ref(String(route.query.q ?? ''))
+const globalQ = ref(browse.q)
 let globalTimer: ReturnType<typeof setTimeout> | undefined
 const { showCluster, selectedCount, context } = storeToRefs(shellBatch)
 const { enter } = shellBatch
 const isTrash = computed(() => context.value === 'trash')
 const aiStatusLabel = computed(() => {
-  if (ai.jobActive) return t('e8e7d00bc69c04ba')
-  if (!ai.modelInstalled) return t('e4579ff503b1cbfb')
-  if (!ai.status?.dependencyReady) return t('6fdd4a1789c9307b')
-  return ai.indexed > 0 ? t('9ad132f615fcbb5d') : t('31f7f5504a9f1a8e')
+  if (ai.jobActive) return t('aiProcessing' /* i18n: AI 处理中 */)
+  if (!ai.modelInstalled) return t('aiDisabled' /* i18n: AI 未启用 */)
+  if (!ai.status?.dependencyReady) return t('aiDependenciesMissing' /* i18n: AI 依赖缺失 */)
+  return ai.indexed > 0
+    ? t('aiReady' /* i18n: AI 就绪 */)
+    : t('aiPendingIndex' /* i18n: AI 待索引 */)
 })
 const organizeOptions = computed<DropdownOption[]>(() => [
   {
-    label: t('a5308d7cae4ce012'),
+    label: t('selectMultiple' /* i18n: 批量选择 */),
     key: 'select',
   },
   {
-    label: t('7ee3c7692a020eb1'),
+    label: t('addToCollection' /* i18n: 加入合集 */),
     key: 'collections',
     disabled: selectedCount.value === 0,
   },
   {
-    label: t('56076742f3ac0e90'),
+    label: t('setCategory' /* i18n: 设置分类 */),
     key: 'categories',
     disabled: selectedCount.value === 0,
   },
   {
-    label: t('a0337c8ac2a8b190'),
+    label: t('setCharacter' /* i18n: 设置角色 */),
     key: 'characters',
     disabled: selectedCount.value === 0,
   },
   {
-    label: t('bdb36fdea45944ef'),
+    label: t('setCosplayer' /* i18n: 设置扮演者 */),
     key: 'persons',
     disabled: selectedCount.value === 0,
   },
   {
-    label: t('a51118e60f8beba2'),
+    label: t('fetchMetadata' /* i18n: 获取元数据 */),
     key: 'scrape',
     disabled: selectedCount.value === 0,
   },
@@ -141,26 +151,35 @@ const batchOrganizeOptions = computed<DropdownOption[]>(() =>
 )
 const aiOptions: DropdownOption[] = [
   {
-    label: t('a819cb74b49eb492'),
+    label: t('aiCenter' /* i18n: AI 中心 */),
     key: 'ai-center',
   },
   {
-    label: t('00c64024df5a4846'),
+    label: t('smartImageSearch' /* i18n: 智能搜图 */),
     key: 'ai-search',
   },
   {
-    label: t('f9de9d3937511b0e'),
+    label: t('modelManagement' /* i18n: 模型管理 */),
     key: 'ai-models',
   },
   {
-    label: t('f1a9267c9fb4a97e'),
+    label: t('aiTasks' /* i18n: AI 任务 */),
     key: 'ai-jobs',
   },
   {
-    label: t('776fe697941e69f6'),
+    label: t('aiSuggestions' /* i18n: AI 建议 */),
     key: 'ai-suggestions',
   },
 ]
+const addOptions: DropdownOption[] = [
+  {
+    label: t('workingDirectory' /* i18n: 工作目录 */),
+    key: 'work-directory',
+  },
+]
+function onAddSelect(key: string): void {
+  if (key === 'work-directory') workDirectoryOpen.value = true
+}
 function onOrganizeSelect(key: string): void {
   if (key === 'select') enter()
   else if (key === 'collections') void openBatchCollections()
@@ -204,7 +223,11 @@ function enterScrape(): void {
   // 已有选中项就直接抓取；否则进入批量选择并说明下一步
   if (selectedCount.value > 0) return void startScrape()
   enter()
-  notify.toast.info(t('1909e46655030f59'))
+  notify.toast.info(
+    t(
+      'multiSelectEnabledCheckVideosOr' /* i18n: 已进入批量选择：勾选视频或番剧后再点「获取元数据」 */,
+    ),
+  )
 }
 const batchCollectionOpen = ref(false)
 const batchCategoryOpen = ref(false)
@@ -246,18 +269,18 @@ async function startScrape(): Promise<void> {
   for (const id of ids) {
     try {
       const row = await getResource(id)
-      if (row.type === 'video' || row.type === 'anime') scrapeable.push(id)
+      if (canScrapeResourceType(row.type)) scrapeable.push(id)
     } catch {
       /* 跳过无法读取的项 */
     }
   }
   if (scrapeable.length === 0) {
-    notify.toast.warning(t('b5d5c1d3f302db6d'))
+    notify.toast.warning(t('theSelectionHasNoVideosOr' /* i18n: 所选没有视频或番剧 */))
     return
   }
   if (scrapeable.length < ids.length) {
     notify.toast.info(
-      t('c0911e111ffa7e5f', {
+      t('skippedName1ItemsThatAreNot' /* i18n: 已跳过 {name1} 项非视频/番剧 */, {
         name1: ids.length - scrapeable.length,
       }),
     )
@@ -265,21 +288,21 @@ async function startScrape(): Promise<void> {
   scrapeIds.value = scrapeable
   scrapeOpen.value = true
 }
+// 顶栏输入只是本地草稿，真源是 browseQuery store 的 q
 watch(
-  () => route.query.q,
+  () => browse.q,
   (value) => {
-    if (route.path === '/search') globalQ.value = String(value ?? '')
+    if (globalQ.value !== value) globalQ.value = value
   },
 )
 function goGlobalSearch(raw: string): void {
   const q = raw.trim()
+  browse.setQuery(q)
   if (!q) {
     if (route.path === '/search') void router.push('/')
     return
   }
-  browse.patch(undefined, undefined, {
-    q,
-  })
+  if (route.path === '/search' && route.query.q === q) return
   void router.push({
     path: '/search',
     query: {
@@ -298,34 +321,34 @@ function flushGlobalQ(): void {
 }
 const themeOptions: DropdownOption[] = [
   {
-    label: t('8df95345c39bac2d'),
+    label: t('default' /* i18n: 默认 */),
     key: 'default',
   },
   {
-    label: t('5816a06cb834e1df'),
+    label: t('dark' /* i18n: 暗色 */),
     key: 'dark',
   },
   {
-    label: t('4ad36611c8195227'),
+    label: t('chooseFromFile' /* i18n: 从文件选择… */),
     key: 'file',
   },
   {
-    label: t('85e7111062a91dcd'),
+    label: t('restoreDefaults' /* i18n: 恢复默认 */),
     key: 'reset',
   },
 ]
 const settingsOptions: DropdownOption[] = [
   {
-    label: t('5a95df08f8d1e595'),
+    label: t('settings' /* i18n: 设置 */),
     key: 'settings',
   },
   {
-    label: t('141412e9a43075fa'),
+    label: t('theme' /* i18n: 主题 */),
     key: 'theme',
     children: themeOptions,
   },
   {
-    label: t('8d48fb38980ce3c3'),
+    label: t('checkForUpdates' /* i18n: 检查更新 */),
     key: 'update',
   },
 ]
@@ -337,12 +360,17 @@ function onSettingsSelect(key: string): void {
       .check()
       .then(() => {
         if (update.status.phase === 'unsupported') {
-          notify.toast.warning(update.status.message || t('98deb6ffbd0b882f'))
+          notify.toast.warning(
+            update.status.message ||
+              t(
+                'thisVersionDoesNotSupportAutomatic' /* i18n: 当前版本不支持自动更新，请手动下载 */,
+              ),
+          )
         }
       })
       .catch((error) =>
         notify.fromError(error, {
-          context: t('8d48fb38980ce3c3'),
+          context: t('checkForUpdates' /* i18n: 检查更新 */),
         }),
       )
   } else void onThemeSelect(key)
@@ -377,7 +405,7 @@ async function onThemeSelect(key: string): Promise<void> {
     const error = await theme.pickFile()
     if (error)
       notify.fromError(new Error(error), {
-        context: t('c3192a0fcb343c65'),
+        context: t('applyTheme' /* i18n: 应用主题 */),
       })
   }
 }
@@ -414,7 +442,7 @@ async function onThemeSelect(key: string): Promise<void> {
   position: fixed;
   left: 50%;
   bottom: 16px;
-  z-index: 100;
+  z-index: var(--sm-z-badge);
   display: flex;
   align-items: center;
   gap: var(--sm-space-2);
@@ -424,7 +452,7 @@ async function onThemeSelect(key: string): Promise<void> {
   border: 1px solid var(--sm-color-border);
   border-radius: 10px;
   background: color-mix(in srgb, var(--sm-color-bg-surface) 94%, transparent);
-  box-shadow: var(--sm-shadow-card, 0 8px 24px rgba(0, 0, 0, 0.18));
+  box-shadow: var(--sm-shadow-card);
   transform: translateX(-50%);
   font-size: 13px;
   color: var(--sm-color-text);

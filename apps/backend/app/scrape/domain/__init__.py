@@ -1,4 +1,4 @@
-﻿# 鎶撳彇搴旂敤 路 棰嗗煙灞?
-# 鏍稿績瀹炰綋涓庢帴鍙ｏ紙涓嶅惈瀹炵幇锛夛細
-# - 瀹炰綋锛歊esource / Metadata / Candidate / ScrapeJob
-# - 绔彛鎺ュ彛锛歋earchProvider / SiteProvider / MetadataRepository
+# 抓取应用 · 领域层
+# 核心实体与接口（不含实现）：
+# - 实体：Resource / Metadata / Candidate / ScrapeJob
+# - 端口接口：SearchProvider / SiteProvider / MetadataRepository

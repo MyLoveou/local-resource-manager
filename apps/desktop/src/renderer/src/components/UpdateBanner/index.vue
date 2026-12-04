@@ -1,21 +1,34 @@
 <template>
   <div v-if="visible" class="update-banner">
     <div class="update-banner__main">
-      <span class="update-banner__badge">{{ t('c1a5e842390650eb') }}</span>
+      <span class="update-banner__badge">{{ t('update' /* i18n: 更新 */) }}</span>
       <span class="update-banner__text">
         <template v-if="status.phase === 'available'">
-          {{ t('fed51addfa36b947') }} {{ status.version }}（当前 {{ status.currentVersion }}）
+          {{
+            t(
+              'hardcodedCNewVersionWithCurrent' /* i18n: 发现新版本 {version}（当前 {current}） */,
+              {
+                version: status.version,
+                current: status.currentVersion,
+              },
+            )
+          }}
         </template>
         <template v-else-if="status.phase === 'downloading'">
-          {{ t('97fe9058c62a0648') }} {{ status.version }}… {{ status.percent ?? 0 }}%
+          {{ t('downloading' /* i18n: 正在下载 */) }} {{ status.version }}…
+          <template v-if="status.percent != null">{{ status.percent }}%</template>
         </template>
-        <template v-else> {{ status.version }} {{ t('caeca074db1491f2') }} </template>
+        <template v-else>
+          {{ status.version }}
+          {{ t('downloadedRestartToFinishUpdating' /* i18n: 已下载，重启后完成更新 */) }}
+        </template>
       </span>
-      <n-progress
+      <TaskProgress
         v-if="status.phase === 'downloading'"
         class="update-banner__progress"
         type="line"
-        :percentage="status.percent ?? 0"
+        :percentage="status.percent"
+        processing
         :show-indicator="false"
         :height="4"
       />
@@ -26,7 +39,7 @@
           quaternary
           @click="showNotes = !showNotes"
         >
-          {{ t('3b648fef2e5cfc49') }}
+          {{ t('releaseNotes' /* i18n: 更新公告 */) }}
         </n-button>
         <n-button
           v-if="status.phase === 'available'"
@@ -34,7 +47,7 @@
           type="primary"
           @click="update.download()"
         >
-          {{ t('f8d43689bb6caf10') }}
+          {{ t('downloadUpdate' /* i18n: 下载更新 */) }}
         </n-button>
         <n-button
           v-if="status.phase === 'downloaded'"
@@ -42,7 +55,7 @@
           type="primary"
           @click="update.install()"
         >
-          {{ t('e6e7276d11d97ca5') }}
+          {{ t('restartAndInstall' /* i18n: 重启安装 */) }}
         </n-button>
         <n-button
           v-if="status.phase === 'available'"
@@ -50,7 +63,7 @@
           quaternary
           @click="dismissed = true"
         >
-          {{ t('80cd81b7951ddab2') }}
+          {{ t('later' /* i18n: 稍后 */) }}
         </n-button>
         <n-button
           v-if="status.phase === 'downloaded'"
@@ -58,7 +71,7 @@
           quaternary
           @click="dismissed = true"
         >
-          {{ t('80cd81b7951ddab2') }}
+          {{ t('later' /* i18n: 稍后 */) }}
         </n-button>
       </div>
     </div>
@@ -69,11 +82,12 @@
 </template>
 
 <script setup lang="ts">
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 import { computed, onMounted, ref, watch } from 'vue'
-import { NButton, NProgress } from 'naive-ui'
+import { NButton } from 'naive-ui'
 import { useUpdateStore } from '@/application/stores/update'
 
 const update = useUpdateStore()
@@ -102,7 +116,7 @@ onMounted(() => {
 .update-banner {
   flex-shrink: 0;
   padding: 6px var(--sm-space-3);
-  background: color-mix(in srgb, var(--sm-color-primary, #2563eb) 10%, transparent);
+  background: color-mix(in srgb, var(--sm-color-primary) 10%, transparent);
   border-bottom: 1px solid var(--sm-color-border);
   color: var(--sm-color-text);
   font-size: 12px;
@@ -117,7 +131,7 @@ onMounted(() => {
 .update-banner__badge {
   padding: 1px 6px;
   border-radius: 4px;
-  background: var(--sm-color-primary, #2563eb);
+  background: var(--sm-color-primary);
   color: #fff;
   font-size: 11px;
 }

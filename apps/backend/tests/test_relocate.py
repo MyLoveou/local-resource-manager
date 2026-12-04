@@ -8,12 +8,16 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from fastapi.testclient import TestClient
 
 from app.settings.application import relocate as relocate_module
 from app.settings.application.errors import SettingsError
 from app.settings.application.relocate import relocate_data, relocation_status
 from app.shared.db.migrations import migrate
+from app.shared.db.db import get_session_factory
 from app.shared.runtime_paths import set_library_root
+from app.shared.config import settings
+from app.main import app
 
 
 def _make_source(root: Path) -> Path:
@@ -136,6 +140,39 @@ class RelocateTests(unittest.TestCase):
             conn.close()
         with self.assertRaises(SettingsError):
             relocate_data(self.source / "library.db", self.root / "moved")
+
+    def test_rejects_active_ai_without_shared_task(self) -> None:
+        db = self.source / "library.db"
+        conn = sqlite3.connect(db)
+        try:
+            conn.execute(
+                "INSERT INTO ai_jobs (id, kind, status, created_at, updated_at) "
+                "VALUES ('ocr-1', 'ocr', 'running', datetime('now'), datetime('now'))"
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        target = self.root / "moved"
+        with self.assertRaises(SettingsError) as raised:
+            relocate_data(db, target)
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertFalse(target.exists())
+
+    def test_http_handoff_keeps_the_source_read_only_until_abandoned(self) -> None:
+        with patch.object(settings, 'db_path', self.root / 'previous.db'):
+            get_session_factory()
+        with patch.multiple(settings, db_path=self.source / "library.db", watch_dirs={},
+                            token="", auto_index=False, auto_ocr=False,
+                            ollama_auto_start=False), TestClient(app) as client:
+            result = client.post("/settings/relocate", json={"targetDir": str(self.root / "moved")})
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(client.get("/library/resources/1").status_code, 200)
+            self.assertEqual(client.patch("/library/resources/1", json={"title": "blocked"}).status_code, 409)
+            response = client.post("/settings/relocate/release", json={
+                "releaseToken": result.json()["data"]["releaseToken"],
+            })
+            self.assertEqual(response.status_code, 204, response.text)
+            self.assertEqual(client.patch("/library/resources/1", json={"title": "source"}).status_code, 200)
 
     def test_failure_cleans_target_and_keeps_source(self) -> None:
         target = self.root / "moved"

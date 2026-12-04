@@ -1,0 +1,55 @@
+name: Pull Request Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            apps/backend/requirements.txt
+            apps/backend/requirements-dev.txt
+      - name: Install backend dependencies
+        run: |
+          python -m venv apps/backend/.venv
+          apps/backend/.venv/Scripts/python -m pip install -r apps/backend/requirements.txt -r apps/backend/requirements-dev.txt
+      - run: pnpm install --frozen-lockfile
+      - name: Desktop checks
+        env:
+          IMPORT_BOUNDARY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: pnpm check:desktop
+      - run: pnpm --filter desktop build
+      - run: pnpm --filter desktop smoke:electron
+      - name: Library regression tests
+        working-directory: apps/backend
+        run: >-
+          .venv/Scripts/python -m pytest -q
+          tests/test_import_execution.py tests/test_import_preview.py
+          tests/test_library_trash.py tests/test_library_types.py
+          tests/test_batch_tag_export.py tests/test_photo_timeline.py
+          tests/test_library_search_sort.py tests/test_tasks.py
+          tests/test_relocate.py tests/test_ai_search.py tests/test_series_ingest.py
+          tests/test_scrape_queue_contract.py

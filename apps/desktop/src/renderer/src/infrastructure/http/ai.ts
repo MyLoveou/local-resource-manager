@@ -1,5 +1,6 @@
 import { t } from '@/i18n'
 import type { Resource } from '@/domain'
+import type { components } from '@/domain/api-schema'
 import client from './client'
 export interface AIModelInfo {
   id: string
@@ -58,17 +59,40 @@ export interface AIStatus {
   vlmModelDetails: AIVLMModelInfo[]
   indexUpdatedAt: string | null
 }
-export interface AIJob {
-  id: string
-  kind: 'install' | 'index' | string
-  status: 'queued' | 'running' | 'done' | 'error' | string
-  total: number
-  done: number
-  failed: number
-  percent: number | null
-  message: string
-  createdAt: string
-  updatedAt: string
+export type AIJob = components['schemas']['AIJob']
+export type SubtitleHit = components['schemas']['SubtitleHit']
+export type IndexVersion = components['schemas']['IndexVersion']
+
+export async function getIndexVersions(): Promise<IndexVersion[]> {
+  const { data } = await client.get<IndexVersion[]>('/ai/index/versions')
+  return data
+}
+
+export async function restoreIndexVersion(id: number): Promise<AIJob> {
+  const { data } = await client.post<AIJob>(`/ai/index/versions/${id}/restore`)
+  return data
+}
+
+export async function indexSubtitles(): Promise<AIJob> {
+  const { data } = await client.post<AIJob>('/ai/subtitles/index')
+  return data
+}
+
+export async function searchSubtitles(q: string): Promise<SubtitleHit[]> {
+  const { data } = await client.get<SubtitleHit[]>('/ai/subtitles/search', { params: { q } })
+  return data
+}
+export type ImageAIResult = components['schemas']['ImageResult']
+export type ImageAICapability = ImageAIResult['capability']
+
+export async function inspectAIImage(id: number): Promise<ImageAIResult[]> {
+  const { data } = await client.get<ImageAIResult[]>(`/ai/images/${id}`)
+  return data
+}
+
+export async function runAIImageAction(id: number, capability: ImageAICapability): Promise<AIJob> {
+  const { data } = await client.post<AIJob>(`/ai/images/${id}/${capability}`)
+  return data
 }
 export interface AIQueryInsight {
   source: 'text' | 'image' | string
@@ -273,7 +297,8 @@ export async function searchAISimilarFile(
       const result = String(reader.result ?? '')
       resolve(result.includes(',') ? result.slice(result.indexOf(',') + 1) : result)
     }
-    reader.onerror = () => reject(reader.error ?? new Error(t('2d4e1bc346da8671')))
+    reader.onerror = () =>
+      reject(reader.error ?? new Error(t('failedToReadImage' /* i18n: 读取图片失败 */)))
     reader.readAsDataURL(file)
   })
   const { data } = await client.post<AISimilarResult>(

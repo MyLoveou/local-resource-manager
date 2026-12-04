@@ -338,8 +338,8 @@ def explain_series_plan(root: Path, videos: list[Path]) -> ExplainedPlan:
 
     items: list[PlannedItem] = []
     seen: dict[tuple[int, int], str] = {}
-    any_parsed = any(episode_number_from_stem(item.stem) is not None for item in episodes)
     auto_numbered = 0
+    candidates: list[tuple[Path, int, int | None]] = []
     next_by_season: dict[int, int] = {}
     duplicates: list[str] = []
     for path in sorted(episodes, key=lambda item: item.as_posix().lower()):
@@ -361,19 +361,20 @@ def explain_series_plan(root: Path, videos: list[Path]) -> ExplainedPlan:
             episode = episode_number_from_stem(path.stem)
         if season is None:
             continue
+        candidates.append((path, season, episode))
+        if episode is not None:
+            next_by_season[season] = max(next_by_season.get(season, 1), episode + 1)
+
+    has_numbered_files = bool(next_by_season)
+    for path, season, episode in candidates:
         if episode is None:
-            if any_parsed and mode == "flat":
+            if has_numbered_files and mode == "flat":
                 # 平铺目录里其它文件能解析出集号 → 这条多半是特典/音乐，
                 # 自动编号会去撞真实集号（`4-nin to Idol` 曾撞成 E01）
                 extras.append(path)
                 continue
-            # 全都抽不出集号：在该季已识别最大集号之后按文件名顺序顺延编号
-            start = next_by_season.get(season)
-            if start is None:
-                recognized_max = max((ep for (s, ep) in seen if s == season), default=0)
-                start = recognized_max + 1
-                next_by_season[season] = start
-            episode = next_by_season[season]
+            # 保留整季所有显式集号，再按文件名顺序分配未识别项。
+            episode = next_by_season.get(season, 1)
             next_by_season[season] = episode + 1
             auto_numbered += 1
         key = (season, episode)

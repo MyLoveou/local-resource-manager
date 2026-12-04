@@ -7,20 +7,22 @@
       class="photo-tile"
       :class="{ 'photo-tile--selected': selectedIds.includes(photo.id) }"
       :style="boxStyle(layout.boxes[index])"
-      :aria-label="photo.title || t('11de29bcbcbaa1c1')"
+      :aria-label="photo.title || t('photos2' /* i18n: 照片 */)"
       @click="onClick($event, photo.id)"
       @dblclick="onDblClick($event, photo.id)"
     >
       <img
         v-if="photo.thumbnailPath"
         :src="resolveCardImageUrl({ thumbnailPath: photo.thumbnailPath, updatedAt: photo.takenAt })"
-        :alt="photo.title || t('11de29bcbcbaa1c1')"
+        :alt="photo.title || t('photos2' /* i18n: 照片 */)"
         class="photo-tile__img"
         loading="lazy"
         decoding="async"
         draggable="false"
       />
-      <span v-else class="photo-tile__img photo-tile__img--empty">{{ t('c251ff41ece34c89') }}</span>
+      <span v-else class="photo-tile__img photo-tile__img--empty">{{
+        t('noThumbnail' /* i18n: 无缩略图 */)
+      }}</span>
       <span v-if="photo.kind === 'video' && photo.duration" class="photo-tile__duration">{{
         durationLabel(photo.duration)
       }}</span>
@@ -110,12 +112,12 @@ function durationLabel(seconds: number): string {
   padding: 0;
   border: 0;
   border-radius: 6px;
-  background: var(--sm-color-bg-muted, #f1f1f1);
+  background: var(--sm-color-bg-muted);
   cursor: pointer;
 }
 
 .photo-tile--selected {
-  outline: 2px solid var(--sm-color-primary, #2563eb);
+  outline: 2px solid var(--sm-color-primary);
   outline-offset: -2px;
 }
 

@@ -22,6 +22,7 @@ from app.library.domain.media_types import (
     FILE_ROLE_THUMBNAIL,
 )
 from app.library.domain.models import CategoryRule, ResourceStatus, ResourceType
+from app.library.domain.type_profile import PHOTO_VIEW_TYPES
 from app.library.infrastructure.repositories import CategoryRepository, ResourceRepository
 from app.shared.config import settings
 from app.shared.fs.file_ops import FileOps
@@ -64,17 +65,15 @@ class PhotoTimelineService:
     ) -> PhotoTimeline:
         if scope is None:
             scope = (type_ or ResourceType.IMAGE).value
-        if category_ids:
-            if scope == "image" and image_rule is None:
-                image_rule = CategoryRule(include=category_ids)
-            elif scope == "video" and video_rule is None:
-                video_rule = CategoryRule(include=category_ids)
-        image_rule = image_rule or CategoryRule()
-        video_rule = video_rule or CategoryRule()
+        rules = {ResourceType.IMAGE: image_rule, ResourceType.VIDEO: video_rule}
         result: list[tuple[list[dict], list[dict], int]] = []
-        for type_, rule in ((ResourceType.IMAGE, image_rule), (ResourceType.VIDEO, video_rule)):
+        for type_ in PHOTO_VIEW_TYPES:
             if scope != "media" and scope != type_.value:
                 continue
+            rule = rules.get(type_)
+            if rule is None:
+                legacy_include = category_ids if scope == type_.value else None
+                rule = CategoryRule(include=legacy_include or [])
             include_ids = await self._categories.descendant_ids(rule.include)
             exclude_ids = await self._categories.descendant_ids(rule.exclude)
             result.append(await self._resources.timeline_photos(

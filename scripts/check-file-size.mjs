@@ -65,7 +65,17 @@ const files = roots.flatMap((root) =>
   })),
 )
 
+// 生成代码不纳入规模检查：生成器在文件头写 @generated（如 domain/api-schema.d.ts）
+function isGeneratedFile(path) {
+  try {
+    return readFileSync(path, 'utf8').slice(0, 300).includes('@generated')
+  } catch {
+    return false
+  }
+}
+
 const results = files
+  .filter((file) => !isGeneratedFile(file.path))
   .map((file) => ({ ...file, ...countLines(file.path, file.test) }))
   .filter((file) => file.lines > file.target)
   .sort((a, b) => b.lines - a.lines)

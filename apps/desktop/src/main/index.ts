@@ -36,14 +36,14 @@ initAppRoot(defaultUserData)
 initMainLog()
 const BACKEND_FAILED = {
   level: 'error' as const,
-  title: t('428ad736bc767ba0'),
-  description: t('e0a006dca0aded7b'),
+  title: t('failedToStartBackendService' /* i18n: 后端服务启动失败 */),
+  description: t('checkTheLogs' /* i18n: 请查看日志 */),
   duration: 0,
 }
 const BACKEND_STOPPED = {
   level: 'error' as const,
-  title: t('44683d9a50d84585'),
-  description: t('741bbf0b43c84308'),
+  title: t('backendServiceStopped' /* i18n: 后端服务已停止 */),
+  description: t('checkTheLogsThenReopenThe' /* i18n: 请查看日志后重新打开应用 */),
   duration: 0,
 }
 function broadcastNotify(payload: typeof BACKEND_FAILED): void {
@@ -98,7 +98,7 @@ function enableAppRoot(value: unknown):
   if (typeof value !== 'string' || !value.trim() || !isAbsolute(value.trim())) {
     return {
       ok: false,
-      message: t('96f0f0dcc7f10e60'),
+      message: t('dataDirectoryMustBeAnAbsolute' /* i18n: 数据目录必须是绝对路径 */),
     }
   }
   const root = value.trim().replace(/[\\/]+$/, '')
@@ -109,7 +109,9 @@ function enableAppRoot(value: unknown):
   if (!existsSync(join(root, 'library.db'))) {
     return {
       ok: false,
-      message: t('8da5cecb70c5fa37'),
+      message: t(
+        'noLibraryDbInThisDirectory' /* i18n: 该目录下没有 library.db，请先把数据迁移到这里再启用 */,
+      ),
     }
   }
   try {
@@ -179,7 +181,7 @@ function registerDialogIpc(): void {
       const path = result.filePaths[0]
       const data = readFileSync(path)
       if (data.length > 32 * 1024 * 1024) {
-        throw new Error(t('7a90b82cce255bb7'))
+        throw new Error(t('fileExceeds32MbAndCannot' /* i18n: 文件超过 32 MB，无法导入 */))
       }
       return {
         name: basename(path),
@@ -219,7 +221,7 @@ function registerDialogIpc(): void {
       if (typeof root !== 'string' || !root.trim() || !isAbsolute(root.trim())) {
         return {
           ok: false,
-          message: t('96f0f0dcc7f10e60'),
+          message: t('dataDirectoryMustBeAnAbsolute' /* i18n: 数据目录必须是绝对路径 */),
         }
       }
       try {
@@ -338,11 +340,14 @@ app.whenReady().then(async () => {
     const missing = join(dataRoot, 'library.db')
     log.error('[main] data root has no library.db', missing)
     dialog.showErrorBox(
-      t('0f53dd240e131ca9'),
-      t('b57be8b265a1f555', {
-        name1: missing,
-        name2: bootstrapFile(),
-      }),
+      t('dataDirectoryUnavailable' /* i18n: 数据目录不可用 */),
+      t(
+        'name1NotFoundMakeSureThe' /* i18n: 找不到 {name1}。\n请确认磁盘已挂载；或修改 {name2} 后重新打开。 */,
+        {
+          name1: missing,
+          name2: bootstrapFile(),
+        },
+      ),
     )
     app.quit()
     return

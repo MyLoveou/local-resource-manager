@@ -26,7 +26,7 @@ export function subtitleLabel(track: SubtitleTrack): string {
   const parts = [track.language || '', track.label || ''].filter(Boolean)
   return (
     parts.join(' · ') ||
-    t('8aa6f7034909d227', {
+    t('subtitlesName1' /* i18n: 字幕 {name1} */, {
       name1: track.id,
     })
   )

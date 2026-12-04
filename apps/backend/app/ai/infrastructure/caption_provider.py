@@ -21,6 +21,11 @@ from PIL import Image, ImageOps
 from app.shared.config import settings
 
 PROMPT_VERSION = "caption-v4"
+DESCRIPTION_PROMPT_VERSION = "description-v1"
+DESCRIPTION_PROMPT = (
+    '用中文简要描述图中可见的主体、场景和动作。不要推测人物身份。'
+    '只输出 JSON 对象，使用 caption 与 short_caption 两个字符串字段。'
+)
 PROMPT = """
 请分析这张图片，只返回一个 JSON 对象，不要 markdown，不要解释。
 描述主体、人物、场景、动作、颜色、物体、服饰；无法判断的字段用 null。
@@ -340,8 +345,10 @@ class CaptionProvider:
             "max_tokens": 512,
         }
 
-    async def analyze(self, path: Path, context: dict | None = None) -> CaptionDocument:
-        prompt = _prompt_with_context(context)
+    async def analyze(
+        self, path: Path, context: dict | None = None, *, description_only: bool = False,
+    ) -> CaptionDocument:
+        prompt = DESCRIPTION_PROMPT if description_only else _prompt_with_context(context)
         if not await self.available():
             raise RuntimeError(
                 f"未找到可用的 VLM 模型，请先运行：ollama pull {settings.vlm_model}"
@@ -394,6 +401,8 @@ class CaptionProvider:
                 raise
         if value is None:
             raise RuntimeError(f"VLM 生成失败：{last_error}")
+        if description_only and not str(value.get('caption') or '').strip():
+            raise ValueError('视觉模型没有返回可用的图片描述')
         tags: list[str] = []
         for item in _string_list(value.get("tags")):
             if item not in tags:
@@ -418,6 +427,7 @@ class CaptionProvider:
             attributes=attributes,
             ocr_text="\n".join(_string_list(value.get("ocr"))),
             model_id=self.model,
+            prompt_version=DESCRIPTION_PROMPT_VERSION if description_only else PROMPT_VERSION,
         )
 
 

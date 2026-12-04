@@ -1,13 +1,47 @@
 /* 壳层主题契约。内置主题与用户 css 只应覆盖这些变量。 */
 :root {
+  /* 颜色 */
   --sm-color-bg-page: #f9fafb;
   --sm-color-bg-surface: #ffffff;
+  --sm-color-bg-muted: #f3f4f6;
   --sm-color-text: #1f2937;
   --sm-color-text-muted: #6b7280;
   --sm-color-border: #e5e7eb;
   --sm-color-primary: #4f46e5;
+  --sm-color-accent: #2563eb;
+  --sm-color-danger: #d03050;
+  --sm-color-warning: #f0a020;
+  --sm-color-success: #18a058;
+  --sm-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.08);
+
+  /* 圆角 */
+  --sm-radius-sm: 4px;
   --sm-radius-control: 6px;
+  --sm-radius-lg: 10px;
+
+  /* 字号与行高 */
+  --sm-font-xs: 11px;
+  --sm-font-sm: 12px;
+  --sm-font-base: 13px;
+  --sm-font-md: 14px;
+  --sm-font-lg: 16px;
+  --sm-font-xl: 20px;
+  --sm-line-tight: 1.35;
+  --sm-line-base: 1.5;
+
+  /* 间距 */
   --sm-space-1: 4px;
   --sm-space-2: 8px;
   --sm-space-3: 12px;
+  --sm-space-4: 16px;
+  --sm-space-5: 20px;
+  --sm-space-6: 24px;
+
+  /* 层级：内容 < 顶栏 < 角标 < 覆盖层 < 浮层 < 弹窗 < 提示 */
+  --sm-z-sticky: 100;
+  --sm-z-badge: 400;
+  --sm-z-overlay: 500;
+  --sm-z-popover: 600;
+  --sm-z-modal: 1000;
+  --sm-z-toast: 3000;
 }

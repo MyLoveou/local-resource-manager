@@ -35,7 +35,7 @@ function waitForHealth(url: string, timeoutMs: number, intervalMs: number): Prom
     const retry = (timer: NodeJS.Timeout | undefined): void => {
       if (Date.now() > deadline) {
         cleanup(timer)
-        reject(new Error(t('18fa53727c0f5774')))
+        reject(new Error(t('backendHealthCheckTimedOut' /* i18n: 后端健康检查超时 */)))
         return
       }
       setTimeout(attempt, intervalMs)
@@ -58,7 +58,7 @@ function waitForHealth(url: string, timeoutMs: number, intervalMs: number): Prom
     }
     const timer = setTimeout(() => {
       cleanup(timer)
-      reject(new Error(t('18fa53727c0f5774')))
+      reject(new Error(t('backendHealthCheckTimedOut' /* i18n: 后端健康检查超时 */)))
     }, timeoutMs)
     attempt()
   })
@@ -104,7 +104,8 @@ export async function startBackend(
   // 统一根目录优先（数据就在根下）；否则用迁移记录；都没有则打包态 userData、开发态后端默认
   const dataRoot = getAppRoot() ?? loadDataRoot()
   if (cfg.mode === 'frozen') {
-    if (!cfg.backendExe) throw new Error(t('9724be70d2457edc'))
+    if (!cfg.backendExe)
+      throw new Error(t('backendExePathNotConfigured' /* i18n: 后端 exe 路径未配置 */))
     command = cfg.backendExe
     cwd = dirname(cfg.backendExe)
     args = ['--host', cfg.host, '--no-access-log', '--port', String(port)]
@@ -112,7 +113,9 @@ export async function startBackend(
     env.FFPROBE_BIN = join(process.resourcesPath, 'ffprobe', 'ffprobe.exe')
   } else {
     if (!cfg.pythonPath || !cfg.backendDir || !cfg.module) {
-      throw new Error(t('a85fffe40f91770d'))
+      throw new Error(
+        t('incompleteBackendConfigurationInDevelopmentMode' /* i18n: 开发态后端配置不完整 */),
+      )
     }
     command = cfg.pythonPath
     cwd = cfg.backendDir

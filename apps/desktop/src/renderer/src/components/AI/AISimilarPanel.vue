@@ -1,4 +1,5 @@
 <template>
+  <DuplicateScan />
   <input
     ref="fileInput"
     class="ai-file-input"
@@ -12,11 +13,17 @@
     @dragover.prevent
     @drop.prevent="onDrop"
   >
-    <h3>{{ t('95cabbf25c808f01') }}</h3>
-    <p>{{ t('6eaaa36956033694') }}</p>
+    <h3>{{ t('searchByImage' /* i18n: 以图搜图 */) }}</h3>
+    <p>
+      {{
+        t(
+          'chooseALocalImageOrUse' /* i18n: 选择本地图片，或从图片查看器 / Inspector 的「找相似」进入。也可以把图片拖到这里，或按 Ctrl/Cmd+V 粘贴。 */,
+        )
+      }}
+    </p>
     <div class="ai-setup__actions">
       <n-button type="primary" size="small" @click="chooseFile">
-        {{ t('64600addb55ac520') }}
+        {{ t('chooseLocalImage' /* i18n: 选择本地图片 */) }}
       </n-button>
     </div>
   </section>
@@ -30,10 +37,14 @@
       <div>
         <strong>{{ similarSource?.title ?? externalName }}</strong>
         <p class="ai-muted">
-          {{ t('5c4f06378dd49070') }}
+          {{
+            t(
+              'theQueryImageIsExcludedFrom' /* i18n: 查询图不会出现在结果中。可拖入或粘贴另一张图片。 */,
+            )
+          }}
         </p>
         <n-button size="tiny" quaternary @click="chooseFile">
-          {{ t('4149739ef0fd4a5b') }}
+          {{ t('chooseAnotherImage' /* i18n: 选择其他图片 */) }}
         </n-button>
       </div>
     </section>
@@ -52,8 +63,13 @@
         </n-button>
       </n-button-group>
       <span class="ai-muted">
-        {{ t('fba2cf74f61deb96') }} {{ similar?.indexed ?? 0 }} 张 · 返回
-        {{ similar?.returned ?? 0 }} 张
+        {{ t('indexed' /* i18n: 已索引 */) }}
+        {{
+          t('hardcodedBSimilarIndexedAndReturned' /* i18n: {indexed} 张 · 返回 {returned} 张 */, {
+            indexed: similar?.indexed ?? 0,
+            returned: similar?.returned ?? 0,
+          })
+        }}
       </span>
     </div>
 
@@ -62,21 +78,20 @@
         v-model:value="fusionText"
         size="small"
         clearable
-        :placeholder="t('4b9eccb3c7e4c833')"
-        :disabled="ai.jobActive"
+        :placeholder="t('likeThisImageButWithA' /* i18n: 像这张图，但要有红帽子 / 室内 / 两个人 */)"
         @keydown.enter.prevent="runFusion"
       />
-      <n-checkbox v-model:checked="fusionStrict" :disabled="ai.jobActive">
-        {{ t('7b7145c32c5db775') }}
+      <n-checkbox v-model:checked="fusionStrict">
+        {{ t('strictMatch' /* i18n: 严格匹配 */) }}
       </n-checkbox>
       <n-button
         type="primary"
         size="small"
         :loading="fusionLoading"
-        :disabled="ai.jobActive || !fusionText.trim()"
+        :disabled="!fusionText.trim()"
         @click="runFusion"
       >
-        {{ t('7f2dad414dd3d6e5') }}
+        {{ t('textImageFusion' /* i18n: 图文融合 */) }}
       </n-button>
     </div>
 
@@ -87,23 +102,32 @@
       {{ similarError }}
     </p>
     <div v-if="similarLoading && !fusionLoading" class="ai-empty">
-      <n-spin size="small" /> {{ t('d4555949df194fda') }}
+      <n-spin size="small" /> {{ t('computingSimilarity' /* i18n: 正在计算相似度 */) }}
     </div>
 
     <div v-if="fusionLoading" class="ai-empty">
-      <n-spin size="small" /> {{ t('d6710761998bac4e') }}
+      <n-spin size="small" /> {{ t('fusingImageAndText' /* i18n: 正在融合图片和文字 */) }}
     </div>
 
     <section v-if="fusion" class="ai-panel">
       <div class="ai-panel__row">
-        <strong>{{ t('7f2dad414dd3d6e5') }}</strong>
+        <strong>{{ t('textImageFusion' /* i18n: 图文融合 */) }}</strong>
         <n-tag size="small" :bordered="false">
           {{ fusionText }}
         </n-tag>
       </div>
       <p class="ai-muted">
-        {{ t('fba2cf74f61deb96') }} {{ fusion.indexed }} 张 · 匹配 {{ fusion.matched }} 张 · 显示
-        {{ fusion.returned }} 张
+        {{ t('indexed' /* i18n: 已索引 */) }}
+        {{
+          t(
+            'hardcodedBFusionMatchCounts' /* i18n: {indexed} 张 · 匹配 {matched} 张 · 显示 {returned} 张 */,
+            {
+              indexed: fusion.indexed,
+              matched: fusion.matched,
+              returned: fusion.returned,
+            },
+          )
+        }}
       </p>
       <div v-if="fusion.filters.length" class="ai-filters">
         <n-tag v-for="filter in fusion.filters" :key="filter" size="small" :bordered="false">
@@ -126,16 +150,16 @@
         </button>
       </div>
       <div v-else class="ai-empty">
-        {{ t('367dd3a03cc4153b') }}
+        {{ t('noResultsMatchBothTheImage' /* i18n: 没有同时满足图片和文字条件的结果。 */) }}
       </div>
     </section>
 
     <template v-else-if="similar && !fusionLoading">
       <section v-if="similar.duplicates.length" class="ai-panel">
         <div class="ai-panel__row">
-          <strong>{{ t('7cb248e1169d8a89') }}</strong>
+          <strong>{{ t('nearDuplicates' /* i18n: 近似重复 */) }}</strong>
           <n-tag size="small" :bordered="false">
-            {{ similar.duplicates.length }} {{ t('db3f56a157195c06') }}
+            {{ similar.duplicates.length }} {{ t('photos' /* i18n: 张 */) }}
           </n-tag>
         </div>
         <div class="ai-results">
@@ -148,7 +172,7 @@
           >
             <img :src="resolveCardImageUrl(item)" :alt="item.title" loading="lazy" />
             <span class="ai-result__score"
-              >{{ t('33aee6ff46be8f99') }}
+              >{{ t('duplicates' /* i18n: 重复 */) }}
               {{ ((similar.duplicateScores[index] ?? 0) * 100).toFixed(0) }}%</span
             >
             <span class="ai-result__title">{{ item.title }}</span>
@@ -161,9 +185,9 @@
 
       <section v-if="similar.items.length" class="ai-panel">
         <div class="ai-panel__row">
-          <strong>{{ t('998eb59ba220b3ec') }}</strong>
+          <strong>{{ t('similarImages' /* i18n: 相似图片 */) }}</strong>
           <n-tag size="small" :bordered="false">
-            {{ similar.items.length }} {{ t('db3f56a157195c06') }}
+            {{ similar.items.length }} {{ t('photos' /* i18n: 张 */) }}
           </n-tag>
         </div>
         <div class="ai-results">
@@ -187,18 +211,18 @@
       </section>
 
       <div v-if="similar.duplicates.length === 0 && similar.items.length === 0" class="ai-empty">
-        {{ t('4654b06422b31924') }}
+        {{ t('noSimilarImagesFound' /* i18n: 没有找到相近图片。 */) }}
       </div>
     </template>
   </template>
 </template>
 
 <script setup lang="ts">
+import DuplicateScan from './DuplicateScan.vue'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NButtonGroup, NCheckbox, NInput, NSpin, NTag } from 'naive-ui'
 import AIInsightPanel from '@/components/AIInsightPanel/index.vue'
-import { useAIStore } from '@/application/stores/ai'
 import { openResource } from '@/infrastructure/consume/consumeResource'
 import {
   getAISimilar,
@@ -214,12 +238,11 @@ import { matchReason, scoreLabel } from '@/domain/aiFormat'
 const props = defineProps<{ resourceId?: number | null }>()
 
 const { t } = useI18n()
-const ai = useAIStore()
 
 const similarModes = [
-  { value: 'auto', label: t('82630801d88d273f') },
-  { value: 'semantic', label: t('b081fcab118c2f9f') },
-  { value: 'duplicate', label: t('7cb248e1169d8a89') },
+  { value: 'auto', label: t('overall' /* i18n: 综合 */) },
+  { value: 'semantic', label: t('semantic' /* i18n: 语义 */) },
+  { value: 'duplicate', label: t('nearDuplicates' /* i18n: 近似重复 */) },
 ] as const
 
 const similar = ref<AISimilarResult | null>(null)
@@ -261,7 +284,8 @@ async function loadSimilar(resourceId: number): Promise<void> {
     similar.value = result
   } catch (error) {
     if (request !== similarRequest) return
-    similarError.value = error instanceof Error ? error.message : t('104d5c7d36e686ae')
+    similarError.value =
+      error instanceof Error ? error.message : t('similaritySearchFailed' /* i18n: 相似搜索失败 */)
     similar.value = null
   } finally {
     if (request === similarRequest) similarLoading.value = false
@@ -296,7 +320,8 @@ async function chooseFile(): Promise<void> {
     }
     fileInput.value?.click()
   } catch (error) {
-    similarError.value = error instanceof Error ? error.message : t('104d5c7d36e686ae')
+    similarError.value =
+      error instanceof Error ? error.message : t('similaritySearchFailed' /* i18n: 相似搜索失败 */)
   }
 }
 
@@ -320,7 +345,8 @@ async function loadExternal(file: File): Promise<void> {
   } catch (error) {
     if (request !== externalRequest) return
     similar.value = null
-    similarError.value = error instanceof Error ? error.message : t('104d5c7d36e686ae')
+    similarError.value =
+      error instanceof Error ? error.message : t('similaritySearchFailed' /* i18n: 相似搜索失败 */)
   } finally {
     if (request === externalRequest) similarLoading.value = false
   }
@@ -355,7 +381,7 @@ function onPaste(event: ClipboardEvent): void {
 }
 
 async function runFusion(): Promise<void> {
-  if (!similarSource.value?.id || !fusionText.value.trim() || ai.jobActive) return
+  if (!similarSource.value?.id || !fusionText.value.trim()) return
   const request = ++fusionRequest
   fusionLoading.value = true
   fusionError.value = ''
@@ -368,7 +394,8 @@ async function runFusion(): Promise<void> {
   } catch (error) {
     if (request !== fusionRequest) return
     fusion.value = null
-    fusionError.value = error instanceof Error ? error.message : t('6d9294f8f0386108')
+    fusionError.value =
+      error instanceof Error ? error.message : t('fusionSearchFailed' /* i18n: 融合搜索失败 */)
   } finally {
     if (request === fusionRequest) fusionLoading.value = false
   }

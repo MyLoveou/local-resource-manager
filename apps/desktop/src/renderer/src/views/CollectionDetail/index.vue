@@ -2,13 +2,16 @@
   <div class="collection-detail">
     <div class="collection-detail__head">
       <h2 class="collection-detail__title">
-        {{ collection?.title ?? t('83fa08fa680ad053') }}
+        {{ collection?.title ?? t('collections' /* i18n: 合集 */) }}
       </h2>
+      <n-button size="small" :disabled="!collection" @click="openRename">
+        {{ t('rename' /* i18n: 重命名 */) }}
+      </n-button>
       <n-button size="small" :disabled="selectedId === null" @click="moveSelected('up')">
-        {{ t('0f8a5a4e905d646f') }}
+        {{ t('moveUp' /* i18n: 上移 */) }}
       </n-button>
       <n-button size="small" :disabled="selectedId === null" @click="moveSelected('down')">
-        {{ t('c85ef73480056a02') }}
+        {{ t('moveDown' /* i18n: 下移 */) }}
       </n-button>
       <n-button
         size="small"
@@ -17,7 +20,7 @@
         :disabled="selectedId === null"
         @click="removeSelected"
       >
-        {{ t('54b1ed96f535ffe3') }}
+        {{ t('remove' /* i18n: 移出 */) }}
       </n-button>
       <n-button
         size="small"
@@ -25,22 +28,26 @@
         :loading="exporting"
         @click="exportToFolder"
       >
-        {{ t('9b5d2d622b3fef24') }}
+        {{ t('export' /* i18n: 导出 */) }}
       </n-button>
       <n-popconfirm
-        :positive-text="t('2c3ce618b0eef584')"
-        :negative-text="t('76882f60d46d99d1')"
+        :positive-text="t('delete' /* i18n: 删除 */)"
+        :negative-text="t('cancel' /* i18n: 取消 */)"
         @positive-click="removeCollection"
       >
         <template #trigger>
           <n-button size="small" type="error" ghost>
-            {{ t('a23cdf4d0936add0') }}
+            {{ t('deleteCollection' /* i18n: 删除合集 */) }}
           </n-button>
         </template>
-        删除合集不会删除资源本身，确定？
+        {{
+          t(
+            'hardcodedBDeleteCollectionKeepsResourcesConfirm' /* i18n: 删除合集不会删除资源本身，确定？ */,
+          )
+        }}
       </n-popconfirm>
       <n-button size="small" @click="goBack">
-        {{ t('10dad0f15fc9874e') }}
+        {{ t('back2' /* i18n: 返回 */) }}
       </n-button>
     </div>
     <div v-if="types.length > 1" class="collection-detail__types">
@@ -62,7 +69,7 @@
         size="small"
         clearable
         filterable
-        :placeholder="t('b2917a5fbbb5ebce')"
+        :placeholder="t('filterByCategory' /* i18n: 按分类筛选 */)"
         :options="categoryOptions"
         class="collection-detail__filter"
       />
@@ -72,7 +79,7 @@
         multiple
         clearable
         filterable
-        :placeholder="t('41696f61b806dfa0')"
+        :placeholder="t('filterByTagAnd' /* i18n: 按标签筛选（AND） */)"
         :options="tagOptions"
         class="collection-detail__filter-tags"
       />
@@ -81,10 +88,14 @@
       </span>
     </div>
     <div v-if="!members.length && !loading" class="collection-detail__empty">
-      {{ t('944ff055fbb341bc') }}
+      {{
+        t(
+          'thisCollectionHasNoMembersYet' /* i18n: 合集还没有成员。在资源的右侧信息栏里「加入合集」。 */,
+        )
+      }}
     </div>
     <div v-else-if="!filteredMembers.length && !loading" class="collection-detail__empty">
-      {{ t('76a251e414a3ea63') }}
+      {{ t('noMembersMatchTheCurrentCategory' /* i18n: 没有匹配当前分类/标签的成员。 */) }}
     </div>
     <VirtualGrid
       v-else
@@ -93,6 +104,33 @@
       :selected-ids="selectedId !== null ? [selectedId] : []"
       @card-click="onCardClick"
     />
+    <n-modal
+      v-model:show="renameOpen"
+      preset="card"
+      :title="t('rename' /* i18n: 重命名 */)"
+      style="width: 360px"
+      :bordered="false"
+    >
+      <n-input
+        v-model:value="renameTitle"
+        :placeholder="t('newCollectionName' /* i18n: 新合集名称 */)"
+        @keydown.enter.prevent="submitRename"
+      />
+      <template #footer>
+        <n-button size="small" :disabled="renaming" @click="renameOpen = false">
+          {{ t('cancel' /* i18n: 取消 */) }}
+        </n-button>
+        <n-button
+          size="small"
+          type="primary"
+          :loading="renaming"
+          :disabled="!renameTitle.trim()"
+          @click="submitRename"
+        >
+          {{ t('save' /* i18n: 保存 */) }}
+        </n-button>
+      </template>
+    </n-modal>
   </div>
 </template>
 
@@ -101,7 +139,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NPopconfirm, NSelect } from 'naive-ui'
+import { NButton, NInput, NModal, NPopconfirm, NSelect } from 'naive-ui'
 import { notify } from '@/application/notify'
 import { getCategoryTree, getTags, resolveCardImageUrl } from '@/infrastructure/http'
 import { openResource } from '@/infrastructure/consume/consumeResource'
@@ -111,6 +149,7 @@ import {
   exportCollection,
   getCollection,
   moveCollectionItem,
+  patchCollection,
   removeCollectionItem,
 } from '@/infrastructure/http/collections'
 import VirtualGrid from '@/components/VirtualGrid/index.vue'
@@ -125,6 +164,9 @@ const library = useLibraryStore()
 const collection = ref<Collection | null>(null)
 const members = ref<Resource[]>([])
 const loading = ref(false)
+const renameOpen = ref(false)
+const renameTitle = ref('')
+const renaming = ref(false)
 const selectedId = computed(() => selection.selectedId)
 const activeType = ref<ResourceType | 'all'>('all')
 const categoryId = ref<number | null>(null)
@@ -139,7 +181,7 @@ const tagOptions = ref<
 const types = computed(() => [...new Set(members.value.map((item) => item.type))])
 const typeTabs = computed(() => [
   {
-    label: t('2f92b351a679e12d'),
+    label: t('all' /* i18n: 全部 */),
     value: 'all' as const,
   },
   ...types.value.map((type) => ({
@@ -212,7 +254,7 @@ async function load(): Promise<void> {
   } catch (error) {
     loading.value = false
     notify.fromError(error, {
-      context: t('c69c6532120ceb40'),
+      context: t('loadCollections' /* i18n: 读取合集 */),
     })
   }
 }
@@ -246,7 +288,7 @@ async function removeSelected(): Promise<void> {
     })
   } catch (error) {
     notify.fromError(error, {
-      context: t('5050cfc74eb6521f'),
+      context: t('removeFromCollection' /* i18n: 移出合集 */),
     })
   }
 }
@@ -262,7 +304,7 @@ async function moveSelected(direction: 'up' | 'down'): Promise<void> {
     })
   } catch (error) {
     notify.fromError(error, {
-      context: t('76c40d160a61cb49'),
+      context: t('reorder' /* i18n: 调整顺序 */),
     })
   }
 }
@@ -276,12 +318,37 @@ async function removeCollection(): Promise<void> {
       resources: true,
       home: true,
     })
-    notify.toast.success(t('774a49c636e0af11'))
+    notify.toast.success(t('collectionDeleted' /* i18n: 已删除合集 */))
     void router.push('/collections')
   } catch (error) {
     notify.fromError(error, {
-      context: t('a23cdf4d0936add0'),
+      context: t('deleteCollection' /* i18n: 删除合集 */),
     })
+  }
+}
+function openRename(): void {
+  renameTitle.value = collection.value?.title ?? ''
+  renameOpen.value = true
+}
+async function submitRename(): Promise<void> {
+  const id = Number(route.params.id)
+  const title = renameTitle.value.trim()
+  if (!Number.isFinite(id) || !title) return
+  renaming.value = true
+  try {
+    const updated = await patchCollection(id, { title })
+    if (collection.value) collection.value.title = updated.title
+    renameOpen.value = false
+    library.invalidate({ collections: true, home: true })
+    notify.toast.success(
+      t('name1Saved' /* i18n: {name1}已保存 */, { name1: t('collections' /* i18n: 合集 */) }),
+    )
+  } catch (error) {
+    notify.fromError(error, {
+      context: t('failedToSaveCollection' /* i18n: 保存合集失败 */),
+    })
+  } finally {
+    renaming.value = false
   }
 }
 function goBack(): void {
@@ -298,21 +365,24 @@ async function exportToFolder(): Promise<void> {
     const result = await exportCollection(id, dir)
     if (result.skipped > 0) {
       notify.toast.warning(
-        t('8bfc9cd4a3c28ac3', {
-          name1: result.exported,
-          name2: result.skipped,
-        }),
+        t(
+          'exportedName1FilesSkippedName2File' /* i18n: 已导出 {name1} 个文件，跳过 {name2} 个（文件缺失） */,
+          {
+            name1: result.exported,
+            name2: result.skipped,
+          },
+        ),
       )
     } else {
       notify.toast.success(
-        t('71624b511c54da4d', {
+        t('exportedName1Files' /* i18n: 已导出 {name1} 个文件 */, {
           name1: result.exported,
         }),
       )
     }
   } catch (error) {
     notify.fromError(error, {
-      context: t('eac427ebe239dea4'),
+      context: t('exportCollection' /* i18n: 导出合集 */),
     })
   } finally {
     exporting.value = false
@@ -328,7 +398,7 @@ async function loadCategories(): Promise<void> {
     categoryTree.value = await getCategoryTree(activeType.value)
   } catch (error) {
     notify.fromError(error, {
-      context: t('3cc18dac92072916'),
+      context: t('loadCategories' /* i18n: 读取分类 */),
     })
   }
 }
@@ -428,7 +498,7 @@ watch(
   &--active {
     color: var(--sm-color-text);
     font-weight: 600;
-    border-bottom: 2px solid var(--sm-color-accent, #2563eb);
+    border-bottom: 2px solid var(--sm-color-accent);
   }
 }
 

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import 'pinia-plugin-persistedstate'
 import { allowedSortKeys, type ResourceStatus, type ResourceType, type ViewMode } from '@/domain'
 
@@ -59,7 +59,7 @@ export const useBrowseQueryStore = defineStore(
       if (!current.view) current.view = 'grid'
       if (current.savedViewId === undefined) current.savedViewId = null
       const allowed = allowedSortKeys(status === 'trashed' ? undefined : type)
-      if (!allowed.includes(current.sort)) {
+      if (!allowed.some((key) => key === current.sort)) {
         current.sort = 'createdAt'
       }
       return current
@@ -88,7 +88,15 @@ export const useBrowseQueryStore = defineStore(
       }
     }
 
-    return { sessions, ensure, patch, reset }
+    /** 全局搜索词：复用 scope:all 的 session.q，作为全应用唯一真源。 */
+    const q = computed(() => ensure(undefined, undefined).q)
+
+    /** 写入全局搜索词（唯一写入入口）。 */
+    function setQuery(value: string): void {
+      patch(undefined, undefined, { q: value })
+    }
+
+    return { sessions, q, ensure, patch, reset, setQuery }
   },
   { persist: { pick: ['sessions'] } },
 )

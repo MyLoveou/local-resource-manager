@@ -2,14 +2,14 @@
   <div class="photos">
     <div class="photos__head">
       <h2 class="photos__title">
-        {{ t('8f7cfd14630b68e7') }}
+        {{ t('timeline' /* i18n: 时间线 */) }}
       </h2>
       <n-button-group size="small">
         <n-button :type="mode === 'timeline' ? 'primary' : 'default'" @click="mode = 'timeline'">
-          {{ t('8f7cfd14630b68e7') }}
+          {{ t('timeline' /* i18n: 时间线 */) }}
         </n-button>
         <n-button :type="mode === 'grid' ? 'primary' : 'default'" @click="mode = 'grid'">
-          {{ t('344540b4ac1b703c') }}
+          {{ t('grid' /* i18n: 网格 */) }}
         </n-button>
       </n-button-group>
     </div>
@@ -18,7 +18,11 @@
       <ResourceBrowser
         v-else
         timeline-media
-        :empty-hint="t('99ebb0a78d2b29a5')"
+        :empty-hint="
+          t(
+            'noPhotosOrVideosYetImport' /* i18n: 还没有照片或视频。顶栏导入后可在网格或时间线查看。 */,
+          )
+        "
         :include-collected-override="true"
       />
     </div>

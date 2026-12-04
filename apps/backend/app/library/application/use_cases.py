@@ -12,6 +12,7 @@ from app.library.application.export_naming import export_name
 from app.library.application.list_query import allowed_sorts, normalize_q
 from app.library.application.media_probe import normalize_taken_at
 from app.library.application.packages.layouts import layout_for
+from app.library.application.packages.purge import purge_package
 from app.library.application.packages.resource_package import ResourcePackage, default_library_store
 from app.library.application.schemas import (
     CategoryNode,
@@ -452,20 +453,10 @@ class LibraryQueryService:
         )
 
     async def purge(self, resource_id: int) -> bool:
-        """先删库内包（已不存在则跳过），再 DROP 行。删盘失败不 DROP。"""
         existing = await self._resources.get(resource_id)
         if existing is None or existing.id is None:
             return False
-        package = self._package_for(existing)
-        try:
-            await asyncio.to_thread(self._ops.remove_tree, package.root)
-        except OSError as exc:
-            logger.warning("删包失败 resource=%s: %s", resource_id, exc)
-            raise RuntimeError("failed to delete package") from exc
-        if existing.storage_kind.value == "owned" and package.root.exists():
-            logger.warning("删包后目录仍在 resource=%s path=%s", resource_id, package.root)
-            raise RuntimeError("failed to delete package")
-        return await self._resources.delete_row(existing.id)
+        return await purge_package(self._resources, self._ops, self._package_for(existing), existing.id)
 
     async def batch(
         self,

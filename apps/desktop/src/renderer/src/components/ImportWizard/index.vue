@@ -2,7 +2,7 @@
   <n-modal
     :show="visible"
     preset="card"
-    :title="t('937222df3c4b7aa5')"
+    :title="t('import' /* i18n: 导入 */)"
     style="width: 520px"
     :mask-closable="!busy"
     :closable="!busy"
@@ -10,7 +10,7 @@
   >
     <div v-if="step === 'type'" class="wizard-step">
       <p class="hint">
-        {{ t('27a4e0976e106d2a') }}
+        {{ t('selectResourceTypesToImport' /* i18n: 选择要导入的资源类型 */) }}
       </p>
       <n-radio-group v-model:value="resourceType">
         <n-space>
@@ -19,113 +19,86 @@
           </n-radio>
         </n-space>
       </n-radio-group>
-      <div v-if="preview" class="wizard-preview">
-        <p class="hint">
-          {{ preview.message }}
-        </p>
-        <p class="muted">
-          {{ t('5bc5377c51ccc5f6') }}
-        </p>
-        <div v-if="preview.seasons.length" class="wizard-preview__body">
-          <div
-            v-for="season in preview.seasons"
-            :key="season.season"
-            class="wizard-preview__season"
-          >
-            <strong
-              >{{ t('d1021b4e1b82c0c6') }} {{ season.season }} 季 ·
-              {{ season.episodes.length }} 集</strong
-            >
-            <ul>
-              <li v-for="ep in season.episodes" :key="ep.episode">
-                {{ String(ep.episode).padStart(2, '0') }}
-                <span v-if="ep.title"> · {{ ep.title }}</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <p v-if="preview.extras.length" class="muted">
-          {{ t('aa9f3194aea5872f') }} {{ preview.extras.length }} 个：{{
-            preview.extras
-              .slice(0, 5)
-              .map((item: PreviewExtra) => item.title)
-              .join('、')
-          }}
-        </p>
-        <ul v-if="preview.details.length" class="details">
-          <li v-for="(line, index) in preview.details" :key="index">
-            {{ line }}
-          </li>
-        </ul>
-      </div>
       <div class="actions">
         <n-button type="primary" @click="goSource">
-          {{ t('4554f4f75da64394') }}
+          {{ t('next2' /* i18n: 下一步 */) }}
         </n-button>
       </div>
     </div>
 
     <div v-else-if="step === 'source'" class="wizard-step">
       <p class="hint">
-        {{ t('a2f3f9d9d392f2d1') }}
+        {{ t('selectSource' /* i18n: 选择来源 */) }}
       </p>
       <n-radio-group v-model:value="sourceKind">
         <n-space>
           <n-radio v-if="allowsFileSource(resourceType)" :value="SourceKind.FILE">
-            {{ t('67f435fbbfd50d0a') }}
+            {{ t('files' /* i18n: 文件 */) }}
           </n-radio>
           <n-radio :value="SourceKind.DIRECTORY">
-            {{ t('4452fe3ae0f6cfc8') }}
+            {{ t('folder' /* i18n: 文件夹 */) }}
           </n-radio>
         </n-space>
       </n-radio-group>
       <template v-if="allowsMultipleStorage">
         <p class="hint">
-          {{ t('e40f1076131b030a') }}
+          {{ t('libraryImportMethod' /* i18n: 入库方式 */) }}
         </p>
         <n-radio-group v-model:value="storageKind">
           <n-space vertical>
             <n-radio value="indexed">
-              {{ t('1bdb9ec1b89a3a4a') }}
+              {{
+                t('scanAndRegisterNoFileCopy' /* i18n: 扫描登记（不复制文件，适合已安装游戏） */)
+              }}
             </n-radio>
             <n-radio value="owned">
-              {{ t('3b6d743182d58dc8') }}
+              {{ t('copyIntoLibraryPortableSmallGames' /* i18n: 复制进库（便携小游戏） */) }}
             </n-radio>
           </n-space>
         </n-radio-group>
       </template>
-      <div v-if="isTimelineMedia" class="timeline-toggle">
+      <div v-if="supportsPhotoViews" class="timeline-toggle">
         <n-checkbox
           :checked="timelineVisible"
           :disabled="busy"
           @update:checked="(checked: boolean) => (timelineVisible = checked)"
         >
-          {{ t('441b3b3d2563bdd1') }}
+          {{ t('addToTimelineByCaptureTime' /* i18n: 计入时间线（默认按拍摄时间） */) }}
         </n-checkbox>
       </div>
-      <div v-if="isMapMedia" class="timeline-toggle">
+      <div v-if="supportsPhotoViews" class="timeline-toggle">
         <n-checkbox
           :checked="mapVisible"
           :disabled="busy"
           @update:checked="(checked: boolean) => (mapVisible = checked)"
         >
-          {{ t('c2d77e10d4b0886b') }}
+          {{ t('addToMapRequiresGps' /* i18n: 加入地图（需要 GPS） */) }}
         </n-checkbox>
       </div>
       <div class="timeline-toggle">
-        <n-checkbox :checked="aiTitle" :disabled="busy" @update:checked="onAiTitleChange">
-          {{ t('c3d146db9001eb5b') }}
+        <n-checkbox
+          :checked="aiTitle"
+          :disabled="busy || savingPolicy || editing"
+          @update:checked="onAiTitleChange"
+        >
+          {{
+            needsPlan
+              ? t('useAiToPlanSeriesImport' /* i18n: 用 AI 整理标题和季集（失败时使用规则） */)
+              : t(
+                  'cleanTitlesWithAiSkippedAutomatically' /* i18n: 用 AI 清洗标题（模型不可用时自动跳过） */,
+                )
+          }}
         </n-checkbox>
       </div>
       <p class="hint">
-        {{ t('5710e18ed922abde') }}
+        {{ t('organizeInfoOptionalAppliedToThe' /* i18n: 整理信息（可选，应用整批） */) }}
       </p>
       <n-select
         v-model:value="categoryIds"
         multiple
         filterable
         clearable
-        :placeholder="t('d1fc20c378da6761')"
+        :placeholder="t('addToCategoryAfterImport' /* i18n: 导入后加入分类 */)"
         :options="categoryOptions"
         :disabled="busy"
       />
@@ -134,19 +107,51 @@
         multiple
         filterable
         clearable
-        :placeholder="t('726d7973877d1f09')"
+        :placeholder="t('addTagsAfterImport' /* i18n: 导入后添加标签 */)"
         :options="tagOptions"
         :disabled="busy"
       />
-      <div class="actions">
+      <ImportRulesPanel v-if="!editing && !busy" @saved="preview = null" />
+      <ImportPlanEditor
+        v-if="preview && editing"
+        :key="preview.draftId ?? ''"
+        :plan="preview"
+        @cancel="editingDraft = null"
+        @revised="adoptRevision"
+      />
+      <template v-else-if="preview">
+        <ImportPlanPreview :plan="preview" :path="previewPath" />
+        <n-button
+          v-if="preview.draftId"
+          :disabled="busy || savingPolicy"
+          @click="editingDraft = preview.draftId"
+        >
+          {{ t('editFileAssignments' /* i18n: 调整文件归属 */) }}
+        </n-button>
+      </template>
+      <p v-if="errorMessage" class="wizard-source-error" role="alert">{{ errorMessage }}</p>
+      <p v-if="busy && needsPlan" class="muted" role="status">
+        {{ t('buildingImportPlan' /* i18n: 正在识别目录结构并检查重复文件 */) }}
+      </p>
+      <div v-if="!editing" class="actions">
         <n-button :disabled="busy" @click="step = 'type'">
-          {{ t('09a7c7c35152e427') }}
+          {{ t('back' /* i18n: 上一步 */) }}
         </n-button>
-        <n-button :disabled="busy || sourceKind !== 'directory'" @click="previewStructure">
-          {{ t('dcf7e0610b5bf2c8') }}
+        <n-button
+          v-if="needsPlan && preview?.planId"
+          :disabled="busy || savingPolicy"
+          @click="previewStructure"
+        >
+          {{ t('selectAnotherDirectory' /* i18n: 重新选择目录 */) }}
         </n-button>
-        <n-button type="primary" :disabled="busy" @click="pickAndImport">
-          {{ t('37f67750a9adb763') }}
+        <n-button type="primary" :disabled="busy || savingPolicy" @click="pickAndImport">
+          {{
+            needsPlan
+              ? preview?.planId
+                ? t('confirmImportPlan' /* i18n: 确认导入 */)
+                : t('selectAndPreviewImport' /* i18n: 选择目录并预览 */)
+              : t('selectAndImport' /* i18n: 选择并导入 */)
+          }}
         </n-button>
       </div>
     </div>
@@ -155,13 +160,19 @@
       <p class="hint">
         {{ phaseLabel }}
       </p>
-      <n-progress type="line" :percentage="percent" :processing="busy" />
+      <TaskProgress type="line" :percentage="percent" :processing="busy" />
       <p v-if="speedLabel" class="muted">
         {{ speedLabel }}
       </p>
       <p v-if="job" class="muted">
-        {{ t('22d58ceed36079bf') }} {{ job.imported }} · 跳过重复 {{ job.skippedDuplicate }} · 错误
-        {{ job.skippedError }}
+        {{ t('new' /* i18n: 新增 */) }} {{ job.imported }} ·
+        {{
+          t('hardcodedCSkippedDuplicates' /* i18n: 跳过重复 {count} */, {
+            count: job.skippedDuplicate,
+          })
+        }}
+        ·
+        {{ t('hardcodedCErrorCount' /* i18n: 错误 {count} */, { count: job.skippedError }) }}
       </p>
       <p v-if="job?.message" :class="job.code ? 'error' : 'muted'">
         {{ job.message }}
@@ -170,7 +181,7 @@
         v-if="job?.details?.length"
         class="details"
         tabindex="0"
-        :aria-label="t('7d5c465c0ed38d62')"
+        :aria-label="t('importDetails' /* i18n: 导入说明明细 */)"
       >
         <li v-for="(line, index) in job.details" :key="index">
           {{ line }}
@@ -180,11 +191,17 @@
         {{ errorMessage }}
       </p>
       <div class="actions">
+        <span v-if="busy && (cancelling || job?.cancelRequested)">
+          {{ t('finishingCurrentImport' /* i18n: 正在结束已开始的导入项… */) }}
+        </span>
+        <n-button v-else-if="busy && job?.cancelable" @click="cancelImport">
+          {{ t('cancel' /* i18n: 取消 */) }}
+        </n-button>
         <n-button v-if="job?.status === 'done'" :disabled="busy" @click="reviewOpen = true">
-          {{ t('0dd57b04d280822e') }}
+          {{ t('viewSuggestions' /* i18n: 查看建议 */) }}
         </n-button>
         <n-button :disabled="busy" @click="close">
-          {{ t('cb8e5f254d1dac91') }}
+          {{ t('done' /* i18n: 完成 */) }}
         </n-button>
       </div>
     </div>
@@ -193,24 +210,19 @@
 </template>
 
 <script setup lang="ts">
+import TaskProgress from '@/components/TaskProgress.vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, onMounted, ref } from 'vue'
-import {
-  NModal,
-  NButton,
-  NCheckbox,
-  NRadio,
-  NRadioGroup,
-  NSelect,
-  NSpace,
-  NProgress,
-} from 'naive-ui'
+import { NModal, NButton, NCheckbox, NRadio, NRadioGroup, NSelect, NSpace } from 'naive-ui'
 import { notify } from '@/application/notify'
 import SuggestionReview from '@/components/SuggestionReview/index.vue'
+import ImportPlanPreview from './ImportPlanPreview.vue'
+import ImportPlanEditor from './ImportPlanEditor.vue'
+import ImportRulesPanel from './ImportRulesPanel.vue'
+import type { ImportPreview } from '@/hooks/useLibraryImport'
 import { getImportSettings, saveImportSettings } from '@/infrastructure/http/suggestions'
 import { ENABLED_IMPORT_TYPES, useLibraryImport } from '@/hooks/useLibraryImport'
-import type { PreviewExtra } from '@/infrastructure/http'
 import { SourceKind } from '@/domain'
 const {
   visible,
@@ -220,12 +232,15 @@ const {
   storageKind,
   timelineVisible,
   mapVisible,
+  supportsPhotoViews,
   categoryIds,
   tagIds,
   categoryOptions,
   tagOptions,
   job,
   busy,
+  cancelling,
+  cancelImport,
   errorMessage,
   allowsFileSource,
   allowsMultipleStorage,
@@ -234,20 +249,33 @@ const {
   goSource,
   pickAndImport,
   preview,
+  previewPath,
+  needsPlan,
   previewStructure,
 } = useLibraryImport()
-const isTimelineMedia = computed(
-  () => resourceType.value === 'image' || resourceType.value === 'video',
+const editingDraft = ref<string | null>(null)
+const editing = computed(
+  () => !!editingDraft.value && editingDraft.value === preview.value?.draftId,
 )
+function adoptRevision(plan: ImportPreview) {
+  preview.value = plan
+  errorMessage.value = ''
+  editingDraft.value = null
+}
 const reviewOpen = ref(false)
 const aiTitle = ref(false)
+const savingPolicy = ref(false)
 async function onAiTitleChange(checked: boolean): Promise<void> {
+  savingPolicy.value = true
   aiTitle.value = checked
   try {
     await saveImportSettings(checked)
+    preview.value = null
   } catch {
     aiTitle.value = !checked
-    notify.toast.error(t('ebc5a38cde36cea3'))
+    notify.toast.error(t('failedToSaveTheAiCleanup' /* i18n: 保存 AI 清洗开关失败 */))
+  } finally {
+    savingPolicy.value = false
   }
 }
 onMounted(async () => {
@@ -257,14 +285,13 @@ onMounted(async () => {
     aiTitle.value = false
   }
 })
-const isMapMedia = computed(() => resourceType.value === 'image' || resourceType.value === 'video')
 const percent = computed(() => {
-  if (!job.value) return busy.value ? 10 : 0
+  if (!job.value) return null
   // 后端按阶段折算（校验 30% / 复制 60% / 封面 10%），复制阶段按字节推进
   if (typeof job.value.percent === 'number' && job.value.percent > 0) {
     return Math.min(100, Math.round(job.value.percent))
   }
-  if (job.value.total <= 0) return busy.value ? 10 : 0
+  if (job.value.total <= 0) return null
   return Math.min(100, Math.round((job.value.done / job.value.total) * 100))
 })
 
@@ -278,7 +305,7 @@ const speedLabel = computed(() => {
   }
   if (current.etaSeconds && current.etaSeconds > 0) {
     parts.push(
-      t('a1124255380d3806', {
+      t('aboutName1Left' /* i18n: 剩余约 {name1} */, {
         name1: formatEta(current.etaSeconds),
       }),
     )
@@ -289,31 +316,36 @@ function formatEta(seconds: number): string {
   const minutes = Math.floor(seconds / 60)
   const rest = Math.round(seconds % 60)
   if (minutes <= 0)
-    return t('a612b00ad5916e6e', {
+    return t('name1Sec' /* i18n: {name1} 秒 */, {
       name1: rest,
     })
   if (minutes < 60)
-    return t('bf961ce10ff89c08', {
+    return t('name1MinName2Sec' /* i18n: {name1} 分 {name2} 秒 */, {
       name1: minutes,
       name2: rest,
     })
-  return t('beb9fb54c967e6d1', {
+  return t('name1HrName2Min' /* i18n: {name1} 小时 {name2} 分 */, {
     name1: Math.floor(minutes / 60),
     name2: minutes % 60,
   })
 }
 const phaseLabel = computed(() => {
-  if (errorMessage.value) return t('5f063c7ceefe33a9')
-  if (!job.value) return busy.value ? t('69fdece7fcace8a1') : t('5e23ebd2b9666a70')
-  if (job.value.status === 'done' && job.value.skippedError) return t('5f063c7ceefe33a9')
-  if (job.value.status === 'done') return t('a7fe6e11556ad073')
-  if (job.value.phase === 'copy') return t('c7b3675bc14fe0ab')
-  if (job.value.phase === 'probe') return t('8935c7333172958b')
-  if (job.value.phase === 'hash') return t('b5be3b40ca4d8b2b')
-  if (job.value.phase === 'cover') return t('f601a2de699af950')
-  if (job.value.phase === 'thumb') return t('89848da52a0293ec')
-  if (job.value.phase === 'index') return t('77873bb30fb60ac4')
-  return t('5390d1dd9f0be3c0')
+  if (job.value?.status === 'cancelled') return t('importCancelled' /* i18n: 导入已停止 */)
+  if (errorMessage.value) return t('importFinished' /* i18n: 导入结束 */)
+  if (!job.value)
+    return busy.value
+      ? t('preparing' /* i18n: 正在准备… */)
+      : t('waitingForSelection' /* i18n: 等待选择 */)
+  if (job.value.status === 'done' && job.value.skippedError)
+    return t('importFinished' /* i18n: 导入结束 */)
+  if (job.value.status === 'done') return t('importComplete' /* i18n: 导入完成 */)
+  if (job.value.phase === 'copy') return t('copying' /* i18n: 正在复制… */)
+  if (job.value.phase === 'probe') return t('computingMetadata' /* i18n: 正在计算元数据… */)
+  if (job.value.phase === 'hash') return t('verifyingFiles' /* i18n: 正在校验文件… */)
+  if (job.value.phase === 'cover') return t('generatingCovers' /* i18n: 正在生成封面… */)
+  if (job.value.phase === 'thumb') return t('generatingThumbnails' /* i18n: 正在生成缩略图… */)
+  if (job.value.phase === 'index') return t('addingToScrapeQueue' /* i18n: 正在加入抓取队列… */)
+  return t('importing' /* i18n: 正在导入… */)
 })
 function onShow(show: boolean): void {
   if (!show) close()
@@ -324,24 +356,10 @@ defineExpose({
 </script>
 
 <style scoped lang="less">
-.wizard-preview {
-  margin: 12px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--sm-color-border);
-  border-radius: 8px;
-  max-height: 260px;
-  overflow: auto;
+.wizard-source-error {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
-.wizard-preview__season {
-  margin-bottom: 8px;
-  font-size: 12px;
-}
-.wizard-preview__season ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
-  columns: 3;
-}
-
 .wizard-step {
   display: flex;
   flex-direction: column;

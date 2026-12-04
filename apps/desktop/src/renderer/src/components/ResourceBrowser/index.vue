@@ -10,16 +10,15 @@
       {{ batchMessage }}
     </p>
     <div v-if="loading && items.length === 0" class="resource-browser__state">
-      {{ t('069aa5c9b5a69ca9') }}
+      {{ t('loading' /* i18n: 加载中… */) }}
     </div>
     <div v-else-if="error && items.length === 0" class="resource-browser__state">
-      <p>{{ t('3fbe92d3df9e69a8') }}</p>
+      <p>{{ t('failedToLoad' /* i18n: 加载失败 */) }}</p>
       <button type="button" class="resource-browser__retry" @click="reset">
-        {{ t('a1b7385e20997749') }}
+        {{ t('retry' /* i18n: 重试 */) }}
       </button>
     </div>
     <EmptyGuide v-else-if="!loading && total === 0" :hint="resolvedEmptyHint" />
-    <!-- 根据类型判断显示什么资源 --->
     <JustifiedMediaGrid
       v-else-if="useJustified"
       class="resource-browser__grid"
@@ -43,16 +42,19 @@
       @card-dbl-click="openSeriesPage"
     >
       <template #footer>
-        <span v-if="loadingMore">{{ t('069aa5c9b5a69ca9') }}</span>
+        <span v-if="loadingMore">{{ t('loading' /* i18n: 加载中… */) }}</span>
         <button
           v-else-if="error && items.length > 0"
           type="button"
           class="resource-browser__retry"
           @click="loadMore"
         >
-          {{ t('38729dbc5201ec49') }}
+          {{ t('failedToLoadClickToRetry' /* i18n: 加载失败，点击重试 */) }}
         </button>
-        <span v-else-if="!hasMore && total > 0">{{ t('e8ebf6ac2b49613b') }} {{ total }} 项</span>
+        <span v-else-if="!hasMore && total > 0"
+          >{{ t('allLoaded' /* i18n: 已加载全部 */) }}
+          {{ t('hardcodedCItemCount' /* i18n: {count} 项 */, { count: total }) }}</span
+        >
       </template>
     </VirtualGrid>
   </div>
@@ -70,19 +72,21 @@ import BrowseControls from '@/components/BrowseControls/index.vue'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useViewOptionsStore } from '@/application/stores/viewOptions'
 import { useResourcePage } from '@/hooks/useResourcePage'
-import { useResourceHandle } from '@/hooks/useResourceHandle'
+import { collectTrashedIds, useResourceHandle } from '@/hooks/useResourceHandle'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore, type LibraryInvalidation } from '@/application/stores/library'
 import { useShellBatchStore } from '@/application/stores/shellBatch'
-import { getResources, resolveCardImageUrl } from '@/infrastructure/http'
+import { resolveCardImageUrl } from '@/infrastructure/http'
 import {
   consumeKindOf,
   isCollectionCard,
+  isSeriesResourceType,
   TYPE_PROFILES,
   type PhotoTile,
   type ResourceStatus,
   type ResourceType,
 } from '@/domain'
+import { capabilityFor, photoViewScopeFor } from '@/domain/capabilities'
 import type { ResourceBatchAction } from '@/infrastructure/http'
 import { openResource } from '@/infrastructure/consume/consumeResource'
 import { PlayerByConsume } from '@/infrastructure/consume/players'
@@ -116,13 +120,17 @@ const viewOptions = useViewOptionsStore()
 const session = computed(() => browse.ensure(props.type, props.status))
 const searchPlaceholder = computed(() =>
   props.type
-    ? t('c5e72ee58a7fa0a8')
+    ? t('searchInThisCategory' /* i18n: 在本类中搜索 */)
     : isTrash.value
-      ? t('55132e7b860a1919')
-      : t('b46d72ad8a6bff81'),
+      ? t('searchInRecycleBin' /* i18n: 在回收站中搜索 */)
+      : t('filterResults' /* i18n: 在结果中筛选 */),
 )
 const resolvedEmptyHint = computed(() =>
-  session.value.q.trim() || session.value.tagIds.length ? t('fddca53e3a773ecc') : props.emptyHint,
+  session.value.q.trim() || session.value.tagIds.length
+    ? t(
+        'noMatchesSearchScopeTitleAuthor' /* i18n: 无匹配 · 搜索范围：标题 / 作者 / 描述 / 分类 / 标签 / 文件名 */,
+      )
+    : props.emptyHint,
 )
 const { selectedIds, selectedId } = storeToRefs(selection)
 const { batchMode, message: batchMessage, busy: batchBusy } = storeToRefs(shellBatch)
@@ -168,7 +176,9 @@ function unbindPagers(): void {
     if (kind) PlayerByConsume[kind].unbindPager?.()
   }
 }
-const useJustified = computed(() => props.type === 'image' || props.timelineMedia === true)
+const useJustified = computed(
+  () => props.timelineMedia || capabilityFor(props.type)?.browseLayout === 'justified',
+)
 const gridSelectedIds = computed(() => {
   if (batchMode.value) return selectedIds.value
   return selectedId.value === null ? [] : [selectedId.value]
@@ -208,7 +218,7 @@ function handleCardClick(event: MouseEvent, itemId: number | undefined): void {
 function openSeriesPage(itemId: number | undefined): boolean {
   const item = items.value.find((row) => row.id === itemId)
   if (!item || isCollectionCard(item)) return false
-  if (item.type !== 'anime' && item.type !== 'av') return false
+  if (!isSeriesResourceType(item.type)) return false
   void router.push(`/series/${itemId}`)
   return true
 }
@@ -237,7 +247,7 @@ async function runBatch(
 ): Promise<boolean> {
   const ids = [...selectedIds.value]
   if (ids.length === 0) {
-    batchMessage.value = t('727394353f6aa5ee')
+    batchMessage.value = t('noResourcesSelected' /* i18n: 没有选中的资源 */)
     return false
   }
   const live = shellBatch.ticket()
@@ -281,11 +291,11 @@ async function runBatch(
     if (action === 'add_tags') {
       batchMessage.value =
         failed > 0
-          ? t('ae48bf43e4bf192e', {
+          ? t('taggedName1ItemsName2Failed' /* i18n: 已为 {name1} 项添加标签，失败 {name2} 项 */, {
               name1: ok,
               name2: failed,
             })
-          : t('34109c2909ba6221', {
+          : t('taggedName1Items' /* i18n: 已为 {name1} 项添加标签 */, {
               name1: ok,
             })
       if (failed === 0) selection.clear()
@@ -293,45 +303,26 @@ async function runBatch(
       if (failed === 0) shellBatch.exit()
       batchMessage.value =
         failed > 0
-          ? t('8011b10bd9d14233', {
+          ? t('doneName1FailedName2' /* i18n: 完成 {name1} 项，失败 {name2} 项 */, {
               name1: ok,
               name2: failed,
             })
-          : t('c73167b0bad9dc04', {
+          : t('completedName1Items' /* i18n: 已完成 {name1} 项 */, {
               name1: ok,
             })
     }
     return ok > 0 && failed === 0
   } catch (err) {
     if (!shellBatch.isLive(live)) return false
-    batchMessage.value = t('28d9648850f997ee')
+    batchMessage.value = t('bulkOperationFailed' /* i18n: 批量操作失败 */)
     console.error(err)
     return false
   } finally {
     if (shellBatch.isLive(live)) batchBusy.value = false
   }
 }
-async function collectTrashedIds(): Promise<number[]> {
-  const ids: number[] = []
-  let afterCreatedAt: string | undefined
-  let afterId: number | undefined
-  for (;;) {
-    const page = await getResources({
-      status: 'trashed',
-      limit: BATCH_LIMIT,
-      afterCreatedAt,
-      afterId,
-    })
-    ids.push(...page.items.flatMap((item) => (item.id === undefined ? [] : [item.id])))
-    if (!page.hasMore || page.items.length === 0) break
-    afterCreatedAt = page.nextCreatedAt ?? page.items[page.items.length - 1]?.createdAt ?? undefined
-    afterId = page.nextId ?? page.items[page.items.length - 1]?.id
-    if (afterId === undefined) break
-  }
-  return ids
-}
 async function selectAllTrash(): Promise<void> {
-  const ids = await collectTrashedIds()
+  const ids = await collectTrashedIds(BATCH_LIMIT)
   selection.setSelection(ids)
 }
 async function emptyTrash(): Promise<void> {
@@ -339,7 +330,7 @@ async function emptyTrash(): Promise<void> {
   batchBusy.value = true
   batchMessage.value = ''
   try {
-    const ids = await collectTrashedIds()
+    const ids = await collectTrashedIds(BATCH_LIMIT)
     let failed = 0
     for (let i = 0; i < ids.length; i += BATCH_LIMIT) {
       const chunk = ids.slice(i, i + BATCH_LIMIT)
@@ -355,13 +346,13 @@ async function emptyTrash(): Promise<void> {
     if (!shellBatch.isLive(live)) return
     shellBatch.exit()
     if (failed > 0) {
-      batchMessage.value = t('3b346caa0aa7584a', {
+      batchMessage.value = t('name1ItemsFailedWhileEmptying' /* i18n: 清空时有 {name1} 项失败 */, {
         name1: failed,
       })
     }
   } catch (err) {
     if (!shellBatch.isLive(live)) return
-    batchMessage.value = t('b55addbfce48f92e')
+    batchMessage.value = t('failedToEmptyRecycleBin' /* i18n: 清空回收站失败 */)
     console.error(err)
   } finally {
     if (shellBatch.isLive(live)) batchBusy.value = false
@@ -448,7 +439,7 @@ const justifiedTiles = computed<PhotoTile[]>(() =>
       {
         id: item.id,
         title: item.title,
-        kind: item.type === 'video' ? 'video' : 'image',
+        kind: photoViewScopeFor(item.type) ?? 'image',
         width: primary?.width ?? null,
         height: primary?.height ?? null,
         duration: primary?.duration ?? null,
@@ -467,7 +458,7 @@ const gridItems = computed(() =>
           id: item.id,
           title: item.title,
           coverUrl: resolveCardImageUrl(item),
-          badge: t('b6c7fc58a1a46742', {
+          badge: t('collectionName1' /* i18n: 合集 · {name1} */, {
             name1: item.memberCount,
           }),
           selectable: false,
@@ -479,7 +470,7 @@ const gridItems = computed(() =>
         id: item.id,
         title: item.title,
         coverUrl: resolveCardImageUrl(item),
-        badge: item.scrapePending ? t('3f02cd7cf4b80181') : undefined,
+        badge: item.scrapePending ? t('candidates' /* i18n: 候选 */) : undefined,
       },
     ]
   }),

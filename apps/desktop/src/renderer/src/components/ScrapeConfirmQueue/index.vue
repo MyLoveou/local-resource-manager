@@ -2,22 +2,32 @@
   <n-modal
     :show="show"
     preset="card"
-    :title="title || (isSeason ? `刮削第 ${season} 季` : t('c5bb252a1d50098f'))"
+    :title="
+      title ||
+      (isSeason
+        ? t('hardcodedCScrapeSeasonTitle' /* i18n: 刮削第 {season} 季 */, { season })
+        : t('confirmMetadata' /* i18n: 确认元数据 */))
+    "
     style="width: 840px"
     @update:show="onShow"
   >
+    <n-button v-if="resourceIds.length === 1" size="small" :disabled="busy" @click="undoText">{{
+      t('undoTextScrape' /* i18n: 撤销上次标题和简介刮削 */)
+    }}</n-button>
     <p v-if="statusText" class="scrape-queue__status">
       {{ statusText }}
     </p>
     <div v-if="allowQuery" class="scrape-queue__bv">
       <n-input
         size="small"
-        :placeholder="queryPlaceholder || t('15c6eddba5aec76d')"
+        :placeholder="
+          queryPlaceholder || t('bvNumberAvNumberVideoLink' /* i18n: BV号、av、视频链接或名称 */)
+        "
         :value="queryInput"
         @update:value="queryInput = $event"
       />
       <n-button size="small" :disabled="busy" @click="research">
-        {{ t('a92a49e68085f7fe') }}
+        {{ t('searchAgainWithThese' /* i18n: 按此重新搜索 */) }}
       </n-button>
     </div>
     <div class="scrape-queue__split">
@@ -50,14 +60,14 @@
       />
     </div>
     <p v-if="preview && !hasApply" class="scrape-queue__status">
-      {{ t('254cf4cd00c2a90c') }}
+      {{ t('selectAtLeastOneFieldTo' /* i18n: 至少选择一项写入 */) }}
     </p>
     <template #footer>
       <n-button v-if="!isSeason" size="small" :disabled="busy" @click="skipAll">
-        {{ t('2049e087ff25b89a') }}
+        {{ t('skipAll' /* i18n: 全部跳过 */) }}
       </n-button>
       <n-button v-if="!isSeason" size="small" :disabled="busy" @click="skipOne">
-        {{ t('9df2c20c007d6f9d') }}
+        {{ t('skip' /* i18n: 跳过 */) }}
       </n-button>
       <n-button
         size="small"
@@ -66,7 +76,7 @@
         :disabled="!canConfirm"
         @click="confirmOne"
       >
-        {{ t('9e9f92afc9f5ad3c') }}
+        {{ t('confirm' /* i18n: 确认 */) }}
       </n-button>
     </template>
   </n-modal>
@@ -110,7 +120,24 @@ const emit = defineEmits<{
   'update:show': [boolean]
   applied: []
 }>()
+import { undoScrapedText } from '@/hooks/useScrapeUndo'
 const library = useLibraryStore()
+async function undoText() {
+  busy.value = true
+  try {
+    const count = await undoScrapedText(props.resourceIds[0], props.season)
+    notify.toast.info(
+      count
+        ? t('scrapeTextRestored' /* i18n: 已恢复刮削前的文案 */)
+        : t('noScrapeTextRestored' /* i18n: 没有可恢复的文案 */),
+    )
+    emit('applied')
+  } catch (e) {
+    notify.toast.error(String(e))
+  } finally {
+    busy.value = false
+  }
+}
 const queue = ref<number[]>([])
 const index = ref(0)
 const job = ref<ScrapeJob | null>(null)
@@ -201,7 +228,7 @@ async function loadPreview(candidateId: number): Promise<void> {
     if (mine !== gen) return
     preview.value = null
     notify.fromError(err, {
-      context: t('c59cbca35ad7e681'),
+      context: t('coverPreview' /* i18n: 封面预览 */),
     })
   }
 }
@@ -233,17 +260,17 @@ async function confirmOne(): Promise<void> {
     })
     notify.toast.success(
       isSeason.value
-        ? t('eb741fa117855d23', {
+        ? t('wroteSeasonName1' /* i18n: 已写入第 {name1} 季 */, {
             name1: props.season,
           })
-        : t('c1453fa8fb4cd4d5'),
+        : t('metadataWritten' /* i18n: 已写入元数据 */),
     )
     emit('applied')
     await advance()
   } catch (err) {
     if (mine !== gen) return
     notify.fromError(err, {
-      context: t('2a048463cde3a051'),
+      context: t('backfillMetadata' /* i18n: 回填元数据 */),
     })
     busy.value = false
   }
@@ -252,7 +279,7 @@ async function loadCurrent(): Promise<void> {
   const mine = gen
   const resourceId = queue.value[index.value]
   if (resourceId == null) return
-  statusText.value = t('9607cb00638f5c1e', {
+  statusText.value = t('itemName1Name2' /* i18n: 第 {name1} / {name2} 条 */, {
     name1: index.value + 1,
     name2: queue.value.length,
   })
@@ -274,13 +301,13 @@ async function loadCurrent(): Promise<void> {
     if (mine !== gen) return
     if (job.value.id == null) {
       busy.value = false
-      statusText.value = t('a5c01aea32cb4a74')
+      statusText.value = t('invalidTask' /* i18n: 任务无效 */)
       return
     }
     await waitUntilSettled(job.value.id, mine)
   } catch (err) {
     if (mine !== gen) return
-    statusText.value = err instanceof Error ? err.message : t('75240c084790a178')
+    statusText.value = err instanceof Error ? err.message : t('searchFailed' /* i18n: 搜索失败 */)
     busy.value = false
   }
 }
@@ -293,16 +320,19 @@ async function waitUntilSettled(jobId: number, mine: number): Promise<void> {
       if (mine !== gen) return
       job.value = row
       if (row.status === 'queued' || row.status === 'running') {
-        statusText.value = t('9ce1bc2048b77011', {
-          name1: index.value + 1,
-          name2: queue.value.length,
-        })
+        statusText.value = t(
+          'itemName1Name2Searching' /* i18n: 第 {name1} / {name2} 条 · 搜索中 */,
+          {
+            name1: index.value + 1,
+            name2: queue.value.length,
+          },
+        )
         pollTimer = setTimeout(() => void tick(), 400)
         return
       }
       busy.value = false
       if (row.status === 'failed') {
-        statusText.value = row.error || t('75240c084790a178')
+        statusText.value = row.error || t('searchFailed' /* i18n: 搜索失败 */)
         candidates.value = []
         return
       }
@@ -311,12 +341,15 @@ async function waitUntilSettled(jobId: number, mine: number): Promise<void> {
       const firstId = candidates.value.find((item) => item.id != null)?.id ?? null
       pickedId.value = firstId
       if (candidates.value.length === 0) {
-        statusText.value = t('93b8442400d6da41', {
-          name1: index.value + 1,
-          name2: queue.value.length,
-        })
+        statusText.value = t(
+          'itemName1Name2NoCandidates' /* i18n: 第 {name1} / {name2} 条 · 无候选 */,
+          {
+            name1: index.value + 1,
+            name2: queue.value.length,
+          },
+        )
       } else {
-        statusText.value = t('9607cb00638f5c1e', {
+        statusText.value = t('itemName1Name2' /* i18n: 第 {name1} / {name2} 条 */, {
           name1: index.value + 1,
           name2: queue.value.length,
         })
@@ -324,7 +357,7 @@ async function waitUntilSettled(jobId: number, mine: number): Promise<void> {
     } catch (err) {
       if (mine !== gen) return
       busy.value = false
-      statusText.value = err instanceof Error ? err.message : t('75240c084790a178')
+      statusText.value = err instanceof Error ? err.message : t('searchFailed' /* i18n: 搜索失败 */)
     }
   }
   await tick()
@@ -339,7 +372,9 @@ async function research(): Promise<void> {
   const resourceId = queue.value[index.value]
   const typed = queryInput.value.trim()
   if (resourceId == null || !typed) {
-    notify.toast.warning(props.queryEmptyHint || t('0794159488f9fd94'))
+    notify.toast.warning(
+      props.queryEmptyHint || t('enterABvNumberLinkOr' /* i18n: 请填写 BV 号、链接或视频名称 */),
+    )
     return
   }
   clearPoll()
@@ -355,13 +390,13 @@ async function research(): Promise<void> {
     if (mine !== gen) return
     if (job.value.id == null) {
       busy.value = false
-      statusText.value = t('a5c01aea32cb4a74')
+      statusText.value = t('invalidTask' /* i18n: 任务无效 */)
       return
     }
     await waitUntilSettled(job.value.id, mine)
   } catch (err) {
     if (mine !== gen) return
-    statusText.value = err instanceof Error ? err.message : t('75240c084790a178')
+    statusText.value = err instanceof Error ? err.message : t('searchFailed' /* i18n: 搜索失败 */)
     busy.value = false
   }
 }

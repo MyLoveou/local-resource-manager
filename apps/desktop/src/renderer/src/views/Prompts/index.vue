@@ -6,30 +6,35 @@
         v-model:value="search"
         size="small"
         clearable
-        :placeholder="t('9166708bf17c06bd')"
+        :placeholder="
+          t('searchAllTagsChineseEnglishPinyin' /* i18n: 搜索全部标签：中文 / 英文 / 拼音 */)
+        "
         class="ps__search"
       />
       <n-select v-model:value="sortMode" size="small" class="ps__sort" :options="sortOptions" />
       <label class="ps__nsfw">
         <n-switch v-model:value="showNsfw" size="small" @update:value="saveNsfw" />
-        {{ t('22ee706c57940558') }}
+        {{ t('adult' /* i18n: 成人向 */) }}
       </label>
       <div class="ps__spacer" />
       <n-button size="small" :disabled="!positive" @click="copy(positive)">
-        {{ t('298baada9df4fdb4') }}
+        {{ t('copyPositive' /* i18n: 复制正面 */) }}
       </n-button>
       <n-button size="small" :disabled="!negative" @click="copy(negative)">
-        {{ t('1b63e762640a22ef') }}
+        {{ t('copyNegative' /* i18n: 复制负面 */) }}
       </n-button>
       <n-button size="small" type="primary" :disabled="!positive" @click="saveOpen = true">
-        {{ t('9fe16103b2e338ac') }}
+        {{ t('save' /* i18n: 保存 */) }}
       </n-button>
       <n-button size="small" quaternary :disabled="!hasAny" @click="clearAll">
-        {{ t('e545eddc51d2184d') }}
+        {{ t('clear' /* i18n: 清空 */) }}
+      </n-button>
+      <n-button size="small" quaternary @click="libraryOpen = true">
+        {{ t('promptLibrary' /* i18n: 提示词库 */) }}
       </n-button>
       <n-dropdown trigger="click" :options="transferOptions" @select="onTransfer">
         <n-button size="small" quaternary>
-          {{ t('44131b16bcc0f48b') }}
+          {{ t('importExport' /* i18n: 导入导出 */) }}
         </n-button>
       </n-dropdown>
       <input
@@ -49,9 +54,9 @@
     </header>
 
     <div v-if="!libraryReady" class="ps__notice">
-      {{ t('3d4711cb35d4d5d4') }}
+      {{ t('theBuiltInLibraryHasnT' /* i18n: 内置库尚未导入，当前只能使用已保存的提示词。 */) }}
       <button type="button" class="ps__link" @click="libInput?.click()">
-        {{ t('1e1e2aee4b3a7976') }}
+        {{ t('importBuiltInLibrary' /* i18n: 导入内置库 */) }}
       </button>
     </div>
 
@@ -102,17 +107,22 @@
         @refresh-saves="loadSaves"
         @load-save="loadSave"
         @remove-save="removeSave"
+        @copy-save="copySave"
+        @pin-save="pinSave"
       />
     </div>
 
     <n-modal
       v-model:show="saveOpen"
       preset="card"
-      :title="t('26089ca76f7a6f03')"
+      :title="t('savePrompt' /* i18n: 保存提示词 */)"
       :style="{ width: '460px' }"
       class="ps__modal"
     >
-      <n-input v-model:value="saveTitle" :placeholder="t('44d0cedb371b152d')" />
+      <n-input
+        v-model:value="saveTitle"
+        :placeholder="t('nameThisPrompt' /* i18n: 给这条提示词起个名字 */)"
+      />
       <div class="ps__attach">
         <input
           ref="fileInput"
@@ -122,26 +132,32 @@
           @change="onPickImage"
         />
         <n-button size="tiny" @click="pickImage">
-          {{ t('5c7ccbaedd21699a') }}
+          {{ t('selectStylePreviewImage' /* i18n: 选择风格预览图 */) }}
         </n-button>
         <img v-if="draftImage" class="ps__preview" :src="draftImage" alt="" />
         <button v-if="draftImage" type="button" class="ps__preview-x" @click="draftImage = ''">
           ×
         </button>
         <span class="ps__muted"
-          >{{ pos.length }} {{ t('bcbddd9e5cec2741') }} {{ neg.length }} 负面 ·
+          >{{ pos.length }} {{ t('positive2' /* i18n: 正向 · */) }} {{ neg.length }} 负面 ·
           {{ modelLabel }}</span
         >
       </div>
       <div class="ps__modal-actions">
         <n-button size="small" @click="saveOpen = false">
-          {{ t('76882f60d46d99d1') }}
+          {{ t('cancel' /* i18n: 取消 */) }}
         </n-button>
         <n-button size="small" type="primary" :loading="saving" @click="doSave">
-          {{ t('9fe16103b2e338ac') }}
+          {{ t('save' /* i18n: 保存 */) }}
         </n-button>
       </div>
     </n-modal>
+
+    <PromptLibraryDrawer
+      v-model:show="libraryOpen"
+      @load-history="onLoadHistory"
+      @apply-preset="onApplyPreset"
+    />
   </div>
 </template>
 
@@ -155,6 +171,7 @@ import {
   getPromptLibrary,
   getPromptSettings,
   listPromptSaves,
+  type PromptHistoryItem,
   type PromptLibrary,
   type PromptSave,
 } from '@/infrastructure/http/prompts'
@@ -163,6 +180,7 @@ import type { StageTag } from '@/components/PromptStage/index.vue'
 import { compact, compose, pinyinOf, trimEnd, type PickedTag } from '@/domain/prompts/format'
 import PromptComposer from '@/components/PromptComposer/index.vue'
 import PromptStage from '@/components/PromptStage/index.vue'
+import PromptLibraryDrawer from '@/components/Prompts/PromptLibraryDrawer.vue'
 import { persistShowNsfw } from '@/domain/prompts/settings'
 import { usePromptTransfer } from '@/hooks/usePromptTransfer'
 interface Tag {
@@ -184,6 +202,7 @@ const limit = ref(PAGE)
 const pos = ref<PickedTag[]>([])
 const neg = ref<PickedTag[]>([])
 const saves = ref<PromptSave[]>([])
+const libraryOpen = ref(false)
 const libraryReady = computed(() => {
   const lib = library.value
   if (!lib) return true
@@ -191,11 +210,11 @@ const libraryReady = computed(() => {
 })
 const sortOptions = [
   {
-    label: t('b153522fb04d92d9'),
+    label: t('byPopularity' /* i18n: 按热度 */),
     value: 'hot',
   },
   {
-    label: t('656d57b8d3c93cc9'),
+    label: t('byName' /* i18n: 按名称 */),
     value: 'name',
   },
 ]
@@ -222,27 +241,27 @@ const navGroups = computed(() => {
   const danbooruItems = [
     {
       id: 'danbooru:general',
-      name: t('ace228767a9c3ea0'),
+      name: t('popularTags' /* i18n: 热门标签 */),
       icon: '📚',
     },
     {
       id: 'danbooru:artist',
-      name: t('5a278a78f832344f'),
+      name: t('artist' /* i18n: 画师 */),
       icon: '🎨',
     },
     {
       id: 'danbooru:character',
-      name: t('f20d0caa37bfee65'),
+      name: t('characters' /* i18n: 角色 */),
       icon: '🎭',
     },
     {
       id: 'danbooru:copyright',
-      name: t('45fcf54cec4af4ba'),
+      name: t('works' /* i18n: 作品 */),
       icon: '📺',
     },
     {
       id: 'danbooru:meta',
-      name: t('a200e746734f9a5a'),
+      name: t('metadata' /* i18n: 元信息 */),
       icon: '🏷',
     },
   ].map((item) => ({
@@ -255,7 +274,7 @@ const navGroups = computed(() => {
       items: danbooruItems,
     },
     {
-      label: t('730257655e94d9c4'),
+      label: t('builtInTags' /* i18n: 内置标签 */),
       items: builtinCategories.value.map((item) => ({
         id: item.id,
         name: item.name,
@@ -266,12 +285,12 @@ const navGroups = computed(() => {
   ]
 })
 const stageTitle = computed(() => {
-  if (search.value.trim()) return t('8485531ca42de244')
+  if (search.value.trim()) return t('searchResults' /* i18n: 搜索结果 */)
   for (const group of navGroups.value) {
     const found = group.items.find((item) => item.id === category.value)
     if (found) return `${found.icon} ${found.name}`
   }
-  return t('48626949531bd197')
+  return t('tags' /* i18n: 标签 */)
 })
 
 /** 当前分类或全局搜索得到的完整列表（未排序未分页） */
@@ -385,14 +404,14 @@ async function copy(text: string): Promise<void> {
   if (!text) return
   try {
     await navigator.clipboard.writeText(text)
-    notify.toast.success(t('80eb9e84d4cbff26'))
+    notify.toast.success(t('copied' /* i18n: 已复制 */))
     await addPromptHistory({
       model: model.value,
       positive: positive.value,
       negative: negative.value,
     })
   } catch {
-    notify.toast.error(t('951f24af29504710'))
+    notify.toast.error(t('copyFailed' /* i18n: 复制失败 */))
   }
 }
 async function loadSaves(): Promise<void> {
@@ -403,7 +422,9 @@ async function loadSaves(): Promise<void> {
   }
 }
 async function saveNsfw(value: boolean): Promise<void> {
-  await persistShowNsfw(value).catch(() => notify.toast.error(t('6f2172100016c9b8')))
+  await persistShowNsfw(value).catch(() =>
+    notify.toast.error(t('failedToSaveSettings' /* i18n: 设置保存失败 */)),
+  )
 }
 const {
   saveOpen,
@@ -421,8 +442,26 @@ const {
   onImportFile,
   doSave,
   loadSave,
+  loadPrompt,
+  applyPreset,
   removeSave,
+  copySave,
+  pinSave,
 } = usePromptTransfer({ model, tab, pos, neg, positive, negative, saves, library, loadSaves })
+
+/** 从历史记录载入正/负向，并把分页重置回首页。 */
+function onLoadHistory(item: PromptHistoryItem): void {
+  loadPrompt(item)
+  limit.value = PAGE
+  libraryOpen.value = false
+}
+
+/** 把预设 tags 推进正向区，并把分页重置回首页。 */
+function onApplyPreset(text: string): void {
+  applyPreset(text)
+  limit.value = PAGE
+  libraryOpen.value = false
+}
 
 onMounted(async () => {
   try {
@@ -430,7 +469,7 @@ onMounted(async () => {
     const settings = await getPromptSettings()
     showNsfw.value = Boolean(settings.showNsfw)
   } catch {
-    notify.toast.error(t('359436683f677cb7'))
+    notify.toast.error(t('failedToLoadBuiltInLibrary' /* i18n: 内置库加载失败 */))
   }
   await loadSaves()
 })
@@ -531,11 +570,11 @@ onMounted(async () => {
 }
 
 .ps__nav:hover {
-  background: var(--sm-color-bg-muted, #f3f4f6);
+  background: var(--sm-color-bg-muted);
 }
 
 .ps__nav.is-active {
-  background: var(--sm-color-bg-muted, #e9edf3);
+  background: var(--sm-color-bg-muted);
   font-weight: 600;
 }
 
@@ -779,7 +818,7 @@ onMounted(async () => {
 }
 
 .ps__thumb--empty {
-  background: var(--sm-color-bg-muted, #f3f4f6);
+  background: var(--sm-color-bg-muted);
 }
 
 .ps__save-name {
@@ -799,7 +838,7 @@ onMounted(async () => {
 }
 
 .ps__save-name:hover {
-  background: var(--sm-color-bg-muted, #f3f4f6);
+  background: var(--sm-color-bg-muted);
 }
 </style>
 

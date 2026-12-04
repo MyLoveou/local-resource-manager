@@ -5,7 +5,7 @@ import { t } from '@/i18n'
 import { RESOURCE_TYPE_LABEL } from '@/domain/mediaTypes'
 export const typeMap: Record<string, string> = {
   ...RESOURCE_TYPE_LABEL,
-  audio: t('b1ace8d5fb6a30ce'),
-  document: t('81164494fe46aad0'),
-  other: t('752da29a7adf0406'),
+  audio: t('audio' /* i18n: 音频 */),
+  document: t('documents' /* i18n: 文档 */),
+  other: t('other' /* i18n: 其他 */),
 }

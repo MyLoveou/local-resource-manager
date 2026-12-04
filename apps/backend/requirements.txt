@@ -13,3 +13,5 @@ watchdog
 numpy
 onnxruntime
 tokenizers
+rapidocr==3.10.0
+opencv-python-headless>=4.10

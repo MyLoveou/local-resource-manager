@@ -51,11 +51,14 @@ export async function importLibrary(file: File): Promise<string> {
   const text = await file.text()
   const payload = JSON.parse(text) as Record<string, unknown>
   const result = await importPromptLibrary(payload)
-  return t('a6d1e2bc25a918c0', {
-    name1: result.categories,
-    name2: result.characters,
-    name3: result.presets,
-    name4: result.templates,
-    name5: result.danbooru,
-  })
+  return t(
+    'builtInLibraryImportedCategoriesName1' /* i18n: 内置库已导入：分类 {name1} · 角色 {name2} · 预设 {name3} · 模板 {name4} · Danbooru {name5} */,
+    {
+      name1: result.categories,
+      name2: result.characters,
+      name3: result.presets,
+      name4: result.templates,
+      name5: result.danbooru,
+    },
+  )
 }

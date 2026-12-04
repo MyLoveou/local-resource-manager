@@ -10,9 +10,10 @@ import { createWorkNote, deleteWorkNote } from '@/infrastructure/http/workbench'
 import { useLibraryStore } from '@/application/stores/library'
 import { t } from '@/i18n'
 import type { Resource, ResourceTodo } from '@/domain'
+import type { CaptureInfoPanelSelection } from './useInfoPanelSelection'
 
 export function useInfoPanelTodos(deps: {
-  selectedId: Ref<number | null>
+  captureSelection: CaptureInfoPanelSelection
   resource: Ref<Resource | null>
   errorMessage: Ref<string>
 }) {
@@ -53,18 +54,19 @@ export function useInfoPanelTodos(deps: {
   }
 
   async function submitTodo(): Promise<void> {
-    const id = deps.selectedId.value
+    const target = deps.captureSelection()
     const text = todoInput.value.trim()
-    if (id === null || !text) return
+    if (!target || !text) return
     todoBusy.value = true
     deps.errorMessage.value = ''
     try {
-      const updated = await addTodo(id, text)
-      if (deps.selectedId.value !== id) return
+      const updated = await addTodo(target.id, text)
+      if (!target.isCurrent()) return
       deps.resource.value = updated
       todoInput.value = ''
     } catch (error) {
-      deps.errorMessage.value = t('4561215246f41bc5')
+      if (target.isCurrent())
+        deps.errorMessage.value = t('failedToAddToDo' /* i18n: 添加待办失败 */)
       console.error(error)
     } finally {
       todoBusy.value = false
@@ -72,17 +74,18 @@ export function useInfoPanelTodos(deps: {
   }
 
   async function renameTodo(todo: ResourceTodo, content: string): Promise<void> {
-    const id = deps.selectedId.value
+    const target = deps.captureSelection()
     const text = content.trim()
-    if (id === null || todo.id == null || !text || text === todo.content) return
+    if (!target || todo.id == null || !text || text === todo.content) return
     todoBusy.value = true
     deps.errorMessage.value = ''
     try {
-      const updated = await patchTodo(id, todo.id, { content: text })
-      if (deps.selectedId.value !== id) return
+      const updated = await patchTodo(target.id, todo.id, { content: text })
+      if (!target.isCurrent()) return
       deps.resource.value = updated
     } catch (error) {
-      deps.errorMessage.value = t('c4141d3d7997af8e')
+      if (target.isCurrent())
+        deps.errorMessage.value = t('failedToUpdateToDo' /* i18n: 更新待办失败 */)
       console.error(error)
     } finally {
       todoBusy.value = false
@@ -90,16 +93,17 @@ export function useInfoPanelTodos(deps: {
   }
 
   async function toggleTodo(todo: ResourceTodo, done: boolean): Promise<void> {
-    const id = deps.selectedId.value
-    if (id === null || todo.id == null) return
+    const target = deps.captureSelection()
+    if (!target || todo.id == null) return
     todoBusy.value = true
     deps.errorMessage.value = ''
     try {
-      const updated = await patchTodo(id, todo.id, { done })
-      if (deps.selectedId.value !== id) return
+      const updated = await patchTodo(target.id, todo.id, { done })
+      if (!target.isCurrent()) return
       deps.resource.value = updated
     } catch (error) {
-      deps.errorMessage.value = t('c4141d3d7997af8e')
+      if (target.isCurrent())
+        deps.errorMessage.value = t('failedToUpdateToDo' /* i18n: 更新待办失败 */)
       console.error(error)
     } finally {
       todoBusy.value = false
@@ -107,16 +111,17 @@ export function useInfoPanelTodos(deps: {
   }
 
   async function removeTodoRow(todo: ResourceTodo): Promise<void> {
-    const id = deps.selectedId.value
-    if (id === null || todo.id == null) return
+    const target = deps.captureSelection()
+    if (!target || todo.id == null) return
     todoBusy.value = true
     deps.errorMessage.value = ''
     try {
-      const updated = await removeTodo(id, todo.id)
-      if (deps.selectedId.value !== id) return
+      const updated = await removeTodo(target.id, todo.id)
+      if (!target.isCurrent()) return
       deps.resource.value = updated
     } catch (error) {
-      deps.errorMessage.value = t('6fe205bc1d6daefe')
+      if (target.isCurrent())
+        deps.errorMessage.value = t('failedToDeleteToDo' /* i18n: 删除待办失败 */)
       console.error(error)
     } finally {
       todoBusy.value = false
@@ -124,33 +129,43 @@ export function useInfoPanelTodos(deps: {
   }
 
   async function addNote(): Promise<void> {
-    const id = deps.resource.value?.id
-    if (id == null || noteBusy.value) return
+    const target = deps.captureSelection()
+    if (!target || noteBusy.value) return
     if (!noteTitle.value.trim() && !noteContent.value.trim()) return
     noteBusy.value = true
     deps.errorMessage.value = ''
     try {
-      deps.resource.value = await createWorkNote(id, noteTitle.value, noteContent.value)
-      noteTitle.value = ''
-      noteContent.value = ''
+      const updated = await createWorkNote(target.id, noteTitle.value, noteContent.value)
+      if (target.isCurrent()) {
+        deps.resource.value = updated
+        noteTitle.value = ''
+        noteContent.value = ''
+      }
       library.invalidate({ resources: ['work_directory'], home: true })
     } catch (error) {
-      deps.errorMessage.value = error instanceof Error ? error.message : t('85018b5ca3dc7daa')
+      if (target.isCurrent()) {
+        deps.errorMessage.value =
+          error instanceof Error ? error.message : t('failedToSaveNote' /* i18n: 备注保存失败 */)
+      }
     } finally {
       noteBusy.value = false
     }
   }
 
   async function removeNote(noteId: string): Promise<void> {
-    const id = deps.resource.value?.id
-    if (id == null || noteBusy.value) return
+    const target = deps.captureSelection()
+    if (!target || noteBusy.value) return
     noteBusy.value = true
     deps.errorMessage.value = ''
     try {
-      deps.resource.value = await deleteWorkNote(id, noteId)
+      const updated = await deleteWorkNote(target.id, noteId)
+      if (target.isCurrent()) deps.resource.value = updated
       library.invalidate({ resources: ['work_directory'], home: true })
     } catch (error) {
-      deps.errorMessage.value = error instanceof Error ? error.message : t('97b0e0954b3f5e4b')
+      if (target.isCurrent()) {
+        deps.errorMessage.value =
+          error instanceof Error ? error.message : t('failedToDeleteNote' /* i18n: 备注删除失败 */)
+      }
     } finally {
       noteBusy.value = false
     }

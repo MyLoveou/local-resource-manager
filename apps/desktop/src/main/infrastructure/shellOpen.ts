@@ -165,7 +165,7 @@ export function registerShellOpenIpc(): void {
               ).url
             : payload
         if (typeof raw !== 'string' || !/^https:\/\//i.test(raw)) {
-          return fail(t('7037c525731d073a'))
+          return fail(t('onlyHttpsLinksAreSupported' /* i18n: 仅支持 HTTPS 链接 */))
         }
         await shell.openExternal(raw)
         return ok()
@@ -181,11 +181,12 @@ export function registerShellOpenIpc(): void {
         path?: string
       }
       const template = String(body?.template ?? '').trim()
-      if (!template.includes('{path}')) return failCommand(t('eed11fb321a8c323'))
+      if (!template.includes('{path}'))
+        return failCommand(t('commandMustIncludePath' /* i18n: 命令须包含 {path} */))
       const target = resolveExistingTarget(body.path)
       const tokens = template.split(/\s+/).map((token) => token.split('{path}').join(target))
       const exe = tokens[0]
-      if (!exe) return failCommand(t('d007723fcf699f15'))
+      if (!exe) return failCommand(t('commandIsEmpty' /* i18n: 命令为空 */))
       return await new Promise<
         | {
             ok: true
@@ -202,7 +203,15 @@ export function registerShellOpenIpc(): void {
         })
         child.once('error', (err) => {
           const code = (err as NodeJS.ErrnoException).code
-          resolve(failCommand(code === 'ENOENT' ? t('f9ada04d5218faa0') : err.message))
+          resolve(
+            failCommand(
+              code === 'ENOENT'
+                ? t(
+                    'commandNotFoundGoToSettings' /* i18n: 找不到命令，请到设置 → 消费渠道配置打开方式 */,
+                  )
+                : err.message,
+            ),
+          )
         })
         child.once('spawn', () => {
           child.unref()

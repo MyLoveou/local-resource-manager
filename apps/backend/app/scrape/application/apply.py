@@ -46,6 +46,9 @@ def catalog_summary(catalog: WorkCatalog | None) -> str | None:
     return catalog.original_title or catalog.name_cn or catalog.date or "已有档案"
 
 
+from app.scrape.application.text_undo import remember, snapshot
+
+
 async def apply_scrape_detail(
     resources: ResourceRepository,
     resource: Resource,
@@ -88,6 +91,7 @@ async def apply_scrape_detail(
                 raise RuntimeError("封面不在候选中")
             if not (is_user_locked(resource) and not replace_user_cover):
                 payload = await fetch_poster_bytes(poster)
+    before = await snapshot(resources._session, resource.id, None)
     if apply_title and detail.title.strip():
         resource.title = detail.title
     if apply_synopsis:
@@ -104,6 +108,7 @@ async def apply_scrape_detail(
     await resources.update(resource.id, resource, commit=False)
     if apply_tags and detail.tags:
         await resources.add_tags_union(resource.id, detail.tags, commit=False)
+    await remember(resources._session, resource.id, None, before)
     await resources.commit()
     # B 规则：作品级档案同时成为「第 1 季」的档案（仅当那季还没有自己的档案）
     if apply_catalog:
@@ -164,6 +169,7 @@ async def _apply_to_season(
     if resource.id is None:
         return
     session = resources._session
+    before = await snapshot(session, resource.id, season)
     catalog = detail.catalog
     payload = catalog.model_dump_json() if (apply_catalog and catalog is not None) else None
     cover_id = None
@@ -189,6 +195,7 @@ async def _apply_to_season(
             "season": season,
         },
     )
+    await remember(session, resource.id, season, before)
     await session.commit()
 
 

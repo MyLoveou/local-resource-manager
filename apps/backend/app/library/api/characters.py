@@ -10,7 +10,7 @@ from app.library.application.schemas import (
     CharacterPatch,
     WorkList,
 )
-from app.library.domain.models import Character, Collection
+from app.library.domain.models import Character, Collection, ResourceType
 from app.library.infrastructure.repositories import CharacterRepository, CollectionRepository
 from app.shared.db.db import get_session
 
@@ -29,9 +29,12 @@ def _collections(session: AsyncSession = Depends(get_session)) -> CollectionRepo
 async def list_characters(
     q: str | None = Query(default=None, max_length=200),
     work_id: int | None = Query(default=None, alias="workId"),
+    resource_type: ResourceType | None = Query(default=None, alias="type"),
     repo: CharacterRepository = Depends(_repo),
 ) -> CharacterList:
-    return CharacterList(items=await repo.list(q, work_id))
+    return CharacterList(
+        items=await repo.list(q, work_id, resource_type=resource_type.value if resource_type else None)
+    )
 
 
 @router.get("/works", response_model=WorkList)

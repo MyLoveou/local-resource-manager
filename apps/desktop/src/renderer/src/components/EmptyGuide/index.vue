@@ -16,7 +16,7 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 // defineProps 的默认值会被提升到 setup 之外，不能引用 t()
-const hintText = computed(() => props.hint || t('f3452e5056cdec1c'))
+const hintText = computed(() => props.hint || t('noResourcesYet' /* i18n: 暂无资源 */))
 </script>
 
 <style scoped lang="less">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { NConfigProvider, NMessageProvider } from 'naive-ui'
+import { NConfigProvider, NMessageProvider, darkTheme } from 'naive-ui'
 import MenuBar from '@/ui/layouts/MenuBar/index.vue'
 import ToolBar from '@/ui/layouts/ToolBar/index.vue'
 import UpdateBanner from '@/components/UpdateBanner/index.vue'
@@ -12,9 +12,7 @@ import VideoPlayerOverlay from '@/components/VideoPlayerOverlay/index.vue'
 import AudioPlayerOverlay from '@/components/AudioPlayerOverlay/index.vue'
 import ModelPreviewOverlay from '@/components/ModelPreviewOverlay/index.vue'
 import SuggestionBadge from '@/components/SuggestionBadge/index.vue'
-import { routes } from '@/router/route'
-import { menuFromRoutes } from '@/domain/menu'
-import { isSectionHidden } from '@/domain/visibility'
+import { menuFromCapabilities } from '@/domain/menu'
 import { useThemeStore } from '@/application/stores/theme'
 import { readNaiveOverrides } from '@/ui/theme/applyTheme'
 import { useWatchAutoRefresh } from '@/hooks/useWatchAutoRefresh'
@@ -23,11 +21,13 @@ const route = useRoute()
 // 通过路由参数匹配是否显示元数据面板
 const showInspector = computed(() => !route.path.startsWith('/prompts'))
 // 读取菜单项
-const menuItems = computed(() => menuFromRoutes(routes, isSectionHidden))
+const menuItems = computed(() => menuFromCapabilities())
 // 获取主题
 const theme = useThemeStore()
+const naiveTheme = computed(() =>
+  theme.pack.kind === 'builtin' && theme.pack.builtinId === 'dark' ? darkTheme : null,
+)
 const themeOverrides = computed(() => {
-  // TODO 这里是在做什么
   void theme.revision
   return readNaiveOverrides()
 })
@@ -38,7 +38,7 @@ useWatchAutoRefresh()
 <template>
   <!-- 通过 provider 实现主题切换 -->
   <!-- config 是Naive UI 组件的设置中心，所有组件都会继承它的配置 -->
-  <n-config-provider abstract :theme-overrides="themeOverrides">
+  <n-config-provider abstract :theme="naiveTheme" :theme-overrides="themeOverrides">
     <n-message-provider>
       <!-- message 一个全局提示组件 -->
       <AppShell>

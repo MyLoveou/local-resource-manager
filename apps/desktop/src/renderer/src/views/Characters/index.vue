@@ -1,28 +1,32 @@
-<template>
+﻿<template>
   <div class="characters">
     <div class="characters__head">
-      <h2>{{ t('f20d0caa37bfee65') }}</h2>
+      <h2>{{ heading }}</h2>
       <n-button size="small" type="primary" @click="editorOpen = true">
-        {{ t('193cf0d5a3cc3aab') }}
+        {{ t('newCharacter' /* i18n: 新建角色 */) }}
       </n-button>
     </div>
     <p class="characters__hint">
-      {{ t('664ca5a4b6e5d11d') }}
+      {{
+        t(
+          'organizeCosplayAndImagesByCharacter' /* i18n: 按角色、作品整理 cosplay 与图片；扮演者暂用标签过渡。 */,
+        )
+      }}
     </p>
     <div class="characters__toolbar">
       <n-input
         v-model:value="q"
         size="small"
         clearable
-        :placeholder="t('cfc49fcaeaa5eb24')"
+        :placeholder="t('searchCharacterAlias' /* i18n: 搜索角色 / 别名 */)"
         @update:value="load"
       />
     </div>
     <div v-if="loading" class="characters__empty">
-      {{ t('069aa5c9b5a69ca9') }}
+      {{ t('loading' /* i18n: 加载中… */) }}
     </div>
     <div v-else-if="characters.length === 0" class="characters__empty">
-      {{ t('551e22a09ac9e610') }}
+      {{ t('noCharactersYet' /* i18n: 还没有角色 */) }}
     </div>
     <div v-else class="characters__grid">
       <button
@@ -30,7 +34,7 @@
         :key="character.id"
         type="button"
         class="characters__card"
-        @click="router.push(`/characters/${character.id}`)"
+        @click="openCharacter(character.id)"
       >
         <span class="characters__cover">
           <img
@@ -43,8 +47,8 @@
         </span>
         <span class="characters__body">
           <strong>{{ character.name }}</strong>
-          <span>{{ character.workName || t('64b66d1fd0a4f67f') }}</span>
-          <span>{{ character.resourceCount }} {{ t('413ddbd77b3677a9') }}</span>
+          <span>{{ character.workName || t('noWorkSpecified' /* i18n: 未指定作品 */) }}</span>
+          <span>{{ character.resourceCount }} {{ t('resources' /* i18n: 项资源 */) }}</span>
         </span>
       </button>
     </div>
@@ -55,30 +59,46 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { NButton, NInput } from 'naive-ui'
 import CharacterEditorModal from '@/components/CharacterEditorModal/index.vue'
 import { notify } from '@/application/notify'
 import { listCharacters, resolveLibraryMediaUrl } from '@/infrastructure/http'
+import { profileFor } from '@/domain'
 import type { Character } from '@/domain'
+import type { ResourceType } from '@/domain/resource'
+const route = useRoute()
 const router = useRouter()
 const characters = ref<Character[]>([])
 const q = ref('')
 const loading = ref(false)
 const editorOpen = ref(false)
+const type = computed(() => (typeof route.params.type === 'string' ? route.params.type : ''))
+const heading = computed(() => {
+  const label = type.value ? profileFor(type.value as ResourceType)?.label : undefined
+  return label ? `${label} · ${t('characters' /* i18n: 角色 */)}` : t('characters' /* i18n: 角色 */)
+})
+function openCharacter(id: number): void {
+  void router.push(type.value ? `/library/${type.value}/characters/${id}` : `/characters/${id}`)
+}
 async function load(): Promise<void> {
   loading.value = true
   try {
-    characters.value = await listCharacters(q.value.trim() || undefined)
+    characters.value = await listCharacters(
+      q.value.trim() || undefined,
+      undefined,
+      type.value || undefined,
+    )
   } catch (error) {
     notify.fromError(error, {
-      context: t('1c10a45dc8868677'),
+      context: t('loadCharacter' /* i18n: 读取角色 */),
     })
   } finally {
     loading.value = false
   }
 }
+watch(type, () => void load())
 onMounted(() => {
   void load()
 })
@@ -142,7 +162,7 @@ onMounted(() => {
   height: 72px;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--sm-color-bg-muted, #f1f1f1);
+  background: var(--sm-color-bg-muted);
 
   img {
     width: 100%;

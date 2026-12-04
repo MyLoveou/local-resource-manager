@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     # env 用 JSON 对象：BACKEND_WATCH_DIRS='{"image":["D:\\Pics"],"video":["D:\\Videos","E:\\Videos"]}'
     watch_dirs: dict[str, list[str]] = {}
     auto_index: bool = True
+    auto_ocr: bool = True
     auto_index_interval: int = 30
     ollama_auto_start: bool = True
     ai_failure_retention_days: int = 30

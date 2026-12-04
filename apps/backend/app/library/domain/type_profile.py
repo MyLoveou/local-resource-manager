@@ -65,6 +65,7 @@ class TypeProfile:
     search_keys: frozenset[str] = frozenset()
     sort_keys: frozenset[str] = frozenset()
     allows_user_cover: bool = True
+    supports_photo_views: bool = False
 
 
 _OWNED = frozenset({StorageKind.OWNED})
@@ -88,6 +89,7 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
         search_keys=frozenset({"format"}),
         sort_keys=frozenset({"width", "height", "pixelArea", "takenAt"}),
         allows_user_cover=False,
+        supports_photo_views=True,
     ),
     TypeProfile(
         ResourceType.VIDEO,
@@ -105,6 +107,7 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
         True,
         search_keys=frozenset({"format"}),
         sort_keys=frozenset({"duration", "resolution", "bitrate"}),
+        supports_photo_views=True,
     ),
     TypeProfile(
         ResourceType.ANIME,
@@ -246,6 +249,7 @@ IMPORT_EXTENSIONS: dict[ResourceType, frozenset[str]] = {
 SERIES_TYPES: frozenset[ResourceType] = frozenset(
     p.type for p in TYPE_PROFILES if p.ingest_kind == "series"
 )
+PHOTO_VIEW_TYPES = tuple(p.type for p in TYPE_PROFILES if p.enabled and p.supports_photo_views)
 VIDEO_PROBE_TYPES: frozenset[ResourceType] = frozenset(
     {ResourceType.VIDEO, ResourceType.ANIME, ResourceType.AV}
 )

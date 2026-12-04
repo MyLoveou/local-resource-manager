@@ -3,7 +3,7 @@
   <n-modal
     :show="show"
     preset="card"
-    :title="t('dbd00985e4728a20')"
+    :title="t('editResource' /* i18n: 编辑资源 */)"
     :style="{ width: '480px' }"
     :mask-closable="false"
     @update:show="onShow"
@@ -13,38 +13,38 @@
         v-if="coverUrl"
         class="edit-resource__cover"
         :src="coverUrl"
-        :alt="t('58f9578337079e9e')"
+        :alt="t('cover' /* i18n: 封面 */)"
       />
       <n-button v-if="allowCover" size="small" @click="emit('pickCover')">
-        {{ t('775482643ac7c28a') }}
+        {{ t('changeCover' /* i18n: 更换封面 */) }}
       </n-button>
       <p v-if="allowCover && draft.pendingCoverPath" class="edit-resource__hint">
-        {{ t('3e5677ac53809d19') }}
+        {{ t('newCoverSelectedItTakesEffect' /* i18n: 已选择新封面，保存后生效 */) }}
       </p>
-      <label class="edit-resource__label">{{ t('0befa149e78b620c') }}</label>
+      <label class="edit-resource__label">{{ t('title' /* i18n: 标题 */) }}</label>
       <n-input :value="draft.title" @update:value="draft.title = $event" />
-      <label class="edit-resource__label">{{ t('a4f09ea4f62f5a54') }}</label>
+      <label class="edit-resource__label">{{ t('workDescription' /* i18n: 作品简介 */) }}</label>
       <n-input
         type="textarea"
         :autosize="{ minRows: 2, maxRows: 6 }"
         :value="draft.synopsis"
         @update:value="draft.synopsis = $event"
       />
-      <label class="edit-resource__label">{{ t('816529efdb3e4800') }}</label>
+      <label class="edit-resource__label">{{ t('myReview' /* i18n: 我的评价 */) }}</label>
       <n-input
         type="textarea"
         :autosize="{ minRows: 2, maxRows: 6 }"
         :value="draft.description"
         @update:value="draft.description = $event"
       />
-      <label class="edit-resource__label">{{ t('770721a5f6b9060a') }}</label>
+      <label class="edit-resource__label">{{ t('author' /* i18n: 作者 */) }}</label>
       <n-input
         :value="draft.author"
-        :placeholder="t('a63e5fc489d51243')"
+        :placeholder="t('optional' /* i18n: 可选 */)"
         @update:value="draft.author = $event"
       />
       <template v-if="showTakenAt">
-        <label class="edit-resource__label">{{ t('14bb1e0803f257d7') }}</label>
+        <label class="edit-resource__label">{{ t('taken' /* i18n: 拍摄 */) }}</label>
         <input
           class="edit-resource__taken"
           type="datetime-local"
@@ -52,14 +52,14 @@
           @input="onTakenAtInput"
         />
       </template>
-      <label class="edit-resource__label">{{ t('120c26acade4d7ef') }}</label>
+      <label class="edit-resource__label">{{ t('rating' /* i18n: 评分 */) }}</label>
       <n-rate
         allow-half
         :count="5"
         :value="draft.ratingStars"
         @update:value="draft.ratingStars = $event"
       />
-      <label class="edit-resource__label">{{ t('f7bbdb0b25f2f1f2') }}</label>
+      <label class="edit-resource__label">{{ t('category' /* i18n: 分类 */) }}</label>
       <n-select
         multiple
         filterable
@@ -68,14 +68,16 @@
         :value="draft.categoryIds"
         @update:value="(value: number[]) => (draft.categoryIds = value ?? [])"
       />
-      <label class="edit-resource__label">{{ t('d844536f3aa7e73c') }}</label>
+      <label class="edit-resource__label">{{
+        t('tagsPressEnterToSplitSaved' /* i18n: 标签（Enter 切词，保存后才写入） */)
+      }}</label>
       <div class="edit-resource__tags">
         <n-tag v-for="name in draft.tagNames" :key="name" closable @close="removeTag(name)">
           {{ name }}
         </n-tag>
         <n-input
           :value="draft.tagInput"
-          :placeholder="t('8931d0905b77d263')"
+          :placeholder="t('typeAndPressEnter' /* i18n: 输入后回车 */)"
           size="small"
           style="width: 140px"
           @update:value="draft.tagInput = $event"
@@ -86,10 +88,10 @@
     <template #footer>
       <n-space justify="end">
         <n-button @click="emit('cancel')">
-          {{ t('76882f60d46d99d1') }}
+          {{ t('cancel' /* i18n: 取消 */) }}
         </n-button>
         <n-button type="primary" :loading="saving" @click="emit('save')">
-          {{ t('9fe16103b2e338ac') }}
+          {{ t('save' /* i18n: 保存 */) }}
         </n-button>
       </n-space>
     </template>

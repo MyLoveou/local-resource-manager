@@ -2,14 +2,14 @@
   <n-modal
     :show="show"
     preset="card"
-    :title="t('7ee3c7692a020eb1')"
+    :title="t('addToCollection' /* i18n: 加入合集 */)"
     style="width: 360px"
     :mask-closable="!busy"
     :close-on-esc="!busy"
     @update:show="emit('update:show', $event)"
   >
     <p class="info-panel-collection-hint">
-      {{ t('2ff1b8b250a51cfe') }}
+      {{ t('checkItemsAndSaveNoDuplicate' /* i18n: 勾选后保存；不会创建重复关系。 */) }}
     </p>
     <div v-for="collection in collections" :key="collection.id" class="info-panel-collection-row">
       <n-checkbox
@@ -24,7 +24,7 @@
       <n-input
         v-model:value="newTitle"
         size="small"
-        :placeholder="t('81e0317025baf92c')"
+        :placeholder="t('newCollectionName' /* i18n: 新合集名称 */)"
         :disabled="busy"
         @keydown.enter.prevent="createAndAdd"
       />
@@ -34,16 +34,16 @@
         :disabled="!newTitle.trim() || busy"
         @click="createAndAdd"
       >
-        {{ t('6638eabb93fca91a') }}
+        {{ t('createAdd' /* i18n: 新建并加入 */) }}
       </n-button>
     </div>
     <template #footer>
       <div class="info-panel-collection-actions">
         <n-button size="small" :disabled="busy" @click="emit('update:show', false)">
-          {{ t('76882f60d46d99d1') }}
+          {{ t('cancel' /* i18n: 取消 */) }}
         </n-button>
         <n-button size="small" type="primary" :loading="busy" @click="save">
-          {{ t('9fe16103b2e338ac') }}
+          {{ t('save' /* i18n: 保存 */) }}
         </n-button>
       </div>
     </template>
@@ -59,7 +59,8 @@ import { notify } from '@/application/notify'
 import { useLibraryStore } from '@/application/stores/library'
 import {
   addCollectionItem,
-  createCollection,
+  addResourceIds,
+  ensureCollection,
   listCollections,
   removeCollectionItem,
   resourceCollections,
@@ -89,7 +90,7 @@ async function load(): Promise<void> {
     memberIds.value = new Set(ids)
   } catch (error) {
     notify.fromError(error, {
-      context: t('b4b1449974c429b2'),
+      context: t('failedToLoadCollection' /* i18n: 读取合集失败 */),
     })
   }
 }
@@ -130,10 +131,10 @@ async function save(): Promise<void> {
       resources: true,
       home: true,
     })
-    notify.toast.success(t('1b1f82e003c9c9de'))
+    notify.toast.success(t('collectionUpdated' /* i18n: 合集已更新 */))
   } catch (error) {
     notify.fromError(error, {
-      context: t('12d4e080f8814304'),
+      context: t('failedToSaveCollection' /* i18n: 保存合集失败 */),
     })
   } finally {
     busy.value = false
@@ -145,14 +146,12 @@ async function createAndAdd(): Promise<void> {
   if (id == null || !title) return
   busy.value = true
   try {
-    const created = await createCollection({
-      title,
-    })
-    await addCollectionItem(created.id, id)
+    const collectionId = await ensureCollection({ title })
+    await addResourceIds(collectionId, [id])
     newTitle.value = ''
     collections.value = await listCollections()
-    originalIds.value = new Set([...originalIds.value, created.id])
-    memberIds.value = new Set([...memberIds.value, created.id])
+    originalIds.value = new Set([...originalIds.value, collectionId])
+    memberIds.value = new Set([...memberIds.value, collectionId])
     library.invalidate({
       collections: true,
       resources: true,
@@ -160,7 +159,7 @@ async function createAndAdd(): Promise<void> {
     })
   } catch (error) {
     notify.fromError(error, {
-      context: t('202974e440ab404b'),
+      context: t('failedToCreateCollection' /* i18n: 新建合集失败 */),
     })
   } finally {
     busy.value = false

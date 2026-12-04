@@ -12,13 +12,13 @@
         <img
           v-if="coverUrl"
           :src="coverUrl"
-          :alt="title ?? t('58f9578337079e9e')"
+          :alt="title ?? t('cover' /* i18n: 封面 */)"
           class="cover-img"
           loading="lazy"
           decoding="async"
         />
         <div v-else class="cover-placeholder">
-          {{ t('709586a0fa427aa7') }}
+          {{ t('noCover' /* i18n: 无封面 */) }}
         </div>
         <span v-if="badge" class="cover-badge">{{ badge }}</span>
       </div>
@@ -55,7 +55,7 @@ defineEmits<{
   overflow: hidden;
 
   &--selected {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--sm-color-accent);
     outline-offset: -2px;
   }
 

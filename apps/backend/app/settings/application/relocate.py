@@ -18,6 +18,7 @@ import sqlite3
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
+from uuid import uuid4
 
 from app.settings.application.errors import SettingsError
 from app.settings.application.relocate_paths import (
@@ -27,17 +28,19 @@ from app.settings.application.relocate_paths import (
     rewrite_paths,
 )
 from app.shared.log import logger
+from app.shared.maintenance import finish_relocation, reserve_relocation
 from app.shared.runtime_paths import library_root
 
 DB_NAME = "library.db"
 DATA_DIRS = ("library", "models", "ai-failures", "backups", "downloads")
 DATA_FILES = ("prompt-library.json",)
 _ACTIVE_TASKS_SQL = "SELECT COUNT(*) FROM tasks WHERE state IN ('queued', 'running')"
+_ACTIVE_AI_JOBS_SQL = "SELECT COUNT(*) FROM ai_jobs WHERE status IN ('queued', 'running')"
 _CHUNK = 4 * 1024 * 1024
 _FREE_MARGIN = 256 * 1024 * 1024
 
 _state_lock = threading.Lock()
-_run_lock = threading.Lock()
+_release_token: str | None = None
 _state: dict[str, object] = {
     "phase": "idle",
     "copied_bytes": 0,
@@ -84,17 +87,43 @@ class _Plan:
 
 def relocate_data(db_path: Path, target_dir: str | Path) -> dict[str, object]:
     """复制数据目录到 target_dir 并改写路径；返回新位置信息。"""
-    if not _run_lock.acquire(blocking=False):
-        raise SettingsError("已有迁移正在进行，请等它结束", 409)
+    if not reserve_relocation():
+        raise SettingsError("已有后台写入或迁移正在进行，请等它结束", 409)
+    return run_reserved_relocation(db_path, target_dir)
+
+
+def run_reserved_relocation(
+    db_path: Path, target_dir: str | Path, *, wait_for_switch: bool = False,
+) -> dict[str, object]:
+    global _release_token
+    hold = False
     try:
         _update(phase="preparing", copied_bytes=0, total_bytes=0, current=None, message=None)
         try:
-            return _relocate(Path(db_path), Path(target_dir))
+            result = _relocate(Path(db_path), Path(target_dir))
+            if wait_for_switch:
+                with _state_lock:
+                    _release_token = uuid4().hex
+                    result["release_token"] = _release_token
+                    hold = True
+            return result
         except SettingsError as exc:
             _update(phase="error", message=str(exc))
             raise
     finally:
-        _run_lock.release()
+        if not hold:
+            finish_relocation()
+
+
+def release_relocation(token: str) -> None:
+    """Abandon the completed copy while continuing to use the source directory."""
+    global _release_token
+    with _state_lock:
+        if _release_token is None or token != _release_token:
+            raise SettingsError("迁移交接已过期", 409)
+        _release_token = None
+        _state["phase"] = "idle"
+        finish_relocation()
 
 
 def _relocate(db_path: Path, raw_target: Path) -> dict[str, object]:
@@ -194,12 +223,14 @@ def _assert_no_active_tasks(db_path: Path) -> None:
     except sqlite3.Error as exc:
         raise SettingsError(f"无法读取当前数据库：{exc}", 400) from exc
     try:
-        row = conn.execute(_ACTIVE_TASKS_SQL).fetchone()
-    except sqlite3.Error:
-        return
+        tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        queries = {"tasks": _ACTIVE_TASKS_SQL, "ai_jobs": _ACTIVE_AI_JOBS_SQL}
+        active = any(conn.execute(query).fetchone()[0] for table, query in queries.items() if table in tables)
+    except sqlite3.Error as exc:
+        raise SettingsError(f"无法确认后台任务已停止：{exc}", 409) from exc
     finally:
         conn.close()
-    if row and int(row[0]):
+    if active:
         raise SettingsError("还有进行中的任务（导入/刮削/AI），请等它们结束后再迁移", 409)
 
 

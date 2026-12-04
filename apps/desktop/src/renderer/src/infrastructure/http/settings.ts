@@ -159,6 +159,11 @@ export interface RelocateResult {
   dbPath: string
   libraryPath: string
   copiedBytes: number
+  releaseToken?: string | null
+}
+
+export async function releaseRelocation(releaseToken: string): Promise<void> {
+  await client.post('/settings/relocate/release', { releaseToken })
 }
 
 /**

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import os
 from collections.abc import Callable
 from dataclasses import replace
@@ -14,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.library.application.covers import apply_ingest_cover
 from app.library.application.importers import importer_for
+from app.library.application.ingest.fingerprint import hash_file
+from app.library.application.ingest.organization import ImportOrganization
 from app.library.application.ingest.placement import (
     comic_pages,
     copy_tree_filtered,
@@ -27,8 +28,8 @@ from app.library.application.packages.layouts import PackageLayout
 from app.library.application.packages.resource_package import default_library_store
 from app.library.application.media_probe import ProbeFields, probe_media
 from app.library.application.series_plan import PlannedItem, explain_series_plan
-from app.library.application.import_preview import plan_for_import
-from app.library.application.import_progress import advance, copy_reporter, report_hash
+from app.library.application.confirmed_import import ChangedImportSource, ConfirmedImport, reject_plan_conflict, verify_digest, verify_source
+from app.library.application.import_progress import advance, copy_reporter, import_cpu_workers, report_hash
 from app.library.application.series_title import ai_title_for, season_search_title, title_from_path
 from app.library.application.smart_import.pipeline import suggest_after_ingest
 from app.library.application.video_naming import ParsedVideoName, load_parse_settings, parse_video_name
@@ -53,23 +54,8 @@ from app.library.domain.models import (
     StorageKind,
 )
 
-def hash_file(path: Path) -> tuple[str, int]:
-    """sha256 与字节大小。"""
-    digest = hashlib.sha256()
-    size = 0
-    with path.open("rb") as handle:
-        while True:
-            chunk = handle.read(1024 * 1024)
-            if not chunk:
-                break
-            digest.update(chunk)
-            size += len(chunk)
-    return digest.hexdigest(), size
+from app.library.application.import_rules import load_rules
 
-def import_cpu_workers() -> int:
-    """CPU 工人上限：min(4, CPU-1)，至少 1。"""
-    n = os.cpu_count() or 2
-    return max(1, min(4, n - 1))
 
 class ImportService:
     """列举 → 去重 → 建资源 → Layout 复制 → 写 files。"""
@@ -105,6 +91,7 @@ class ImportService:
         map_visible: bool | None = None,
         category_ids: list[int] | None = None,
         tag_names: list[str] | None = None,
+        confirmed: ConfirmedImport | None = None,
     ) -> None:
         """执行导入。prehashed: 路径→sha256（监视导入复用事件预计算值，避免二次全量哈希）；
         auto_scrape=False 时导入后不入刮削队列（监视导入默认关）。"""
@@ -120,12 +107,21 @@ class ImportService:
             return
         kind = ingest_kind(type_)
         if kind == "series":
-            await self._run_series(job, type_, layout, importer, source_kind, paths)
+            organization = ImportOrganization(category_ids, tag_names)
+            await self._run_series(job, type_, layout, importer, source_kind, paths, confirmed, organization)
             return
         if kind == "package" and source_kind != "file":
             await self._run_package(job, type_, layout, paths, storage)
             return
         candidates = await asyncio.to_thread(importer.collect, source_kind, [Path(p) for p in paths])
+        if self._session_factory is not None:
+            async with self._session_factory() as session:
+                rules = await load_rules(session)
+        else:
+            rules = await load_rules(self._resources._session)
+        ignored = await asyncio.to_thread(rules.classify, candidates, Path(paths[0]) if source_kind == 'directory' else None)
+        candidates = [p for p in candidates if p not in ignored]
+        job.details.extend(f'{p.name} · {reason}' for p, reason in ignored.items())
         job.total = len(candidates)
         job.phase = "hash"
         if self._session_factory is not None:
@@ -137,6 +133,8 @@ class ImportService:
         if self._resources is None:
             raise RuntimeError("ImportService needs resources or session_factory")
         for candidate in candidates:
+            if job.cancel_requested:
+                break
             digest = prehashed.get(str(candidate)) if prehashed else None
             await self._ingest_one(
                 self._resources, job, type_, layout, candidate,
@@ -168,6 +166,8 @@ class ImportService:
 
         async def one(source: Path) -> None:
             async with sem:
+                if job.cancel_requested:
+                    return
                 last_error: Exception | None = None
                 for attempt in range(4):
                     try:
@@ -203,32 +203,31 @@ class ImportService:
         importer,
         source_kind: str,
         paths: list[str],
+        confirmed: ConfirmedImport | None,
+        organization: ImportOrganization,
     ) -> None:
         """一目录一部作品。"""
-        root = Path(paths[0])
-        videos = await asyncio.to_thread(importer.collect, source_kind, [root])
+        root = Path(confirmed.root if confirmed else paths[0])
+        videos = [] if confirmed else await asyncio.to_thread(importer.collect, source_kind, [root])
         job.total = 1
         job.phase = "hash"
+        args = (job, type_, layout, root, videos, organization)
         if self._session_factory is not None:
-            last_error: Exception | None = None
             for attempt in range(4):
                 try:
                     async with self._session_factory() as session:
-                        repo = ResourceRepository(session)
-                        await self._ingest_series(repo, job, type_, layout, root, videos)
-                    last_error = None
+                        await self._ingest_series(ResourceRepository(session), *args, confirmed=confirmed)
                     break
                 except OperationalError as exc:
-                    last_error = exc
-                    await asyncio.sleep(0.05 * (attempt + 1))
-            if last_error is not None:
-                logger.warning("系列导入写库重试耗尽 %s: %s", root, last_error)
-                job.skipped_error += 1
-            job.done = 1
-            return
-        if self._resources is None:
+                    if attempt == 3:
+                        logger.warning("系列导入写库重试耗尽 %s: %s", root, exc)
+                        job.skipped_error += 1
+                    else:
+                        await asyncio.sleep(0.05 * (attempt + 1))
+        elif self._resources is not None:
+            await self._ingest_series(self._resources, *args, confirmed=confirmed)
+        else:
             raise RuntimeError("ImportService needs resources or session_factory")
-        await self._ingest_series(self._resources, job, type_, layout, root, videos)
         job.done = 1
 
     async def _ingest_one(
@@ -343,10 +342,7 @@ class ImportService:
             if type_ == ResourceType.IMAGE and cover is not None:
                 resource.cover_path = f"/library/resources/{resource.id}/content"
                 await resources.update(resource.id, resource, commit=False)
-            if category_ids:
-                await resources.set_categories(resource.id, category_ids, commit=False)
-            if tag_names:
-                await resources.add_tags_union(resource.id, tag_names, commit=False)
+            await ImportOrganization(category_ids, tag_names).apply(resources, resource.id)
             await resources.commit()
             job.imported += 1
             job.phase = "cover"
@@ -432,11 +428,16 @@ class ImportService:
         layout: PackageLayout,
         root: Path,
         videos: list[Path],
+        organization: ImportOrganization,
         *,
         auto_scrape: bool = True,
+        confirmed: ConfirmedImport | None = None,
     ) -> None:
-        """整夹进一部作品；集不是独立 Resource。"""
-        explained = await plan_for_import(self, resources, root, videos)
+        if confirmed:
+            explained = confirmed.explained
+        else:
+            ignored = await asyncio.to_thread((await load_rules(resources._session)).classify, videos, root)
+            explained = await self.plan_series(resources, root, [p for p in videos if p not in ignored])
         job.message = explained.message
         job.code = explained.code
         job.details = list(explained.details)
@@ -452,22 +453,26 @@ class ImportService:
             try:
                 digest, size = await asyncio.to_thread(hash_file, item.src)
             except OSError as exc:
+                await verify_source(confirmed, job)
                 logger.warning("系列跳过文件 %s: %s", item.src, exc)
                 job.skipped_error += 1
                 return
+            verify_digest(confirmed, job, item.src, digest)
             if await resources.file_exists_by_sha256(digest):
+                reject_plan_conflict(confirmed, job, item.src)
                 job.skipped_duplicate += 1
                 return
             hashes.append((item, digest, size))
             job.done += 1
             report_hash(job, explained.message, len(hashes), len(plan))
 
+        await verify_source(confirmed, job)
         package: ResourcePackage | None = None
         try:
             resource = await resources.create(
                 Resource(
                     type=type_,
-                    title=await ai_title_for(root, resources),
+                    title=confirmed.title if confirmed else await ai_title_for(root, resources),
                     status=ResourceStatus.ACTIVE,
                     storage_kind=StorageKind.OWNED,
                     extra={"importSourcePath": str(root)},
@@ -486,6 +491,7 @@ class ImportService:
             season_ids: dict[int, int] = {}
             role_paths: dict[str, Path] = {}
             episode_files: list[tuple[int, int, Path, float | None]] = []
+            episode_sources: dict[Path, Path] = {}
             copied_bytes = 0
             bytes_total = sum(size for _, _, size in hashes) or 1
             for index, (item, digest, size) in enumerate(hashes):
@@ -538,6 +544,7 @@ class ImportService:
                         commit=False,
                     )
                     episode_files.append((item.season, item.episode, dest, probed.duration))
+                    episode_sources[item.src] = dest
                 else:
                     await resources.add_extra(
                         resource.id,
@@ -546,6 +553,8 @@ class ImportService:
                         sort_index=index,
                         commit=False,
                     )
+            await organization.apply(resources, resource.id)
+            await verify_source(confirmed, job)
             await resources.commit()
             job.imported += 1
             job.phase = "cover"
@@ -562,10 +571,11 @@ class ImportService:
             )
             job.phase = "thumb"
             await try_register_thumbnail(resources, resource.id, package, type_, role_paths)
-            await suggest_after_ingest(
-                resources, job_id=getattr(job, "id", None), resource_id=resource.id,
-                type_=type_, source_name=root.name, dir_name=root.name,
-            )
+            if not confirmed:
+                await suggest_after_ingest(
+                    resources, job_id=getattr(job, "id", None), resource_id=resource.id,
+                    type_=type_, source_name=root.name, dir_name=root.name,
+                )
             job.phase = "index"
             try:
                 from app.library.application.series_assets import (
@@ -573,7 +583,7 @@ class ImportService:
                     register_subtitles,
                 )
 
-                await register_subtitles(resources._session, resources, resource.id, root)
+                await register_subtitles(resources._session, resources, resource.id, root, episode_sources)
                 job.phase = "cover"
                 await generate_episode_covers(
                     resources._session, resources, resource.id, on_step=lambda: advance(job)
@@ -585,6 +595,11 @@ class ImportService:
                 from app.scrape.application.enqueue import enqueue_search_after_import
 
                 await enqueue_search_after_import(resources._session, resource.id, type_)
+        except ChangedImportSource:
+            await resources.rollback()
+            if package is not None:
+                await asyncio.to_thread(self._ops.remove_tree, package.root)
+            raise
         except IntegrityError:
             await resources.rollback()
             if package is not None:

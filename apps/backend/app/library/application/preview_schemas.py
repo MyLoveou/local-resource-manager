@@ -5,6 +5,7 @@
 """
 
 from __future__ import annotations
+from typing import Literal
 
 from pydantic import Field
 
@@ -36,10 +37,26 @@ class PreviewExtraOut(ApiModel):
     file: str
 
 
+class FileAssignment(StrictApiModel):
+    file: str
+    kind: Literal["episode", "extra", "exclude"]
+    season: int | None = Field(None, ge=0, le=9999)
+    episode: int | None = Field(None, ge=0, le=9999)
+
+
+class PlanRevision(StrictApiModel):
+    files: list[FileAssignment]
+
+
 class ImportPreviewOut(ApiModel):
     """预览结果：导入会建成什么样。"""
 
     ok: bool
+    plan_id: str | None = None
+    draft_id: str | None = None
+    source_files: list[str] = Field(default_factory=list)
+    title: str | None = None
+    duplicates: list[str] = Field(default_factory=list)
     code: str | None = None
     message: str
     details: list[str] = Field(default_factory=list)

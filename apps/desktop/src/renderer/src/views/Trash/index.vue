@@ -1,6 +1,6 @@
 <template>
   <div class="trash-page">
-    <ResourceBrowser status="trashed" :empty-hint="t('3425ee8cdad8524c')" />
+    <ResourceBrowser status="trashed" :empty-hint="t('trashIsEmpty' /* i18n: 回收站是空的 */)" />
   </div>
 </template>
 

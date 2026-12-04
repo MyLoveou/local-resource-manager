@@ -15,8 +15,8 @@
 
 | 能力 | 状态 | 说明 |
 |------|------|------|
-| 图片站点刮削 | 未实现 | 图片还没有专用适配器（N9） |
-| AV 专属站点 | 未实现 | 无 AV 适配器；不自动抓未确认内容 |
+| 图片站点刮削 | 不做 | 产品上无必要；图片专用适配器不再开发，已决定移除（D-20261129-01） |
+| AV 专属站点 | 未接入 | 无 AV 适配器；接入前入口标记「未接入」，批量报错是预期（D-20261129-01） |
 | 多站点字段合并 | 未实现 | 各适配器独立；冲突未自动合并 |
 | 角色/演员结构化 | 未实现 | R3；抓取目前主要落标题/简介/封面/标签 |
 | 自动重试/批量抓取策略 | 部分 | 有任务队列；复杂退避/批量策略未收口 |
@@ -34,4 +34,4 @@
 - `apps/backend/app/scrape/`
 - `apps/desktop/src/renderer/src/components/ScrapeConfirmQueue`
 - `features/metadata-scrape/`、`features/bilibili-scrape/`、`features/scrape-confirm-ux/`
-- `features/image-library-depth/`（N9 图片刮削）
+- `features/image-library-depth/`（N9：图片浏览与 EXIF；图片刮削已移除，D-20261129-01）

@@ -12,17 +12,18 @@ export async function revealInFolder(
   resource: Resource | null | undefined,
 ): Promise<string | null> {
   const path = revealablePath(resource)
-  if (!path) return t('4b8d216455c1cf74')
+  if (!path) return t('noLocatableFileFound' /* i18n: 找不到可定位的文件 */)
   const api = window.electron
-  if (!api?.showItemInFolder) return t('ce68a7b25d8372fe')
+  if (!api?.showItemInFolder)
+    return t('cannotOpenFolderInThisEnvironment' /* i18n: 当前环境不能打开文件夹 */)
   const result = await api.showItemInFolder(path)
   return result.ok ? null : result.message
 }
 export async function openAny(resource: Resource | null | undefined): Promise<string | null> {
   const path = primaryLocalPath(resource)
-  if (!path) return t('120fc11f992dbbf9')
+  if (!path) return t('fileNotFoundInLibrary' /* i18n: 找不到库内文件 */)
   const api = window.electron
-  if (!api?.openAny) return t('ce79ec564b1577a0')
+  if (!api?.openAny) return t('cannotOpenExternalAppsInThis' /* i18n: 当前环境不能打开外部应用 */)
   const result = await api.openAny(path)
   return result.ok ? null : result.message
 }
@@ -30,9 +31,9 @@ export async function openPrimaryDefault(
   resource: Resource | null | undefined,
 ): Promise<string | null> {
   const path = primaryLocalPath(resource)
-  if (!path) return t('120fc11f992dbbf9')
+  if (!path) return t('fileNotFoundInLibrary' /* i18n: 找不到库内文件 */)
   const api = window.electron
-  if (!api?.openPath) return t('ce79ec564b1577a0')
+  if (!api?.openPath) return t('cannotOpenExternalAppsInThis' /* i18n: 当前环境不能打开外部应用 */)
   const result = await api.openPath(path)
   return result.ok ? null : result.message
 }
@@ -45,9 +46,9 @@ export async function openPrimaryWithOther(
   resource: Resource | null | undefined,
 ): Promise<string | null> {
   const path = primaryLocalPath(resource)
-  if (!path) return t('120fc11f992dbbf9')
+  if (!path) return t('fileNotFoundInLibrary' /* i18n: 找不到库内文件 */)
   const api = window.electron
-  if (!api?.openWith) return t('53b76c6dae6112ec')
+  if (!api?.openWith) return t('cannotChooseAnAppInThis' /* i18n: 当前环境不能选择应用 */)
   const result = await api.openWith(path)
   if (result.ok) return null
   return result.message

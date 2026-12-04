@@ -1,9 +1,23 @@
 <template>
   <div class="episode-list">
+    <details v-if="resourceId != null">
+      <summary>{{ t('appendSeriesEpisode' /* i18n: 追加剧集 */) }}</summary>
+      <form @submit.prevent="append">
+        <label
+          >{{ t('assignmentSeason' /* i18n: 季号 */) }}
+          <input v-model.number="newSeason" type="number" min="0" max="9999" required
+        /></label>
+        <label
+          >{{ t('assignmentEpisode' /* i18n: 集号 */) }}
+          <input v-model.number="newEpisode" type="number" min="0" max="9999" required
+        /></label>
+        <button :disabled="busy">{{ t('chooseEpisodeVideo' /* i18n: 选择视频并追加 */) }}</button>
+      </form>
+    </details>
     <div class="episode-list__bar">
       <span class="episode-list__hint">{{ summary }}</span>
       <button type="button" class="episode-list__action" :disabled="busy" @click="backfill">
-        {{ t('f39574faacb1c393') }}
+        {{ t('fillMissingCovers' /* i18n: 补封面 */) }}
       </button>
     </div>
 
@@ -16,7 +30,9 @@
           alt=""
           @click="$emit('seasonOpen', season.seasonNumber)"
         />
-        {{ t('d1021b4e1b82c0c6') }} {{ season.seasonNumber }} 季
+        {{
+          t('hardcodedCSeasonNumber' /* i18n: 第 {season} 季 */, { season: season.seasonNumber })
+        }}
         <span v-if="season.title" class="episode-list__season-title">{{ season.title }}</span>
         <span v-if="seasonMeta(season)" class="episode-list__season-meta">
           {{ seasonMeta(season) }}
@@ -28,7 +44,7 @@
           :disabled="busy"
           @click="$emit('scrape', season.seasonNumber)"
         >
-          {{ t('5045d6062a87f7ed') }}
+          {{ t('scrapeThisSeason' /* i18n: 刮削本季 */) }}
         </button>
       </div>
       <div class="episode-list__grid">
@@ -55,8 +71,8 @@
               <span
                 v-if="ep.hasSubtitles"
                 class="episode-card__sub"
-                :title="t('a1a8d3c5e9e5b6f6')"
-                >{{ t('398e2cc4c083d306') }}</span
+                :title="t('subtitlesAvailable' /* i18n: 有字幕 */)"
+                >{{ t('subtitles' /* i18n: 字幕 */) }}</span
               >
             </div>
             <span v-if="ep.title" class="episode-card__ep-title" :title="ep.title">
@@ -75,7 +91,7 @@
               type="button"
               class="episode-card__more"
               :disabled="busy"
-              :title="t('87b8eee8218289a1')"
+              :title="t('more' /* i18n: 更多 */)"
             >
               ⋯
             </button>
@@ -86,7 +102,7 @@
 
     <template v-if="extras.length">
       <div class="episode-list__label">
-        {{ t('aa9f3194aea5872f') }}
+        {{ t('specials' /* i18n: 特典 */) }}
       </div>
       <div class="episode-list__grid">
         <div v-for="extra in extras" :key="extra.fileId" class="episode-card-wrap">
@@ -98,11 +114,14 @@
               alt=""
             />
             <div v-else class="episode-card__cover episode-card__cover--empty">
-              {{ t('aa9f3194aea5872f') }}
+              {{ t('specials' /* i18n: 特典 */) }}
             </div>
             <div class="episode-card__meta">
-              <span class="episode-card__title" :title="extra.title || t('aa9f3194aea5872f')">
-                {{ extra.title || t('aa9f3194aea5872f') }}
+              <span
+                class="episode-card__title"
+                :title="extra.title || t('specials' /* i18n: 特典 */)"
+              >
+                {{ extra.title || t('specials' /* i18n: 特典 */) }}
               </span>
             </div>
             <span class="episode-card__duration">{{ durationLabel(extra.duration) }}</span>
@@ -117,6 +136,7 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref } from 'vue'
+import { appendEpisode, removeEpisode } from '@/hooks/useEpisodeMaintenance'
 import { NDropdown } from 'naive-ui'
 import {
   attachSubtitle,
@@ -146,24 +166,41 @@ const emit = defineEmits<{
   refresh: []
 }>()
 const IMAGE_FILTER = {
-  name: t('4b495f516f31bf40'),
+  name: t('images' /* i18n: 图片 */),
   extensions: ['jpg', 'jpeg', 'png', 'webp'],
 }
 const SUBTITLE_FILTER = {
-  name: t('398e2cc4c083d306'),
+  name: t('subtitles' /* i18n: 字幕 */),
   extensions: ['srt', 'vtt', 'ass', 'ssa'],
 }
+const newSeason = ref(1)
+const newEpisode = ref(1)
+async function append() {
+  if (busy.value || props.resourceId == null) return
+  busy.value = true
+  try {
+    if (await appendEpisode(props.resourceId, newSeason.value, newEpisode.value)) {
+      newEpisode.value++
+      emit('refresh')
+    }
+  } catch (e) {
+    notify.toast.error(String(e))
+  } finally {
+    busy.value = false
+  }
+}
 const cardOptions = [
+  { key: 'remove', label: t('removeEpisode' /* i18n: 移除该集 */) },
   {
-    label: t('fc149410774de7cc'),
+    label: t('changeCover2' /* i18n: 换封面 */),
     key: 'cover',
   },
   {
-    label: t('b40c57672bab3e83'),
+    label: t('restoreDefaultCover' /* i18n: 恢复默认封面 */),
     key: 'clear',
   },
   {
-    label: t('80909d91eb96db05'),
+    label: t('addSubtitles' /* i18n: 加字幕 */),
     key: 'subtitle',
   },
 ]
@@ -175,12 +212,15 @@ const withSubs = computed(
 )
 const summary = computed(() => {
   const total = episodes.value.length
-  if (!total) return t('dc65be1beec9e797')
-  return t('e07432ebbd266942', {
-    name1: total,
-    name2: withCover.value,
-    name3: withSubs.value,
-  })
+  if (!total) return t('noEpisodesYet' /* i18n: 暂无集 */)
+  return t(
+    'name1EpisodesCoversName2SubtitlesName3' /* i18n: {name1} 集 · 封面 {name2} · 字幕 {name3} */,
+    {
+      name1: total,
+      name2: withCover.value,
+      name3: withSubs.value,
+    },
+  )
 })
 
 /** 季的站点档案摘要：原名 · 集数 · 放送 · 评分 */
@@ -193,14 +233,14 @@ function seasonMeta(season: SeriesSeason): string {
   const eps = catalog.eps ?? catalog.totalEpisodes
   if (eps)
     parts.push(
-      t('e8e0a774ab197ae5', {
+      t('name1Episodes' /* i18n: {name1} 集 */, {
         name1: eps,
       }),
     )
   if (catalog.date) parts.push(catalog.date)
   if (catalog.siteScore)
     parts.push(
-      t('968bfdb630e37416', {
+      t('name1Min' /* i18n: {name1} 分 */, {
         name1: catalog.siteScore.toFixed(1),
       }),
     )
@@ -224,27 +264,38 @@ async function onAction(ep: SeriesEpisode, key: string): Promise<void> {
   if (props.resourceId == null || ep.id == null || busy.value) return
   busy.value = true
   try {
-    if (key === 'cover') {
+    if (key === 'remove') {
+      if (
+        !(await notify.confirm({
+          title: t('removeEpisode' /* i18n: 移除该集 */),
+          content: t(
+            'removeEpisodeNotice' /* i18n: 从作品移除此集并清除其播放进度和字幕关联？源文件将保留。 */,
+          ),
+        }))
+      )
+        return
+      await removeEpisode(props.resourceId, ep.id)
+    } else if (key === 'cover') {
       const paths = (await window.electron.selectFiles([IMAGE_FILTER])) ?? []
       if (!paths[0]) return
       await updateEpisodeCover(ep.id, {
         imagePath: paths[0],
       })
-      notify.toast.success(t('9f2bcb9c67b9092e'))
+      notify.toast.success(t('episodeCoverChanged' /* i18n: 已更换该集封面 */))
     } else if (key === 'clear') {
       await updateEpisodeCover(ep.id, {
         clear: true,
       })
-      notify.toast.success(t('1accf900b6604308'))
+      notify.toast.success(t('defaultCoverRestored' /* i18n: 已恢复默认封面 */))
     } else if (key === 'subtitle') {
       const paths = (await window.electron.selectFiles([SUBTITLE_FILTER])) ?? []
       if (!paths[0]) return
       await attachSubtitle(props.resourceId, paths[0], ep.id)
-      notify.toast.success(t('e59bf9643ed4d9a1'))
+      notify.toast.success(t('subtitlesAdded' /* i18n: 已添加字幕 */))
     }
     emit('refresh')
   } catch {
-    notify.toast.error(t('3762d7f1dfbdf6ef'))
+    notify.toast.error(t('operationFailed' /* i18n: 操作失败 */))
   } finally {
     busy.value = false
   }
@@ -255,10 +306,10 @@ async function backfill(): Promise<void> {
   try {
     const result = await backfillCovers(props.resourceId)
     if (result.generated === 0 && result.failed === 0) {
-      notify.toast.info(t('63acdd2cfceb762c'))
+      notify.toast.info(t('allEpisodesAlreadyHaveCovers' /* i18n: 所有集都已有封面 */))
     } else {
       notify.toast.success(
-        t('b36f2b88c2b25e42', {
+        t('addedCoversForName1EpisodesFailed' /* i18n: 补了 {name1} 集封面，失败 {name2} 集 */, {
           name1: result.generated,
           name2: result.failed,
         }),
@@ -266,7 +317,7 @@ async function backfill(): Promise<void> {
     }
     emit('refresh')
   } catch {
-    notify.toast.error(t('ace5e71a61dc8516'))
+    notify.toast.error(t('failedToFillMissingCovers' /* i18n: 补封面失败 */))
   } finally {
     busy.value = false
   }
@@ -298,8 +349,8 @@ async function backfill(): Promise<void> {
 }
 
 .episode-list__season-cover {
-  width: 28px;
-  height: 40px;
+  width: 80px;
+  height: 120px;
   margin-right: 8px;
   border-radius: 3px;
   object-fit: cover;
@@ -388,9 +439,9 @@ async function backfill(): Promise<void> {
 
 .episode-card__cover {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 12 / 9;
   object-fit: cover;
-  background: var(--sm-color-bg-muted, #eee);
+  background: var(--sm-color-bg-muted);
 }
 
 .episode-card__cover--empty {

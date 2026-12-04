@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="scrape-cands" role="listbox">
     <template v-for="group in groups" :key="group.source">
       <div class="scrape-cands__group">{{ group.label }} · {{ group.items.length }}</div>
@@ -49,10 +49,10 @@ defineEmits<{
 /** 渠道显示名；每渠道的结果单独成组，互不混合。 */
 const SOURCE_LABEL: Record<string, string> = {
   bangumi: 'Bangumi',
-  mikan: t('3dd98a843ffa7690'),
-  bilibili: t('235d983a52ca69cb'),
+  mikan: t('mikan' /* i18n: 蜜柑 */),
+  bilibili: t('bilibili' /* i18n: B 站 */),
   tmdb: 'TMDB',
-  og: t('d5efbb161d9b4d11'),
+  og: t('web' /* i18n: 网页 */),
 }
 const groups = computed(() => {
   const order: string[] = []
@@ -124,7 +124,7 @@ function thumbSrc(url: string | null | undefined): string | undefined {
   width: 48px;
   height: 72px;
   object-fit: cover;
-  background: var(--sm-color-bg-muted, #eee);
+  background: var(--sm-color-bg-muted);
   flex-shrink: 0;
 }
 

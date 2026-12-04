@@ -2,43 +2,14 @@
  * 导入任务（infrastructure/http · /library/imports）
  */
 import client from './client'
-import type { ResourceType, StorageKind } from '@/domain'
+import type { components } from '@/domain/api-schema'
 import { SourceKind } from '@/domain'
 
 export type ImportSourceKind = SourceKind
 
-export interface ImportCreate {
-  type: ResourceType
-  sourceKind: ImportSourceKind
-  storageKind?: StorageKind
-  timelineVisible?: boolean
-  mapVisible?: boolean
-  categoryIds?: number[]
-  tagNames?: string[]
-  paths: string[]
-}
-
-export interface ImportJobCreated {
-  jobId: string
-}
-
-export interface ImportJob {
-  jobId: string
-  status: string
-  phase: string
-  total: number
-  done: number
-  percent?: number
-  etaSeconds?: number | null
-  speedMbps?: number | null
-  imported: number
-  skippedDuplicate: number
-  skippedError: number
-  error?: string | null
-  message?: string | null
-  code?: string | null
-  details?: string[]
-}
+export type ImportCreate = components['schemas']['ImportCreate']
+export type ImportJobCreated = components['schemas']['ImportJobCreated']
+export type ImportJob = components['schemas']['ImportJob']
 
 export async function createImport(body: ImportCreate): Promise<ImportJobCreated> {
   const { data } = await client.post<ImportJobCreated>('/library/imports', body)
@@ -50,37 +21,45 @@ export async function getImportJob(jobId: string): Promise<ImportJob> {
   return data
 }
 
-export interface PreviewEpisode {
-  season: number
-  episode: number
-  title?: string | null
-  file: string
-}
-
-export interface PreviewSeason {
-  season: number
+export type PreviewEpisode = components['schemas']['PreviewEpisodeOut']
+export type PreviewExtra = components['schemas']['PreviewExtraOut']
+export type FileAssignment = components['schemas']['FileAssignment']
+type WirePreview = components['schemas']['ImportPreviewOut']
+export type PreviewSeason = Omit<components['schemas']['PreviewSeasonOut'], 'episodes'> & {
   episodes: PreviewEpisode[]
 }
-
-export interface PreviewExtra {
-  title: string
-  file: string
-}
-
-export interface ImportPreview {
-  ok: boolean
-  code?: string | null
-  message: string
+export type ImportPreview = Omit<WirePreview, 'details' | 'duplicates' | 'seasons' | 'extras'> & {
   details: string[]
-  totalFiles: number
+  duplicates: string[]
   seasons: PreviewSeason[]
   extras: PreviewExtra[]
 }
 
-export async function previewImport(body: {
-  type: ResourceType
-  path: string
-}): Promise<ImportPreview> {
-  const { data } = await client.post<ImportPreview>('/library/imports/preview', body)
-  return data
+export async function previewImport(
+  body: components['schemas']['ImportPreviewIn'],
+): Promise<ImportPreview> {
+  const { data } = await client.post<WirePreview>('/library/imports/preview', body, { timeout: 0 })
+  return normalizePreview(data)
+}
+
+export async function reviseImport(
+  draftId: string,
+  files: FileAssignment[],
+): Promise<ImportPreview> {
+  const { data } = await client.post<WirePreview>(
+    `/library/imports/preview/${draftId}`,
+    { files },
+    { timeout: 0 },
+  )
+  return normalizePreview(data)
+}
+
+function normalizePreview(data: WirePreview): ImportPreview {
+  return {
+    ...data,
+    details: data.details ?? [],
+    duplicates: data.duplicates ?? [],
+    seasons: (data.seasons ?? []).map((season) => ({ ...season, episodes: season.episodes ?? [] })),
+    extras: data.extras ?? [],
+  }
 }

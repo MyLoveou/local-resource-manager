@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from typing import Awaitable, Callable
 
 from app.shared.log import logger
+from app.shared.maintenance import relocation_in_progress
+from app.ai.application.errors import AIServiceError
 
 
 def _now() -> str:
@@ -56,6 +58,8 @@ class JobManager:
 
         def done(completed: asyncio.Task[None]) -> None:
             self._persist_tasks.discard(completed)
+            if completed.cancelled():
+                return
             try:
                 completed.result()
             except Exception:
@@ -63,8 +67,13 @@ class JobManager:
 
         task.add_done_callback(done)
 
-    def create(self, kind: str, total: int = 0) -> Job:
-        job = Job(id=uuid.uuid4().hex, kind=kind, total=total)
+    def create(
+        self, kind: str, total: int = 0, *, job_id: str | None = None,
+        done: int = 0, failed: int = 0,
+    ) -> Job:
+        if relocation_in_progress():
+            raise AIServiceError("数据目录迁移期间无法开始 AI 任务", 409)
+        job = Job(id=job_id or uuid.uuid4().hex, kind=kind, total=total, done=done, failed=failed)
         self._jobs[job.id] = job
         self._schedule_persist(job)
         return job
@@ -123,6 +132,14 @@ class JobManager:
 
         task = asyncio.create_task(wrapped())
         self._tasks.add(task)
+
+    async def shutdown(self) -> None:
+        active = tuple(self._tasks)
+        for task in active:
+            task.cancel()
+        await asyncio.gather(*active, return_exceptions=True)
+        await asyncio.gather(*tuple(self._persist_tasks), return_exceptions=True)
+        self._jobs.clear()
 
 
 jobs = JobManager()

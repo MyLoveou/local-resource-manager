@@ -6,9 +6,11 @@
  */
 import { ref, type Ref } from 'vue'
 import {
+  copyPromptSave,
   createPromptSave,
   deletePromptSave,
   getPromptLibrary,
+  patchPromptSave,
   type PromptLibrary,
   type PromptSave,
 } from '@/infrastructure/http/prompts'
@@ -42,10 +44,10 @@ export function usePromptTransfer(deps: {
   const libInput = ref<HTMLInputElement | null>(null)
 
   const transferOptions = [
-    { label: t('a9817d7a2ad90f7a'), key: 'export-saves' },
-    { label: t('b956c305a07120fd'), key: 'import-saves' },
-    { label: t('fcd3dcd5650d4f42'), key: 'export-library' },
-    { label: t('1e1e2aee4b3a7976'), key: 'import-library' },
+    { label: t('exportArchive' /* i18n: 导出存档 */), key: 'export-saves' },
+    { label: t('importArchive' /* i18n: 导入存档 */), key: 'import-saves' },
+    { label: t('exportBuiltInLibrary' /* i18n: 导出内置库 */), key: 'export-library' },
+    { label: t('importBuiltInLibrary' /* i18n: 导入内置库 */), key: 'import-library' },
   ]
 
   function pickImage(): void {
@@ -58,13 +60,17 @@ export function usePromptTransfer(deps: {
     try {
       draftImage.value = await shrinkImage(file)
     } catch {
-      notify.toast.error(t('2034fef9ce258de4'))
+      notify.toast.error(t('imageProcessingFailed' /* i18n: 图片处理失败 */))
     }
   }
 
   async function doExport(): Promise<void> {
     const count = await downloadBackup()
-    notify.toast.success(count ? t('40b698c438b30cf6', { name1: count }) : t('2a83db4fb09d37c7'))
+    notify.toast.success(
+      count
+        ? t('exportedName1ArchiveEntries' /* i18n: 已导出 {name1} 条存档 */, { name1: count })
+        : t('noArchivesToExport' /* i18n: 当前没有存档可导出 */),
+    )
   }
 
   function onTransfer(key: string): void {
@@ -76,8 +82,13 @@ export function usePromptTransfer(deps: {
 
   async function doLibraryExport(): Promise<void> {
     const count = await downloadLibrary().catch(() => -1)
-    if (count < 0) notify.toast.error(t('95d744656ebd28bd'))
-    else notify.toast.success(t('1354a99e59cc8723', { name1: count }))
+    if (count < 0) notify.toast.error(t('failedToExportBuiltInLibrary' /* i18n: 内置库导出失败 */))
+    else
+      notify.toast.success(
+        t('exportedBuiltInLibraryName1Items' /* i18n: 已导出内置库（{name1} 项） */, {
+          name1: count,
+        }),
+      )
   }
 
   async function onLibraryFile(event: Event): Promise<void> {
@@ -89,7 +100,11 @@ export function usePromptTransfer(deps: {
       deps.library.value = await getPromptLibrary()
     } catch (error) {
       const detail = error instanceof Error ? error.message : ''
-      notify.toast.error(detail ? t('bcbbdfbd11c06130', { name1: detail }) : t('4d62944039df8e42'))
+      notify.toast.error(
+        detail
+          ? t('importFailedName1' /* i18n: 导入失败：{name1} */, { name1: detail })
+          : t('importFailed' /* i18n: 导入失败 */),
+      )
     } finally {
       input.value = ''
     }
@@ -102,21 +117,30 @@ export function usePromptTransfer(deps: {
     try {
       const result = await importBackup(file)
       if (!result.saves && !result.skipped) {
-        notify.toast.warning(t('c31bd0d6b1c9d1fe'))
+        notify.toast.warning(
+          t('theFileContainsNoImportableArchives' /* i18n: 文件里没有可导入的存档 */),
+        )
         return
       }
       notify.toast.success(
-        t('f48648a1d276fddc', {
-          name1: result.saves,
-          name2: result.customTags,
-          name3: result.customPresets,
-          name4: result.skipped,
-        }),
+        t(
+          'importCompleteArchivesName1TagsName2' /* i18n: 导入完成：存档 {name1} · 标签 {name2} · 预设 {name3}（跳过 {name4}） */,
+          {
+            name1: result.saves,
+            name2: result.customTags,
+            name3: result.customPresets,
+            name4: result.skipped,
+          },
+        ),
       )
       await deps.loadSaves()
     } catch (error) {
       const detail = error instanceof Error ? error.message : ''
-      notify.toast.error(detail ? t('bcbbdfbd11c06130', { name1: detail }) : t('4d62944039df8e42'))
+      notify.toast.error(
+        detail
+          ? t('importFailedName1' /* i18n: 导入失败：{name1} */, { name1: detail })
+          : t('importFailed' /* i18n: 导入失败 */),
+      )
     } finally {
       input.value = ''
     }
@@ -124,7 +148,8 @@ export function usePromptTransfer(deps: {
 
   async function doSave(): Promise<void> {
     const title =
-      saveTitle.value.trim() || t('a7b3d28b330fff41', { name1: new Date().toLocaleString() })
+      saveTitle.value.trim() ||
+      t('promptName1' /* i18n: 提示词 {name1} */, { name1: new Date().toLocaleString() })
     saving.value = true
     try {
       await createPromptSave({
@@ -135,14 +160,18 @@ export function usePromptTransfer(deps: {
         tags: deps.pos.value.map((item) => item.en),
         image_data: draftImage.value || undefined,
       })
-      notify.toast.success(t('ad7ec2fa3f986672'))
+      notify.toast.success(t('saved' /* i18n: 已保存 */))
       saveOpen.value = false
       saveTitle.value = ''
       draftImage.value = ''
       await deps.loadSaves()
     } catch (error) {
       const detail = error instanceof Error ? error.message : ''
-      notify.toast.error(detail ? t('caa49335a13e8d8d', { name1: detail }) : t('cb16e56579b5d001'))
+      notify.toast.error(
+        detail
+          ? t('saveFailedName1' /* i18n: 保存失败：{name1} */, { name1: detail })
+          : t('saveFailed' /* i18n: 保存失败 */),
+      )
     } finally {
       saving.value = false
     }
@@ -169,16 +198,42 @@ export function usePromptTransfer(deps: {
   }
 
   function loadSave(item: PromptSave): void {
+    loadPrompt(item)
+  }
+
+  /** 载入一条提示词文本（存档 / 历史共用）：按该记录自己的模型前缀清洗正向。 */
+  function loadPrompt(item: { model: string; positive: string; negative: string }): void {
     deps.model.value = item.model
-    // 用该存档自己的模型前缀清理，避免把前缀当成普通标签又拼一次
+    // 用该记录自己的模型前缀清理，避免把前缀当成普通标签又拼一次
     const ownPrefix = trimEnd(deps.library.value?.models?.[item.model]?.prefix ?? '')
     deps.pos.value = parsePrompt(item.positive, ownPrefix)
     deps.neg.value = parsePrompt(item.negative, '')
     deps.tab.value = 'positive'
   }
 
+  /** 把自定义预设的 tags_text 按逗号拆开，去重后追加到正向。 */
+  function applyPreset(text: string): void {
+    const existing = new Set(deps.pos.value.map((item) => item.en))
+    for (const tag of parsePrompt(text, '')) {
+      if (existing.has(tag.en)) continue
+      existing.add(tag.en)
+      deps.pos.value.push(tag)
+    }
+    deps.tab.value = 'positive'
+  }
+
   async function removeSave(id: number): Promise<void> {
     await deletePromptSave(id)
+    await deps.loadSaves()
+  }
+
+  async function copySave(id: number): Promise<void> {
+    await copyPromptSave(id)
+    await deps.loadSaves()
+  }
+
+  async function pinSave(item: PromptSave): Promise<void> {
+    await patchPromptSave(item.id, { favorite: !item.favorite })
     await deps.loadSaves()
   }
 
@@ -198,6 +253,10 @@ export function usePromptTransfer(deps: {
     onImportFile,
     doSave,
     loadSave,
+    loadPrompt,
+    applyPreset,
     removeSave,
+    copySave,
+    pinSave,
   }
 }

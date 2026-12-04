@@ -44,14 +44,14 @@ export const useThemeStore = defineStore(
     async function applyFile(filePath: string): Promise<string | null> {
       const api = window.electron
       if (!api?.readThemeCss) {
-        return t('9f344d7df9a0c4e5')
+        return t('failedToReadThemeFile' /* i18n: 无法读取主题文件 */)
       }
       const result = await api.readThemeCss(filePath)
       if (!result.ok) return result.message
       try {
         applyUserThemeCss(result.css)
       } catch {
-        return t('d211410898f40840')
+        return t('failedToApplyThemeFile' /* i18n: 无法应用主题文件 */)
       }
       pack.value = {
         kind: 'file',
@@ -65,7 +65,7 @@ export const useThemeStore = defineStore(
     async function pickFile(): Promise<string | null> {
       const api = window.electron
       if (!api?.selectThemeCss || !api.readThemeCss) {
-        return t('a6e210147d50f893')
+        return t('failedToSelectThemeFile' /* i18n: 无法选择主题文件 */)
       }
       const filePath = await api.selectThemeCss()
       if (!filePath) return null
@@ -86,7 +86,7 @@ export const useThemeStore = defineStore(
         }
       } catch {
         applyBuiltin('default')
-        hydrateWarning.value = t('9f344d7df9a0c4e5')
+        hydrateWarning.value = t('failedToReadThemeFile' /* i18n: 无法读取主题文件 */)
       }
     }
     function consumeHydrateWarning(): string | null {

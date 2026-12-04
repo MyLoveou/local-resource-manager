@@ -1,0 +1,10463 @@
+// 自动生成，勿手改；来源 apps/backend/app/main.py
+// 生成：pnpm --filter desktop openapi:types
+// 校验：pnpm --filter desktop openapi:check
+// @generated
+
+export interface paths {
+  '/library/health': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Health */
+    get: operations['health_library_health_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/overview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Overview
+     * @description 首页概览：统计 + 最近添加 + 任务计数。
+     */
+    get: operations['overview_library_overview_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/imports/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Preview Import
+     * @description 预览系列结构，保存已展示的标题、归档和源文件快照。
+     */
+    post: operations['preview_import_library_imports_preview_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/imports/preview/{draft_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Revise Import */
+    post: operations['revise_import_library_imports_preview__draft_id__post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/imports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Create Import
+     * @description 创建导入任务（异步复制入库）。
+     */
+    post: operations['create_import_library_imports_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/imports/{job_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Import Job
+     * @description 导入进度。
+     */
+    get: operations['get_import_job_library_imports__job_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Resources
+     * @description 资源分页列表（可按类型/状态/关键词/标签/分类过滤；默认不含合集成员）。
+     */
+    get: operations['list_resources_library_resources_get']
+    put?: never
+    /**
+     * Create Resource
+     * @description 创建资源（入库）。
+     */
+    post: operations['create_resource_library_resources_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/batch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Batch Resources
+     * @description 批量 trash / restore / purge / add_tags；逐条处理，失败项返回明细。
+     */
+    post: operations['batch_resources_library_resources_batch_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/content': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Resource Content
+     * @description 流式返回库内 primary 副本。
+     */
+    get: operations['get_resource_content_library_resources__resource_id__content_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/files/{file_id}/content': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Resource File Content
+     * @description 流式返回包内指定文件。
+     */
+    get: operations['get_resource_file_content_library_resources__resource_id__files__file_id__content_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Resource
+     * @description 资源详情。
+     */
+    get: operations['get_resource_library_resources__resource_id__get']
+    put?: never
+    post?: never
+    /**
+     * Delete Resource
+     * @description 软删：移入回收站。
+     */
+    delete: operations['delete_resource_library_resources__resource_id__delete']
+    options?: never
+    head?: never
+    /**
+     * Patch Resource
+     * @description 部分更新标题/描述/评分/分类名/标签名。
+     */
+    patch: operations['patch_resource_library_resources__resource_id__patch']
+    trace?: never
+  }
+  '/library/resources/{resource_id}/cover': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Replace Cover
+     * @description 将本机图片复制为包内 cover，不替换 primary。
+     */
+    post: operations['replace_cover_library_resources__resource_id__cover_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/subtitles': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Subtitles */
+    get: operations['list_subtitles_library_resources__resource_id__subtitles_get']
+    put?: never
+    /**
+     * Add Subtitle
+     * @description 将本机字幕复制进包内，按原始视频名改名。
+     */
+    post: operations['add_subtitle_library_resources__resource_id__subtitles_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restore Resource
+     * @description 从回收站恢复。
+     */
+    post: operations['restore_resource_library_resources__resource_id__restore_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/purge': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Purge Resource
+     * @description 彻底删除：删库内包并 DROP 行。
+     */
+    post: operations['purge_resource_library_resources__resource_id__purge_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/progress': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Progress */
+    get: operations['get_progress_library_resources__resource_id__progress_get']
+    /** Put Progress */
+    put: operations['put_progress_library_resources__resource_id__progress_put']
+    post?: never
+    /** Delete Progress */
+    delete: operations['delete_progress_library_resources__resource_id__progress_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/progress/resume': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Resume */
+    get: operations['resume_library_progress_resume_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/import-suggestions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Suggestions */
+    get: operations['list_suggestions_library_import_suggestions_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/import-suggestions/summary': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Suggestions Summary */
+    get: operations['suggestions_summary_library_import_suggestions_summary_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/import-suggestions/rules': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read Rules */
+    get: operations['read_rules_library_import_suggestions_rules_get']
+    /** Write Rules */
+    put: operations['write_rules_library_import_suggestions_rules_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/import-suggestions/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Import Settings */
+    get: operations['get_import_settings_library_import_suggestions_settings_get']
+    /** Update Import Settings */
+    put: operations['update_import_settings_library_import_suggestions_settings_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/import-suggestions/apply': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Apply Suggestions */
+    post: operations['apply_suggestions_library_import_suggestions_apply_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/import-suggestions/reject': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Reject Suggestions */
+    post: operations['reject_suggestions_library_import_suggestions_reject_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/photos/timeline': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Photo Timeline
+     * @description Timeline by scope (image/video/media); per-type include/exclude rules.
+     */
+    get: operations['photo_timeline_library_photos_timeline_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/photos/backfill': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Photo Backfill
+     * @description 回填拍摄时间/GPS；只补旧图，不覆盖已有值。
+     */
+    post: operations['photo_backfill_library_photos_backfill_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/photos/backfill-thumbnails': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Photo Thumbnail Backfill
+     * @description 补齐缺失缩略图；force=true 时重建已有缩略图。
+     */
+    post: operations['photo_thumbnail_backfill_library_photos_backfill_thumbnails_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/photos/{resource_id}/thumbnail/rebuild': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Photo Thumbnail Rebuild
+     * @description 单张重建缩略图，并为 HEIC/HEIF 生成浏览器预览。
+     */
+    post: operations['photo_thumbnail_rebuild_library_photos__resource_id__thumbnail_rebuild_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/collections': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Collections */
+    get: operations['list_collections_library_collections_get']
+    put?: never
+    /** Create Collection */
+    post: operations['create_collection_library_collections_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/collections/{collection_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Collection */
+    get: operations['get_collection_library_collections__collection_id__get']
+    put?: never
+    post?: never
+    /** Delete Collection */
+    delete: operations['delete_collection_library_collections__collection_id__delete']
+    options?: never
+    head?: never
+    /** Patch Collection */
+    patch: operations['patch_collection_library_collections__collection_id__patch']
+    trace?: never
+  }
+  '/library/collections/{collection_id}/items': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Collection Members */
+    get: operations['collection_members_library_collections__collection_id__items_get']
+    put?: never
+    /** Add Collection Item */
+    post: operations['add_collection_item_library_collections__collection_id__items_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/collections/{collection_id}/items/batch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Add Collection Items */
+    post: operations['add_collection_items_library_collections__collection_id__items_batch_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/collections/{collection_id}/items/{resource_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Remove Collection Item */
+    delete: operations['remove_collection_item_library_collections__collection_id__items__resource_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/collections/{collection_id}/items/{resource_id}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Move Collection Item */
+    post: operations['move_collection_item_library_collections__collection_id__items__resource_id__move_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/collections/{collection_id}/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Export Collection
+     * @description 把合集成员主文件按顺序复制到目标目录（返图用）。
+     */
+    post: operations['export_collection_library_collections__collection_id__export_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/collections': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Collections Of Resource
+     * @description 某资源所属的合集（信息栏「加入合集」用）。
+     */
+    get: operations['collections_of_resource_library_resources__resource_id__collections_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/watch-revision': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Watch Revision
+     * @description 监视导入修订号与最近类型；无导入时为 {revision: 0, type: null}。
+     */
+    get: operations['watch_revision_library_watch_revision_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/work-directories': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Create Work Directory */
+    post: operations['create_work_directory_library_work_directories_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/notes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Create Note */
+    post: operations['create_note_library_resources__resource_id__notes_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/notes/{note_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Remove Note */
+    delete: operations['remove_note_library_resources__resource_id__notes__note_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/consumptions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Create Consumption */
+    post: operations['create_consumption_library_consumptions_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/todos': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Create Todo */
+    post: operations['create_todo_library_resources__resource_id__todos_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/todos/{todo_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Todo */
+    delete: operations['delete_todo_library_resources__resource_id__todos__todo_id__delete']
+    options?: never
+    head?: never
+    /** Patch Todo */
+    patch: operations['patch_todo_library_resources__resource_id__todos__todo_id__patch']
+    trace?: never
+  }
+  '/library/categories': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Categories */
+    get: operations['list_categories_library_categories_get']
+    put?: never
+    /** Create Category */
+    post: operations['create_category_library_categories_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/categories/{category_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Category */
+    delete: operations['delete_category_library_categories__category_id__delete']
+    options?: never
+    head?: never
+    /** Patch Category */
+    patch: operations['patch_category_library_categories__category_id__patch']
+    trace?: never
+  }
+  '/library/saved-views': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Saved Views */
+    get: operations['list_saved_views_library_saved_views_get']
+    put?: never
+    /** Create Saved View */
+    post: operations['create_saved_view_library_saved_views_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/saved-views/{view_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Saved View */
+    get: operations['get_saved_view_library_saved_views__view_id__get']
+    put?: never
+    post?: never
+    /** Delete Saved View */
+    delete: operations['delete_saved_view_library_saved_views__view_id__delete']
+    options?: never
+    head?: never
+    /** Patch Saved View */
+    patch: operations['patch_saved_view_library_saved_views__view_id__patch']
+    trace?: never
+  }
+  '/library/home': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Home */
+    get: operations['home_library_home_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/tags': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Tags */
+    get: operations['list_tags_library_tags_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/timeline-notes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Date Notes */
+    get: operations['list_date_notes_library_timeline_notes_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/timeline-notes/date/{date}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Date Note */
+    get: operations['get_date_note_library_timeline_notes_date__date__get']
+    /** Upsert Date Note */
+    put: operations['upsert_date_note_library_timeline_notes_date__date__put']
+    post?: never
+    /** Delete Date Note */
+    delete: operations['delete_date_note_library_timeline_notes_date__date__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/timeline-notes/saved-view/{saved_view_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Saved View Note */
+    get: operations['get_saved_view_note_library_timeline_notes_saved_view__saved_view_id__get']
+    /** Upsert Saved View Note */
+    put: operations['upsert_saved_view_note_library_timeline_notes_saved_view__saved_view_id__put']
+    post?: never
+    /** Delete Saved View Note */
+    delete: operations['delete_saved_view_note_library_timeline_notes_saved_view__saved_view_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/characters': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Characters */
+    get: operations['list_characters_library_characters_get']
+    put?: never
+    /** Create Character */
+    post: operations['create_character_library_characters_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/characters/works': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Works */
+    get: operations['list_works_library_characters_works_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/characters/{character_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Character */
+    get: operations['get_character_library_characters__character_id__get']
+    put?: never
+    post?: never
+    /** Delete Character */
+    delete: operations['delete_character_library_characters__character_id__delete']
+    options?: never
+    head?: never
+    /** Patch Character */
+    patch: operations['patch_character_library_characters__character_id__patch']
+    trace?: never
+  }
+  '/library/characters/{character_id}/collections': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Character Collections */
+    get: operations['character_collections_library_characters__character_id__collections_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/characters/{character_id}/merge': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Merge Character */
+    post: operations['merge_character_library_characters__character_id__merge_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/persons': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Persons */
+    get: operations['list_persons_library_persons_get']
+    put?: never
+    /** Create Person */
+    post: operations['create_person_library_persons_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/persons/{person_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Person */
+    get: operations['get_person_library_persons__person_id__get']
+    put?: never
+    post?: never
+    /** Delete Person */
+    delete: operations['delete_person_library_persons__person_id__delete']
+    options?: never
+    head?: never
+    /** Patch Person */
+    patch: operations['patch_person_library_persons__person_id__patch']
+    trace?: never
+  }
+  '/library/persons/{person_id}/characters': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Person Characters */
+    get: operations['person_characters_library_persons__person_id__characters_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/persons/{person_id}/merge': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Merge Person */
+    post: operations['merge_person_library_persons__person_id__merge_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/subtitles/{track_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Detach Subtitle */
+    delete: operations['detach_subtitle_library_subtitles__track_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/covers/backfill': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Backfill Covers */
+    post: operations['backfill_covers_library_resources__resource_id__covers_backfill_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/episodes/{episode_id}/cover': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Update Episode Cover */
+    put: operations['update_episode_cover_library_episodes__episode_id__cover_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/files/{file_id}/audio-tracks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Audio Tracks */
+    get: operations['audio_tracks_library_resources__resource_id__files__file_id__audio_tracks_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/files/{file_id}/audio/{index}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Audio Stream */
+    get: operations['audio_stream_library_resources__resource_id__files__file_id__audio__index__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/episodes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Append Episode */
+    post: operations['append_episode_library_resources__rid__episodes_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/episodes/{eid}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Remove Episode */
+    delete: operations['remove_episode_library_resources__rid__episodes__eid__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tasks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Tasks
+     * @description state=all 看全部；active=1 只看排队与运行中。
+     */
+    get: operations['list_tasks_tasks_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tasks/{task_id}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Cancel Task */
+    post: operations['cancel_task_tasks__task_id__cancel_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tasks/{task_id}/retry': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Retry Task
+     * @description Hand retry back to the executor that can safely run the work.
+     */
+    post: operations['retry_task_tasks__task_id__retry_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/library/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Library Status */
+    get: operations['library_status_prompts_library_status_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/library/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Export Library
+     * @description 导出内置库，便于安装包不带数据时手动导入。
+     */
+    get: operations['export_library_prompts_library_export_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/library/import': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Import Library */
+    post: operations['import_library_prompts_library_import_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/library': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Library
+     * @description 内置库：分类/标签/角色/预设/模板/规则。前端缓存一次即可。
+     */
+    get: operations['get_library_prompts_library_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/saves': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Saves */
+    get: operations['list_saves_prompts_saves_get']
+    put?: never
+    /** Create Save */
+    post: operations['create_save_prompts_saves_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/saves/{save_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Save */
+    get: operations['get_save_prompts_saves__save_id__get']
+    put?: never
+    post?: never
+    /** Delete Save */
+    delete: operations['delete_save_prompts_saves__save_id__delete']
+    options?: never
+    head?: never
+    /** Patch Save */
+    patch: operations['patch_save_prompts_saves__save_id__patch']
+    trace?: never
+  }
+  '/prompts/saves/{save_id}/copy': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Copy Save */
+    post: operations['copy_save_prompts_saves__save_id__copy_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/history': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List History */
+    get: operations['list_history_prompts_history_get']
+    put?: never
+    /** Add History */
+    post: operations['add_history_prompts_history_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/history/{history_id}/pin': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Pin History */
+    post: operations['pin_history_prompts_history__history_id__pin_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/custom/tags': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Custom Tags */
+    get: operations['list_custom_tags_prompts_custom_tags_get']
+    put?: never
+    /** Add Custom Tag */
+    post: operations['add_custom_tag_prompts_custom_tags_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/custom/tags/{item_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Custom Tag */
+    delete: operations['delete_custom_tag_prompts_custom_tags__item_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/custom/presets': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Custom Presets */
+    get: operations['list_custom_presets_prompts_custom_presets_get']
+    put?: never
+    /** Add Custom Preset */
+    post: operations['add_custom_preset_prompts_custom_presets_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/custom/presets/{item_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Custom Preset */
+    delete: operations['delete_custom_preset_prompts_custom_presets__item_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Settings */
+    get: operations['get_settings_prompts_settings_get']
+    /** Put Settings */
+    put: operations['put_settings_prompts_settings_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Export Saves
+     * @description 导出全部存档与自定义内容，可直接保存为 JSON 备份。
+     */
+    get: operations['export_saves_prompts_export_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/import': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Import Saves
+     * @description 导入备份或 PromptForge 的导出 JSON；按正向内容去重。
+     */
+    post: operations['import_saves_prompts_import_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/images/{resource_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Inspect Image */
+    get: operations['inspect_image_ai_images__resource_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/images/{resource_id}/{capability}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Run Image Action */
+    post: operations['run_image_action_ai_images__resource_id___capability__post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Status */
+    get: operations['get_status_ai_status_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/performance': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Performance */
+    get: operations['get_performance_ai_performance_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Update Performance */
+    patch: operations['update_performance_ai_performance_patch']
+    trace?: never
+  }
+  '/ai/models/install': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Install Model */
+    post: operations['install_model_ai_models_install_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/vlm/runtime': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Vlm Runtime */
+    get: operations['vlm_runtime_ai_vlm_runtime_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/vlm/runtime/select': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Select Ollama Binary */
+    post: operations['select_ollama_binary_ai_vlm_runtime_select_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/vlm/runtime/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Start Ollama Runtime */
+    post: operations['start_ollama_runtime_ai_vlm_runtime_start_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/anime/install': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Install Anime Tagger */
+    post: operations['install_anime_tagger_ai_anime_install_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/vlm/pull': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Pull Vlm */
+    post: operations['pull_vlm_ai_vlm_pull_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/vlm/select': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Select Vlm */
+    post: operations['select_vlm_ai_vlm_select_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/analyze': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Analyze */
+    post: operations['analyze_ai_analyze_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/index': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Build Index */
+    post: operations['build_index_ai_index_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/duplicates/scan': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Scan Duplicates */
+    post: operations['scan_duplicates_ai_duplicates_scan_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/index/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Index Versions */
+    get: operations['get_index_versions_ai_index_versions_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/index/versions/{version_id}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Restore Index Version */
+    post: operations['restore_index_version_ai_index_versions__version_id__restore_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/subtitles/index': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Start Subtitle Index */
+    post: operations['start_subtitle_index_ai_subtitles_index_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/subtitles/search': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Search Subtitles */
+    get: operations['search_subtitles_ai_subtitles_search_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/suggestions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Suggestions */
+    get: operations['suggestions_ai_suggestions_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/jobs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Jobs */
+    get: operations['list_jobs_ai_jobs_get']
+    put?: never
+    post?: never
+    /** Clear Jobs */
+    delete: operations['clear_jobs_ai_jobs_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/jobs/{job_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Job */
+    get: operations['get_job_ai_jobs__job_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/similar': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Similar */
+    get: operations['similar_ai_similar_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/search/fusion': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Fusion */
+    post: operations['fusion_ai_search_fusion_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/similar/file': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Similar File */
+    post: operations['similar_file_ai_similar_file_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/feedback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Feedback */
+    post: operations['feedback_ai_feedback_post']
+    /** Remove Feedback */
+    delete: operations['remove_feedback_ai_feedback_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/search': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Search */
+    get: operations['search_ai_search_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scrape/resources/{rid}/undo-text': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Undo Text */
+    post: operations['undo_text_scrape_resources__rid__undo_text_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scrape/health': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Health */
+    get: operations['health_scrape_health_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scrape/jobs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Create Job */
+    post: operations['create_job_scrape_jobs_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scrape/jobs/{job_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Job */
+    get: operations['get_job_scrape_jobs__job_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scrape/jobs/{job_id}/candidates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Candidates */
+    get: operations['list_candidates_scrape_jobs__job_id__candidates_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scrape/jobs/{job_id}/select': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Select Job Candidate */
+    post: operations['select_job_candidate_scrape_jobs__job_id__select_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scrape/jobs/{job_id}/candidates/{candidate_id}/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Preview Job Candidate */
+    get: operations['preview_job_candidate_scrape_jobs__job_id__candidates__candidate_id__preview_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scrape/proxy-image': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Proxy Image */
+    get: operations['proxy_image_scrape_proxy_image_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/scrape/resources/{resource_id}/latest-job': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Latest Job */
+    get: operations['latest_job_scrape_resources__resource_id__latest_job_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings/': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Settings */
+    get: operations['get_settings_settings__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Settings */
+    get: operations['get_settings_settings_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings/scrape': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch Scrape Settings */
+    patch: operations['patch_scrape_settings_settings_scrape_patch']
+    trace?: never
+  }
+  '/settings/consume': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch Consume Settings */
+    patch: operations['patch_consume_settings_settings_consume_patch']
+    trace?: never
+  }
+  '/settings/backup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post Backup */
+    post: operations['post_backup_settings_backup_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings/backup/full': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post Backup Full */
+    post: operations['post_backup_full_settings_backup_full_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings/restore/prepare': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post Restore Prepare */
+    post: operations['post_restore_prepare_settings_restore_prepare_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings/system': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Pathc Settings */
+    patch: operations['pathc_settings_settings_system_patch']
+    trace?: never
+  }
+  '/settings/relocate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Post Relocate
+     * @description 迁移数据目录：复制库与资源到空目录并改写路径，重启后生效。
+     */
+    post: operations['post_relocate_settings_relocate_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings/relocate/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Relocate Status */
+    get: operations['get_relocate_status_settings_relocate_status_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings/relocate/release': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post Release Relocation */
+    post: operations['post_release_relocation_settings_relocate_release_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings/watch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch Watch Settings */
+    patch: operations['patch_watch_settings_settings_watch_patch']
+    trace?: never
+  }
+  '/settings/parse': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch Parse Settings */
+    patch: operations['patch_parse_settings_settings_parse_patch']
+    trace?: never
+  }
+  '/health': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Health */
+    get: operations['health_health_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+}
+export type webhooks = Record<string, never>
+export interface components {
+  schemas: {
+    /** AIAnalyzeRequest */
+    AIAnalyzeRequest: {
+      /** Resourceids */
+      resourceIds?: number[] | null
+      /**
+       * Onlypending
+       * @default true
+       */
+      onlyPending: boolean
+    }
+    /** AIDeviceInfo */
+    AIDeviceInfo: {
+      /** Cpucount */
+      cpuCount: number
+      /** Memorytotalbytes */
+      memoryTotalBytes: number
+      /**
+       * Memoryavailablebytes
+       * @default 0
+       */
+      memoryAvailableBytes: number
+      /**
+       * Gpuname
+       * @default
+       */
+      gpuName: string
+      /**
+       * Vramtotalbytes
+       * @default 0
+       */
+      vramTotalBytes: number
+      /**
+       * Vramfreebytes
+       * @default 0
+       */
+      vramFreeBytes: number
+      /**
+       * Platform
+       * @default
+       */
+      platform: string
+    }
+    /** AIEntitySuggestion */
+    AIEntitySuggestion: {
+      /** Id */
+      id: number
+      /** Name */
+      name: string
+      /** Confidence */
+      confidence?: number | null
+    }
+    /** AIFeedbackRequest */
+    AIFeedbackRequest: {
+      /** Query */
+      query: string
+      /** Resourceid */
+      resourceId: number
+      /** Action */
+      action: string
+      /**
+       * Source
+       * @default search
+       */
+      source: string
+      /** Score */
+      score?: number | null
+      /** Position */
+      position?: number | null
+      /** Features */
+      features?: {
+        [key: string]: unknown
+      } | null
+    }
+    /** AIFusionRequest */
+    AIFusionRequest: {
+      /** Resourceid */
+      resourceId: number
+      /** Query */
+      query: string
+      /**
+       * Limit
+       * @default 30
+       */
+      limit: number
+      /**
+       * Strict
+       * @default false
+       */
+      strict: boolean
+      /**
+       * Imageweight
+       * @default 0.5
+       */
+      imageWeight: number
+      /**
+       * Textweight
+       * @default 0.5
+       */
+      textWeight: number
+    }
+    /** AIFusionResponse */
+    AIFusionResponse: {
+      /** Mode */
+      mode: string
+      /** Indexed */
+      indexed: number
+      /** Matched */
+      matched: number
+      /** Returned */
+      returned: number
+      /** Items */
+      items: components['schemas']['Resource'][]
+      /** Scores */
+      scores: number[]
+      /**
+       * Filters
+       * @default []
+       */
+      filters: string[]
+    }
+    /** AIIndexRequest */
+    AIIndexRequest: {
+      /**
+       * Full
+       * @default false
+       */
+      full: boolean
+    }
+    /** AIJob */
+    AIJob: {
+      /** Id */
+      id: string
+      /** Kind */
+      kind: string
+      /** Status */
+      status: string
+      /** Total */
+      total: number
+      /** Done */
+      done: number
+      /**
+       * Failed
+       * @default 0
+       */
+      failed: number
+      /** Percent */
+      percent?: number | null
+      /** Message */
+      message: string
+      /** Createdat */
+      createdAt: string
+      /** Updatedat */
+      updatedAt: string
+    }
+    /** AIMatchExplanation */
+    AIMatchExplanation: {
+      /** Resourceid */
+      resourceId: number
+      /**
+       * Reasons
+       * @default []
+       */
+      reasons: string[]
+      /** Semanticscore */
+      semanticScore?: number | null
+      /** Duplicatescore */
+      duplicateScore?: number | null
+      /** Dhashdistance */
+      dhashDistance?: number | null
+      /**
+       * Caption
+       * @default
+       */
+      caption: string
+      /**
+       * Shortcaption
+       * @default
+       */
+      shortCaption: string
+      /**
+       * Tags
+       * @default []
+       */
+      tags: string[]
+      /**
+       * Matchedlabels
+       * @default []
+       */
+      matchedLabels: string[]
+      /** Personcount */
+      personCount?: number | null
+      /** Orientation */
+      orientation?: string | null
+    }
+    /** AIModelInfo */
+    AIModelInfo: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+      /** Installed */
+      installed: boolean
+      /** Dim */
+      dim: number
+      /** Sizebytes */
+      sizeBytes: number
+    }
+    /** AIPerformance */
+    AIPerformance: {
+      device: components['schemas']['AIDeviceInfo']
+      /**
+       * Mode
+       * @default balanced
+       */
+      mode: string
+      /**
+       * Manual
+       * @default 1
+       */
+      manual: number
+      /**
+       * Effective
+       * @default 1
+       */
+      effective: number
+      /**
+       * Safe
+       * @default 1
+       */
+      safe: number
+      /**
+       * Balanced
+       * @default 1
+       */
+      balanced: number
+      /**
+       * Max
+       * @default 1
+       */
+      max: number
+    }
+    /** AIPerformancePatch */
+    AIPerformancePatch: {
+      /** Mode */
+      mode?: string | null
+      /** Manual */
+      manual?: number | null
+    }
+    /** AIQueryInsight */
+    AIQueryInsight: {
+      /** Source */
+      source: string
+      /**
+       * Raw
+       * @default
+       */
+      raw: string
+      /**
+       * Semantictext
+       * @default
+       */
+      semanticText: string
+      /**
+       * Strategy
+       * @default
+       */
+      strategy: string
+      /**
+       * Caption
+       * @default
+       */
+      caption: string
+      /**
+       * Shortcaption
+       * @default
+       */
+      shortCaption: string
+      /**
+       * Tags
+       * @default []
+       */
+      tags: string[]
+      /**
+       * Labels
+       * @default []
+       */
+      labels: string[]
+      /**
+       * Filters
+       * @default []
+       */
+      filters: string[]
+      /** Personcount */
+      personCount?: number | null
+      /** Orientation */
+      orientation?: string | null
+      /**
+       * Notes
+       * @default []
+       */
+      notes: string[]
+    }
+    /** AISearchResponse */
+    AISearchResponse: {
+      /** Items */
+      items: components['schemas']['Resource'][]
+      /** Scores */
+      scores: number[]
+      /** Indexed */
+      indexed: number
+      /** Matched */
+      matched: number
+      /** Returned */
+      returned: number
+      /**
+       * Filters
+       * @default []
+       */
+      filters: string[]
+      queryInsight?: components['schemas']['AIQueryInsight'] | null
+      /**
+       * Explanations
+       * @default []
+       */
+      explanations: components['schemas']['AIMatchExplanation'][]
+      /**
+       * Minscore
+       * @default 0
+       */
+      minScore: number
+      /**
+       * Filteredlowscore
+       * @default 0
+       */
+      filteredLowScore: number
+      /**
+       * Captionmatched
+       * @default 0
+       */
+      captionMatched: number
+      /**
+       * Feedbackadjusted
+       * @default 0
+       */
+      feedbackAdjusted: number
+      /**
+       * Feedback
+       * @default {}
+       */
+      feedback: {
+        [key: string]: string
+      }
+      /**
+       * Explored
+       * @default false
+       */
+      explored: boolean
+    }
+    /** AISimilarFileRequest */
+    AISimilarFileRequest: {
+      /**
+       * Filename
+       * @default
+       */
+      filename: string
+      /** Database64 */
+      dataBase64: string
+      /**
+       * Mode
+       * @default auto
+       */
+      mode: string
+      /**
+       * Limit
+       * @default 30
+       */
+      limit: number
+    }
+    /** AISimilarResponse */
+    AISimilarResponse: {
+      /** Mode */
+      mode: string
+      /** Indexed */
+      indexed: number
+      /** Returned */
+      returned: number
+      /** Items */
+      items: components['schemas']['Resource'][]
+      /** Scores */
+      scores: number[]
+      /**
+       * Duplicates
+       * @default []
+       */
+      duplicates: components['schemas']['Resource'][]
+      /**
+       * Duplicatescores
+       * @default []
+       */
+      duplicateScores: number[]
+      queryInsight?: components['schemas']['AIQueryInsight'] | null
+      /**
+       * Explanations
+       * @default []
+       */
+      explanations: components['schemas']['AIMatchExplanation'][]
+      /**
+       * Duplicateexplanations
+       * @default []
+       */
+      duplicateExplanations: components['schemas']['AIMatchExplanation'][]
+    }
+    /** AIStatus */
+    AIStatus: {
+      /** Dependencyready */
+      dependencyReady: boolean
+      model: components['schemas']['AIModelInfo']
+      /** Indexed */
+      indexed: number
+      /** Total */
+      total: number
+      /**
+       * Personcountindexed
+       * @default 0
+       */
+      personCountIndexed: number
+      /**
+       * Captionready
+       * @default false
+       */
+      captionReady: boolean
+      /**
+       * Captionmodel
+       * @default
+       */
+      captionModel: string
+      /**
+       * Captionindexed
+       * @default 0
+       */
+      captionIndexed: number
+      /**
+       * Vlmruntimeready
+       * @default false
+       */
+      vlmRuntimeReady: boolean
+      /**
+       * Vlmprovider
+       * @default ollama
+       */
+      vlmProvider: string
+      /**
+       * Animetaggerready
+       * @default false
+       */
+      animeTaggerReady: boolean
+      /**
+       * Animetaggersize
+       * @default 0
+       */
+      animeTaggerSize: number
+      /**
+       * Vlmmodels
+       * @default []
+       */
+      vlmModels: string[]
+      /**
+       * Vlmmodeldetails
+       * @default []
+       */
+      vlmModelDetails: components['schemas']['AIVLMModelInfo'][]
+      /** Indexupdatedat */
+      indexUpdatedAt?: string | null
+    }
+    /** AISuggestionItem */
+    AISuggestionItem: {
+      /** Resourceid */
+      resourceId: number
+      /** Title */
+      title: string
+      /** Thumbnailpath */
+      thumbnailPath?: string | null
+      /**
+       * Tags
+       * @default []
+       */
+      tags: string[]
+      /**
+       * Newtags
+       * @default []
+       */
+      newTags: components['schemas']['AITagCandidate'][]
+      /**
+       * Categories
+       * @default []
+       */
+      categories: components['schemas']['AIEntitySuggestion'][]
+      /**
+       * Characters
+       * @default []
+       */
+      characters: components['schemas']['AIEntitySuggestion'][]
+      /**
+       * Persons
+       * @default []
+       */
+      persons: components['schemas']['AIEntitySuggestion'][]
+      /**
+       * Collections
+       * @default []
+       */
+      collections: components['schemas']['AIEntitySuggestion'][]
+    }
+    /**
+     * AITagCandidate
+     * @description AI 提议、但不在词表里的标签；`similar_to` 是最近义的用户标签。
+     */
+    AITagCandidate: {
+      /** Name */
+      name: string
+      /** Similarto */
+      similarTo?: string | null
+      /** Similarity */
+      similarity?: number | null
+    }
+    /** AIVLMModelInfo */
+    AIVLMModelInfo: {
+      /** Name */
+      name: string
+      /**
+       * Sizebytes
+       * @default 0
+       */
+      sizeBytes: number
+      /**
+       * Capabilities
+       * @default []
+       */
+      capabilities: string[]
+      /**
+       * Supportsvision
+       * @default false
+       */
+      supportsVision: boolean
+      /**
+       * Selected
+       * @default false
+       */
+      selected: boolean
+    }
+    /** AIVLMRuntime */
+    AIVLMRuntime: {
+      /** Running */
+      running: boolean
+      /** Url */
+      url: string
+      /**
+       * Binarypath
+       * @default
+       */
+      binaryPath: string
+      /**
+       * Detected
+       * @default false
+       */
+      detected: boolean
+      /**
+       * Modelsdir
+       * @default
+       */
+      modelsDir: string
+      /**
+       * Error
+       * @default
+       */
+      error: string
+    }
+    /** AudioTrackItem */
+    AudioTrackItem: {
+      /** Index */
+      index: number
+      /** Label */
+      label: string
+      /** Language */
+      language?: string | null
+      /** Codec */
+      codec?: string | null
+      /** Channels */
+      channels?: number | null
+      /** Url */
+      url: string
+    }
+    /** BackfillResult */
+    BackfillResult: {
+      /**
+       * Generated
+       * @default 0
+       */
+      generated: number
+      /**
+       * Skipped
+       * @default 0
+       */
+      skipped: number
+      /**
+       * Failed
+       * @default 0
+       */
+      failed: number
+    }
+    /**
+     * Category
+     * @description 分类词表；每个资源类型一棵独立树。
+     */
+    Category: {
+      /** Id */
+      id?: number | null
+      /** Name */
+      name: string
+      type?: components['schemas']['ResourceType'] | null
+      /** Parentid */
+      parentId?: number | null
+      /**
+       * Sort
+       * @default 0
+       */
+      sort: number
+      /**
+       * Issystem
+       * @default false
+       */
+      isSystem: boolean
+    }
+    /** CategoryCreate */
+    CategoryCreate: {
+      type: components['schemas']['ResourceType']
+      /** Parentid */
+      parentId?: number | null
+      /** Name */
+      name: string
+      /**
+       * Sort
+       * @default 0
+       */
+      sort: number
+    }
+    /**
+     * CategoryList
+     * @description 分类树（含计数）。
+     */
+    CategoryList: {
+      /** Items */
+      items: components['schemas']['CategoryNode'][]
+    }
+    /** CategoryNode */
+    CategoryNode: {
+      /** Id */
+      id: number
+      type: components['schemas']['ResourceType']
+      /** Parentid */
+      parentId?: number | null
+      /** Name */
+      name: string
+      /**
+       * Sort
+       * @default 0
+       */
+      sort: number
+      /**
+       * Issystem
+       * @default false
+       */
+      isSystem: boolean
+      /**
+       * Count
+       * @default 0
+       */
+      count: number
+      /** Children */
+      children?: components['schemas']['CategoryNode'][]
+    }
+    /** CategoryPatch */
+    CategoryPatch: {
+      /** Name */
+      name?: string | null
+      /** Parentid */
+      parentId?: number | null
+      /** Sort */
+      sort?: number | null
+    }
+    /** CategoryRule */
+    CategoryRule: {
+      /** Include */
+      include?: number[]
+      /** Exclude */
+      exclude?: number[]
+    }
+    /** ChannelSetting */
+    ChannelSetting: {
+      /** Mode */
+      mode: string
+      /**
+       * Command
+       * @default
+       */
+      command: string
+    }
+    /** Character */
+    Character: {
+      /** Id */
+      id?: number | null
+      /** Name */
+      name: string
+      /** Workid */
+      workId?: number | null
+      /** Workname */
+      workName?: string | null
+      /** Description */
+      description?: string | null
+      /** Coverresourceid */
+      coverResourceId?: number | null
+      /** Coverpath */
+      coverPath?: string | null
+      /** Aliases */
+      aliases?: string[]
+      /**
+       * Resourcecount
+       * @default 0
+       */
+      resourceCount: number
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** CharacterBrief */
+    CharacterBrief: {
+      /** Id */
+      id: number
+      /** Name */
+      name: string
+      /** Workid */
+      workId?: number | null
+      /** Workname */
+      workName?: string | null
+    }
+    /** CharacterCreate */
+    CharacterCreate: {
+      /** Name */
+      name: string
+      /** Workname */
+      workName?: string | null
+      /** Description */
+      description?: string | null
+      /** Coverresourceid */
+      coverResourceId?: number | null
+      /** Aliases */
+      aliases?: string[]
+    }
+    /** CharacterList */
+    CharacterList: {
+      /** Items */
+      items?: components['schemas']['Character'][]
+    }
+    /** CharacterMergeRequest */
+    CharacterMergeRequest: {
+      /** Sourceid */
+      sourceId: number
+    }
+    /** CharacterPatch */
+    CharacterPatch: {
+      /** Name */
+      name?: string | null
+      /** Workname */
+      workName?: string | null
+      /** Description */
+      description?: string | null
+      /** Coverresourceid */
+      coverResourceId?: number | null
+      /** Aliases */
+      aliases?: string[] | null
+    }
+    /**
+     * Collection
+     * @description 合集：用户手动把资源组成一组（可跨类型、可排序）。
+     */
+    Collection: {
+      /** Id */
+      id?: number | null
+      /** Title */
+      title: string
+      /** Description */
+      description?: string | null
+      /**
+       * Membercount
+       * @default 0
+       */
+      memberCount: number
+      /** Previewthumbnails */
+      previewThumbnails?: string[]
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** CollectionAddItem */
+    CollectionAddItem: {
+      /** Resourceid */
+      resourceId: number
+    }
+    /**
+     * CollectionAddItems
+     * @description 批量加入合集；忽略重复成员。
+     */
+    CollectionAddItems: {
+      /** Resourceids */
+      resourceIds: number[]
+    }
+    /** CollectionAddItemsResult */
+    CollectionAddItemsResult: {
+      /** Added */
+      added: number
+      /** Skipped */
+      skipped: number
+      /** Missing */
+      missing: number
+    }
+    /**
+     * CollectionCard
+     * @description 全库混排的合集卡。
+     */
+    CollectionCard: {
+      /**
+       * Cardtype
+       * @default collection
+       * @constant
+       */
+      cardType: 'collection'
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /**
+       * Membercount
+       * @default 0
+       */
+      memberCount: number
+      /** Updatedat */
+      updatedAt?: string | null
+      /** Previewthumbnails */
+      previewThumbnails?: string[]
+    }
+    /** CollectionCreate */
+    CollectionCreate: {
+      /** Title */
+      title: string
+      /** Description */
+      description?: string | null
+    }
+    /** CollectionExportRequest */
+    CollectionExportRequest: {
+      /** Targetdir */
+      targetDir: string
+    }
+    /** CollectionExportResult */
+    CollectionExportResult: {
+      /** Exported */
+      exported: number
+      /** Skipped */
+      skipped: number
+      /** Targetdir */
+      targetDir: string
+    }
+    /** CollectionList */
+    CollectionList: {
+      /** Items */
+      items: components['schemas']['CollectionOut'][]
+    }
+    /** CollectionMove */
+    CollectionMove: {
+      /**
+       * Direction
+       * @enum {string}
+       */
+      direction: 'up' | 'down'
+    }
+    /** CollectionOut */
+    CollectionOut: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Description */
+      description?: string | null
+      /**
+       * Membercount
+       * @default 0
+       */
+      memberCount: number
+      /** Previewthumbnails */
+      previewThumbnails?: string[]
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** CollectionPatch */
+    CollectionPatch: {
+      /** Title */
+      title?: string | null
+      /** Description */
+      description?: string | null
+    }
+    /** ConsumeSettingsPatch */
+    ConsumeSettingsPatch: {
+      /** Channels */
+      channels: {
+        [key: string]: components['schemas']['ChannelSetting']
+      }
+    }
+    /** ConsumptionCreate */
+    ConsumptionCreate: {
+      /** Resourceid */
+      resourceId: number
+      /**
+       * Action
+       * @default open
+       */
+      action: string
+    }
+    /**
+     * ConsumptionItem
+     * @description 最近消费/打开记录。
+     */
+    ConsumptionItem: {
+      /** Id */
+      id: number
+      /** Resourceid */
+      resourceId: number
+      /** Title */
+      title: string
+      /** Type */
+      type: string
+      /** Action */
+      action: string
+      /** Thumbnailpath */
+      thumbnailPath?: string | null
+      /** Duration */
+      duration?: number | null
+      /** Format */
+      format?: string | null
+      /** Createdat */
+      createdAt?: string | null
+    }
+    /**
+     * CoverReplace
+     * @description 更换封面：本机已存在的图片路径。
+     */
+    CoverReplace: {
+      /** Path */
+      path: string
+    }
+    /** CustomPresetIn */
+    CustomPresetIn: {
+      /** Name */
+      name: string
+      /** Category */
+      category?: string | null
+      /**
+       * Tags
+       * @default
+       */
+      tags: string
+    }
+    /** CustomTagIn */
+    CustomTagIn: {
+      /** En */
+      en: string
+      /** Zh */
+      zh?: string | null
+      /**
+       * Category
+       * @default 其他
+       */
+      category: string
+    }
+    /**
+     * EpisodeCoverUpdate
+     * @description 手动换封面：给图片路径，或 clear=true 回退作品封面。
+     */
+    EpisodeCoverUpdate: {
+      /** Image Path */
+      image_path?: string | null
+      /**
+       * Clear
+       * @default false
+       */
+      clear: boolean
+    }
+    /** FileAssignment */
+    FileAssignment: {
+      /** File */
+      file: string
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'episode' | 'extra' | 'exclude'
+      /** Season */
+      season?: number | null
+      /** Episode */
+      episode?: number | null
+    }
+    /** HTTPValidationError */
+    HTTPValidationError: {
+      /** Detail */
+      detail?: components['schemas']['ValidationError'][]
+    }
+    /** HistoryIn */
+    HistoryIn: {
+      /**
+       * Model
+       * @default anima
+       */
+      model: string
+      /**
+       * Positive
+       * @default
+       */
+      positive: string
+      /**
+       * Negative
+       * @default
+       */
+      negative: string
+      /** Saveid */
+      saveId?: number | null
+    }
+    /**
+     * HomeSummary
+     * @description 资源工作台聚合。
+     */
+    HomeSummary: {
+      stats: components['schemas']['ResourceStats']
+      /** Recent */
+      recent: components['schemas']['Resource'][]
+      tasks: components['schemas']['TaskSummary']
+      /** Activework */
+      activeWork?: components['schemas']['Resource'][]
+      /** Recentconsumption */
+      recentConsumption?: components['schemas']['ConsumptionItem'][]
+      /** Collections */
+      collections?: components['schemas']['CollectionCard'][]
+      /** Savedtimelines */
+      savedTimelines?: components['schemas']['SavedView'][]
+    }
+    /** ImageResult */
+    ImageResult: {
+      /**
+       * Capability
+       * @enum {string}
+       */
+      capability: 'ocr' | 'vector' | 'caption' | 'tags'
+      /**
+       * Status
+       * @default pending
+       * @enum {string}
+       */
+      status: 'pending' | 'ready' | 'error'
+      /** Model */
+      model?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+      /** Error */
+      error?: string | null
+      /** Caption */
+      caption?: string | null
+      /** Promptversion */
+      promptVersion?: string | null
+      /** Legacyocr */
+      legacyOcr?: string | null
+      /**
+       * Lines
+       * @default []
+       */
+      lines: components['schemas']['OCRLine'][]
+      /**
+       * Tags
+       * @default []
+       */
+      tags: string[]
+    }
+    /**
+     * ImportAiSettings
+     * @description 智能导入是否启用 AI 清洗标题。
+     */
+    ImportAiSettings: {
+      /**
+       * Aititle
+       * @default false
+       */
+      aiTitle: boolean
+    }
+    /**
+     * ImportCreate
+     * @description 创建导入任务。
+     */
+    ImportCreate: {
+      type: components['schemas']['ResourceType']
+      sourceKind: components['schemas']['SourceKind']
+      /** Paths */
+      paths: string[]
+      /** Planid */
+      planId?: string | null
+      storageKind?: components['schemas']['StorageKind'] | null
+      /** Timelinevisible */
+      timelineVisible?: boolean | null
+      /** Mapvisible */
+      mapVisible?: boolean | null
+      /** Categoryids */
+      categoryIds?: number[] | null
+      /** Tagnames */
+      tagNames?: string[] | null
+    }
+    /**
+     * ImportJob
+     * @description 导入进度。
+     */
+    ImportJob: {
+      /** Jobid */
+      jobId: string
+      /** Taskid */
+      taskId?: string | null
+      /**
+       * Cancelable
+       * @default false
+       */
+      cancelable: boolean
+      /**
+       * Cancelrequested
+       * @default false
+       */
+      cancelRequested: boolean
+      /** Status */
+      status: string
+      /** Phase */
+      phase: string
+      /** Total */
+      total: number
+      /** Done */
+      done: number
+      /**
+       * Percent
+       * @default 0
+       */
+      percent: number
+      /** Etaseconds */
+      etaSeconds?: number | null
+      /** Speedmbps */
+      speedMbps?: number | null
+      /** Imported */
+      imported: number
+      /** Skippedduplicate */
+      skippedDuplicate: number
+      /** Skippederror */
+      skippedError: number
+      /** Error */
+      error?: string | null
+      /** Message */
+      message?: string | null
+      /** Code */
+      code?: string | null
+      /** Details */
+      details?: string[]
+    }
+    /**
+     * ImportJobCreated
+     * @description 已接受的导入任务。
+     */
+    ImportJobCreated: {
+      /** Jobid */
+      jobId: string
+    }
+    /**
+     * ImportPreviewIn
+     * @description 预览请求：只支持整目录。
+     */
+    ImportPreviewIn: {
+      type: components['schemas']['ResourceType']
+      /** Path */
+      path: string
+    }
+    /**
+     * ImportPreviewOut
+     * @description 预览结果：导入会建成什么样。
+     */
+    ImportPreviewOut: {
+      /** Ok */
+      ok: boolean
+      /** Planid */
+      planId?: string | null
+      /** Draftid */
+      draftId?: string | null
+      /** Sourcefiles */
+      sourceFiles?: string[]
+      /** Title */
+      title?: string | null
+      /** Duplicates */
+      duplicates?: string[]
+      /** Code */
+      code?: string | null
+      /** Message */
+      message: string
+      /** Details */
+      details?: string[]
+      /**
+       * Totalfiles
+       * @default 0
+       */
+      totalFiles: number
+      /** Seasons */
+      seasons?: components['schemas']['PreviewSeasonOut'][]
+      /** Extras */
+      extras?: components['schemas']['PreviewExtraOut'][]
+    }
+    /** ImportRules */
+    ImportRules: {
+      /** Patterns */
+      patterns?: string[]
+      /**
+       * Minbytes
+       * @default 0
+       */
+      minBytes: number
+    }
+    /** IndexVersion */
+    IndexVersion: {
+      /** Id */
+      id: number
+      /** Modelid */
+      modelId: string
+      /** Publishedat */
+      publishedAt: string
+      /** Restorable */
+      restorable: boolean
+      /** Active */
+      active: boolean
+    }
+    /** NewEpisode */
+    NewEpisode: {
+      /** Path */
+      path: string
+      /** Season */
+      season: number
+      /** Episode */
+      episode: number
+    }
+    /** OCRLine */
+    OCRLine: {
+      /** Text */
+      text: string
+      /** Confidence */
+      confidence: number
+      /** Box */
+      box: [number, number][]
+    }
+    /** ParseRulesPatch */
+    ParseRulesPatch: {
+      /** Rules */
+      rules?: string[] | null
+      /** Titlewithep */
+      titleWithEp?: boolean | null
+      /** Autocollection */
+      autoCollection?: boolean | null
+    }
+    /** Person */
+    Person: {
+      /** Id */
+      id?: number | null
+      /** Name */
+      name: string
+      /** Description */
+      description?: string | null
+      /** Coverresourceid */
+      coverResourceId?: number | null
+      /** Coverpath */
+      coverPath?: string | null
+      /** Aliases */
+      aliases?: string[]
+      /**
+       * Resourcecount
+       * @default 0
+       */
+      resourceCount: number
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** PersonBrief */
+    PersonBrief: {
+      /** Id */
+      id: number
+      /** Name */
+      name: string
+    }
+    /** PersonCreate */
+    PersonCreate: {
+      /** Name */
+      name: string
+      /** Description */
+      description?: string | null
+      /** Coverresourceid */
+      coverResourceId?: number | null
+      /** Aliases */
+      aliases?: string[]
+    }
+    /** PersonList */
+    PersonList: {
+      /** Items */
+      items?: components['schemas']['Person'][]
+    }
+    /** PersonMergeRequest */
+    PersonMergeRequest: {
+      /** Sourceid */
+      sourceId: number
+    }
+    /** PersonPatch */
+    PersonPatch: {
+      /** Name */
+      name?: string | null
+      /** Description */
+      description?: string | null
+      /** Coverresourceid */
+      coverResourceId?: number | null
+      /** Aliases */
+      aliases?: string[] | null
+    }
+    /** PhotoBackfillResult */
+    PhotoBackfillResult: {
+      /**
+       * Scanned
+       * @default 0
+       */
+      scanned: number
+      /**
+       * Takenatupdated
+       * @default 0
+       */
+      takenAtUpdated: number
+      /**
+       * Gpsupdated
+       * @default 0
+       */
+      gpsUpdated: number
+      /**
+       * Skipped
+       * @default 0
+       */
+      skipped: number
+      /**
+       * Failed
+       * @default 0
+       */
+      failed: number
+    }
+    /** PhotoTile */
+    PhotoTile: {
+      /** Id */
+      id: number
+      /**
+       * Title
+       * @default
+       */
+      title: string
+      /**
+       * Kind
+       * @default image
+       * @enum {string}
+       */
+      kind: 'image' | 'video'
+      /** Width */
+      width?: number | null
+      /** Height */
+      height?: number | null
+      /** Duration */
+      duration?: number | null
+      /** Thumbnailpath */
+      thumbnailPath?: string | null
+      /** Takenat */
+      takenAt?: string | null
+      /** Lat */
+      lat?: number | null
+      /** Lng */
+      lng?: number | null
+    }
+    /** PhotoTimeline */
+    PhotoTimeline: {
+      /** Days */
+      days?: components['schemas']['PhotoTimelineDay'][]
+      /**
+       * Unknowncount
+       * @default 0
+       */
+      unknownCount: number
+      /** Unknownphotos */
+      unknownPhotos?: components['schemas']['PhotoTile'][]
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+    }
+    /** PhotoTimelineDay */
+    PhotoTimelineDay: {
+      /** Date */
+      date: string
+      /** Count */
+      count: number
+      /** Photos */
+      photos?: components['schemas']['PhotoTile'][]
+    }
+    /** PinIn */
+    PinIn: {
+      /**
+       * Pinned
+       * @default true
+       */
+      pinned: boolean
+    }
+    /** PlanRevision */
+    PlanRevision: {
+      /** Files */
+      files: components['schemas']['FileAssignment'][]
+    }
+    /**
+     * PlaybackProgressIn
+     * @description 上报播放进度。
+     */
+    PlaybackProgressIn: {
+      /** Fileid */
+      fileId: number
+      /**
+       * Position
+       * @default 0
+       */
+      position: number
+      /** Duration */
+      duration?: number | null
+    }
+    /**
+     * PlaybackProgressOut
+     * @description 单个文件的播放进度。
+     */
+    PlaybackProgressOut: {
+      /** Fileid */
+      fileId: number
+      /** Resourceid */
+      resourceId: number
+      /** Position */
+      position: number
+      /** Duration */
+      duration?: number | null
+      /**
+       * Completed
+       * @default false
+       */
+      completed: boolean
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** PreviewEpisodeOut */
+    PreviewEpisodeOut: {
+      /** Season */
+      season: number
+      /** Episode */
+      episode: number
+      /** Title */
+      title?: string | null
+      /** File */
+      file: string
+    }
+    /** PreviewExtraOut */
+    PreviewExtraOut: {
+      /** Title */
+      title: string
+      /** File */
+      file: string
+    }
+    /** PreviewSeasonOut */
+    PreviewSeasonOut: {
+      /** Season */
+      season: number
+      /** Episodes */
+      episodes?: components['schemas']['PreviewEpisodeOut'][]
+    }
+    /** ReleaseRelocationRequest */
+    ReleaseRelocationRequest: {
+      /** Releasetoken */
+      releaseToken: string
+    }
+    /**
+     * RelocateRequest
+     * @description 数据目录迁移：目标文件夹（必须为空）。
+     */
+    RelocateRequest: {
+      /** Targetdir */
+      targetDir: string
+    }
+    /** RelocateResult */
+    RelocateResult: {
+      /** Releasetoken */
+      releaseToken?: string | null
+      /** Dataroot */
+      dataRoot: string
+      /** Dbpath */
+      dbPath: string
+      /** Librarypath */
+      libraryPath: string
+      /** Copiedbytes */
+      copiedBytes: number
+    }
+    /**
+     * RelocateStatusOut
+     * @description 迁移进度：phase 为 idle/preparing/copying/rewriting/done/error。
+     */
+    RelocateStatusOut: {
+      /** Phase */
+      phase: string
+      /**
+       * Copiedbytes
+       * @default 0
+       */
+      copiedBytes: number
+      /**
+       * Totalbytes
+       * @default 0
+       */
+      totalBytes: number
+      /** Current */
+      current?: string | null
+      /** Message */
+      message?: string | null
+    }
+    /**
+     * Resource
+     * @description 库内一条资源。图片/视频是单文件作品；anime/av 是整部作品，集在 seasons/episodes。
+     */
+    Resource: {
+      /** Id */
+      id?: number | null
+      type: components['schemas']['ResourceType']
+      /** @default owned */
+      storageKind: components['schemas']['StorageKind']
+      /**
+       * Title
+       * @default
+       */
+      title: string
+      /** Description */
+      description?: string | null
+      /** Synopsis */
+      synopsis?: string | null
+      catalog?: components['schemas']['WorkCatalog'] | null
+      /** Author */
+      author?: string | null
+      /** Rating */
+      rating?: number | null
+      /** Coverpath */
+      coverPath?: string | null
+      /** Thumbnailpath */
+      thumbnailPath?: string | null
+      /** @default active */
+      status: components['schemas']['ResourceStatus']
+      /** Deletedat */
+      deletedAt?: string | null
+      /** Lastscrapedat */
+      lastScrapedAt?: string | null
+      /** Scrapedsource */
+      scrapedSource?: string | null
+      /** Sourcename */
+      sourceName?: string | null
+      /** Extra */
+      extra?: {
+        [key: string]: unknown
+      }
+      /**
+       * Scrapepending
+       * @default false
+       */
+      scrapePending: boolean
+      /** Timelinevisible */
+      timelineVisible?: boolean | null
+      /** Mapvisible */
+      mapVisible?: boolean | null
+      /** Characters */
+      characters?: components['schemas']['CharacterBrief'][]
+      /** Persons */
+      persons?: components['schemas']['PersonBrief'][]
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+      /** Categories */
+      categories?: components['schemas']['Category'][]
+      /** Tags */
+      tags?: components['schemas']['Tag'][]
+      /** Files */
+      files?: components['schemas']['ResourceFile'][]
+      /** Todos */
+      todos?: components['schemas']['ResourceTodo'][]
+      /** Seasons */
+      seasons?: components['schemas']['SeriesSeason'][]
+      /** Extras */
+      extras?: components['schemas']['SeriesExtra'][]
+    }
+    /**
+     * ResourceBatchFailedItem
+     * @description 单条失败原因。
+     */
+    ResourceBatchFailedItem: {
+      /** Id */
+      id: number
+      /** Message */
+      message: string
+    }
+    /**
+     * ResourceBatchRequest
+     * @description 批量操作（移回收站/恢复/彻底删除/批量打标）；ids 去重后逐条处理，200 返回每项结果。
+     */
+    ResourceBatchRequest: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action:
+        | 'trash'
+        | 'restore'
+        | 'purge'
+        | 'add_tags'
+        | 'add_categories'
+        | 'remove_categories'
+        | 'add_characters'
+        | 'remove_characters'
+        | 'add_persons'
+        | 'remove_persons'
+      /** Ids */
+      ids: number[]
+      /** Tagnames */
+      tagNames?: string[] | null
+      /** Categoryids */
+      categoryIds?: number[] | null
+      /** Characterids */
+      characterIds?: number[] | null
+      /** Personids */
+      personIds?: number[] | null
+    }
+    /**
+     * ResourceBatchResult
+     * @description 批量结果：已成功 id 与失败清单。
+     */
+    ResourceBatchResult: {
+      /** Ok */
+      ok?: number[]
+      /** Failed */
+      failed?: components['schemas']['ResourceBatchFailedItem'][]
+    }
+    /**
+     * ResourceFile
+     * @description 资源关联的物理文件。一个资源可含多文件（如视频+字幕）。
+     */
+    ResourceFile: {
+      /** Id */
+      id?: number | null
+      /** Resourceid */
+      resourceId: number
+      /** Path */
+      path: string
+      /** Contenturl */
+      contentUrl?: string | null
+      /** Sha256 */
+      sha256?: string | null
+      /** Size */
+      size?: number | null
+      /** Format */
+      format?: string | null
+      /**
+       * Role
+       * @default primary
+       */
+      role: string
+      /** Duration */
+      duration?: number | null
+      /** Width */
+      width?: number | null
+      /** Height */
+      height?: number | null
+      /** Codec */
+      codec?: string | null
+      /** Fps */
+      fps?: number | null
+      /** Bitrate */
+      bitrate?: number | null
+      /** Exiftakenat */
+      exifTakenAt?: string | null
+      /** Exiflat */
+      exifLat?: number | null
+      /** Exiflng */
+      exifLng?: number | null
+      /** Exifcamera */
+      exifCamera?: string | null
+      /** Exiflens */
+      exifLens?: string | null
+      /** Exifiso */
+      exifIso?: number | null
+      /** Exifaperture */
+      exifAperture?: string | null
+      /** Exifshutter */
+      exifShutter?: string | null
+      /** Createdat */
+      createdAt?: string | null
+    }
+    /**
+     * ResourcePage
+     * @description 资源列表分页信封。全库混排时 items 含 Resource 与 CollectionCard。
+     */
+    ResourcePage: {
+      /** Items */
+      items: (components['schemas']['Resource'] | components['schemas']['CollectionCard'])[]
+      /** Total */
+      total: number
+      /** Limit */
+      limit: number
+      /** Offset */
+      offset: number
+      /** Hasmore */
+      hasMore: boolean
+      /** Nextcreatedat */
+      nextCreatedAt?: string | null
+      /** Nextid */
+      nextId?: number | null
+      /** Nextkey */
+      nextKey?: string | null
+    }
+    /**
+     * ResourcePatch
+     * @description 资源部分更新。tag_names 若出现则替换标签；category_ids 为空数组时清空分类。
+     */
+    ResourcePatch: {
+      /** Title */
+      title?: string | null
+      /** Description */
+      description?: string | null
+      /** Synopsis */
+      synopsis?: string | null
+      /** Author */
+      author?: string | null
+      /** Rating */
+      rating?: number | null
+      /** Categoryids */
+      categoryIds?: number[] | null
+      /** Tagnames */
+      tagNames?: string[] | null
+      /** Exiftakenat */
+      exifTakenAt?: string | null
+      /** Timelinevisible */
+      timelineVisible?: boolean | null
+      /** Mapvisible */
+      mapVisible?: boolean | null
+      /** Characterids */
+      characterIds?: number[] | null
+      /** Personids */
+      personIds?: number[] | null
+    }
+    /**
+     * ResourceSortField
+     * @description 列表排序字段（JSON camelCase）。
+     * @enum {string}
+     */
+    ResourceSortField:
+      | 'createdAt'
+      | 'updatedAt'
+      | 'title'
+      | 'rating'
+      | 'size'
+      | 'width'
+      | 'height'
+      | 'pixelArea'
+      | 'takenAt'
+      | 'duration'
+      | 'resolution'
+      | 'bitrate'
+      | 'pageCount'
+      | 'episodeCount'
+    /**
+     * ResourceStats
+     * @description 资源库统计概览。
+     */
+    ResourceStats: {
+      /** Bytype */
+      byType?: {
+        [key: string]: number
+      }
+      /** Previewsbytype */
+      previewsByType?: {
+        [key: string]: string[]
+      }
+      /**
+       * Totalsizebytes
+       * @default 0
+       */
+      totalSizeBytes: number
+      /**
+       * Trashedcount
+       * @default 0
+       */
+      trashedCount: number
+      /**
+       * Lostcount
+       * @default 0
+       */
+      lostCount: number
+    }
+    /**
+     * ResourceStatus
+     * @description 资源状态：正常 / 回收站（软删）/ 文件丢失。
+     * @enum {string}
+     */
+    ResourceStatus: 'active' | 'trashed' | 'lost'
+    /**
+     * ResourceTodo
+     * @description 挂在单条资源上的待办。
+     */
+    ResourceTodo: {
+      /** Id */
+      id?: number | null
+      /** Resourceid */
+      resourceId: number
+      /** Content */
+      content: string
+      /**
+       * Done
+       * @default false
+       */
+      done: boolean
+      /**
+       * Sort
+       * @default 0
+       */
+      sort: number
+      /** Createdat */
+      createdAt?: string | null
+    }
+    /**
+     * ResourceType
+     * @description 资源类型。anime/av 是作品行，不是单集文件。
+     * @enum {string}
+     */
+    ResourceType:
+      | 'image'
+      | 'video'
+      | 'anime'
+      | 'av'
+      | 'audio'
+      | 'novel'
+      | 'game'
+      | 'model'
+      | 'comic'
+      | 'work_directory'
+    /** RestorePrepareRequest */
+    RestorePrepareRequest: {
+      /** Path */
+      path: string
+    }
+    /** RestorePrepareResult */
+    RestorePrepareResult: {
+      /** Path */
+      path: string
+      /**
+       * Restartrequired
+       * @default true
+       */
+      restartRequired: boolean
+    }
+    /**
+     * ResumeItem
+     * @description 继续观看条目。
+     */
+    ResumeItem: {
+      /** Resourceid */
+      resourceId: number
+      /** Fileid */
+      fileId: number
+      /** Title */
+      title: string
+      /** Type */
+      type: string
+      /** Coverpath */
+      coverPath?: string | null
+      /** Position */
+      position: number
+      /** Duration */
+      duration?: number | null
+      /**
+       * Percent
+       * @default 0
+       */
+      percent: number
+      /** Seasonnumber */
+      seasonNumber?: number | null
+      /** Episodenumber */
+      episodeNumber?: number | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /**
+     * ResumePage
+     * @description 继续观看列表。
+     */
+    ResumePage: {
+      /** Items */
+      items?: components['schemas']['ResumeItem'][]
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+    }
+    /** SaveIn */
+    SaveIn: {
+      /** Title */
+      title: string
+      /**
+       * Model
+       * @default anima
+       */
+      model: string
+      /**
+       * Positive
+       * @default
+       */
+      positive: string
+      /**
+       * Negative
+       * @default
+       */
+      negative: string
+      /** Note */
+      note?: string | null
+      /** Params */
+      params?:
+        | {
+            [key: string]: unknown
+          }
+        | string
+        | null
+      /** Categories */
+      categories?: string[] | null
+      /**
+       * Favorite
+       * @default false
+       */
+      favorite: boolean
+      /** Resourceid */
+      resourceId?: number | null
+      /** Imagedata */
+      imageData?: string | null
+      /** Tags */
+      tags?: string[]
+    }
+    /** SavePatch */
+    SavePatch: {
+      /** Title */
+      title?: string | null
+      /** Model */
+      model?: string | null
+      /** Positive */
+      positive?: string | null
+      /** Negative */
+      negative?: string | null
+      /** Note */
+      note?: string | null
+      /** Params */
+      params?:
+        | {
+            [key: string]: unknown
+          }
+        | string
+        | null
+      /** Categories */
+      categories?: string[] | null
+      /** Favorite */
+      favorite?: boolean | null
+      /** Imagedata */
+      imageData?: string | null
+      /** Tags */
+      tags?: string[] | null
+    }
+    /** SavedView */
+    SavedView: {
+      /** Id */
+      id?: number | null
+      /**
+       * Kind
+       * @default timeline
+       */
+      kind: string
+      /**
+       * Scope
+       * @default image
+       */
+      scope: string
+      /** Name */
+      name: string
+      filters?: components['schemas']['SavedViewFilters']
+      /**
+       * Sort
+       * @default takenAt
+       */
+      sort: string
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** SavedViewCreate */
+    SavedViewCreate: {
+      /**
+       * Kind
+       * @default timeline
+       * @enum {string}
+       */
+      kind: 'timeline' | 'map'
+      /**
+       * Scope
+       * @default image
+       * @enum {string}
+       */
+      scope: 'image' | 'video' | 'media'
+      type?: components['schemas']['ResourceType'] | null
+      /** Name */
+      name: string
+      filters?: components['schemas']['SavedViewFilters']
+      /**
+       * Sort
+       * @default takenAt
+       */
+      sort: string
+    }
+    /**
+     * SavedViewFilters
+     * @description 时间线规则：图片/视频各自包含与排除；无成员表。
+     */
+    SavedViewFilters: {
+      image?: components['schemas']['CategoryRule']
+      video?: components['schemas']['CategoryRule']
+      /** Tagids */
+      tagIds?: number[]
+      /** Characterids */
+      characterIds?: number[]
+      /** Personids */
+      personIds?: number[]
+      /** Datefrom */
+      dateFrom?: string | null
+      /** Dateto */
+      dateTo?: string | null
+      /**
+       * Includeuntimed
+       * @default false
+       */
+      includeUntimed: boolean
+    }
+    /** SavedViewList */
+    SavedViewList: {
+      /** Items */
+      items: components['schemas']['SavedView'][]
+    }
+    /** SavedViewPatch */
+    SavedViewPatch: {
+      /** Scope */
+      scope?: ('image' | 'video' | 'media') | null
+      /** Name */
+      name?: string | null
+      filters?: components['schemas']['SavedViewFilters'] | null
+      /** Sort */
+      sort?: string | null
+    }
+    /** ScrapeJobCreate */
+    ScrapeJobCreate: {
+      /** Resourceid */
+      resourceId: number
+      /** Query */
+      query?: string | null
+      /** Season */
+      season?: number | null
+    }
+    /** ScrapeSelect */
+    ScrapeSelect: {
+      /** Candidateid */
+      candidateId: number
+      /** Season */
+      season?: number | null
+      /** Coverurl */
+      coverUrl?: string | null
+      /**
+       * Applytitle
+       * @default true
+       */
+      applyTitle: boolean
+      /**
+       * Applysynopsis
+       * @default true
+       */
+      applySynopsis: boolean
+      /**
+       * Applyauthor
+       * @default true
+       */
+      applyAuthor: boolean
+      /**
+       * Applytags
+       * @default true
+       */
+      applyTags: boolean
+      /**
+       * Applycatalog
+       * @default true
+       */
+      applyCatalog: boolean
+      /**
+       * Applycover
+       * @default true
+       */
+      applyCover: boolean
+      /**
+       * Replaceusercover
+       * @default false
+       */
+      replaceUserCover: boolean
+    }
+    /** ScrapeSettingsPatch */
+    ScrapeSettingsPatch: {
+      /** Tmdbapikey */
+      tmdbApiKey?: string | null
+      /** Bangumiaccesstoken */
+      bangumiAccessToken?: string | null
+      /** Mikanbaseurl */
+      mikanBaseUrl?: string | null
+    }
+    /**
+     * SeriesEpisode
+     * @description 一集：挂在季下，指向 files 行，本身不是 Resource。
+     */
+    SeriesEpisode: {
+      /** Id */
+      id?: number | null
+      /** Fileid */
+      fileId: number
+      /** Episodenumber */
+      episodeNumber: number
+      /** Title */
+      title?: string | null
+      /** Duration */
+      duration?: number | null
+      /** Width */
+      width?: number | null
+      /** Height */
+      height?: number | null
+      /** Coverurl */
+      coverUrl?: string | null
+      /**
+       * Hascover
+       * @default false
+       */
+      hasCover: boolean
+      /**
+       * Hassubtitles
+       * @default false
+       */
+      hasSubtitles: boolean
+    }
+    /**
+     * SeriesExtra
+     * @description 特典：挂在作品下，不计入正片集数。
+     */
+    SeriesExtra: {
+      /** Id */
+      id?: number | null
+      /** Fileid */
+      fileId: number
+      /**
+       * Title
+       * @default
+       */
+      title: string
+      /** Duration */
+      duration?: number | null
+      /** Coverurl */
+      coverUrl?: string | null
+      /**
+       * Hascover
+       * @default false
+       */
+      hasCover: boolean
+    }
+    /**
+     * SeriesSeason
+     * @description 一季。站点条目按季独立，所以档案/简介/封面都挂在季上。
+     */
+    SeriesSeason: {
+      /** Id */
+      id?: number | null
+      /** Seasonnumber */
+      seasonNumber: number
+      /** Title */
+      title?: string | null
+      catalog?: components['schemas']['WorkCatalog'] | null
+      /** Synopsis */
+      synopsis?: string | null
+      /** Coverurl */
+      coverUrl?: string | null
+      /**
+       * Hascover
+       * @default false
+       */
+      hasCover: boolean
+      /** Scrapedsource */
+      scrapedSource?: string | null
+      /** Lastscrapedat */
+      lastScrapedAt?: string | null
+      /** Episodes */
+      episodes?: components['schemas']['SeriesEpisode'][]
+    }
+    /**
+     * SourceKind
+     * @description 导入来源：文件或多文件 / 一次选目录。
+     * @enum {string}
+     */
+    SourceKind: 'file' | 'directory'
+    /**
+     * StorageKind
+     * @description 文件落盘：库内副本 / 源路径登记。
+     * @enum {string}
+     */
+    StorageKind: 'owned' | 'indexed'
+    /**
+     * SubtitleAdd
+     * @description 添加字幕：本机已存在的字幕路径；`episode_id` 为空表示资源级（视频）。
+     */
+    SubtitleAdd: {
+      /** Path */
+      path: string
+      /** Episodeid */
+      episodeId?: number | null
+    }
+    /** SubtitleHit */
+    SubtitleHit: {
+      /** Resourceid */
+      resourceId: number
+      resourceType: components['schemas']['ResourceType']
+      /** Fileid */
+      fileId: number
+      /** Trackid */
+      trackId: number
+      /** Ordinal */
+      ordinal: number
+      /** Title */
+      title: string
+      /** Tracktitle */
+      trackTitle: string | null
+      /** Startms */
+      startMs: number
+      /** Endms */
+      endMs: number
+      /** Excerpt */
+      excerpt: string
+    }
+    /** SubtitleItem */
+    SubtitleItem: {
+      /** Id */
+      id: number
+      /** Episode Id */
+      episode_id?: number | null
+      /** File Id */
+      file_id: number
+      /** Label */
+      label: string
+      /** Language */
+      language?: string | null
+      /**
+       * Renderable
+       * @default false
+       */
+      renderable: boolean
+      /** Format */
+      format?: string | null
+      /** Url */
+      url: string
+    }
+    /** SuggestionApplyRequest */
+    SuggestionApplyRequest: {
+      /** Ids */
+      ids?: number[] | null
+      /** Groups */
+      groups?: components['schemas']['SuggestionGroupKey'][] | null
+      /** Minconfidence */
+      minConfidence?: number | null
+    }
+    /** SuggestionApplyResult */
+    SuggestionApplyResult: {
+      /**
+       * Accepted
+       * @default 0
+       */
+      accepted: number
+      /**
+       * Skipped
+       * @default 0
+       */
+      skipped: number
+      /**
+       * Updatedresources
+       * @default 0
+       */
+      updatedResources: number
+    }
+    /**
+     * SuggestionGroup
+     * @description 一批同值建议。
+     */
+    SuggestionGroup: {
+      /** Field */
+      field: string
+      /** Value */
+      value?: {
+        [key: string]: unknown
+      } | null
+      /** Source */
+      source: string
+      /** Confidence */
+      confidence: number
+      /** Count */
+      count: number
+      /** Reasons */
+      reasons?: string[]
+      /** Suggestionids */
+      suggestionIds?: number[]
+      /** Sampleresourceids */
+      sampleResourceIds?: number[]
+    }
+    /** SuggestionGroupKey */
+    SuggestionGroupKey: {
+      /** Field */
+      field: string
+      /** Value */
+      value?: {
+        [key: string]: unknown
+      } | null
+    }
+    /** SuggestionPage */
+    SuggestionPage: {
+      /** Groups */
+      groups?: components['schemas']['SuggestionGroup'][]
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+    }
+    /** SuggestionRejectRequest */
+    SuggestionRejectRequest: {
+      /** Ids */
+      ids?: number[] | null
+      /** Groups */
+      groups?: components['schemas']['SuggestionGroupKey'][] | null
+      /** All */
+      all?: boolean | null
+    }
+    /** SuggestionRejectResult */
+    SuggestionRejectResult: {
+      /**
+       * Rejected
+       * @default 0
+       */
+      rejected: number
+    }
+    /** SuggestionSummary */
+    SuggestionSummary: {
+      /**
+       * Pending
+       * @default 0
+       */
+      pending: number
+      /**
+       * Highconfidence
+       * @default 0
+       */
+      highConfidence: number
+      /**
+       * Jobs
+       * @default 0
+       */
+      jobs: number
+    }
+    /** SystemSettingPatch */
+    SystemSettingPatch: {
+      /** Backendversion */
+      backendVersion?: string | null
+      /** Dbpath */
+      dbPath?: string | null
+      /** Librarypath */
+      libraryPath?: string | null
+      /** Logdir */
+      logDir?: string | null
+      /** Downloaddir */
+      downloadDir?: string | null
+      /** Backupdir */
+      backupDir?: string | null
+    }
+    /**
+     * Tag
+     * @description 标签词条。
+     */
+    Tag: {
+      /** Id */
+      id?: number | null
+      /** Name */
+      name: string
+    }
+    /**
+     * TagList
+     * @description 标签词表只读列表。
+     */
+    TagList: {
+      /** Items */
+      items: components['schemas']['Tag'][]
+    }
+    /** TaskListOut */
+    TaskListOut: {
+      /** Items */
+      items?: components['schemas']['TaskOut'][]
+    }
+    /** TaskOut */
+    TaskOut: {
+      /** Id */
+      id: string
+      /** Kind */
+      kind: string
+      /** Resourceid */
+      resourceId?: number | null
+      /** Title */
+      title: string
+      /** State */
+      state: string
+      /**
+       * Done
+       * @default 0
+       */
+      done: number
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+      /** Percent */
+      percent?: number | null
+      /** Unit */
+      unit?: string | null
+      /** Phase */
+      phase?: string | null
+      /** Message */
+      message?: string | null
+      /**
+       * Failed
+       * @default 0
+       */
+      failed: number
+      /**
+       * Cancelable
+       * @default false
+       */
+      cancelable: boolean
+      /**
+       * Cancelrequested
+       * @default false
+       */
+      cancelRequested: boolean
+      /**
+       * Retryable
+       * @default false
+       */
+      retryable: boolean
+      /**
+       * Attempts
+       * @default 0
+       */
+      attempts: number
+      /** Error */
+      error?: string | null
+      /** Createdat */
+      createdAt?: string | null
+      /** Startedat */
+      startedAt?: string | null
+      /** Finishedat */
+      finishedAt?: string | null
+    }
+    /**
+     * TaskSummary
+     * @description 进行中任务概览。
+     */
+    TaskSummary: {
+      /**
+       * Runningscrapejobs
+       * @default 0
+       */
+      runningScrapeJobs: number
+      /**
+       * Failedscrapejobs
+       * @default 0
+       */
+      failedScrapeJobs: number
+      /**
+       * Activedownloads
+       * @default 0
+       */
+      activeDownloads: number
+    }
+    /** ThumbnailBackfillResult */
+    ThumbnailBackfillResult: {
+      /**
+       * Scanned
+       * @default 0
+       */
+      scanned: number
+      /**
+       * Repaired
+       * @default 0
+       */
+      repaired: number
+      /**
+       * Skipped
+       * @default 0
+       */
+      skipped: number
+      /**
+       * Failed
+       * @default 0
+       */
+      failed: number
+    }
+    /**
+     * TimelineNote
+     * @description 时间线备注：全局日期备注，或某条保存时间线备注。
+     */
+    TimelineNote: {
+      /** Id */
+      id?: number | null
+      /** Scope */
+      scope: string
+      /** Date */
+      date?: string | null
+      /** Savedviewid */
+      savedViewId?: number | null
+      /**
+       * Title
+       * @default
+       */
+      title: string
+      /** Body */
+      body?: string | null
+      /** Locationname */
+      locationName?: string | null
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** TimelineNoteList */
+    TimelineNoteList: {
+      /** Items */
+      items?: components['schemas']['TimelineNote'][]
+    }
+    /** TimelineNoteUpsert */
+    TimelineNoteUpsert: {
+      /**
+       * Title
+       * @default
+       */
+      title: string
+      /** Body */
+      body?: string | null
+      /** Locationname */
+      locationName?: string | null
+    }
+    /**
+     * TodoCreate
+     * @description 新增待办。
+     */
+    TodoCreate: {
+      /** Content */
+      content: string
+    }
+    /**
+     * TodoPatch
+     * @description 待办部分更新。
+     */
+    TodoPatch: {
+      /** Content */
+      content?: string | null
+      /** Done */
+      done?: boolean | null
+    }
+    /** VLMPullRequest */
+    VLMPullRequest: {
+      /** Model */
+      model: string
+    }
+    /** VLMSelectBinaryRequest */
+    VLMSelectBinaryRequest: {
+      /** Path */
+      path: string
+    }
+    /** VLMSelectRequest */
+    VLMSelectRequest: {
+      /** Model */
+      model: string
+    }
+    /** ValidationError */
+    ValidationError: {
+      /** Location */
+      loc: (string | number)[]
+      /** Message */
+      msg: string
+      /** Error Type */
+      type: string
+      /** Input */
+      input?: unknown
+      /** Context */
+      ctx?: Record<string, never>
+    }
+    /** WatchSettingsPatch */
+    WatchSettingsPatch: {
+      /** Dirs */
+      dirs: {
+        [key: string]: string[]
+      }
+    }
+    /** Work */
+    Work: {
+      /** Id */
+      id?: number | null
+      /** Name */
+      name: string
+      /** Description */
+      description?: string | null
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /**
+     * WorkCatalog
+     * @description 站点作品档案（刮削写入）。用户评价在 description，用户评分在 rating。
+     */
+    WorkCatalog: {
+      /** Originaltitle */
+      originalTitle?: string | null
+      /** Namecn */
+      nameCn?: string | null
+      /** Date */
+      date?: string | null
+      /** Platform */
+      platform?: string | null
+      /** Eps */
+      eps?: number | null
+      /** Totalepisodes */
+      totalEpisodes?: number | null
+      /** Sitescore */
+      siteScore?: number | null
+      /** Infobox */
+      infobox?: {
+        [key: string]: unknown
+      }[]
+      /** Aliases */
+      aliases?: string[]
+      /** Imageurls */
+      imageUrls?: string[]
+      /** Source */
+      source?: string | null
+      /** Sourceid */
+      sourceId?: string | null
+    }
+    /** WorkDirectoryCreate */
+    WorkDirectoryCreate: {
+      /** Path */
+      path: string
+    }
+    /** WorkList */
+    WorkList: {
+      /** Items */
+      items?: components['schemas']['Work'][]
+    }
+    /** WorkNoteCreate */
+    WorkNoteCreate: {
+      /**
+       * Title
+       * @default
+       */
+      title: string
+      /**
+       * Content
+       * @default
+       */
+      content: string
+    }
+  }
+  responses: never
+  parameters: never
+  requestBodies: never
+  headers: never
+  pathItems: never
+}
+export type $defs = Record<string, never>
+export interface operations {
+  health_library_health_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  overview_library_overview_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+    }
+  }
+  preview_import_library_imports_preview_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportPreviewIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportPreviewOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  revise_import_library_imports_preview__draft_id__post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        draft_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PlanRevision']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportPreviewOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_import_library_imports_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportJobCreated']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_import_job_library_imports__job_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        job_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportJob']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_resources_library_resources_get: {
+    parameters: {
+      query?: {
+        type?: components['schemas']['ResourceType'] | null
+        status?: components['schemas']['ResourceStatus'] | null
+        limit?: number
+        offset?: number
+        afterCreatedAt?: string | null
+        afterId?: number | null
+        afterKey?: string | null
+        q?: string | null
+        tagIds?: number[] | null
+        categoryId?: number | null
+        categoryIds?: number[] | null
+        uncategorized?: boolean
+        includeCollected?: boolean
+        takenDate?: string | null
+        untimed?: boolean
+        timelineVisible?: boolean | null
+        timelineMedia?: boolean
+        mapVisible?: boolean | null
+        mapOnly?: boolean
+        characterIds?: number[] | null
+        personIds?: number[] | null
+        sort?: components['schemas']['ResourceSortField']
+        order?: 'asc' | 'desc'
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourcePage']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_resource_library_resources_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Resource']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  batch_resources_library_resources_batch_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceBatchRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceBatchResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_resource_content_library_resources__resource_id__content_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_resource_file_content_library_resources__resource_id__files__file_id__content_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        file_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_resource_library_resources__resource_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_resource_library_resources__resource_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_resource_library_resources__resource_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourcePatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  replace_cover_library_resources__resource_id__cover_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CoverReplace']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_subtitles_library_resources__resource_id__subtitles_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SubtitleItem'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_subtitle_library_resources__resource_id__subtitles_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubtitleAdd']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  restore_resource_library_resources__resource_id__restore_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  purge_resource_library_resources__resource_id__purge_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: boolean
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_progress_library_resources__resource_id__progress_get: {
+    parameters: {
+      query: {
+        fileId: number
+      }
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlaybackProgressOut'] | null
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_progress_library_resources__resource_id__progress_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PlaybackProgressIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlaybackProgressOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_progress_library_resources__resource_id__progress_delete: {
+    parameters: {
+      query?: {
+        fileId?: number | null
+      }
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  resume_library_progress_resume_get: {
+    parameters: {
+      query?: {
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResumePage']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_suggestions_library_import_suggestions_get: {
+    parameters: {
+      query?: {
+        jobId?: string | null
+        limit?: number
+        offset?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SuggestionPage']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  suggestions_summary_library_import_suggestions_summary_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SuggestionSummary']
+        }
+      }
+    }
+  }
+  read_rules_library_import_suggestions_rules_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportRules']
+        }
+      }
+    }
+  }
+  write_rules_library_import_suggestions_rules_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportRules']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportRules']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_import_settings_library_import_suggestions_settings_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportAiSettings']
+        }
+      }
+    }
+  }
+  update_import_settings_library_import_suggestions_settings_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportAiSettings']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportAiSettings']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  apply_suggestions_library_import_suggestions_apply_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SuggestionApplyRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SuggestionApplyResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  reject_suggestions_library_import_suggestions_reject_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SuggestionRejectRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SuggestionRejectResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  photo_timeline_library_photos_timeline_get: {
+    parameters: {
+      query?: {
+        scope?: string
+        type?: components['schemas']['ResourceType'] | null
+        includeAll?: boolean
+        year?: number | null
+        month?: number | null
+        categoryId?: number | null
+        categoryIds?: number[] | null
+        imageCategoryIds?: number[] | null
+        videoCategoryIds?: number[] | null
+        imageExcludeCategoryIds?: number[] | null
+        videoExcludeCategoryIds?: number[] | null
+        tagIds?: number[] | null
+        dateFrom?: string | null
+        dateTo?: string | null
+        includeUntimed?: boolean
+        mapVisible?: boolean | null
+        mapOnly?: boolean
+        characterIds?: number[] | null
+        personIds?: number[] | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PhotoTimeline']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  photo_backfill_library_photos_backfill_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PhotoBackfillResult']
+        }
+      }
+    }
+  }
+  photo_thumbnail_backfill_library_photos_backfill_thumbnails_post: {
+    parameters: {
+      query?: {
+        force?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ThumbnailBackfillResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  photo_thumbnail_rebuild_library_photos__resource_id__thumbnail_rebuild_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ThumbnailBackfillResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_collections_library_collections_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionList']
+        }
+      }
+    }
+  }
+  create_collection_library_collections_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_collection_library_collections__collection_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_collection_library_collections__collection_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_collection_library_collections__collection_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  collection_members_library_collections__collection_id__items_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown[]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_collection_item_library_collections__collection_id__items_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionAddItem']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_collection_items_library_collections__collection_id__items_batch_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionAddItems']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionAddItemsResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_collection_item_library_collections__collection_id__items__resource_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  move_collection_item_library_collections__collection_id__items__resource_id__move_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionMove']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  export_collection_library_collections__collection_id__export_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionExportRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionExportResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  collections_of_resource_library_resources__resource_id__collections_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  watch_revision_library_watch_revision_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  create_work_directory_library_work_directories_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkDirectoryCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_note_library_resources__resource_id__notes_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkNoteCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_note_library_resources__resource_id__notes__note_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        note_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_consumption_library_consumptions_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsumptionCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: boolean
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_todo_library_resources__resource_id__todos_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TodoCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_todo_library_resources__resource_id__todos__todo_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        todo_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_todo_library_resources__resource_id__todos__todo_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        todo_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TodoPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_categories_library_categories_get: {
+    parameters: {
+      query: {
+        type: components['schemas']['ResourceType']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CategoryList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_category_library_categories_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CategoryCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CategoryList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_category_library_categories__category_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        category_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_category_library_categories__category_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        category_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CategoryPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CategoryList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_saved_views_library_saved_views_get: {
+    parameters: {
+      query?: {
+        kind?: string
+        scope?: string | null
+        type?: components['schemas']['ResourceType'] | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SavedViewList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_saved_view_library_saved_views_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SavedViewCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SavedView']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_saved_view_library_saved_views__view_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        view_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SavedView']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_saved_view_library_saved_views__view_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        view_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_saved_view_library_saved_views__view_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        view_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SavedViewPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SavedView']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  home_library_home_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HomeSummary']
+        }
+      }
+    }
+  }
+  list_tags_library_tags_get: {
+    parameters: {
+      query?: {
+        type?: components['schemas']['ResourceType'] | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TagList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_date_notes_library_timeline_notes_get: {
+    parameters: {
+      query?: {
+        dateFrom?: string | null
+        dateTo?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TimelineNoteList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_date_note_library_timeline_notes_date__date__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        date: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TimelineNote'] | null
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  upsert_date_note_library_timeline_notes_date__date__put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        date: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TimelineNoteUpsert']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TimelineNote']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_date_note_library_timeline_notes_date__date__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        date: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_saved_view_note_library_timeline_notes_saved_view__saved_view_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        saved_view_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TimelineNote'] | null
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  upsert_saved_view_note_library_timeline_notes_saved_view__saved_view_id__put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        saved_view_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TimelineNoteUpsert']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TimelineNote']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_saved_view_note_library_timeline_notes_saved_view__saved_view_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        saved_view_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_characters_library_characters_get: {
+    parameters: {
+      query?: {
+        q?: string | null
+        workId?: number | null
+        type?: components['schemas']['ResourceType'] | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CharacterList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_character_library_characters_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CharacterCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Character']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_works_library_characters_works_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkList']
+        }
+      }
+    }
+  }
+  get_character_library_characters__character_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        character_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Character']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_character_library_characters__character_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        character_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_character_library_characters__character_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        character_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CharacterPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Character']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  character_collections_library_characters__character_id__collections_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        character_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Collection'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  merge_character_library_characters__character_id__merge_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        character_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CharacterMergeRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Character']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_persons_library_persons_get: {
+    parameters: {
+      query?: {
+        q?: string | null
+        type?: components['schemas']['ResourceType'] | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PersonList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_person_library_persons_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PersonCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Person']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_person_library_persons__person_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Person']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_person_library_persons__person_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_person_library_persons__person_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PersonPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Person']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  person_characters_library_persons__person_id__characters_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CharacterBrief'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  merge_person_library_persons__person_id__merge_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PersonMergeRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Person']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  detach_subtitle_library_subtitles__track_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        track_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: boolean
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  backfill_covers_library_resources__resource_id__covers_backfill_post: {
+    parameters: {
+      query?: {
+        force?: boolean
+      }
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BackfillResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_episode_cover_library_episodes__episode_id__cover_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        episode_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EpisodeCoverUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  audio_tracks_library_resources__resource_id__files__file_id__audio_tracks_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        file_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioTrackItem'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  audio_stream_library_resources__resource_id__files__file_id__audio__index__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        file_id: number
+        index: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  append_episode_library_resources__rid__episodes_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewEpisode']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_episode_library_resources__rid__episodes__eid__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_tasks_tasks_get: {
+    parameters: {
+      query?: {
+        state?: string | null
+        active?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TaskListOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  cancel_task_tasks__task_id__cancel_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        task_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TaskOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  retry_task_tasks__task_id__retry_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        task_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TaskOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  library_status_prompts_library_status_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  export_library_prompts_library_export_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  import_library_prompts_library_import_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          [key: string]: unknown
+        }
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_library_prompts_library_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  list_saves_prompts_saves_get: {
+    parameters: {
+      query?: {
+        q?: string | null
+        tag?: string | null
+        favorite?: boolean
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_save_prompts_saves_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_save_prompts_saves__save_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        save_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_save_prompts_saves__save_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        save_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_save_prompts_saves__save_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        save_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SavePatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  copy_save_prompts_saves__save_id__copy_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        save_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_history_prompts_history_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  add_history_prompts_history_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['HistoryIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  pin_history_prompts_history__history_id__pin_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        history_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PinIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_custom_tags_prompts_custom_tags_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  add_custom_tag_prompts_custom_tags_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CustomTagIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_custom_tag_prompts_custom_tags__item_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        item_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_custom_presets_prompts_custom_presets_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  add_custom_preset_prompts_custom_presets_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CustomPresetIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_custom_preset_prompts_custom_presets__item_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        item_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_settings_prompts_settings_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  put_settings_prompts_settings_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          [key: string]: unknown
+        }
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  export_saves_prompts_export_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  import_saves_prompts_import_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          [key: string]: unknown
+        }
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  inspect_image_ai_images__resource_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImageResult'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  run_image_action_ai_images__resource_id___capability__post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        capability: 'ocr' | 'vector' | 'caption' | 'tags'
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_status_ai_status_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIStatus']
+        }
+      }
+    }
+  }
+  get_performance_ai_performance_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIPerformance']
+        }
+      }
+    }
+  }
+  update_performance_ai_performance_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AIPerformancePatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIPerformance']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  install_model_ai_models_install_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob']
+        }
+      }
+    }
+  }
+  vlm_runtime_ai_vlm_runtime_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIVLMRuntime']
+        }
+      }
+    }
+  }
+  select_ollama_binary_ai_vlm_runtime_select_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VLMSelectBinaryRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIVLMRuntime']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  start_ollama_runtime_ai_vlm_runtime_start_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIVLMRuntime']
+        }
+      }
+    }
+  }
+  install_anime_tagger_ai_anime_install_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob']
+        }
+      }
+    }
+  }
+  pull_vlm_ai_vlm_pull_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VLMPullRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  select_vlm_ai_vlm_select_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VLMSelectRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIStatus']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  analyze_ai_analyze_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AIAnalyzeRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  build_index_ai_index_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['AIIndexRequest'] | null
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  scan_duplicates_ai_duplicates_scan_post: {
+    parameters: {
+      query?: {
+        distance?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_index_versions_ai_index_versions_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IndexVersion'][]
+        }
+      }
+    }
+  }
+  restore_index_version_ai_index_versions__version_id__restore_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        version_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  start_subtitle_index_ai_subtitles_index_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob']
+        }
+      }
+    }
+  }
+  search_subtitles_ai_subtitles_search_get: {
+    parameters: {
+      query: {
+        q: string
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SubtitleHit'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  suggestions_ai_suggestions_get: {
+    parameters: {
+      query?: {
+        limit?: number
+        offset?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AISuggestionItem'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_jobs_ai_jobs_get: {
+    parameters: {
+      query?: {
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  clear_jobs_ai_jobs_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  get_job_ai_jobs__job_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        job_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIJob']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  similar_ai_similar_get: {
+    parameters: {
+      query: {
+        resourceId: number
+        mode?: string
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AISimilarResponse']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  fusion_ai_search_fusion_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AIFusionRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AIFusionResponse']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  similar_file_ai_similar_file_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AISimilarFileRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AISimilarResponse']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  feedback_ai_feedback_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AIFeedbackRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_feedback_ai_feedback_delete: {
+    parameters: {
+      query: {
+        query: string
+        resourceId: number
+        source?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  search_ai_search_get: {
+    parameters: {
+      query: {
+        q: string
+        limit?: number
+        minScore?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AISearchResponse']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  undo_text_scrape_resources__rid__undo_text_post: {
+    parameters: {
+      query?: {
+        season?: number | null
+      }
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  health_scrape_health_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+  create_job_scrape_jobs_post: {
+    parameters: {
+      query?: {
+        force?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ScrapeJobCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_job_scrape_jobs__job_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        job_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_candidates_scrape_jobs__job_id__candidates_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        job_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  select_job_candidate_scrape_jobs__job_id__select_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        job_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ScrapeSelect']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  preview_job_candidate_scrape_jobs__job_id__candidates__candidate_id__preview_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        job_id: number
+        candidate_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  proxy_image_scrape_proxy_image_get: {
+    parameters: {
+      query: {
+        url: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  latest_job_scrape_resources__resource_id__latest_job_get: {
+    parameters: {
+      query?: {
+        season?: number | null
+      }
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_settings_settings__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+    }
+  }
+  get_settings_settings_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+    }
+  }
+  patch_scrape_settings_settings_scrape_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ScrapeSettingsPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_consume_settings_settings_consume_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsumeSettingsPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  post_backup_settings_backup_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+    }
+  }
+  post_backup_full_settings_backup_full_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+    }
+  }
+  post_restore_prepare_settings_restore_prepare_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RestorePrepareRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RestorePrepareResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  pathc_settings_settings_system_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SystemSettingPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  post_relocate_settings_relocate_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RelocateRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RelocateResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_relocate_status_settings_relocate_status_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RelocateStatusOut']
+        }
+      }
+    }
+  }
+  post_release_relocation_settings_relocate_release_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReleaseRelocationRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_watch_settings_settings_watch_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WatchSettingsPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_parse_settings_settings_parse_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ParseRulesPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  health_health_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+    }
+  }
+}
