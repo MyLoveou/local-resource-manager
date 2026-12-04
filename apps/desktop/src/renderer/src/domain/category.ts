@@ -1,15 +1,10 @@
-import type { ResourceType } from './resource'
+/**
+ * 分类树节点（后端 /library/categories 契约，直接复用 OpenAPI 生成类型）。
+ * 前后端字段一致；本文件只提供展平/查找工具。
+ */
+import type { components } from './api-schema'
 
-export interface CategoryNode {
-  id: number
-  type: ResourceType
-  parentId?: number | null
-  name: string
-  sort: number
-  isSystem: boolean
-  count: number
-  children?: CategoryNode[]
-}
+export type CategoryNode = components['schemas']['CategoryNode']
 
 export function flattenCategoryTree(nodes: CategoryNode[]): CategoryNode[] {
   const out: CategoryNode[] = []

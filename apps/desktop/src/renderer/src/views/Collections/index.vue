@@ -46,68 +46,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { NButton, NCheckbox, NInput } from 'naive-ui'
-import { notify } from '@/application/notify'
-import { createCollection, listCollections } from '@/infrastructure/http/collections'
 import CollectionCard from '@/components/CollectionCard/index.vue'
-import type { Collection } from '@/domain'
-import { useViewOptionsStore } from '@/application/stores/viewOptions'
-import { useLibraryStore } from '@/application/stores/library'
-const router = useRouter()
-const library = useLibraryStore()
-const collections = ref<Collection[]>([])
-const viewOptions = useViewOptionsStore()
-const newTitle = ref('')
-const loading = ref(false)
-const busy = ref(false)
-async function load(): Promise<void> {
-  loading.value = true
-  try {
-    collections.value = await listCollections()
-  } catch (error) {
-    notify.fromError(error, {
-      context: t('loadCollections' /* i18n: 读取合集 */),
-    })
-  } finally {
-    loading.value = false
-  }
-}
-async function submit(): Promise<void> {
-  const title = newTitle.value.trim()
-  if (!title) return
-  busy.value = true
-  try {
-    const created = await createCollection({
-      title,
-    })
-    library.invalidate({
-      collections: true,
-      home: true,
-    })
-    newTitle.value = ''
-    await router.push(`/collections/${created.id}`)
-  } catch (error) {
-    notify.fromError(error, {
-      context: t('newCollection' /* i18n: 新建合集 */),
-    })
-  } finally {
-    busy.value = false
-  }
-}
-function open(id: number): void {
-  void router.push(`/collections/${id}`)
-}
-watch(
-  () => library.collectionsRevision,
-  () => {
-    void load()
-  },
-)
-onMounted(() => {
-  void load()
-})
+import { useCollectionList } from '@/hooks/useCollectionList'
+
+const { collections, newTitle, loading, busy, viewOptions, submit, open } = useCollectionList()
 </script>
 
 <style scoped lang="less">

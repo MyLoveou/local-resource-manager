@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="characters">
     <div class="characters__head">
       <h2>{{ heading }}</h2>
@@ -59,49 +59,20 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { onMounted, ref, computed, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { NButton, NInput } from 'naive-ui'
 import CharacterEditorModal from '@/components/CharacterEditorModal/index.vue'
-import { notify } from '@/application/notify'
-import { listCharacters, resolveLibraryMediaUrl } from '@/infrastructure/http'
-import { profileFor } from '@/domain'
-import type { Character } from '@/domain'
-import type { ResourceType } from '@/domain/resource'
-const route = useRoute()
+import { useCharacterDirectory } from '@/hooks/useCharacterDirectory'
+
 const router = useRouter()
-const characters = ref<Character[]>([])
-const q = ref('')
-const loading = ref(false)
 const editorOpen = ref(false)
-const type = computed(() => (typeof route.params.type === 'string' ? route.params.type : ''))
-const heading = computed(() => {
-  const label = type.value ? profileFor(type.value as ResourceType)?.label : undefined
-  return label ? `${label} · ${t('characters' /* i18n: 角色 */)}` : t('characters' /* i18n: 角色 */)
-})
+const { characters, q, loading, type, heading, load, resolveLibraryMediaUrl } =
+  useCharacterDirectory()
+
 function openCharacter(id: number): void {
   void router.push(type.value ? `/library/${type.value}/characters/${id}` : `/characters/${id}`)
 }
-async function load(): Promise<void> {
-  loading.value = true
-  try {
-    characters.value = await listCharacters(
-      q.value.trim() || undefined,
-      undefined,
-      type.value || undefined,
-    )
-  } catch (error) {
-    notify.fromError(error, {
-      context: t('loadCharacter' /* i18n: 读取角色 */),
-    })
-  } finally {
-    loading.value = false
-  }
-}
-watch(type, () => void load())
-onMounted(() => {
-  void load()
-})
 </script>
 
 <style scoped lang="less">

@@ -103,6 +103,7 @@ def main() -> None:
             "deepPage": f"/library/resources?type=image&limit=80&offset={deep}",
             "search": "/library/resources?type=image&limit=80&q=needle",
             "timeline": "/library/photos/timeline?scope=image",
+            "timelinePage": "/library/photos/timeline?scope=image&limit=500",
             "map": "/library/photos/timeline?scope=image&mapVisible=true&mapOnly=true",
         }
         try:

@@ -33,6 +33,10 @@ data/
 *.db
 *.sqlite
 
+# Playwright 端到端测试产物
+apps/desktop/test-results/
+apps/desktop/playwright-report/
+
 # 工具生成目录
 .codegraph/
 

@@ -13,7 +13,10 @@ export type CapabilityStatus = 'ready' | 'adapting' | 'planned'
 /** 类型内二级入口。library（资源列表）始终存在，故不列。 */
 export type TypeNavKey = 'characters' | 'persons' | 'timeline' | 'map'
 
-/** 资源可挂接的组织对象；当前只用于文档/后续校验，不改变后端行为。 */
+/**
+ * 资源可挂接的组织对象。当前所有资源类型都支持分类/标签/合集/角色/人物，
+ * 这五项由 InfoPanel 与批量操作统一提供；保留字段是为了让后续类型差异显式化。
+ */
 export type RelationKind = 'category' | 'tag' | 'collection' | 'character' | 'person'
 
 export type PhotoViewScope = Exclude<TimelineScope, 'media'>
@@ -36,7 +39,7 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
   image: {
     status: 'ready',
     nav: ['timeline', 'map'],
-    relations: ['category', 'tag', 'collection'],
+    relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: true,
     photoViewScope: 'image',
     browseLayout: 'justified',
@@ -44,7 +47,7 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
   video: {
     status: 'ready',
     nav: ['timeline'],
-    relations: ['category', 'tag', 'collection', 'person'],
+    relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
     photoViewScope: 'video',
     scrape: { query: 'video' },
@@ -59,20 +62,20 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
   av: {
     status: 'adapting',
     nav: ['persons'],
-    relations: ['category', 'tag', 'collection', 'person'],
+    relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
     scrape: { unavailableLabel: 'scrapeAvNotConnected' /* i18n: 刮削（AV 未接入） */ },
   },
   audio: {
     status: 'ready',
     nav: [],
-    relations: ['category', 'tag', 'collection', 'person'],
+    relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
   },
   novel: {
     status: 'adapting',
     nav: [],
-    relations: ['category', 'tag', 'collection', 'person'],
+    relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
   },
   comic: {
@@ -84,13 +87,13 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
   model: {
     status: 'adapting',
     nav: [],
-    relations: ['category', 'tag', 'collection'],
+    relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
   },
   game: {
     status: 'adapting',
     nav: [],
-    relations: ['category', 'tag', 'collection', 'person'],
+    relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
   },
 }

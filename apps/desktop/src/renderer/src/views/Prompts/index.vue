@@ -169,14 +169,14 @@ const { t } = useI18n()
 import { computed, onMounted, ref, watch } from 'vue'
 import { NButton, NDropdown, NInput, NModal, NSelect, NSwitch } from 'naive-ui'
 import {
-  addPromptHistory,
-  getPromptLibrary,
-  getPromptSettings,
-  listPromptSaves,
+  loadPromptLibrary as getPromptLibrary,
+  loadPromptSaves as listPromptSaves,
+  loadPromptSettings as getPromptSettings,
+  recordPromptHistory as addPromptHistory,
   type PromptHistoryItem,
   type PromptLibrary,
   type PromptSave,
-} from '@/infrastructure/http/prompts'
+} from '@/hooks/usePromptLibraryData'
 import { notify } from '@/application/notify'
 import type { StageTag } from '@/components/PromptStage/index.vue'
 import { compact, compose, pinyinOf, trimEnd, type PickedTag } from '@/domain/prompts/format'

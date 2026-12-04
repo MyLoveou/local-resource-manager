@@ -11,24 +11,10 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
-import { computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import ResourceBrowser from '@/components/ResourceBrowser/index.vue'
-import { useBrowseQueryStore } from '@/application/stores/browseQuery'
+import { useSearchQuerySync } from '@/hooks/useSearchQuerySync'
 
-const route = useRoute()
-const browse = useBrowseQueryStore()
-// 搜索词唯一真源在 store；页面只做 route → store 的单向恢复
-const q = computed(() => browse.q.trim())
-
-watch(
-  () => route.query.q,
-  (value) => {
-    const next = String(value ?? '')
-    if (next !== browse.q) browse.setQuery(next)
-  },
-  { immediate: true },
-)
+const { q } = useSearchQuerySync()
 </script>
 
 <style scoped lang="less">

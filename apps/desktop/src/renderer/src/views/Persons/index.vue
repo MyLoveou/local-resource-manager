@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="persons">
     <div class="persons__head">
       <h2>{{ heading }}</h2>
@@ -58,43 +58,19 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { onMounted, ref, computed, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { NButton, NInput } from 'naive-ui'
 import PersonEditorModal from '@/components/PersonEditorModal/index.vue'
-import { notify } from '@/application/notify'
-import { listPersons, resolveLibraryMediaUrl } from '@/infrastructure/http'
-import { profileFor } from '@/domain'
-import type { Person } from '@/domain'
-import type { ResourceType } from '@/domain/resource'
-const route = useRoute()
+import { usePersonDirectory } from '@/hooks/usePersonDirectory'
+
 const router = useRouter()
-const persons = ref<Person[]>([])
-const q = ref('')
-const loading = ref(false)
 const editorOpen = ref(false)
-const type = computed(() => (typeof route.params.type === 'string' ? route.params.type : ''))
-const heading = computed(() => {
-  const label = type.value ? profileFor(type.value as ResourceType)?.label : undefined
-  return label ? `${label} · ${t('actors' /* i18n: 扮演者 */)}` : t('actors' /* i18n: 扮演者 */)
-})
+const { persons, q, loading, type, heading, load, resolveLibraryMediaUrl } = usePersonDirectory()
+
 function openPerson(id: number): void {
   void router.push(type.value ? `/library/${type.value}/persons/${id}` : `/persons/${id}`)
 }
-async function load(): Promise<void> {
-  loading.value = true
-  try {
-    persons.value = await listPersons(q.value.trim() || undefined, type.value || undefined)
-  } catch (error) {
-    notify.fromError(error, {
-      context: t('loadCosplayers' /* i18n: 读取扮演者 */),
-    })
-  } finally {
-    loading.value = false
-  }
-}
-watch(type, () => void load())
-onMounted(() => void load())
 </script>
 
 <style scoped lang="less">

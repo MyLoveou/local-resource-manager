@@ -15,175 +15,106 @@ export type ResourceType = components['schemas']['ResourceType']
 /** 资源状态：正常 / 回收站（软删）/ 文件丢失 */
 export type ResourceStatus = components['schemas']['ResourceStatus']
 
-/** 资源（图片/视频）—— 元数据主体 */
-export interface Resource {
-  id?: number
-  type: ResourceType
-  storageKind?: StorageKind
-  title: string
-  description?: string | null
-  /** 作品简介（站点/刮削） */
-  synopsis?: string | null
-  catalog?: WorkCatalog | null
-  /** 评分 0-10 */
-  rating?: number | null
-  /** 封面本地缓存路径 */
-  coverPath?: string | null
-  /** 作品封面 URL（已签名）；详情页头部使用 */
-  coverUrl?: string | null
-  /** 导入时的原始文件名/目录名 */
-  sourceName?: string | null
-  /** 网格/面板缩略图 URL；展示面禁止回退 coverPath */
-  thumbnailPath?: string | null
-  status: ResourceStatus
-  /** 回收站删除时间 */
-  deletedAt?: string | null
-  /** 上次元数据抓取时间 */
-  lastScrapedAt?: string | null
-  /** 抓取来源站点（审计） */
-  scrapedSource?: string | null
-  /** 站点特有元数据兜底 */
-  extra?: Record<string, unknown>
-  /** 有未确认的刮削候选 */
-  scrapePending?: boolean
-  /** 照片时间线：null/undefined=按 EXIF 自动；true/false=手动 */
-  timelineVisible?: boolean | null
-  mapVisible?: boolean | null
-  characters?: CharacterBrief[]
-  persons?: PersonBrief[]
-  createdAt?: string | null
-  updatedAt?: string | null
-  /** 资源级作者（自由文本） */
-  author?: string | null
-  tags?: Tag[]
-  files?: ResourceFile[]
-  todos?: ResourceTodo[]
-  /** 独立分类词条，不是资源 type */
-  categories?: Category[]
-  /** 仅 anime/av 详情：季集树 */
-  seasons?: SeriesSeason[]
-  extras?: SeriesExtra[]
-}
+/**
+ * OpenAPI 里 `id` 是 `number | null`；传输层 resourceWire.ts 已用 withOptionalId
+ * 把 null 归一成 undefined，因此 domain 模型只暴露 `id?: number`。
+ */
+type ApiId = { id?: number }
 
-export interface SeriesEpisode {
-  id?: number
-  fileId: number
-  episodeNumber: number
-  title?: string | null
-  duration?: number | null
-  width?: number | null
-  height?: number | null
-  /** 每集封面（已签名）；空则回退作品封面 */
-  coverUrl?: string | null
-  hasCover?: boolean
-  /** 是否已挂字幕 */
-  hasSubtitles?: boolean
-}
+/**
+ * 资源（图片/视频）—— 元数据主体。
+ *
+ * 以 OpenAPI Resource 为底座，仅保留 UI 模型需要的三处差异：
+ * - `id` 收窄为可选 number（null 已在传输层归一）；
+ * - `storageKind` / `scrapePending` 在 UI 侧可缺省（列表行与测试夹具可只给必需字段）；
+ * - `coverUrl` 是展示层注入的已签名 URL，不属于后端载荷。
+ * 关联集合改用 domain 层收窄后的类型（服务端为可空/可选）。
+ */
+export type Resource = Omit<
+  components['schemas']['Resource'],
+  | 'id'
+  | 'storageKind'
+  | 'scrapePending'
+  | 'characters'
+  | 'persons'
+  | 'categories'
+  | 'tags'
+  | 'files'
+  | 'todos'
+  | 'seasons'
+  | 'extras'
+> &
+  ApiId & {
+    storageKind?: StorageKind
+    scrapePending?: boolean
+    /** 作品封面 URL（已签名）；详情页头部使用 */
+    coverUrl?: string | null
+    characters?: CharacterBrief[]
+    persons?: PersonBrief[]
+    tags?: Tag[]
+    files?: ResourceFile[]
+    todos?: ResourceTodo[]
+    /** 独立分类词条，不是资源 type */
+    categories?: Category[]
+    /** 仅 anime/av 详情：季集树 */
+    seasons?: SeriesSeason[]
+    extras?: SeriesExtra[]
+  }
 
-export interface SeriesSeason {
-  id?: number
-  seasonNumber: number
-  title?: string | null
-  /** 季自己的站点档案（多季作品每季是独立条目） */
-  catalog?: WorkCatalog | null
-  /** 季简介（刮削写入） */
-  synopsis?: string | null
-  /** 季封面（已签名）；空则回退作品封面 */
-  coverUrl?: string | null
-  hasCover?: boolean
-  /** 这一季的刮削来源与时间；未刮角标按它判断 */
-  scrapedSource?: string | null
-  lastScrapedAt?: string | null
-  episodes?: SeriesEpisode[]
-}
+/** 单集（anime/av 详情）。id 归一 + 封面/字幕标记可缺省。 */
+export type SeriesEpisode = Omit<
+  components['schemas']['SeriesEpisode'],
+  'id' | 'hasCover' | 'hasSubtitles'
+> &
+  ApiId & {
+    /** 每集封面（已签名）；空则回退作品封面 */
+    hasCover?: boolean
+    /** 是否已挂字幕 */
+    hasSubtitles?: boolean
+  }
 
-export interface WorkCatalog {
-  originalTitle?: string | null
-  nameCn?: string | null
-  date?: string | null
-  platform?: string | null
-  eps?: number | null
-  totalEpisodes?: number | null
-  siteScore?: number | null
-  infobox?: Record<string, unknown>[]
-  aliases?: string[]
-  imageUrls?: string[]
-  source?: string | null
-  sourceId?: string | null
-}
+/** 一季。站点条目按季独立，档案/简介/封面都挂在季上。 */
+export type SeriesSeason = Omit<
+  components['schemas']['SeriesSeason'],
+  'id' | 'hasCover' | 'episodes'
+> &
+  ApiId & {
+    hasCover?: boolean
+    episodes?: SeriesEpisode[]
+  }
 
-export interface SeriesExtra {
-  id?: number
-  fileId: number
-  title: string
-  duration?: number | null
-  /** 特典封面（已签名）；空则回退作品封面 */
-  coverUrl?: string | null
-  hasCover?: boolean
-}
+/** 作品站点档案（刮削字段）。schema 与手写模型一致，直接复用。 */
+export type WorkCatalog = components['schemas']['WorkCatalog']
+
+/** 特典：挂在作品下，不计入正片集数。 */
+export type SeriesExtra = Omit<components['schemas']['SeriesExtra'], 'id' | 'hasCover'> &
+  ApiId & {
+    hasCover?: boolean
+  }
 
 /** 资源关联的物理文件（一个资源可含多文件） */
-export interface ResourceFile {
-  id?: number
-  resourceId: number
-  path: string
-  contentUrl?: string | null
-  /** 文件哈希，用于去重与完整性校验 */
-  sha256?: string | null
-  size?: number | null
-  format?: string | null
-  role?: string
-  /** 视频时长（秒） */
-  duration?: number | null
-  width?: number | null
-  height?: number | null
-  /** 视频编码 */
-  codec?: string | null
-  fps?: number | null
-  /** 比特/秒 */
-  bitrate?: number | null
-  /** 图片拍摄时间（EXIF） */
-  exifTakenAt?: string | null
-  /** WGS84 纬度 */
-  exifLat?: number | null
-  /** WGS84 经度 */
-  exifLng?: number | null
-  /** 机身 */
-  exifCamera?: string | null
-  /** 镜头 */
-  exifLens?: string | null
-  exifIso?: number | null
-  /** 光圈，如 f/2.8 */
-  exifAperture?: string | null
-  /** 快门，如 1/125 */
-  exifShutter?: string | null
-  createdAt?: string | null
-}
+export type ResourceFile = Omit<components['schemas']['ResourceFile'], 'id' | 'role'> &
+  ApiId & {
+    /** 文件角色（后端默认 primary；UI 读取时容忍缺省） */
+    role?: string
+  }
 
-export interface ResourceTodo {
-  id?: number
-  resourceId: number
-  content: string
-  done: boolean
-  sort: number
-  createdAt?: string | null
-}
+/** 资源关联的待办 */
+export type ResourceTodo = Omit<components['schemas']['ResourceTodo'], 'id'> & ApiId
 
-/** 分类词条（资源单选） */
-export interface Category {
-  id?: number
-  name: string
-  type?: ResourceType
-  parentId?: number | null
-  sort?: number
-  isSystem?: boolean
-}
+/** 分类词条（资源单选）。服务端 type 可为 null，传输层归一为 undefined。 */
+export type Category = Omit<
+  components['schemas']['Category'],
+  'id' | 'type' | 'sort' | 'isSystem'
+> &
+  ApiId & {
+    type?: ResourceType
+    sort?: number
+    isSystem?: boolean
+  }
 
 /** 标签 */
-export interface Tag {
-  id?: number
-  name: string
-}
+export type Tag = Omit<components['schemas']['Tag'], 'id'> & ApiId
 
 /** 面板/弹窗共用的未保存草稿（点保存才 PATCH） */
 export interface MetadataDraft {

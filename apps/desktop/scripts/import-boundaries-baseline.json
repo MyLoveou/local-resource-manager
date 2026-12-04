@@ -174,58 +174,5 @@
     "@/application/stores/ai",
     "@/infrastructure/consume/consumeResource",
     "@/infrastructure/http"
-  ],
-  "apps/desktop/src/renderer/src/views/CharacterDetail/index.vue": [
-    "@/infrastructure/http"
-  ],
-  "apps/desktop/src/renderer/src/views/Characters/index.vue": [
-    "@/infrastructure/http"
-  ],
-  "apps/desktop/src/renderer/src/views/CollectionDetail/index.vue": [
-    "@/application/stores/library",
-    "@/application/stores/selection",
-    "@/infrastructure/consume/consumeResource",
-    "@/infrastructure/http",
-    "@/infrastructure/http/collections"
-  ],
-  "apps/desktop/src/renderer/src/views/Collections/index.vue": [
-    "@/application/stores/library",
-    "@/application/stores/viewOptions",
-    "@/infrastructure/http/collections"
-  ],
-  "apps/desktop/src/renderer/src/views/Home/index.vue": [
-    "@/application/stores/library",
-    "@/infrastructure/consume/consumeResource",
-    "@/infrastructure/http"
-  ],
-  "apps/desktop/src/renderer/src/views/LibraryWorkspace/index.vue": [
-    "@/application/stores/browseQuery",
-    "@/application/stores/categoryTree",
-    "@/application/stores/library"
-  ],
-  "apps/desktop/src/renderer/src/views/Maps/index.vue": [
-    "@/application/stores/library",
-    "@/infrastructure/http"
-  ],
-  "apps/desktop/src/renderer/src/views/PersonDetail/index.vue": [
-    "@/infrastructure/http"
-  ],
-  "apps/desktop/src/renderer/src/views/Persons/index.vue": [
-    "@/infrastructure/http"
-  ],
-  "apps/desktop/src/renderer/src/views/Prompts/index.vue": [
-    "@/infrastructure/http/prompts"
-  ],
-  "apps/desktop/src/renderer/src/views/Search/index.vue": [
-    "@/application/stores/browseQuery"
-  ],
-  "apps/desktop/src/renderer/src/views/SeriesDetail/index.vue": [
-    "@/application/stores/selection",
-    "@/infrastructure/consume/consumeResource",
-    "@/infrastructure/http"
-  ],
-  "apps/desktop/src/renderer/src/views/Timelines/index.vue": [
-    "@/application/stores/library",
-    "@/infrastructure/http"
   ]
 }
