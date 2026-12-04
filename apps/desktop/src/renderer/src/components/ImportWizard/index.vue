@@ -3,13 +3,15 @@
     :show="visible"
     preset="card"
     :title="t('import' /* i18n: 导入 */)"
-    style="width: 520px"
+    style="width: 800px"
+    :header-style="{ fontSize: 'var(--sm-font-md)' }"
+    :content-style="{ fontSize: 'var(--sm-font-base)' }"
     :mask-closable="!busy"
     :closable="!busy"
     @update:show="onShow"
   >
     <div v-if="step === 'type'" class="wizard-step">
-      <p class="hint">
+      <p class="sm-hint">
         {{ t('selectResourceTypesToImport' /* i18n: 选择要导入的资源类型 */) }}
       </p>
       <n-radio-group v-model:value="resourceType">
@@ -19,7 +21,7 @@
           </n-radio>
         </n-space>
       </n-radio-group>
-      <div class="actions">
+      <div class="sm-actions wizard__actions">
         <n-button type="primary" @click="goSource">
           {{ t('next2' /* i18n: 下一步 */) }}
         </n-button>
@@ -27,7 +29,7 @@
     </div>
 
     <div v-else-if="step === 'source'" class="wizard-step">
-      <p class="hint">
+      <p class="sm-hint">
         {{ t('selectSource' /* i18n: 选择来源 */) }}
       </p>
       <n-radio-group v-model:value="sourceKind">
@@ -41,7 +43,7 @@
         </n-space>
       </n-radio-group>
       <template v-if="allowsMultipleStorage">
-        <p class="hint">
+        <p class="sm-hint">
           {{ t('libraryImportMethod' /* i18n: 入库方式 */) }}
         </p>
         <n-radio-group v-model:value="storageKind">
@@ -90,27 +92,33 @@
           }}
         </n-checkbox>
       </div>
-      <p class="hint">
+      <p class="sm-hint">
         {{ t('organizeInfoOptionalAppliedToThe' /* i18n: 整理信息（可选，应用整批） */) }}
       </p>
-      <n-select
-        v-model:value="categoryIds"
-        multiple
-        filterable
-        clearable
-        :placeholder="t('addToCategoryAfterImport' /* i18n: 导入后加入分类 */)"
-        :options="categoryOptions"
-        :disabled="busy"
-      />
-      <n-select
-        v-model:value="tagIds"
-        multiple
-        filterable
-        clearable
-        :placeholder="t('addTagsAfterImport' /* i18n: 导入后添加标签 */)"
-        :options="tagOptions"
-        :disabled="busy"
-      />
+      <div class="sm-form-row">
+        <span class="sm-form-row__label">{{ t('category' /* i18n: 分类 */) }}</span>
+        <n-select
+          v-model:value="categoryIds"
+          multiple
+          filterable
+          clearable
+          :placeholder="t('addToCategoryAfterImport' /* i18n: 导入后加入分类 */)"
+          :options="categoryOptions"
+          :disabled="busy"
+        />
+      </div>
+      <div class="sm-form-row">
+        <span class="sm-form-row__label">{{ t('tags' /* i18n: 标签 */) }}</span>
+        <n-select
+          v-model:value="tagIds"
+          multiple
+          filterable
+          clearable
+          :placeholder="t('addTagsAfterImport' /* i18n: 导入后添加标签 */)"
+          :options="tagOptions"
+          :disabled="busy"
+        />
+      </div>
       <ImportRulesPanel v-if="!editing && !busy" @saved="preview = null" />
       <ImportPlanEditor
         v-if="preview && editing"
@@ -129,11 +137,13 @@
           {{ t('editFileAssignments' /* i18n: 调整文件归属 */) }}
         </n-button>
       </template>
-      <p v-if="errorMessage" class="wizard-source-error" role="alert">{{ errorMessage }}</p>
-      <p v-if="busy && needsPlan" class="muted" role="status">
+      <p v-if="errorMessage" class="sm-error-text wizard-source-error" role="alert">
+        {{ errorMessage }}
+      </p>
+      <p v-if="busy && needsPlan" class="sm-hint" role="status">
         {{ t('buildingImportPlan' /* i18n: 正在识别目录结构并检查重复文件 */) }}
       </p>
-      <div v-if="!editing" class="actions">
+      <div v-if="!editing" class="sm-actions wizard__actions">
         <n-button :disabled="busy" @click="step = 'type'">
           {{ t('back' /* i18n: 上一步 */) }}
         </n-button>
@@ -157,14 +167,14 @@
     </div>
 
     <div v-else class="wizard-step">
-      <p class="hint">
+      <p class="sm-hint">
         {{ phaseLabel }}
       </p>
       <TaskProgress type="line" :percentage="percent" :processing="busy" />
-      <p v-if="speedLabel" class="muted">
+      <p v-if="speedLabel" class="sm-hint">
         {{ speedLabel }}
       </p>
-      <p v-if="job" class="muted">
+      <p v-if="job" class="sm-hint">
         {{ t('new' /* i18n: 新增 */) }} {{ job.imported }} ·
         {{
           t('hardcodedCSkippedDuplicates' /* i18n: 跳过重复 {count} */, {
@@ -174,7 +184,7 @@
         ·
         {{ t('hardcodedCErrorCount' /* i18n: 错误 {count} */, { count: job.skippedError }) }}
       </p>
-      <p v-if="job?.message" :class="job.code ? 'error' : 'muted'">
+      <p v-if="job?.message" :class="job.code ? 'sm-error-text' : 'sm-hint'">
         {{ job.message }}
       </p>
       <ul
@@ -187,11 +197,11 @@
           {{ line }}
         </li>
       </ul>
-      <p v-if="errorMessage" class="error">
+      <p v-if="errorMessage" class="sm-error-text">
         {{ errorMessage }}
       </p>
-      <div class="actions">
-        <span v-if="busy && (cancelling || job?.cancelRequested)">
+      <div class="sm-actions wizard__actions">
+        <span v-if="busy && (cancelling || job?.cancelRequested)" class="sm-hint">
           {{ t('finishingCurrentImport' /* i18n: 正在结束已开始的导入项… */) }}
         </span>
         <n-button v-else-if="busy && job?.cancelable" @click="cancelImport">
@@ -356,28 +366,20 @@ defineExpose({
 </script>
 
 <style scoped lang="less">
+.wizard-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-3);
+}
+
 .wizard-source-error {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.wizard-step {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 
-.hint {
-  font-size: 14px;
-}
-
-.muted {
-  color: #6b7280;
-  font-size: 12px;
-}
-
-.error {
-  color: #d03050;
-  font-size: 13px;
+.wizard__actions {
+  justify-content: flex-end;
+  margin-top: 4px;
 }
 
 .details {
@@ -385,16 +387,9 @@ defineExpose({
   padding-left: 1.2em;
   max-height: 180px;
   overflow: auto;
-  font-size: 12px;
-  color: var(--sm-color-text-muted, #6b7280);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
   overflow-wrap: anywhere;
   word-break: break-word;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 8px;
 }
 </style>

@@ -338,7 +338,19 @@ export default {
   duplicateLibraryScan: 'Near-duplicate images',
   ignoreFilePatterns: 'File or folder name patterns (comma separated, * supported)',
   importIgnoreRules: 'Import exclusions',
+  importRulesHint:
+    'Matching files are skipped in previews and background imports; changes apply immediately.',
   minimumImportBytes: 'Minimum file size (bytes)',
+  minimumSizeMb: 'Minimum file size (MB)',
+  zeroMeansNoLimit: '0 means no limit',
+  scrapeChannels: 'Metadata sources',
+  scrapeChannelHint:
+    'Disabled sources are never queried and no longer report missing configuration.',
+  providerTmdbHint: 'Video metadata and posters',
+  providerBilibiliHint: 'Video metadata and parts',
+  providerBangumiHint: 'Anime entries and synopsis',
+  providerMikanHint: 'Anime resource search',
+  providerCredentials: 'Credentials',
   removeEpisode: 'Remove episode',
   removeEpisodeNotice:
     'Remove this episode from the work and clear its playback progress and subtitle links? Source files stay on disk.',

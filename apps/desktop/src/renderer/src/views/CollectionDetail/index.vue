@@ -108,8 +108,9 @@
       v-model:show="renameOpen"
       preset="card"
       :title="t('rename' /* i18n: 重命名 */)"
-      style="width: 360px"
-      :bordered="false"
+      style="width: 480px"
+      :header-style="{ fontSize: 'var(--sm-font-md)' }"
+      :content-style="{ fontSize: 'var(--sm-font-base)' }"
     >
       <n-input
         v-model:value="renameTitle"
@@ -117,18 +118,20 @@
         @keydown.enter.prevent="submitRename"
       />
       <template #footer>
-        <n-button size="small" :disabled="renaming" @click="renameOpen = false">
-          {{ t('cancel' /* i18n: 取消 */) }}
-        </n-button>
-        <n-button
-          size="small"
-          type="primary"
-          :loading="renaming"
-          :disabled="!renameTitle.trim()"
-          @click="submitRename"
-        >
-          {{ t('save' /* i18n: 保存 */) }}
-        </n-button>
+        <div class="sm-actions rename-actions">
+          <n-button size="small" :disabled="renaming" @click="renameOpen = false">
+            {{ t('cancel' /* i18n: 取消 */) }}
+          </n-button>
+          <n-button
+            size="small"
+            type="primary"
+            :loading="renaming"
+            :disabled="!renameTitle.trim()"
+            @click="submitRename"
+          >
+            {{ t('save' /* i18n: 保存 */) }}
+          </n-button>
+        </div>
       </template>
     </n-modal>
   </div>
@@ -527,5 +530,9 @@ watch(
   color: var(--sm-color-text-muted);
   font-size: 13px;
   margin-top: var(--sm-space-3);
+}
+
+.rename-actions {
+  justify-content: flex-end;
 }
 </style>

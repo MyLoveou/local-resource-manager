@@ -3,29 +3,45 @@
     :show="show"
     preset="card"
     :title="t('manageCategories' /* i18n: 管理分类 */)"
-    style="width: 440px"
+    style="width: 480px"
+    :header-style="{ fontSize: 'var(--sm-font-md)' }"
+    :content-style="{ fontSize: 'var(--sm-font-base)' }"
     :mask-closable="false"
     @update:show="(value: boolean) => $emit('update:show', value)"
   >
     <div class="category-manage">
-      <n-select
-        :value="selectedId ?? 0"
-        :options="nodeOptions"
-        :placeholder="t('selectACategoryToEditOr' /* i18n: 选择要编辑的分类，或新建 */)"
-        @update:value="selectNode"
-      />
-      <n-button size="small" secondary @click="startCreate">
-        {{ t('newRootCategory' /* i18n: 新建根分类 */) }}
-      </n-button>
-      <n-input v-model:value="name" :placeholder="t('categoryName' /* i18n: 分类名称 */)" />
-      <n-select
-        :value="parentValue"
-        :options="parentOptions"
-        :placeholder="t('parentCategory' /* i18n: 父分类 */)"
-        @update:value="(value: number) => (parentValue = value)"
-      />
-      <n-input-number v-model:value="sort" :min="0" :placeholder="t('order' /* i18n: 排序 */)" />
-      <div class="category-manage__actions">
+      <div class="sm-form-row">
+        <span class="sm-form-row__label">{{ t('category' /* i18n: 分类 */) }}</span>
+        <div class="category-manage__picker">
+          <n-select
+            :value="selectedId ?? 0"
+            :options="nodeOptions"
+            :placeholder="t('selectACategoryToEditOr' /* i18n: 选择要编辑的分类，或新建 */)"
+            @update:value="selectNode"
+          />
+          <n-button size="small" secondary @click="startCreate">
+            {{ t('newRootCategory' /* i18n: 新建根分类 */) }}
+          </n-button>
+        </div>
+      </div>
+      <div class="sm-form-row">
+        <span class="sm-form-row__label">{{ t('categoryName' /* i18n: 分类名称 */) }}</span>
+        <n-input v-model:value="name" :placeholder="t('categoryName' /* i18n: 分类名称 */)" />
+      </div>
+      <div class="sm-form-row">
+        <span class="sm-form-row__label">{{ t('parentCategory' /* i18n: 父分类 */) }}</span>
+        <n-select
+          :value="parentValue"
+          :options="parentOptions"
+          :placeholder="t('parentCategory' /* i18n: 父分类 */)"
+          @update:value="(value: number) => (parentValue = value)"
+        />
+      </div>
+      <div class="sm-form-row">
+        <span class="sm-form-row__label">{{ t('order' /* i18n: 排序 */) }}</span>
+        <n-input-number v-model:value="sort" :min="0" :placeholder="t('order' /* i18n: 排序 */)" />
+      </div>
+      <div class="sm-actions category-manage__actions">
         <n-popconfirm
           v-if="selectedId !== null"
           :positive-text="t('delete' /* i18n: 删除 */)"
@@ -213,13 +229,23 @@ async function remove(): Promise<void> {
 .category-manage {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sm-space-3);
+}
+
+.category-manage__picker {
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-2);
+}
+
+.category-manage__picker > :first-child {
+  flex: 1;
+  min-width: 0;
 }
 
 .category-manage__actions {
-  display: flex;
   align-items: center;
-  gap: 8px;
+  margin-top: var(--sm-space-2);
 }
 
 .category-manage__spacer {

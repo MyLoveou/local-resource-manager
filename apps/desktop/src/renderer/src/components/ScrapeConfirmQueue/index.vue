@@ -8,76 +8,82 @@
         ? t('hardcodedCScrapeSeasonTitle' /* i18n: 刮削第 {season} 季 */, { season })
         : t('confirmMetadata' /* i18n: 确认元数据 */))
     "
-    style="width: 840px"
+    style="width: 640px"
+    :header-style="{ fontSize: 'var(--sm-font-md)' }"
+    :content-style="{ fontSize: 'var(--sm-font-base)' }"
     @update:show="onShow"
   >
-    <n-button v-if="resourceIds.length === 1" size="small" :disabled="busy" @click="undoText">{{
-      t('undoTextScrape' /* i18n: 撤销上次标题和简介刮削 */)
-    }}</n-button>
-    <p v-if="statusText" class="scrape-queue__status">
-      {{ statusText }}
-    </p>
-    <div v-if="allowQuery" class="scrape-queue__bv">
-      <n-input
-        size="small"
-        :placeholder="
-          queryPlaceholder || t('bvNumberAvNumberVideoLink' /* i18n: BV号、av、视频链接或名称 */)
-        "
-        :value="queryInput"
-        @update:value="queryInput = $event"
-      />
-      <n-button size="small" :disabled="busy" @click="research">
-        {{ t('searchAgainWithThese' /* i18n: 按此重新搜索 */) }}
-      </n-button>
+    <div class="scrape-queue">
+      <n-button v-if="resourceIds.length === 1" size="small" :disabled="busy" @click="undoText">{{
+        t('undoTextScrape' /* i18n: 撤销上次标题和简介刮削 */)
+      }}</n-button>
+      <p v-if="statusText" class="sm-hint scrape-queue__status">
+        {{ statusText }}
+      </p>
+      <div v-if="allowQuery" class="scrape-queue__bv">
+        <n-input
+          size="small"
+          :placeholder="
+            queryPlaceholder || t('bvNumberAvNumberVideoLink' /* i18n: BV号、av、视频链接或名称 */)
+          "
+          :value="queryInput"
+          @update:value="queryInput = $event"
+        />
+        <n-button size="small" :disabled="busy" @click="research">
+          {{ t('searchAgainWithThese' /* i18n: 按此重新搜索 */) }}
+        </n-button>
+      </div>
+      <div class="scrape-queue__split">
+        <ScrapeCandidateList
+          v-if="candidates.length"
+          :candidates="candidates"
+          :picked-id="pickedId"
+          @pick="pickedId = $event"
+        />
+        <ScrapeApplyFields
+          v-if="preview"
+          :preview="preview"
+          :picked-cover="pickedCover"
+          :season-mode="isSeason"
+          :apply-title="applyTitle"
+          :apply-synopsis="applySynopsis"
+          :apply-author="applyAuthor"
+          :apply-tags="applyTags"
+          :apply-catalog="applyCatalog"
+          :apply-cover="applyCover"
+          :replace-user-cover="replaceUserCover"
+          @update:picked-cover="pickedCover = $event"
+          @update:apply-title="applyTitle = $event"
+          @update:apply-synopsis="applySynopsis = $event"
+          @update:apply-author="applyAuthor = $event"
+          @update:apply-tags="applyTags = $event"
+          @update:apply-catalog="applyCatalog = $event"
+          @update:apply-cover="applyCover = $event"
+          @update:replace-user-cover="replaceUserCover = $event"
+        />
+      </div>
+      <p v-if="preview && !hasApply" class="sm-hint scrape-queue__status">
+        {{ t('selectAtLeastOneFieldTo' /* i18n: 至少选择一项写入 */) }}
+      </p>
     </div>
-    <div class="scrape-queue__split">
-      <ScrapeCandidateList
-        v-if="candidates.length"
-        :candidates="candidates"
-        :picked-id="pickedId"
-        @pick="pickedId = $event"
-      />
-      <ScrapeApplyFields
-        v-if="preview"
-        :preview="preview"
-        :picked-cover="pickedCover"
-        :season-mode="isSeason"
-        :apply-title="applyTitle"
-        :apply-synopsis="applySynopsis"
-        :apply-author="applyAuthor"
-        :apply-tags="applyTags"
-        :apply-catalog="applyCatalog"
-        :apply-cover="applyCover"
-        :replace-user-cover="replaceUserCover"
-        @update:picked-cover="pickedCover = $event"
-        @update:apply-title="applyTitle = $event"
-        @update:apply-synopsis="applySynopsis = $event"
-        @update:apply-author="applyAuthor = $event"
-        @update:apply-tags="applyTags = $event"
-        @update:apply-catalog="applyCatalog = $event"
-        @update:apply-cover="applyCover = $event"
-        @update:replace-user-cover="replaceUserCover = $event"
-      />
-    </div>
-    <p v-if="preview && !hasApply" class="scrape-queue__status">
-      {{ t('selectAtLeastOneFieldTo' /* i18n: 至少选择一项写入 */) }}
-    </p>
     <template #footer>
-      <n-button v-if="!isSeason" size="small" :disabled="busy" @click="skipAll">
-        {{ t('skipAll' /* i18n: 全部跳过 */) }}
-      </n-button>
-      <n-button v-if="!isSeason" size="small" :disabled="busy" @click="skipOne">
-        {{ t('skip' /* i18n: 跳过 */) }}
-      </n-button>
-      <n-button
-        size="small"
-        type="primary"
-        :loading="busy"
-        :disabled="!canConfirm"
-        @click="confirmOne"
-      >
-        {{ t('confirm' /* i18n: 确认 */) }}
-      </n-button>
+      <div class="sm-actions scrape-queue__footer">
+        <n-button v-if="!isSeason" size="small" :disabled="busy" @click="skipAll">
+          {{ t('skipAll' /* i18n: 全部跳过 */) }}
+        </n-button>
+        <n-button v-if="!isSeason" size="small" :disabled="busy" @click="skipOne">
+          {{ t('skip' /* i18n: 跳过 */) }}
+        </n-button>
+        <n-button
+          size="small"
+          type="primary"
+          :loading="busy"
+          :disabled="!canConfirm"
+          @click="confirmOne"
+        >
+          {{ t('confirm' /* i18n: 确认 */) }}
+        </n-button>
+      </div>
     </template>
   </n-modal>
 </template>
@@ -435,25 +441,32 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="less">
+.scrape-queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-2);
+}
+
 .scrape-queue__bv {
   display: flex;
-  gap: 8px;
+  gap: var(--sm-space-2);
   align-items: center;
-  margin-bottom: var(--sm-space-2);
 }
 
 .scrape-queue__status {
-  margin: 0 0 var(--sm-space-2);
-  font-size: 12px;
-  color: var(--sm-color-text-muted);
+  margin: 0;
 }
 
 .scrape-queue__split {
   display: flex;
   gap: var(--sm-space-3);
   align-items: stretch;
-  height: min(72vh, 560px);
+  height: min(70vh, 520px);
   min-height: 0;
   overflow: hidden;
+}
+
+.scrape-queue__footer {
+  justify-content: flex-end;
 }
 </style>

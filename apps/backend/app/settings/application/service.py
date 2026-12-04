@@ -19,6 +19,7 @@ from app.settings.application.watch_dirs import normalize_watch_dirs, validate_w
 from app.library.application.workbench import load_channels, save_channels, save_system_settings
 from app.library.application.video_naming import invalidate_user_rules
 from app.library.domain.models import ResourceType
+from app.scrape.application import providers as scrape_providers
 from app.settings.application.schemas import (
     BackupResult,
     ConsumeSettingsOut,
@@ -46,7 +47,15 @@ from app.settings.application.secrets import (
     tmdb_api_key,
 )
 from app.shared.config import resolve_log_dir
-from app.settings.domain.constants import KEY_BANGUMI, KEY_MIKAN, KEY_PARSE, KEY_TMDB, KEY_WATCH, KEY_SYSTEM
+from app.settings.domain.constants import (
+    KEY_BANGUMI,
+    KEY_MIKAN,
+    KEY_PARSE,
+    KEY_SCRAPE_PROVIDERS,
+    KEY_SYSTEM,
+    KEY_TMDB,
+    KEY_WATCH,
+)
 from app.settings.infrastructure.settings_repo import SettingsRepository
 from app.shared.log import logger
 from app.shared.runtime_paths import set_library_root
@@ -122,6 +131,17 @@ async def load_parse_flags(session: AsyncSession) -> tuple[bool, bool]:
     return bool(raw.get("titleWithEp")), bool(raw.get("autoCollection"))
 
 
+async def load_provider_flags(session: AsyncSession) -> dict[str, bool]:
+    raw = await SettingsRepository(session).get_json(KEY_SCRAPE_PROVIDERS)
+    flags = scrape_providers.enabled_providers()
+    for key in flags:
+        value = raw.get(key)
+        if isinstance(value, bool):
+            flags[key] = value
+    scrape_providers.configure(flags)
+    return flags
+
+
 async def get_view(session: AsyncSession, db_path: Path, backend_version: str) -> SettingsView:
     invalidate_secret_cache()
     tmdb, bangumi, mikan = await asyncio.to_thread(
@@ -130,12 +150,14 @@ async def get_view(session: AsyncSession, db_path: Path, backend_version: str) -
     stored = await SettingsRepository(session).get_json(KEY_SYSTEM)
     channels = await load_channels(session)
     watch_dirs = await load_watch_dirs(session)
+    provider_flags = await load_provider_flags(session)
     title_with_ep, auto_collection = await load_parse_flags(session)
     return SettingsView(
         scrape=ScrapeSettingsOut(
             tmdb=_secret_state(tmdb, bool(env_tmdb_key())),
             bangumi=_secret_state(bangumi, bool(env_bangumi_token())),
             mikan=MikanState(base_url=mikan, env_locked=bool(env_mikan_base())),
+            providers=provider_flags,
         ),
         system=system_from_store(stored, db_path, backend_version),
         consume=ConsumeSettingsOut(channels=channels),
@@ -181,6 +203,13 @@ async def patch_scrape(
             blob = {}
         await repo.put_json(KEY_MIKAN, blob)
         remember(KEY_MIKAN, blob)
+    if "providers" in incoming:
+        flags = scrape_providers.enabled_providers()
+        for key, value in (incoming["providers"] or {}).items():
+            if key in flags and isinstance(value, bool):
+                flags[key] = value
+        await repo.put_json(KEY_SCRAPE_PROVIDERS, flags)
+        scrape_providers.configure(flags)
     return await get_view(session, db_path, backend_version)
 
 # 更新消费渠道

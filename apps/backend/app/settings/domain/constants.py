@@ -2,6 +2,7 @@
 KEY_TMDB = "scrape.tmdb"
 KEY_BANGUMI = "scrape.bangumi"
 KEY_MIKAN = "scrape.mikan"
+KEY_SCRAPE_PROVIDERS = "scrape.providers"
 KEY_CONSUME = "consume.channels"
 KEY_SYSTEM = "system.settings"
 KEY_WATCH = "watch.dirs"

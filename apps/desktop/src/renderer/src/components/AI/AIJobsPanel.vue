@@ -1,7 +1,9 @@
 <template>
-  <section class="ai-panel">
-    <div class="ai-panel__row">
-      <strong>{{ ai.job ? jobTitle(ai.job.kind) : t('aiTasks' /* i18n: AI 任务 */) }}</strong>
+  <section class="sm-panel">
+    <div class="sm-panel__head">
+      <h3 class="sm-panel__title">
+        {{ ai.job ? jobTitle(ai.job.kind) : t('aiTasks' /* i18n: AI 任务 */) }}
+      </h3>
       <n-tag v-if="ai.job" size="small" :bordered="false" :type="jobTagType(ai.job.status)">
         {{ jobStatusText(ai.job.status) }}
       </n-tag>
@@ -14,40 +16,41 @@
         processing
         :height="6"
       />
-      <p class="ai-muted">
+      <p class="sm-hint">
         {{ ai.job.message || jobProgressText }}
       </p>
-      <p v-if="ai.job.failed" class="ai-muted">
+      <p v-if="ai.job.failed" class="sm-hint">
         {{ t('failed' /* i18n: 失败 */) }}
         {{ t('hardcodedCImageCount' /* i18n: {count} 张 */, { count: ai.job.failed }) }}
       </p>
-      <p v-if="ai.job.status === 'error'" class="ai-center__error">
+      <p v-if="ai.job.status === 'error'" class="sm-error-text" role="alert">
         {{ ai.job.message }}
       </p>
     </template>
-    <p v-else class="ai-muted">
+    <p v-else class="sm-hint">
       {{
         t(
           'afterInstallingModelsBuildingAnIndex' /* i18n: 安装模型、建立索引或分析文案后，任务进度会显示在这里。 */,
         )
       }}
     </p>
+  </section>
 
-    <div class="ai-panel__divider" />
-    <div class="ai-panel__row">
-      <strong>{{ t('taskHistory' /* i18n: 任务历史 */) }}</strong>
+  <section class="sm-panel">
+    <div class="sm-panel__head">
+      <h3 class="sm-panel__title">{{ t('taskHistory' /* i18n: 任务历史 */) }}</h3>
       <n-tag size="small" :bordered="false">{{ ai.jobHistory.length }}</n-tag>
     </div>
     <div v-if="ai.jobHistory.length" class="ai-job-list">
       <div v-for="item in ai.jobHistory" :key="item.id" class="ai-job-row">
         <div class="ai-job-row__main">
-          <strong>{{ jobTitle(item.kind) }}</strong>
-          <p class="ai-muted">
+          <strong class="ai-job-row__title">{{ jobTitle(item.kind) }}</strong>
+          <p class="sm-hint">
             {{ formatJobTime(item.createdAt) }} ·
             {{ item.message || t('noDetails' /* i18n: 无详情 */) }}
           </p>
         </div>
-        <span v-if="item.failed" class="ai-job-row__failed">
+        <span v-if="item.failed" class="sm-error-text">
           {{ t('failed' /* i18n: 失败 */) }} {{ item.failed }}
         </span>
         <n-tag size="small" :bordered="false" :type="jobTagType(item.status)">
@@ -55,9 +58,9 @@
         </n-tag>
       </div>
     </div>
-    <p v-else class="ai-muted">
+    <div v-else class="sm-empty">
       {{ t('noAiOperationHistoryYet' /* i18n: 还没有 AI 操作历史。 */) }}
-    </p>
+    </div>
   </section>
 </template>
 
@@ -126,3 +129,34 @@ function formatJobTime(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
+
+<style scoped>
+.ai-job-list {
+  display: grid;
+  gap: var(--sm-space-2);
+}
+
+.ai-job-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-3);
+  padding-bottom: var(--sm-space-2);
+  border-bottom: 1px solid var(--sm-color-border);
+}
+
+.ai-job-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.ai-job-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-job-row__title {
+  font-size: var(--sm-font-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+</style>

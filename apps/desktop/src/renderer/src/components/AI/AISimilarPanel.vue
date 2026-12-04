@@ -7,21 +7,24 @@
     accept="image/*"
     @change="onFileChange"
   />
+
   <section
     v-if="!similarSource && !externalPreview"
-    class="ai-setup"
+    class="sm-panel"
     @dragover.prevent
     @drop.prevent="onDrop"
   >
-    <h3>{{ t('searchByImage' /* i18n: 以图搜图 */) }}</h3>
-    <p>
+    <div class="sm-panel__head">
+      <h3 class="sm-panel__title">{{ t('searchByImage' /* i18n: 以图搜图 */) }}</h3>
+    </div>
+    <p class="sm-hint">
       {{
         t(
           'chooseALocalImageOrUse' /* i18n: 选择本地图片，或从图片查看器 / Inspector 的「找相似」进入。也可以把图片拖到这里，或按 Ctrl/Cmd+V 粘贴。 */,
         )
       }}
     </p>
-    <div class="ai-setup__actions">
+    <div class="sm-actions">
       <n-button type="primary" size="small" @click="chooseFile">
         {{ t('chooseLocalImage' /* i18n: 选择本地图片 */) }}
       </n-button>
@@ -29,29 +32,31 @@
   </section>
 
   <template v-else>
-    <section class="ai-similar-source" @dragover.prevent @drop.prevent="onDrop">
+    <section class="sm-panel ai-similar-source" @dragover.prevent @drop.prevent="onDrop">
       <img
         :src="similarSource ? resolveCardImageUrl(similarSource) : externalPreview"
         :alt="similarSource?.title ?? externalName"
       />
-      <div>
-        <strong>{{ similarSource?.title ?? externalName }}</strong>
-        <p class="ai-muted">
+      <div class="ai-similar-source__main">
+        <strong class="ai-similar-source__title">{{ similarSource?.title ?? externalName }}</strong>
+        <p class="sm-hint">
           {{
             t(
               'theQueryImageIsExcludedFrom' /* i18n: 查询图不会出现在结果中。可拖入或粘贴另一张图片。 */,
             )
           }}
         </p>
-        <n-button size="tiny" quaternary @click="chooseFile">
-          {{ t('chooseAnotherImage' /* i18n: 选择其他图片 */) }}
-        </n-button>
+        <div class="sm-actions">
+          <n-button size="tiny" tertiary @click="chooseFile">
+            {{ t('chooseAnotherImage' /* i18n: 选择其他图片 */) }}
+          </n-button>
+        </div>
       </div>
     </section>
 
     <AIInsightPanel :insight="similar?.queryInsight ?? null" />
 
-    <div class="ai-similar-modes">
+    <div class="sm-actions">
       <n-button-group size="small">
         <n-button
           v-for="mode in similarModes"
@@ -62,7 +67,7 @@
           {{ mode.label }}
         </n-button>
       </n-button-group>
-      <span class="ai-muted">
+      <span class="sm-hint">
         {{ t('indexed' /* i18n: 已索引 */) }}
         {{
           t('hardcodedBSimilarIndexedAndReturned' /* i18n: {indexed} 张 · 返回 {returned} 张 */, {
@@ -73,50 +78,63 @@
       </span>
     </div>
 
-    <div v-if="similarSource" class="ai-fusionbar">
-      <n-input
-        v-model:value="fusionText"
-        size="small"
-        clearable
-        :placeholder="t('likeThisImageButWithA' /* i18n: 像这张图，但要有红帽子 / 室内 / 两个人 */)"
-        @keydown.enter.prevent="runFusion"
-      />
-      <n-checkbox v-model:checked="fusionStrict">
-        {{ t('strictMatch' /* i18n: 严格匹配 */) }}
-      </n-checkbox>
-      <n-button
-        type="primary"
-        size="small"
-        :loading="fusionLoading"
-        :disabled="!fusionText.trim()"
-        @click="runFusion"
-      >
-        {{ t('textImageFusion' /* i18n: 图文融合 */) }}
-      </n-button>
-    </div>
+    <section v-if="similarSource" class="sm-panel">
+      <div class="sm-panel__head">
+        <h3 class="sm-panel__title">{{ t('textImageFusion' /* i18n: 图文融合 */) }}</h3>
+        <n-checkbox v-model:checked="fusionStrict">
+          {{ t('strictMatch' /* i18n: 严格匹配 */) }}
+        </n-checkbox>
+      </div>
+      <div class="sm-actions">
+        <n-input
+          v-model:value="fusionText"
+          class="ai-fusionbar__input"
+          size="small"
+          clearable
+          :placeholder="
+            t('likeThisImageButWithA' /* i18n: 像这张图，但要有红帽子 / 室内 / 两个人 */)
+          "
+          @keydown.enter.prevent="runFusion"
+        />
+        <n-button
+          type="primary"
+          size="small"
+          :loading="fusionLoading"
+          :disabled="!fusionText.trim()"
+          @click="runFusion"
+        >
+          {{ t('textImageFusion' /* i18n: 图文融合 */) }}
+        </n-button>
+      </div>
+      <p v-if="fusionError" class="sm-error-text" role="alert">
+        {{ fusionError }}
+      </p>
+    </section>
 
-    <p v-if="fusionError" class="ai-center__error">
-      {{ fusionError }}
-    </p>
-    <p v-if="similarError && !fusion" class="ai-center__error">
+    <p v-if="similarError && !fusion" class="sm-error-text" role="alert">
       {{ similarError }}
     </p>
-    <div v-if="similarLoading && !fusionLoading" class="ai-empty">
-      <n-spin size="small" /> {{ t('computingSimilarity' /* i18n: 正在计算相似度 */) }}
-    </div>
 
-    <div v-if="fusionLoading" class="ai-empty">
-      <n-spin size="small" /> {{ t('fusingImageAndText' /* i18n: 正在融合图片和文字 */) }}
-    </div>
+    <section v-if="similarLoading && !fusionLoading" class="sm-panel">
+      <div class="sm-empty">
+        <n-spin size="small" /> {{ t('computingSimilarity' /* i18n: 正在计算相似度 */) }}
+      </div>
+    </section>
 
-    <section v-if="fusion" class="ai-panel">
-      <div class="ai-panel__row">
-        <strong>{{ t('textImageFusion' /* i18n: 图文融合 */) }}</strong>
+    <section v-if="fusionLoading" class="sm-panel">
+      <div class="sm-empty">
+        <n-spin size="small" /> {{ t('fusingImageAndText' /* i18n: 正在融合图片和文字 */) }}
+      </div>
+    </section>
+
+    <section v-if="fusion" class="sm-panel">
+      <div class="sm-panel__head">
+        <h3 class="sm-panel__title">{{ t('searchResults' /* i18n: 搜索结果 */) }}</h3>
         <n-tag size="small" :bordered="false">
           {{ fusionText }}
         </n-tag>
       </div>
-      <p class="ai-muted">
+      <p class="sm-hint">
         {{ t('indexed' /* i18n: 已索引 */) }}
         {{
           t(
@@ -129,7 +147,7 @@
           )
         }}
       </p>
-      <div v-if="fusion.filters.length" class="ai-filters">
+      <div v-if="fusion.filters.length" class="sm-actions">
         <n-tag v-for="filter in fusion.filters" :key="filter" size="small" :bordered="false">
           {{ filter }}
         </n-tag>
@@ -149,15 +167,15 @@
           <span class="ai-result__title">{{ item.title }}</span>
         </button>
       </div>
-      <div v-else class="ai-empty">
+      <div v-else class="sm-empty">
         {{ t('noResultsMatchBothTheImage' /* i18n: 没有同时满足图片和文字条件的结果。 */) }}
       </div>
     </section>
 
     <template v-else-if="similar && !fusionLoading">
-      <section v-if="similar.duplicates.length" class="ai-panel">
-        <div class="ai-panel__row">
-          <strong>{{ t('nearDuplicates' /* i18n: 近似重复 */) }}</strong>
+      <section v-if="similar.duplicates.length" class="sm-panel">
+        <div class="sm-panel__head">
+          <h3 class="sm-panel__title">{{ t('nearDuplicates' /* i18n: 近似重复 */) }}</h3>
           <n-tag size="small" :bordered="false">
             {{ similar.duplicates.length }} {{ t('photos' /* i18n: 张 */) }}
           </n-tag>
@@ -183,9 +201,9 @@
         </div>
       </section>
 
-      <section v-if="similar.items.length" class="ai-panel">
-        <div class="ai-panel__row">
-          <strong>{{ t('similarImages' /* i18n: 相似图片 */) }}</strong>
+      <section v-if="similar.items.length" class="sm-panel">
+        <div class="sm-panel__head">
+          <h3 class="sm-panel__title">{{ t('similarImages' /* i18n: 相似图片 */) }}</h3>
           <n-tag size="small" :bordered="false">
             {{ similar.items.length }} {{ t('photos' /* i18n: 张 */) }}
           </n-tag>
@@ -210,9 +228,14 @@
         </div>
       </section>
 
-      <div v-if="similar.duplicates.length === 0 && similar.items.length === 0" class="ai-empty">
-        {{ t('noSimilarImagesFound' /* i18n: 没有找到相近图片。 */) }}
-      </div>
+      <section
+        v-if="similar.duplicates.length === 0 && similar.items.length === 0"
+        class="sm-panel"
+      >
+        <div class="sm-empty">
+          {{ t('noSimilarImagesFound' /* i18n: 没有找到相近图片。 */) }}
+        </div>
+      </section>
     </template>
   </template>
 </template>
@@ -457,3 +480,45 @@ onUnmounted(() => {
   if (externalPreview.value) URL.revokeObjectURL(externalPreview.value)
 })
 </script>
+
+<style scoped lang="less">
+@import './ai-shared.less';
+
+.ai-file-input {
+  display: none;
+}
+
+.ai-similar-source {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sm-space-4);
+
+  img {
+    flex: 0 0 160px;
+    width: 160px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: var(--sm-radius-control);
+    background: var(--sm-color-bg-muted);
+  }
+}
+
+.ai-similar-source__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sm-space-2);
+  min-width: 0;
+}
+
+.ai-similar-source__title {
+  font-size: var(--sm-font-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ai-fusionbar__input {
+  flex: 1;
+  min-width: 0;
+}
+</style>

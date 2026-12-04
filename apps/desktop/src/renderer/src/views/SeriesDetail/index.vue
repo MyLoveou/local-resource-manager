@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="series-detail">
     <header class="series-detail__head">
       <button type="button" class="series-detail__back" @click="goBack">
@@ -24,12 +24,6 @@
           {{ t('noCover' /* i18n: 无封面 */) }}
         </div>
         <dl class="series-detail__meta">
-          <dt v-if="resource.sourceName">
-            {{ t('originalName' /* i18n: 原始名 */) }}
-          </dt>
-          <dd v-if="resource.sourceName">
-            {{ resource.sourceName }}
-          </dd>
           <dt>{{ t('type' /* i18n: 类型 */) }}</dt>
           <dd>{{ RESOURCE_TYPE_LABEL[resource.type] }}</dd>
         </dl>

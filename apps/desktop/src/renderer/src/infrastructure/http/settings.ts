@@ -26,6 +26,7 @@ export interface SettingsView {
     tmdb: SecretState
     bangumi: SecretState
     mikan: MikanState
+    providers?: Record<string, boolean>
   }
   system: {
     dbPath: string
@@ -53,6 +54,7 @@ export interface ScrapeSettingsPatch {
   tmdbApiKey?: string
   bangumiAccessToken?: string
   mikanBaseUrl?: string
+  providers?: Record<string, boolean>
 }
 
 export interface BackupResult {

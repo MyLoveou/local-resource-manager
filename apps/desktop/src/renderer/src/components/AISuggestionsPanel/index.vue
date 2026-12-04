@@ -33,9 +33,7 @@
           class="ai-suggestion__cover"
           :title="
             t('hardcodedBOpenResource' /* i18n: 打开 {title} */, {
-              title:
-                item.title ||
-                t('hardcodedBResourceFallback' /* i18n: 资源 #{id} */, { id: item.resourceId }),
+              title: item.title || t('untitledResource' /* i18n: 未命名资源 */),
             })
           "
           @click="emit('open', item)"
@@ -50,12 +48,7 @@
         </button>
         <div class="ai-suggestion__main">
           <div class="ai-panel__row">
-            <strong>{{
-              t('itemTitleResourceName1' /* i18n: item.title || 资源 #{name1} */, {
-                name1: item.resourceId,
-              })
-            }}</strong>
-            <n-tag size="tiny" :bordered="false"> #{{ item.resourceId }} </n-tag>
+            <strong>{{ item.title || t('untitledResource' /* i18n: 未命名资源 */) }}</strong>
           </div>
           <div v-if="item.tags.length" class="ai-suggestion__group">
             <span>{{ t('tagsMultiSelect' /* i18n: 标签（可多选） */) }}</span>

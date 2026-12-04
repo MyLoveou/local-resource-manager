@@ -44,7 +44,7 @@ from app.shared.middleware.auth import require_token
 from app.shared.middleware.logging import log_requests
 from app.shared.middleware.maintenance import guard_writes
 from app.shared.proxy import apply_system_proxy
-from app.settings.application.service import load_watch_dirs
+from app.settings.application.service import load_provider_flags, load_watch_dirs
 from app.settings.application.restore import apply_pending_restore
 from app.settings.domain.constants import KEY_SYSTEM
 from app.settings.infrastructure.settings_repo import SettingsRepository
@@ -177,6 +177,8 @@ async def lifespan(_: FastAPI):
             stored_library = stored_system.get("library_path")
             if isinstance(stored_library, str) and stored_library.strip():
                 set_library_root(Path(stored_library.strip()))
+        async with factory() as session:
+            await load_provider_flags(session)
         async with factory() as session:
             await session.execute(text("""
                 UPDATE ai_jobs SET status = 'done',

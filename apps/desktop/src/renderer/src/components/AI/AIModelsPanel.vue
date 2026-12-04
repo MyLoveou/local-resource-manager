@@ -1,7 +1,7 @@
 <template>
-  <section class="ai-panel">
-    <div class="ai-panel__row">
-      <strong>{{ t('chineseClip' /* i18n: 中文 CLIP */) }}</strong>
+  <section class="sm-panel">
+    <div class="sm-panel__head">
+      <h3 class="sm-panel__title">{{ t('chineseClip' /* i18n: 中文 CLIP */) }}</h3>
       <n-tag size="small" :bordered="false" :type="ai.modelInstalled ? 'success' : 'warning'">
         {{
           ai.modelInstalled
@@ -10,14 +10,14 @@
         }}
       </n-tag>
     </div>
-    <p class="ai-muted">
+    <p class="sm-hint">
       {{
         t(
           'chineseClipVitB16Yolov8n' /* i18n: Chinese-CLIP ViT-B/16 + YOLOv8n 人物检测 · 512 维 · 约 195 MB · 本地 CPU 推理 */,
         )
       }}
     </p>
-    <p class="ai-muted">
+    <p class="sm-hint">
       {{ t('indexed' /* i18n: 已索引 */) }}
       {{ t('hardcodedAImageCount' /* i18n: {count} 张 */, { count: ai.status?.indexed ?? 0 }) }} ·
       {{
@@ -26,14 +26,14 @@
         })
       }}
     </p>
-    <p class="ai-muted">
+    <p class="sm-hint">
       {{
         t(
           'theModelDownloadsToTheLocal' /* i18n: 模型会下载到本机数据目录；不会把图片或描述发到外部服务。 */,
         )
       }}
     </p>
-    <div class="ai-panel__actions">
+    <div class="sm-actions">
       <n-button
         v-if="!ai.modelInstalled"
         type="primary"
@@ -60,7 +60,7 @@
         {{ t('rebuildAll' /* i18n: 重建全部 */) }}
       </n-button>
     </div>
-    <p class="ai-muted">
+    <p class="sm-hint">
       {{
         t(
           'buildingTheIndexOnlyComputesClip' /* i18n: 建立索引只计算 CLIP/人数/hash，不会自动分析文案。 */,
@@ -69,18 +69,19 @@
     </p>
     <TaskProgress
       v-if="installJobActive || indexJobActive"
-      class="ai-panel__progress"
       type="line"
       :percentage="jobPercent"
       processing
       :height="6"
     />
-    <p v-if="installJobActive || indexJobActive" class="ai-muted">{{ jobProgressText }}</p>
-    <IndexVersionsPanel />
+    <p v-if="installJobActive || indexJobActive" class="sm-hint">{{ jobProgressText }}</p>
+  </section>
 
-    <div class="ai-panel__divider" />
-    <div class="ai-panel__row">
-      <strong>{{ t('captionTags' /* i18n: 文案 / 标签 */) }}</strong>
+  <IndexVersionsPanel />
+
+  <section class="sm-panel">
+    <div class="sm-panel__head">
+      <h3 class="sm-panel__title">{{ t('captionTags' /* i18n: 文案 / 标签 */) }}</h3>
       <n-tag size="small" :bordered="false" :type="ai.status?.captionReady ? 'success' : 'warning'">
         {{
           ai.status?.captionReady
@@ -89,7 +90,7 @@
         }}
       </n-tag>
     </div>
-    <p class="ai-muted">
+    <p class="sm-hint">
       {{ t('analyzed' /* i18n: 已分析 */) }}
       {{
         t('hardcodedAImageCount' /* i18n: {count} 张 */, { count: ai.status?.captionIndexed ?? 0 })
@@ -97,7 +98,7 @@
       <template v-if="ai.status?.captionReady"> · {{ ai.status?.captionModel }} </template>
     </p>
     <template v-if="ai.status?.captionReady">
-      <div class="ai-panel__actions">
+      <div class="sm-actions">
         <n-button
           size="small"
           :loading="captionJobActive"
@@ -106,11 +107,11 @@
         >
           {{ t('analyzeUnanalyzedImages' /* i18n: 分析未分析图片 */) }}
         </n-button>
-        <n-button size="small" quaternary :disabled="ai.jobActive" @click="analyzeCaptions(false)">
+        <n-button size="small" tertiary :disabled="ai.jobActive" @click="analyzeCaptions(false)">
           {{ t('reanalyzeAll' /* i18n: 重新分析全部 */) }}
         </n-button>
       </div>
-      <p class="ai-muted">
+      <p class="sm-hint">
         {{
           t(
             'captionAnalysisDoesNotRebuildThe' /* i18n: 分析文案不会重建中文 CLIP 索引；可单独重跑全部或只补未分析的图片。 */,
@@ -118,7 +119,7 @@
         }}
       </p>
     </template>
-    <p v-if="!ai.status?.vlmRuntimeReady" class="ai-muted">
+    <p v-if="!ai.status?.vlmRuntimeReady" class="sm-hint">
       {{
         t(
           'ollamaNotDetectedInstallItChoose' /* i18n: 未检测到 Ollama。请先安装、选择本地 ollama.exe，或手动启动本地服务。 */,
@@ -126,7 +127,7 @@
       }}
     </p>
     <template v-if="!ai.status?.vlmRuntimeReady">
-      <div class="ai-panel__actions">
+      <div class="sm-actions">
         <n-button size="small" :loading="detectingOllama" @click="detectOllama">
           {{ t('detectOllama' /* i18n: 检测 Ollama */) }}
         </n-button>
@@ -146,15 +147,15 @@
           {{ t('startOllama' /* i18n: 启动 Ollama */) }}
         </n-button>
       </div>
-      <p v-if="ai.vlmRuntime?.binaryPath" class="ai-muted">
+      <p v-if="ai.vlmRuntime?.binaryPath" class="sm-hint">
         {{ t('found' /* i18n: 已找到： */) }}{{ ai.vlmRuntime.binaryPath }}
       </p>
-      <p v-if="ai.vlmRuntime?.error" class="ai-center__error">
+      <p v-if="ai.vlmRuntime?.error" class="sm-error-text" role="alert">
         {{ ai.vlmRuntime.error }}
       </p>
     </template>
     <template v-else>
-      <p class="ai-muted">
+      <p class="sm-hint">
         {{ t('downloadAVisionModelRecommended' /* i18n: 下载视觉模型。推荐 */) }}
         <code>qwen2.5vl:3b</code
         >{{
@@ -165,30 +166,34 @@
         <code>qwen2.5vl:7b</code>{{ t('hardcodedAListSeparator' /* i18n: 、 */)
         }}<code>llava:7b</code>{{ t('hardcodedASentencePeriod' /* i18n: 。 */) }}
       </p>
-      <div class="ai-fusionbar">
-        <n-input
-          v-model:value="vlmModel"
-          size="small"
-          placeholder="qwen2.5vl:3b"
-          :disabled="vlmPullActive"
-        />
-        <n-button
-          type="primary"
-          size="small"
-          :loading="vlmPullActive"
-          :disabled="!vlmModel.trim() || ai.jobActive"
-          @click="pullVLM"
-        >
-          {{ t('downloadModel' /* i18n: 下载模型 */) }}
-        </n-button>
+      <div class="sm-form-row">
+        <span class="sm-form-row__label">{{ t('downloadModel' /* i18n: 下载模型 */) }}</span>
+        <div class="sm-actions">
+          <n-input
+            v-model:value="vlmModel"
+            class="ai-model-input"
+            size="small"
+            placeholder="qwen2.5vl:3b"
+            :disabled="vlmPullActive"
+          />
+          <n-button
+            type="primary"
+            size="small"
+            :loading="vlmPullActive"
+            :disabled="!vlmModel.trim() || ai.jobActive"
+            @click="pullVLM"
+          >
+            {{ t('downloadModel' /* i18n: 下载模型 */) }}
+          </n-button>
+        </div>
       </div>
     </template>
     <div v-if="ai.vlmModelDetails.length" class="ai-model-list">
-      <p class="ai-muted">{{ t('downloadedModels' /* i18n: 已下载模型 */) }}</p>
+      <p class="sm-hint">{{ t('downloadedModels' /* i18n: 已下载模型 */) }}</p>
       <div v-for="model in ai.vlmModelDetails" :key="model.name" class="ai-model-row">
         <div class="ai-model-row__main">
-          <strong>{{ model.name }}</strong>
-          <p class="ai-muted">
+          <strong class="ai-model-row__title">{{ model.name }}</strong>
+          <p class="sm-hint">
             {{ formatBytes(model.sizeBytes) }} ·
             {{
               model.supportsVision
@@ -214,21 +219,22 @@
         </n-tag>
       </div>
     </div>
-    <p v-else-if="ai.status?.vlmRuntimeReady" class="ai-muted">
+    <div v-else-if="ai.status?.vlmRuntimeReady" class="sm-empty">
       {{ t('noVisionModelDownloadedYet' /* i18n: 尚未下载视觉模型。 */) }}
-    </p>
+    </div>
     <TaskProgress
       v-if="captionJobActive || vlmPullActive"
-      class="ai-panel__progress"
       type="line"
       :percentage="jobPercent"
       processing
       :height="6"
     />
-    <p v-if="captionJobActive || vlmPullActive" class="ai-muted">{{ jobProgressText }}</p>
-    <div class="ai-panel__divider" />
-    <div class="ai-panel__row">
-      <strong>{{ t('animeTagFallback' /* i18n: 动漫标签兜底 */) }}</strong>
+    <p v-if="captionJobActive || vlmPullActive" class="sm-hint">{{ jobProgressText }}</p>
+  </section>
+
+  <section class="sm-panel">
+    <div class="sm-panel__head">
+      <h3 class="sm-panel__title">{{ t('animeTagFallback' /* i18n: 动漫标签兜底 */) }}</h3>
       <n-tag
         size="small"
         :bordered="false"
@@ -241,7 +247,7 @@
         }}
       </n-tag>
     </div>
-    <p class="ai-muted">
+    <p class="sm-hint">
       {{
         t(
           'wd14IsForAnimeImagesIt' /* i18n: WD14 用于动漫图片；当 VLM 触发 token repeat 时自动生成标签。约 */,
@@ -255,7 +261,7 @@
         })
       }}
     </p>
-    <div class="ai-panel__actions">
+    <div class="sm-actions">
       <n-button
         v-if="!ai.status?.animeTaggerReady"
         size="small"
@@ -266,22 +272,23 @@
       >
         {{ t('installWd14326Mb' /* i18n: 安装 WD14（约 326 MB） */) }}
       </n-button>
-      <span v-else class="ai-muted">{{
+      <span v-else class="sm-hint">{{
         t('wd14IsUsedAutomaticallyWhenThe' /* i18n: VLM 连续失败时会自动使用 WD14。 */)
       }}</span>
     </div>
     <TaskProgress
       v-if="animeJobActive"
-      class="ai-panel__progress"
       type="line"
       :percentage="jobPercent"
       processing
       :height="6"
     />
-    <p v-if="animeJobActive" class="ai-muted">{{ jobProgressText }}</p>
-    <div class="ai-panel__divider" />
-    <div class="ai-panel__row">
-      <strong>{{ t('aiConcurrency' /* i18n: AI 并发 */) }}</strong>
+    <p v-if="animeJobActive" class="sm-hint">{{ jobProgressText }}</p>
+  </section>
+
+  <section class="sm-panel">
+    <div class="sm-panel__head">
+      <h3 class="sm-panel__title">{{ t('aiConcurrency' /* i18n: AI 并发 */) }}</h3>
       <n-tag size="small" :bordered="false">
         {{ t('current2' /* i18n: 当前 */) }}
         {{
@@ -292,7 +299,7 @@
       </n-tag>
     </div>
     <template v-if="ai.performance">
-      <p class="ai-muted">
+      <p class="sm-hint">
         CPU
         {{
           t('hardcodedACpuCores' /* i18n: {count} 核 */, { count: ai.performance.device.cpuCount })
@@ -303,7 +310,7 @@
         {{ t('available' /* i18n: 可用 / */) }}
         {{ formatBytes(ai.performance.device.memoryTotalBytes) }}
       </p>
-      <p class="ai-muted">
+      <p class="sm-hint">
         <template v-if="ai.performance.device.gpuName">
           GPU {{ ai.performance.device.gpuName }} ·
           {{ formatBytes(ai.performance.device.vramFreeBytes) }}
@@ -314,7 +321,7 @@
           t('noNvidiaGpuDetectedUsingConservative' /* i18n: 未检测到 NVIDIA GPU，按 CPU 保守设置 */)
         }}</template>
       </p>
-      <p class="ai-muted">
+      <p class="sm-hint">
         {{ t('recommendedDoesNotAffectOtherApps' /* i18n: 推荐：不影响其他应用 */) }}
         {{
           t(
@@ -327,7 +334,7 @@
           )
         }}
       </p>
-      <div class="ai-performance-modes">
+      <div class="sm-actions">
         <n-button
           v-for="mode in performanceModes"
           :key="mode.key"
@@ -340,16 +347,16 @@
         </n-button>
         <n-input-number
           v-if="ai.performance.mode === 'manual'"
+          class="ai-model-number"
           size="small"
           :min="1"
           :max="4"
           :value="ai.performance.manual"
           :disabled="ai.performanceSaving || ai.jobActive"
-          style="width: 100px"
           @update:value="(value: number | null) => value && ai.savePerformance({ manual: value })"
         />
       </div>
-      <p class="ai-muted">
+      <p class="sm-hint">
         {{
           t(
             'tooMuchConcurrencyMayQueueOllama' /* i18n: 并发过高可能让 Ollama 排队、显存不足或影响其他应用；建议先按推荐值测试。 */,
@@ -481,3 +488,53 @@ async function startOllama(): Promise<void> {
   }
 }
 </script>
+
+<style scoped>
+.ai-model-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-model-number {
+  width: 100px;
+}
+
+.ai-model-list {
+  display: grid;
+  gap: var(--sm-space-2);
+  padding-top: var(--sm-space-3);
+  border-top: 1px solid var(--sm-color-border);
+}
+
+.ai-model-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-3);
+  padding-bottom: var(--sm-space-2);
+  border-bottom: 1px solid var(--sm-color-border);
+}
+
+.ai-model-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.ai-model-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-model-row__title {
+  display: block;
+  font-size: var(--sm-font-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+code {
+  padding: 1px 4px;
+  border-radius: var(--sm-radius-sm);
+  background: var(--sm-color-bg-muted);
+  font-size: var(--sm-font-sm);
+}
+</style>

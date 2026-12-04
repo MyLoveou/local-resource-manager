@@ -17,6 +17,7 @@
 
 | 文档 | 内容 |
 |------|------|
+| [`design-system.md`](design-system.md) | 设计理念、视觉语言、固定骨架、文案规则与存量收口顺序（现行） |
 | [`../requirements/features/lrm-ui.md`](../requirements/features/lrm-ui.md) | 主需求：三栏布局与页面结构（已定稿） |
 | [`../requirements/features/wch-ui.md`](../requirements/features/wch-ui.md) | 工作台增量 UI（草案） |
 | [`../requirements/features/scrape-confirm-ux/界面方向.md`](../requirements/features/scrape-confirm-ux/界面方向.md) | 刮削确认分栏 |

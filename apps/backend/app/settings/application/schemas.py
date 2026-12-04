@@ -18,6 +18,7 @@ class ScrapeSettingsOut(ApiModel):
     tmdb: SecretState
     bangumi: SecretState
     mikan: MikanState
+    providers: dict[str, bool] = {}
 
 
 class SystemSettingsOut(ApiModel):
@@ -79,6 +80,7 @@ class ScrapeSettingsPatch(StrictApiModel):
     tmdb_api_key: str | None = None
     bangumi_access_token: str | None = None
     mikan_base_url: str | None = None
+    providers: dict[str, bool] | None = None
 
 
 class BackupResult(ApiModel):

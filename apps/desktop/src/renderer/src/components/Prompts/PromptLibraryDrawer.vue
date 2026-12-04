@@ -1,128 +1,138 @@
 <template>
   <n-drawer :show="show" :width="520" placement="right" @update:show="emit('update:show', $event)">
-    <n-drawer-content :title="t('promptLibrary' /* i18n: 提示词库 */)" closable>
+    <n-drawer-content
+      :title="t('promptLibrary' /* i18n: 提示词库 */)"
+      :header-style="{ fontSize: 'var(--sm-font-md)' }"
+      closable
+    >
       <n-tabs v-model:value="tab" type="line" animated>
         <n-tab-pane name="history" :tab="t('promptHistory' /* i18n: 历史记录 */)">
-          <p v-if="!history.length" class="pl__empty">
-            {{ t('noEntriesYet' /* i18n: 暂无记录 */) }}
-          </p>
-          <ul v-else class="pl__list">
-            <li v-for="item in history" :key="item.id" class="pl__item">
-              <div class="pl__head">
-                <span class="pl__model">{{ item.model }}</span>
-                <span class="pl__meta">{{ item.created_at }}</span>
-                <span v-if="item.pinned" class="pl__star">★</span>
-              </div>
-              <p class="pl__text" :title="item.positive">{{ item.positive || '—' }}</p>
-              <p v-if="item.negative" class="pl__text pl__text--muted" :title="item.negative">
-                {{ item.negative }}
-              </p>
-              <div class="pl__actions">
-                <n-button size="tiny" @click="emit('load-history', item)">
-                  {{ t('loadPrompt' /* i18n: 载入 */) }}
-                </n-button>
-                <n-button
-                  size="tiny"
-                  quaternary
-                  :loading="pinning === item.id"
-                  @click="togglePin(item)"
-                >
-                  {{
-                    item.pinned ? t('unpin' /* i18n: 取消置顶 */) : t('pinToTop' /* i18n: 置顶 */)
-                  }}
-                </n-button>
-              </div>
-            </li>
-          </ul>
+          <section class="sm-panel">
+            <div v-if="!history.length" class="sm-empty">
+              {{ t('noEntriesYet' /* i18n: 暂无记录 */) }}
+            </div>
+            <ul v-else class="pl__list">
+              <li v-for="item in history" :key="item.id" class="pl__item">
+                <div class="pl__head">
+                  <span class="pl__model">{{ item.model }}</span>
+                  <span class="pl__meta">{{ item.created_at }}</span>
+                  <span v-if="item.pinned" class="pl__star">★</span>
+                </div>
+                <p class="pl__text" :title="item.positive">{{ item.positive || '—' }}</p>
+                <p v-if="item.negative" class="pl__text pl__text--muted" :title="item.negative">
+                  {{ item.negative }}
+                </p>
+                <div class="sm-actions pl__actions">
+                  <n-button size="tiny" @click="emit('load-history', item)">
+                    {{ t('loadPrompt' /* i18n: 载入 */) }}
+                  </n-button>
+                  <n-button
+                    size="tiny"
+                    quaternary
+                    :loading="pinning === item.id"
+                    @click="togglePin(item)"
+                  >
+                    {{
+                      item.pinned ? t('unpin' /* i18n: 取消置顶 */) : t('pinToTop' /* i18n: 置顶 */)
+                    }}
+                  </n-button>
+                </div>
+              </li>
+            </ul>
+          </section>
         </n-tab-pane>
 
         <n-tab-pane name="tags" :tab="t('customPromptTags' /* i18n: 自定义标签 */)">
-          <div class="pl__form">
-            <n-input
-              v-model:value="tagEn"
-              size="small"
-              :placeholder="t('englishTag' /* i18n: 英文标签 */)"
-            />
-            <n-input
-              v-model:value="tagZh"
-              size="small"
-              :placeholder="t('chineseTag' /* i18n: 中文标签 */)"
-            />
-            <n-input
-              v-model:value="tagCategory"
-              size="small"
-              :placeholder="t('category' /* i18n: 分类 */)"
-            />
-            <n-button
-              size="small"
-              type="primary"
-              :loading="addingTag"
-              :disabled="!tagEn.trim()"
-              @click="addTag"
-            >
-              {{ t('add' /* i18n: 添加 */) }}
-            </n-button>
-          </div>
-          <p v-if="!tags.length" class="pl__empty">{{ t('noEntriesYet' /* i18n: 暂无记录 */) }}</p>
-          <ul v-else class="pl__list">
-            <li v-for="item in tags" :key="item.id" class="pl__item pl__item--inline">
-              <span class="pl__name" :title="item.en">{{ item.en }}</span>
-              <span class="pl__meta">{{ item.zh || '—' }}</span>
-              <span class="pl__cat">{{ item.category }}</span>
-              <n-button size="tiny" quaternary @click="removeTag(item.id)">
-                {{ t('delete' /* i18n: 删除 */) }}
-              </n-button>
-            </li>
-          </ul>
+          <section class="sm-panel">
+            <div class="pl__form">
+              <div class="sm-form-row">
+                <span class="sm-form-row__label">{{ t('englishTag' /* i18n: 英文标签 */) }}</span>
+                <n-input v-model:value="tagEn" size="small" />
+              </div>
+              <div class="sm-form-row">
+                <span class="sm-form-row__label">{{ t('chineseTag' /* i18n: 中文标签 */) }}</span>
+                <n-input v-model:value="tagZh" size="small" />
+              </div>
+              <div class="sm-form-row">
+                <span class="sm-form-row__label">{{ t('category' /* i18n: 分类 */) }}</span>
+                <n-input v-model:value="tagCategory" size="small" />
+              </div>
+              <div class="sm-actions pl__form-actions">
+                <n-button
+                  size="small"
+                  type="primary"
+                  :loading="addingTag"
+                  :disabled="!tagEn.trim()"
+                  @click="addTag"
+                >
+                  {{ t('add' /* i18n: 添加 */) }}
+                </n-button>
+              </div>
+            </div>
+            <div v-if="!tags.length" class="sm-empty">
+              {{ t('noEntriesYet' /* i18n: 暂无记录 */) }}
+            </div>
+            <ul v-else class="pl__list">
+              <li v-for="item in tags" :key="item.id" class="pl__item pl__item--inline">
+                <span class="pl__name" :title="item.en">{{ item.en }}</span>
+                <span class="pl__meta">{{ item.zh || '—' }}</span>
+                <span class="pl__cat">{{ item.category }}</span>
+                <n-button size="tiny" quaternary type="error" @click="removeTag(item.id)">
+                  {{ t('delete' /* i18n: 删除 */) }}
+                </n-button>
+              </li>
+            </ul>
+          </section>
         </n-tab-pane>
 
         <n-tab-pane name="presets" :tab="t('customPromptPresets' /* i18n: 自定义预设 */)">
-          <div class="pl__form">
-            <n-input
-              v-model:value="presetName"
-              size="small"
-              :placeholder="t('presetName' /* i18n: 预设名称 */)"
-            />
-            <n-input
-              v-model:value="presetTags"
-              size="small"
-              :placeholder="t('presetTags' /* i18n: 预设标签 */)"
-            />
-            <n-input
-              v-model:value="presetCategory"
-              size="small"
-              :placeholder="t('category' /* i18n: 分类 */)"
-            />
-            <n-button
-              size="small"
-              type="primary"
-              :loading="addingPreset"
-              :disabled="!presetName.trim() || !presetTags.trim()"
-              @click="addPreset"
-            >
-              {{ t('add' /* i18n: 添加 */) }}
-            </n-button>
-          </div>
-          <p v-if="!presets.length" class="pl__empty">
-            {{ t('noEntriesYet' /* i18n: 暂无记录 */) }}
-          </p>
-          <ul v-else class="pl__list">
-            <li v-for="item in presets" :key="item.id" class="pl__item">
-              <div class="pl__head">
-                <span class="pl__model">{{ item.name }}</span>
-                <span v-if="item.category" class="pl__meta">{{ item.category }}</span>
+          <section class="sm-panel">
+            <div class="pl__form">
+              <div class="sm-form-row">
+                <span class="sm-form-row__label">{{ t('presetName' /* i18n: 预设名称 */) }}</span>
+                <n-input v-model:value="presetName" size="small" />
               </div>
-              <p class="pl__text" :title="item.tags_text">{{ item.tags_text }}</p>
-              <div class="pl__actions">
-                <n-button size="tiny" @click="emit('apply-preset', item.tags_text)">
-                  {{ t('applyPreset' /* i18n: 应用预设 */) }}
-                </n-button>
-                <n-button size="tiny" quaternary @click="removePreset(item.id)">
-                  {{ t('delete' /* i18n: 删除 */) }}
+              <div class="sm-form-row">
+                <span class="sm-form-row__label">{{ t('presetTags' /* i18n: 预设标签 */) }}</span>
+                <n-input v-model:value="presetTags" size="small" />
+              </div>
+              <div class="sm-form-row">
+                <span class="sm-form-row__label">{{ t('category' /* i18n: 分类 */) }}</span>
+                <n-input v-model:value="presetCategory" size="small" />
+              </div>
+              <div class="sm-actions pl__form-actions">
+                <n-button
+                  size="small"
+                  type="primary"
+                  :loading="addingPreset"
+                  :disabled="!presetName.trim() || !presetTags.trim()"
+                  @click="addPreset"
+                >
+                  {{ t('add' /* i18n: 添加 */) }}
                 </n-button>
               </div>
-            </li>
-          </ul>
+            </div>
+            <div v-if="!presets.length" class="sm-empty">
+              {{ t('noEntriesYet' /* i18n: 暂无记录 */) }}
+            </div>
+            <ul v-else class="pl__list">
+              <li v-for="item in presets" :key="item.id" class="pl__item">
+                <div class="pl__head">
+                  <span class="pl__model">{{ item.name }}</span>
+                  <span v-if="item.category" class="pl__meta">{{ item.category }}</span>
+                </div>
+                <p class="pl__text" :title="item.tags_text">{{ item.tags_text }}</p>
+                <div class="sm-actions pl__actions">
+                  <n-button size="tiny" @click="emit('apply-preset', item.tags_text)">
+                    {{ t('applyPreset' /* i18n: 应用预设 */) }}
+                  </n-button>
+                  <n-button size="tiny" quaternary type="error" @click="removePreset(item.id)">
+                    {{ t('delete' /* i18n: 删除 */) }}
+                  </n-button>
+                </div>
+              </li>
+            </ul>
+          </section>
         </n-tab-pane>
       </n-tabs>
     </n-drawer-content>
@@ -280,67 +290,74 @@ async function removePreset(id: number): Promise<void> {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
 .pl__item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  border-radius: 8px;
-  padding: 8px;
+  gap: var(--sm-space-1);
+  padding: var(--sm-space-2) 0;
+  border-bottom: 1px solid var(--sm-color-border);
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
 }
 
 .pl__item--inline {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: var(--sm-space-2);
 }
 
 .pl__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 11.5px;
-  color: var(--sm-color-text-muted, #6b7280);
+  gap: var(--sm-space-2);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
 }
 
 .pl__model {
   font-weight: 600;
-  color: inherit;
+  color: var(--sm-color-text);
 }
 
 .pl__star {
   margin-left: auto;
-  color: var(--sm-color-warning, #f0a020);
+  color: var(--sm-color-warning);
 }
 
 .pl__meta {
-  font-size: 11px;
-  color: var(--sm-color-text-muted, #9ca3af);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
   white-space: nowrap;
 }
 
 .pl__name {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--sm-font-base);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .pl__cat {
-  font-size: 11px;
-  color: var(--sm-color-text-muted, #6b7280);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
   white-space: nowrap;
 }
 
 .pl__text {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: var(--sm-font-base);
+  line-height: 1.55;
   word-break: break-all;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -349,26 +366,20 @@ async function removePreset(id: number): Promise<void> {
 }
 
 .pl__text--muted {
-  color: var(--sm-color-text-muted, #9ca3af);
+  color: var(--sm-color-text-muted);
 }
 
 .pl__actions {
-  display: flex;
   justify-content: flex-end;
-  gap: 6px;
 }
 
 .pl__form {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: var(--sm-space-2);
 }
 
-.pl__empty {
-  margin: 12px 0;
-  font-size: 12px;
-  text-align: center;
-  color: var(--sm-color-text-muted, #9ca3af);
+.pl__form-actions {
+  justify-content: flex-end;
 }
 </style>

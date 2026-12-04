@@ -4593,6 +4593,10 @@ export interface components {
       bangumiAccessToken?: string | null
       /** Mikanbaseurl */
       mikanBaseUrl?: string | null
+      /** Providers */
+      providers?: {
+        [key: string]: boolean
+      } | null
     }
     /**
      * SeriesEpisode

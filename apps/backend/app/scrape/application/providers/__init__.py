@@ -1,5 +1,6 @@
 """按资源类型选择发现源。同一类型可有多个渠道。"""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from app.library.domain.models import ResourceType
@@ -15,6 +16,26 @@ _PROVIDERS: dict[str, type[MetadataProvider]] = {
     "mikan": MikanProvider,
     "bilibili": BilibiliProvider,
 }
+
+DEFAULT_ENABLED = {key: True for key in _PROVIDERS}
+_ENABLED: dict[str, bool] = dict(DEFAULT_ENABLED)
+
+
+def configure(enabled: Mapping[str, bool] | None) -> None:
+    """更新渠道开关；只接受已知渠道，缺省视为开启。"""
+    if not enabled:
+        _ENABLED.update(DEFAULT_ENABLED)
+        return
+    for key in _PROVIDERS:
+        _ENABLED[key] = bool(enabled.get(key, True))
+
+
+def enabled_providers() -> dict[str, bool]:
+    return dict(_ENABLED)
+
+
+def provider_enabled(key: str) -> bool:
+    return _ENABLED.get(key, True)
 
 
 @dataclass(frozen=True)
@@ -33,9 +54,16 @@ def is_scrapeable(type_: ResourceType) -> bool:
     return type_ in _SCRAPE_ROUTES
 
 
+def _route_providers(type_: ResourceType) -> tuple[str, ...]:
+    route = _SCRAPE_ROUTES.get(type_)
+    if route is None:
+        return ()
+    return tuple(key for key in route.providers if provider_enabled(key))
+
+
 def enqueue_after_import(type_: ResourceType) -> bool:
     route = _SCRAPE_ROUTES.get(type_)
-    return route is not None and route.enqueue_after_import
+    return route is not None and route.enqueue_after_import and bool(_route_providers(type_))
 
 
 def supports_provider(type_: ResourceType, provider: type[MetadataProvider]) -> bool:
@@ -46,8 +74,11 @@ def supports_provider(type_: ResourceType, provider: type[MetadataProvider]) -> 
 def providers_for(type_: ResourceType) -> list[MetadataProvider]:
     route = _SCRAPE_ROUTES.get(type_)
     if route is None:
-        raise RuntimeError("类型不支持获取元数据")
-    return [_PROVIDERS[key]() for key in route.providers]
+        raise RuntimeError("该资源类型不支持获取元数据")
+    keys = _route_providers(type_)
+    if not keys:
+        raise RuntimeError("没有启用的元数据渠道，请在设置中开启")
+    return [_PROVIDERS[key]() for key in keys]
 
 
 def provider_for(type_: ResourceType) -> MetadataProvider:
@@ -59,4 +90,6 @@ def provider_for_key(key: str) -> MetadataProvider:
     provider = _PROVIDERS.get(prefix)
     if provider is None:
         raise RuntimeError("未知元数据来源")
+    if not provider_enabled(prefix):
+        raise RuntimeError("该元数据渠道已关闭")
     return provider()

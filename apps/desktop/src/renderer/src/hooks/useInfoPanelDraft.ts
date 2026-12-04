@@ -133,8 +133,9 @@ export function useInfoPanelDraft(deps: {
     flushTagInput()
     saving.value = true
     deps.errorMessage.value = ''
+    let patched
     try {
-      const patched = await patchResource(id, {
+      patched = await patchResource(id, {
         ...(includeTextFields
           ? {
               title: draft.title,
@@ -152,6 +153,13 @@ export function useInfoPanelDraft(deps: {
             }
           : {}),
       })
+    } catch (error) {
+      if (target.isCurrent()) deps.errorMessage.value = t('saveFailed' /* i18n: 保存失败 */)
+      console.error(error)
+      saving.value = false
+      return false
+    }
+    try {
       if (target.isCurrent()) {
         deps.resource.value = patched
         const pending = draft.pendingCoverPath
@@ -166,9 +174,9 @@ export function useInfoPanelDraft(deps: {
       })
       return true
     } catch (error) {
-      if (target.isCurrent()) deps.errorMessage.value = t('saveFailed' /* i18n: 保存失败 */)
-      console.error(error)
-      return false
+      // 服务端已保存成功；本地列表同步失败不应再报「保存失败」。
+      console.warn('保存成功，但本地列表同步失败', error)
+      return true
     } finally {
       saving.value = false
     }
