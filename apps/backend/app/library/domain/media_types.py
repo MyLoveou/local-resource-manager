@@ -33,6 +33,8 @@ SUBTITLE_EXTENSIONS: frozenset[str] = frozenset({".srt", ".ass", ".ssa", ".vtt"}
 
 FILE_ROLE_PRIMARY = "primary"
 FILE_ROLE_COVER = "cover"
+# 撤销刮削封面时保留旧引用：旧封面行改这个角色，回滚时再换回 cover
+FILE_ROLE_COVER_PREVIOUS = "cover_previous"
 FILE_ROLE_SUBTITLE = "subtitle"
 FILE_ROLE_THUMBNAIL = "thumbnail"
 FILE_ROLE_PREVIEW = "preview"
@@ -149,6 +151,7 @@ __all__ = [
     "FFPROBE_BIN",
     "FFPROBE_TIMEOUT_SEC",
     "FILE_ROLE_COVER",
+    "FILE_ROLE_COVER_PREVIOUS",
     "FILE_ROLE_EPISODE",
     "FILE_ROLE_EPISODE_COVER",
     "FILE_ROLE_SEASON_COVER",

@@ -48,6 +48,13 @@ class PlanRevision(StrictApiModel):
     files: list[FileAssignment]
 
 
+class IgnoredFileOut(ApiModel):
+    """预览里被忽略的文件：相对路径 + 命中原因代码，不返回绝对路径。"""
+
+    file: str
+    reason: str
+
+
 class ImportPreviewOut(ApiModel):
     """预览结果：导入会建成什么样。"""
 
@@ -60,6 +67,7 @@ class ImportPreviewOut(ApiModel):
     code: str | None = None
     message: str
     details: list[str] = Field(default_factory=list)
+    ignored: list[IgnoredFileOut] = Field(default_factory=list)
     total_files: int = 0
     seasons: list[PreviewSeasonOut] = Field(default_factory=list)
     extras: list[PreviewExtraOut] = Field(default_factory=list)

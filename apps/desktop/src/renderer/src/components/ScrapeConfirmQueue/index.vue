@@ -127,14 +127,19 @@ const emit = defineEmits<{
   applied: []
 }>()
 import { undoScrapedText } from '@/hooks/useScrapeUndo'
+import { useScrapeUndoNotice } from '@/hooks/useScrapeUndoNotice'
 const library = useLibraryStore()
+const undoNotice = useScrapeUndoNotice(() => props.season)
 async function undoText() {
   busy.value = true
   try {
-    const count = await undoScrapedText(props.resourceIds[0], props.season)
+    const { restored, skipped } = await undoScrapedText(props.resourceIds[0], props.season)
     notify.toast.info(
-      count
-        ? t('scrapeTextRestored' /* i18n: 已恢复刮削前的文案 */)
+      restored.length || skipped.length
+        ? t('scrapeUndoSummary' /* i18n: 已撤销：恢复 {name1} 个字段，跳过 {name2} 个 */, {
+            name1: restored.length,
+            name2: skipped.length,
+          })
         : t('noScrapeTextRestored' /* i18n: 没有可恢复的文案 */),
     )
     emit('applied')
@@ -264,13 +269,11 @@ async function confirmOne(): Promise<void> {
       home: true,
       tags: true,
     })
-    notify.toast.success(
-      isSeason.value
-        ? t('wroteSeasonName1' /* i18n: 已写入第 {name1} 季 */, {
-            name1: props.season,
-          })
-        : t('metadataWritten' /* i18n: 已写入元数据 */),
-    )
+    const successText = isSeason.value
+      ? t('wroteSeasonName1' /* i18n: 已写入第 {name1} 季 */, { name1: props.season })
+      : t('metadataWritten' /* i18n: 已写入元数据 */)
+    // 成功提示挂 30 秒撤销按钮，避免只靠弹窗顶部那个按钮
+    undoNotice.showUndoNotice(queue.value[index.value] ?? props.resourceIds[0], successText)
     emit('applied')
     await advance()
   } catch (err) {

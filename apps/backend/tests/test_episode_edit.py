@@ -1,128 +1,23 @@
-"""入库后追加 / 移除剧集。"""
+"""入库后追加 / 移除 / 修改剧集。"""
 
 from __future__ import annotations
 
-import sqlite3
-import tempfile
-import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-import app.shared.config as config
-from app.library.api.episode_edit import NewEpisode, append_episode, remove_episode
+from app.library.api.episode_edit import (
+    EpisodeUpdate,
+    NewEpisode,
+    append_episode,
+    remove_episode,
+)
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
 from app.library.infrastructure.repositories import ResourceRepository
-from app.shared.db.migrations import migrate
+from tests.episode_edit_support import EpisodeEditTestBase
 
 
-class EpisodeEditTests(unittest.IsolatedAsyncioTestCase):
-    async def asyncSetUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
-        self.db_path = self.root / "t.db"
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        migrate(conn)
-        conn.close()
-        self.engine = create_async_engine(f"sqlite+aiosqlite:///{self.db_path.as_posix()}")
-        self.factory = async_sessionmaker(self.engine, expire_on_commit=False)
-        self._patch = patch.object(config.settings, "db_path", self.db_path)
-        self._patch.start()
-
-    async def asyncTearDown(self) -> None:
-        self._patch.stop()
-        await self.engine.dispose()
-        self._tmp.cleanup()
-
-    async def _series(self) -> int:
-        async with self.factory() as session:
-            repo = ResourceRepository(session)
-            resource = await repo.create(
-                Resource(type=ResourceType.ANIME, title="作品", status=ResourceStatus.ACTIVE)
-            )
-            await session.commit()
-            assert resource.id is not None
-            return resource.id
-
-    def _video(self, name: str, payload: bytes) -> Path:
-        path = self.root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(payload)
-        return path
-
-    @property
-    def store(self) -> Path:
-        return self.root / "library"
-
-    def _tree(self) -> list[str]:
-        if not self.store.exists():
-            return []
-        return sorted(p.relative_to(self.store).as_posix() for p in self.store.rglob("*") if p.is_file())
-
-    async def _episode(self, rid: int, season: int, episode: int):
-        async with self.factory() as session:
-            row = (
-                await session.execute(
-                    text(
-                        """SELECT e.id AS eid, e.file_id, e.cover_file_id, f.path AS video_path, f.role
-                        FROM episodes e JOIN files f ON f.id=e.file_id
-                        JOIN seasons s ON s.id=e.season_id
-                        WHERE s.resource_id=:rid AND s.season_number=:season
-                          AND e.episode_number=:episode"""
-                    ),
-                    {"rid": rid, "season": season, "episode": episode},
-                )
-            ).first()
-        assert row is not None
-        return dict(row._mapping)
-
-    async def _add_episode_assets(self, rid: int, episode) -> tuple[Path, Path]:
-        """给一集补集封面、集字幕与播放进度，返回 (封面路径, 字幕路径)。"""
-        eid = int(episode["eid"])
-        video = Path(str(episode["video_path"]))
-        cover = video.parent / f"ep{eid:02d}-cover.jpg"
-        cover.write_bytes(b"cover")
-        subtitle = video.parent / "subs" / f"ep{eid:02d}.ass"
-        subtitle.parent.mkdir(parents=True, exist_ok=True)
-        subtitle.write_bytes(b"subtitle")
-        async with self.factory() as session:
-            repo = ResourceRepository(session)
-            cover_row = await repo.add_file(
-                rid, path=str(cover), sha256=None, size=cover.stat().st_size,
-                format_="jpg", role="episode_cover", commit=False,
-            )
-            subtitle_row = await repo.add_file(
-                rid, path=str(subtitle), sha256=None, size=subtitle.stat().st_size,
-                format_="ass", role="subtitle", commit=False,
-            )
-            await session.execute(
-                text("UPDATE episodes SET cover_file_id=:fid WHERE id=:eid"),
-                {"fid": cover_row.id, "eid": eid},
-            )
-            await session.execute(
-                text(
-                    "INSERT INTO subtitle_tracks (resource_id, file_id, episode_id) "
-                    "VALUES (:rid, :fid, :eid)"
-                ),
-                {"rid": rid, "fid": subtitle_row.id, "eid": eid},
-            )
-            await session.execute(
-                text(
-                    "INSERT INTO playback_progress (file_id, resource_id, position) "
-                    "VALUES (:fid, :rid, 12.5)"
-                ),
-                {"fid": episode["file_id"], "rid": rid},
-            )
-            await session.commit()
-        return cover, subtitle
-
-    async def _count(self, sql: str, params: dict) -> int:
-        async with self.factory() as session:
-            return int(await session.scalar(text(sql), params) or 0)
-
+class EpisodeEditTests(EpisodeEditTestBase):
     async def test_append_creates_season_file_and_episode(self) -> None:
         rid = await self._series()
         source = self._video("S01E01.mp4", b"episode-one")
@@ -529,3 +424,63 @@ class EpisodeEditTests(unittest.IsolatedAsyncioTestCase):
             1,
         )
         self.assertTrue(Path(str(foreign["video_path"])).is_file())
+
+    async def test_update_episode_moves_season_episode_and_creates_season(self) -> None:
+        rid = await self._series()
+        for number, payload in ((1, b"move-one"), (2, b"move-two")):
+            source = self._video(f"move/e{number}.mp4", payload)
+            async with self.factory() as session:
+                await append_episode(
+                    rid, NewEpisode(path=str(source), season=1, episode=number), session
+                )
+        first = await self._episode(rid, 1, 1)
+
+        # 只给 season：目标季不存在时建季，集号沿用
+        result = await self._apply_update(rid, int(first["eid"]), season=2)
+        self.assertEqual((result["season"], result["episode"]), (2, 1))
+        self.assertEqual((await self._episode(rid, 2, 1))["file_id"], first["file_id"], "改集号不应换文件")
+        self.assertEqual(
+            await self._count(
+                "SELECT COUNT(*) FROM seasons WHERE resource_id=:rid AND season_number=2 AND sort_index=2",
+                {"rid": rid},
+            ),
+            1,
+            "新季应写入 sort_index",
+        )
+
+        # 只给 episode：同季内改集号并同步 sort_index
+        await self._apply_update(rid, int(first["eid"]), episode=5)
+        self.assertEqual((await self._episode(rid, 2, 5))["file_id"], first["file_id"])
+        self.assertEqual(
+            await self._count(
+                "SELECT sort_index FROM episodes WHERE id=:eid", {"eid": int(first["eid"])}
+            ),
+            5,
+        )
+
+    async def test_update_episode_rejects_conflict_and_foreign_episode(self) -> None:
+        rid = await self._series()
+        for season, episode in ((1, 1), (1, 2), (2, 2)):
+            source = self._video(f"conflict/s{season}e{episode}.mp4", f"{season}{episode}".encode())
+            async with self.factory() as session:
+                await append_episode(
+                    rid, NewEpisode(path=str(source), season=season, episode=episode), session
+                )
+        first = await self._episode(rid, 1, 1)
+        eid = int(first["eid"])
+
+        await self._expect_status(self._apply_update(rid, eid, episode=2), 409)  # 同季冲突
+        await self._expect_status(self._apply_update(rid, eid, season=2, episode=2), 409)  # 跨季冲突
+        self.assertEqual((await self._episode(rid, 1, 1))["file_id"], first["file_id"], "冲突后应保持原集")
+        self.assertEqual(
+            await self._count(
+                "SELECT COUNT(*) FROM episodes e JOIN seasons s ON s.id=e.season_id "
+                "WHERE s.resource_id=:rid",
+                {"rid": rid},
+            ),
+            3,
+        )
+        await self._expect_status(self._apply_update(rid, eid), 400)  # 两个字段都没给
+        await self._expect_status(self._apply_update(await self._series(), eid, season=3), 404)
+        await self._expect_status(self._apply_update(rid, 999999, season=3), 404)
+

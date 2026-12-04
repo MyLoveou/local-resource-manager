@@ -85,7 +85,7 @@
             trigger="click"
             size="small"
             :options="cardOptions"
-            @select="(key: string) => onAction(ep, key)"
+            @select="(key: string) => onAction(ep, key, season.seasonNumber)"
           >
             <button
               type="button"
@@ -129,6 +129,32 @@
         </div>
       </div>
     </template>
+
+    <n-modal
+      v-model:show="renameOpen"
+      preset="card"
+      :title="t('editEpisodeNumber' /* i18n: 修改集号 */)"
+      style="width: 320px"
+    >
+      <form class="episode-list__rename" @submit.prevent="submitRename">
+        <label
+          >{{ t('assignmentSeason' /* i18n: 季号 */) }}
+          <n-input-number v-model:value="renameSeason" :min="0" :max="9999" />
+        </label>
+        <label
+          >{{ t('assignmentEpisode' /* i18n: 集号 */) }}
+          <n-input-number v-model:value="renameEpisode" :min="0" :max="9999" />
+        </label>
+        <div class="episode-list__rename-actions">
+          <n-button attr-type="button" @click="renameOpen = false">
+            {{ t('cancel' /* i18n: 取消 */) }}
+          </n-button>
+          <n-button type="primary" attr-type="submit" :disabled="busy" :loading="busy">
+            {{ t('save' /* i18n: 保存 */) }}
+          </n-button>
+        </div>
+      </form>
+    </n-modal>
   </div>
 </template>
 
@@ -136,8 +162,13 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref } from 'vue'
-import { appendEpisode, removeEpisode } from '@/hooks/useEpisodeMaintenance'
-import { NDropdown } from 'naive-ui'
+import {
+  appendEpisode,
+  removeEpisode,
+  replaceEpisode,
+  updateEpisode,
+} from '@/hooks/useEpisodeMaintenance'
+import { NButton, NDropdown, NInputNumber, NModal } from 'naive-ui'
 import {
   attachSubtitle,
   backfillCovers,
@@ -175,6 +206,10 @@ const SUBTITLE_FILTER = {
 }
 const newSeason = ref(1)
 const newEpisode = ref(1)
+const renameOpen = ref(false)
+const renameTarget = ref<number | null>(null)
+const renameSeason = ref(1)
+const renameEpisode = ref(1)
 async function append() {
   if (busy.value || props.resourceId == null) return
   busy.value = true
@@ -189,8 +224,29 @@ async function append() {
     busy.value = false
   }
 }
+async function submitRename(): Promise<void> {
+  if (busy.value || props.resourceId == null || renameTarget.value == null) return
+  busy.value = true
+  try {
+    await updateEpisode(
+      props.resourceId,
+      renameTarget.value,
+      renameSeason.value,
+      renameEpisode.value,
+    )
+    notify.toast.success(t('episodeNumberUpdated' /* i18n: 已修改集号 */))
+    renameOpen.value = false
+    emit('refresh')
+  } catch {
+    notify.toast.error(t('operationFailed' /* i18n: 操作失败 */))
+  } finally {
+    busy.value = false
+  }
+}
 const cardOptions = [
   { key: 'remove', label: t('removeEpisode' /* i18n: 移除该集 */) },
+  { key: 'rename', label: t('editEpisodeNumber' /* i18n: 修改集号 */) },
+  { key: 'replace', label: t('replaceEpisodeFile' /* i18n: 替换文件 */) },
   {
     label: t('changeCover2' /* i18n: 换封面 */),
     key: 'cover',
@@ -260,7 +316,7 @@ function durationLabel(seconds?: number | null): string {
   if (hours > 0) return `${hours}:${pad(minutes)}:${pad(rest)}`
   return `${minutes}:${pad(rest)}`
 }
-async function onAction(ep: SeriesEpisode, key: string): Promise<void> {
+async function onAction(ep: SeriesEpisode, key: string, seasonNumber: number): Promise<void> {
   if (props.resourceId == null || ep.id == null || busy.value) return
   busy.value = true
   try {
@@ -292,6 +348,24 @@ async function onAction(ep: SeriesEpisode, key: string): Promise<void> {
       if (!paths[0]) return
       await attachSubtitle(props.resourceId, paths[0], ep.id)
       notify.toast.success(t('subtitlesAdded' /* i18n: 已添加字幕 */))
+    } else if (key === 'rename') {
+      renameTarget.value = ep.id
+      renameSeason.value = seasonNumber
+      renameEpisode.value = ep.episodeNumber
+      renameOpen.value = true
+      return
+    } else if (key === 'replace') {
+      if (
+        !(await notify.confirm({
+          title: t('replaceEpisodeFile' /* i18n: 替换文件 */),
+          content: t(
+            'replaceEpisodeFileNotice' /* i18n: 替换后原文件将被删除，播放进度与字幕关联保留。继续？ */,
+          ),
+        }))
+      )
+        return
+      if (!(await replaceEpisode(props.resourceId, ep.id))) return
+      notify.toast.success(t('episodeFileReplaced' /* i18n: 已替换文件 */))
     }
     emit('refresh')
   } catch {
@@ -490,6 +564,27 @@ async function backfill(): Promise<void> {
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
+}
+
+.episode-list__rename {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.episode-list__rename label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.episode-list__rename-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 .episode-list__extras {

@@ -3,8 +3,8 @@
     <strong v-if="plan.title">{{ plan.title }}</strong>
     <p class="source">{{ path }}</p>
     <p :role="plan.ok ? undefined : 'alert'">{{ plan.message }}</p>
-    <ul v-if="plan.details.length">
-      <li v-for="(line, index) in plan.details" :key="index">{{ line }}</li>
+    <ul v-if="detailLines.length">
+      <li v-for="(line, index) in detailLines" :key="index">{{ line }}</li>
     </ul>
     <ul v-if="plan.duplicates.length">
       <li v-for="file in plan.duplicates" :key="file">{{ file }}</li>
@@ -12,7 +12,10 @@
     <details v-if="excluded.length">
       <summary>{{ t('excludeFromImport' /* i18n: 本次排除 */) }} · {{ excluded.length }}</summary>
       <ul>
-        <li v-for="file in excluded" :key="file">{{ file }}</li>
+        <li v-for="file in excluded" :key="file">
+          {{ file }}
+          <span v-if="reasonFor(file)" class="import-plan__reason">{{ reasonFor(file) }}</span>
+        </li>
       </ul>
     </details>
     <details v-for="season in plan.seasons" :key="season.season" open>
@@ -46,6 +49,17 @@ import { computed } from 'vue'
 import type { ImportPreview } from '@/hooks/useLibraryImport'
 
 const props = defineProps<{ path: string; plan: ImportPreview }>()
+const { t } = useI18n()
+const ignoredByFile = computed(
+  () => new Map((props.plan.ignored ?? []).map((item) => [item.file, item.reason])),
+)
+/** 被忽略项已在「本次排除」里带原因展示，details 里不再重复（也避免暴露绝对路径）。 */
+const detailLines = computed(() =>
+  props.plan.details.filter((line) => {
+    const file = line.split(' · ')[0].replace(/\\/g, '/')
+    return !ignoredByFile.value.has(file)
+  }),
+)
 const excluded = computed(() => {
   const plan = props.plan
   if (!plan.ok && plan.code !== 'plan_duplicate') return []
@@ -55,7 +69,25 @@ const excluded = computed(() => {
   ])
   return (plan.sourceFiles ?? []).filter((file) => !included.has(file))
 })
-const { t } = useI18n()
+function reasonLabel(reason: string): string {
+  const index = reason.indexOf(':')
+  const kind = index === -1 ? reason : reason.slice(0, index)
+  const value = index === -1 ? '' : reason.slice(index + 1)
+  switch (kind) {
+    case 'pattern':
+      return t('ignoredByPattern' /* i18n: 规则 {pattern} */, { pattern: value })
+    case 'extension':
+      return t('ignoredByExtension' /* i18n: 扩展名 {extension} */, { extension: value })
+    case 'depth':
+      return t('ignoredByDepth' /* i18n: 目录层级过深 */)
+    default:
+      return t('ignoredBySize' /* i18n: 文件过小 */)
+  }
+}
+function reasonFor(file: string): string {
+  const reason = ignoredByFile.value.get(file)
+  return reason ? reasonLabel(reason) : ''
+}
 </script>
 
 <style scoped lang="less">
@@ -76,6 +108,14 @@ const { t } = useI18n()
 }
 .import-plan small {
   display: block;
+}
+.import-plan__reason {
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--sm-color-text-muted);
+  background: var(--sm-color-border);
 }
 .source,
 .import-plan small {

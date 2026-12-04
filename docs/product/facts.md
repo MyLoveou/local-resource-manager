@@ -4,7 +4,7 @@
 > 约束/禁止项见 [浓缩基线](baseline.md) / [openspec/baseline.md](../../openspec/baseline.md)。  
 > 历次拍板见 [decisions.md](decisions.md)。
 
-**最后核对**：2026-11-22 · v0.3.2（番剧按季刮削收口，D-20261122-01）；资源库工作区、照片时间线、合集、角色/扮演者、地图、AI 图片检索与文案、备份恢复、Windows 生产包已实现，并已用 Electron 全量手验通过（D-20261025-01）；图片库阶段收口，进入视频阶段；下载方向拍板 D-20261007-01（不自建，委托第三方下载器）。
+**最后核对**：2026-12-05 · v0.3.2（设计令牌门禁、剧集改号/替换、刮削撤销扩展，D-20261205-01）；资源库工作区、照片时间线、合集、角色/扮演者、地图、AI 图片检索与文案、备份恢复、Windows 生产包已实现，并已用 Electron 全量手验通过（D-20261025-01）；图片库阶段收口，进入视频阶段；下载方向拍板 D-20261007-01（不自建，委托第三方下载器）。
 
 ---
 
@@ -48,6 +48,8 @@
   - **类型优先 IA 第一刀已实现**（`ia-v2`，2026-11-29）：侧栏改为「资源库（九类）/组织（合集/搜索/回收站）/工具（AI/提示词）」；角色/人物/时间线/地图新增 `/library/:type/...` 入口，列表按关联资源类型过滤（后端 `?type=`，`resourceCount` 只统计该类型）；旧路径保留、详情深链不变；能力表 `domain/capabilities.ts` 为菜单与类型内入口唯一来源；文档见 `docs/requirements/features/ia-v2/设计.md`。
   - **i18n 与搜索真源已收口**（2026-11-29）：1036 个哈希键改为可读 camelCase 键，zh/en 同步补全，en.ts 不再是中文副本；57 处硬编码中文抽为 key；搜索词唯一写入 `browseQuery.setQuery`（顶栏/搜索页/浏览筛选只派生）；合集写入走 `ensureCollection`/`addResourceIds`；实体编辑器、列表页、详情页、播放器骨架抽为共享组件/hook；新增 `check:import-boundaries` 与 `openapi:check` 发布门禁。
   - **A/B 收尾已实现**（`post-audit-backlog`，2026-12-04）：导入忽略规则（fnmatch 路径段 + 最小字节）统一作用于预览、确认导入与目录监视；剧集维护可在入库后追加/移除（去重、同槽 409、清理字幕/进度/孤立封面）；刮削撤销只回滚 title/synopsis 且保留手改；时间线 keyset 分页（`limit`/`cursor`/`hasMore`/`nextCursor`，迁移 0049 索引）与 500/页虚拟网格；地图按视口经纬度过滤；搜索迁移 0050 建 FTS5 trigram 索引（q≥3 走 MATCH，短查询与 tag/分类/路径保留 LIKE），10k 搜索 90.8→61.9ms；50k 基准首屏 103ms、时间线 1.55s；后端 560 passed + 16 subtests，桌面 56 tests。
+   - **AI 工作台与导入计划已实现**（`ai-workbench`，2026-12-01）：图片 OCR/视觉向量/描述/标签各自独立运行，索引快照可回退；导入计划可逐文件改季/集/特典/排除；导入/刮削/AI/模型下载/迁移/更新共用一套进度；字幕命中可定位播放并选轨。
+   - **设计令牌门禁与 2026-12-05 收尾**（`design-tokens`，2026-12-05）：`scripts/check-design-tokens.mjs` + 基线扫描裸 hex/px 字号，纳入 `check:desktop`；剧集支持改集号与替换文件（迁移字幕/进度）；刮削撤销扩到标签/封面（旧封面保留 `cover_previous`），仅回滚未被手改字段；忽略规则支持扩展名/最大深度并返回 `ignored[]`；近重复阈值 4–16 可调、批量保留/回收站；封面变更改为单行 patch 不刷新列表；设计文档见 `docs/UI/design-system.md`。
   - **Windows 生产包与校验流水线已实现**（`production-packaging`，2026-10-07）：`pnpm release:win` 一条命令产出 NSIS 安装包 + 绿色版 zip + SHA256；后端 PyInstaller onedir 随包（无需用户 Python）；生产态数据/日志落 `%APPDATA%/local-resource-manager`；verify 强制冻结后端 `/health` 冒烟；GitHub Actions `release-windows.yml` 复用同一入口；应用图标已设计（`build/icon.ico`，`build/generate-icon.py` 可复现）；安装目录默认 `%LOCALAPPDATA%\Programs\资源管理器`（可执行名保持 ASCII）；安装器提供「创建桌面快捷方式」复选框（默认勾选，静默安装仍创建）；安装与 dev 手工回归待跑。
 
 ### 怎么做的（路径级）

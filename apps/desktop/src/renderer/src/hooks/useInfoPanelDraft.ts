@@ -230,8 +230,8 @@ export function useInfoPanelDraft(deps: {
           deps.resource.value = updated
           applyResourceToDraft(updated)
         }
+        library.patchResourceRow(updated)
         library.invalidate({
-          resources: [updated.type],
           home: true,
         })
       } catch (error) {

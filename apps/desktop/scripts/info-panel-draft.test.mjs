@@ -14,10 +14,21 @@ test('saving a draft skips mismatched selections and ignores late responses', as
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   })
   const requests = []
+  const patchedRows = []
+  const invalidations = []
   let completeRequest
+  let patchRowThrows = false
   const dependencies = {
     vue,
-    '@/application/stores/library': { useLibraryStore: () => ({ invalidate() {} }) },
+    '@/application/stores/library': {
+      useLibraryStore: () => ({
+        patchResourceRow: (row) => {
+          if (patchRowThrows) throw new Error('local sync failed')
+          patchedRows.push(row)
+        },
+        invalidate: (scope) => invalidations.push(scope),
+      }),
+    },
     '@/infrastructure/http': { resolveCardImageUrl: () => '' },
     '@/hooks/useResourceHandle': {
       useResourceHandle: () => ({
@@ -45,13 +56,14 @@ test('saving a draft skips mismatched selections and ignores late responses', as
   const b = { id: 2, type: 'video', title: 'B', description: 'B 的说明' }
   const selected = vue.ref(a.id)
   const resource = vue.ref(a)
+  const errorMessage = vue.ref('')
   const scope = vue.effectScope()
   try {
     const panel = scope.run(() =>
       fixture.exports.useInfoPanelDraft({
         captureSelection: useInfoPanelSelection(selected, resource),
         resource,
-        errorMessage: vue.ref(''),
+        errorMessage,
         categories: vue.ref([]),
       }),
     )
@@ -72,6 +84,24 @@ test('saving a draft skips mismatched selections and ignores late responses', as
     await saving
     assert.equal(resource.value.id, b.id)
     assert.equal(panel.draft.description, 'B 的说明')
+    assert.equal(patchedRows.length, 1)
+    assert.equal(patchedRows[0].id, a.id)
+    assert.ok(invalidations.some((entry) => entry.tags === true && entry.home === true))
+    assert.equal(
+      invalidations.some((entry) => Array.isArray(entry.resources)),
+      false,
+    )
+
+    selected.value = a.id
+    resource.value = a
+    panel.applyResourceToDraft(a)
+    patchRowThrows = true
+    panel.draft.description = 'A 的第二次'
+    const savingAgain = panel.savePanel()
+    completeRequest({ ...a, description: 'A 的第二次' })
+    await savingAgain
+    assert.equal(patchedRows.length, 1)
+    assert.equal(errorMessage.value, '')
   } finally {
     scope.stop()
   }

@@ -1244,6 +1244,30 @@ export interface paths {
     delete: operations['remove_episode_library_resources__rid__episodes__eid__delete']
     options?: never
     head?: never
+    /**
+     * Update Episode
+     * @description 改季/改集号：同季集号冲突 409，目标季不存在时自动建季。
+     */
+    patch: operations['update_episode_library_resources__rid__episodes__eid__patch']
+    trace?: never
+  }
+  '/library/resources/{rid}/episodes/{eid}/replace': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Replace Episode File
+     * @description 用新视频替换某一集的物理文件，保留集封面并迁移字幕关联与播放进度。
+     */
+    post: operations['replace_episode_file_library_resources__rid__episodes__eid__replace_post']
+    delete?: never
+    options?: never
+    head?: never
     patch?: never
     trace?: never
   }
@@ -3437,6 +3461,16 @@ export interface components {
        */
       clear: boolean
     }
+    /**
+     * EpisodeUpdate
+     * @description 改季/改集号；缺省字段保持原值。
+     */
+    EpisodeUpdate: {
+      /** Season */
+      season?: number | null
+      /** Episode */
+      episode?: number | null
+    }
     /** FileAssignment */
     FileAssignment: {
       /** File */
@@ -3493,6 +3527,16 @@ export interface components {
       collections?: components['schemas']['CollectionCard'][]
       /** Savedtimelines */
       savedTimelines?: components['schemas']['SavedView'][]
+    }
+    /**
+     * IgnoredFileOut
+     * @description 预览里被忽略的文件：相对路径 + 命中原因代码，不返回绝对路径。
+     */
+    IgnoredFileOut: {
+      /** File */
+      file: string
+      /** Reason */
+      reason: string
     }
     /** ImageResult */
     ImageResult: {
@@ -3653,6 +3697,8 @@ export interface components {
       message: string
       /** Details */
       details?: string[]
+      /** Ignored */
+      ignored?: components['schemas']['IgnoredFileOut'][]
       /**
        * Totalfiles
        * @default 0
@@ -3667,6 +3713,13 @@ export interface components {
     ImportRules: {
       /** Patterns */
       patterns?: string[]
+      /** Extensions */
+      extensions?: string[]
+      /**
+       * Maxdepth
+       * @default 0
+       */
+      maxDepth: number
       /**
        * Minbytes
        * @default 0
@@ -3988,6 +4041,11 @@ export interface components {
       current?: string | null
       /** Message */
       message?: string | null
+    }
+    /** ReplaceFile */
+    ReplaceFile: {
+      /** Path */
+      path: string
     }
     /**
      * Resource
@@ -8176,6 +8234,78 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_episode_library_resources__rid__episodes__eid__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EpisodeUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  replace_episode_file_library_resources__rid__episodes__eid__replace_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReplaceFile']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
       }
       /** @description Validation Error */
       422: {

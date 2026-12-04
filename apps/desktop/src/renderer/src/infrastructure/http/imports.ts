@@ -23,14 +23,19 @@ export async function getImportJob(jobId: string): Promise<ImportJob> {
 
 export type PreviewEpisode = components['schemas']['PreviewEpisodeOut']
 export type PreviewExtra = components['schemas']['PreviewExtraOut']
+export type PreviewIgnored = { file: string; reason: string }
 export type FileAssignment = components['schemas']['FileAssignment']
 type WirePreview = components['schemas']['ImportPreviewOut']
 export type PreviewSeason = Omit<components['schemas']['PreviewSeasonOut'], 'episodes'> & {
   episodes: PreviewEpisode[]
 }
-export type ImportPreview = Omit<WirePreview, 'details' | 'duplicates' | 'seasons' | 'extras'> & {
+export type ImportPreview = Omit<
+  WirePreview,
+  'details' | 'duplicates' | 'seasons' | 'extras' | 'ignored'
+> & {
   details: string[]
   duplicates: string[]
+  ignored: PreviewIgnored[]
   seasons: PreviewSeason[]
   extras: PreviewExtra[]
 }
@@ -55,11 +60,13 @@ export async function reviseImport(
 }
 
 function normalizePreview(data: WirePreview): ImportPreview {
+  const wire = data as WirePreview & { ignored?: PreviewIgnored[] }
   return {
-    ...data,
-    details: data.details ?? [],
-    duplicates: data.duplicates ?? [],
-    seasons: (data.seasons ?? []).map((season) => ({ ...season, episodes: season.episodes ?? [] })),
-    extras: data.extras ?? [],
+    ...wire,
+    details: wire.details ?? [],
+    duplicates: wire.duplicates ?? [],
+    ignored: wire.ignored ?? [],
+    seasons: (wire.seasons ?? []).map((season) => ({ ...season, episodes: season.episodes ?? [] })),
+    extras: wire.extras ?? [],
   }
 }

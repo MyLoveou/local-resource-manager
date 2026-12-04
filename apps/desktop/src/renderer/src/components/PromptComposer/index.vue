@@ -1,5 +1,5 @@
 <template>
-  <aside class="composer">
+  <aside class="composer sm-panel">
     <div class="composer__tabs">
       <button
         type="button"
@@ -52,8 +52,8 @@
       @input="$emit('write', ($event.target as HTMLTextAreaElement).value)"
     />
 
-    <div class="composer__head">
-      <strong>{{ t('recentSaves' /* i18n: 最近存档 */) }}</strong>
+    <div class="composer__head sm-panel__head">
+      <strong class="sm-panel__title">{{ t('recentSaves' /* i18n: 最近存档 */) }}</strong>
       <button type="button" class="composer__link" @click="$emit('refresh-saves')">
         {{ t('refresh' /* i18n: 刷新 */) }}
       </button>
@@ -133,35 +133,29 @@ defineEmits<{
 
 <style scoped lang="less">
 .composer {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   min-height: 0;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  border-radius: 12px;
-  padding: 10px 12px;
   overflow: auto;
 }
 
 .composer__tabs {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sm-space-2);
 }
 
 .composer__tab {
-  border: 1px solid var(--sm-color-border, #e5e7eb);
+  border: 1px solid var(--sm-color-border);
   background: transparent;
   border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 12px;
+  padding: 3px var(--sm-space-3);
+  font-size: var(--sm-font-base);
   color: inherit;
   cursor: pointer;
 }
 
 .composer__tab.is-active {
-  border-color: var(--sm-color-primary, #2080f0);
-  color: var(--sm-color-primary, #2080f0);
+  border-color: var(--sm-color-primary);
+  color: var(--sm-color-primary);
 }
 
 .composer__tab em {
@@ -174,8 +168,8 @@ defineEmits<{
   margin-left: auto;
   border: none;
   background: transparent;
-  color: var(--sm-color-primary, #2080f0);
-  font-size: 11.5px;
+  color: var(--sm-color-accent);
+  font-size: var(--sm-font-sm);
   cursor: pointer;
   padding: 0;
 }
@@ -187,19 +181,19 @@ defineEmits<{
   min-height: 54px;
   max-height: 150px;
   overflow: auto;
-  border: 1px dashed var(--sm-color-border, #e5e7eb);
-  border-radius: 8px;
-  padding: 8px;
+  border: 1px dashed var(--sm-color-border);
+  border-radius: var(--sm-radius-control);
+  padding: var(--sm-space-2);
 }
 
 .composer__chip {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
+  border: 1px solid var(--sm-color-border);
   border-radius: 999px;
   padding: 2px 6px 2px 9px;
-  font-size: 11.5px;
+  font-size: var(--sm-font-sm);
 }
 
 .composer__chip-name {
@@ -214,7 +208,7 @@ defineEmits<{
   background: transparent;
   color: inherit;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--sm-font-sm);
   padding: 0 2px;
   opacity: 0.7;
 }
@@ -223,24 +217,24 @@ defineEmits<{
   font-style: normal;
   min-width: 22px;
   text-align: center;
-  color: var(--sm-color-text-muted, #6b7280);
+  color: var(--sm-color-text-muted);
 }
 
 .composer__pin,
 .composer__copy {
   border: 0;
   background: transparent;
-  color: var(--sm-color-text-muted, #9ca3af);
+  color: var(--sm-color-text-muted);
   cursor: pointer;
   padding: 0 2px;
   line-height: 1;
 }
 .composer__pin.is-on {
-  color: var(--sm-color-warning, #f0a020);
+  color: var(--sm-color-warning);
 }
 .composer__pin:hover,
 .composer__copy:hover {
-  color: var(--sm-color-accent, #2563eb);
+  color: var(--sm-color-accent);
 }
 .composer__x {
   opacity: 0.45;
@@ -248,29 +242,21 @@ defineEmits<{
 
 .composer__out {
   width: 100%;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  border-radius: 8px;
-  padding: 8px;
-  font-size: 12px;
-  line-height: 1.55;
+  border: 1px solid var(--sm-color-border);
+  border-radius: var(--sm-radius-control);
+  padding: var(--sm-space-2);
+  font-size: var(--sm-font-base);
+  line-height: var(--sm-line-base);
   font-family: inherit;
   resize: vertical;
   background: transparent;
   color: inherit;
 }
 
-.composer__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
 .composer__muted {
   margin: 0;
-  font-size: 11.5px;
-  color: var(--sm-color-text-muted, #9ca3af);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
 }
 
 .composer__saves {
@@ -292,7 +278,7 @@ defineEmits<{
   width: 24px;
   height: 24px;
   object-fit: cover;
-  border-radius: 5px;
+  border-radius: var(--sm-radius-sm);
   flex-shrink: 0;
 }
 
@@ -306,11 +292,11 @@ defineEmits<{
   text-align: left;
   border: none;
   background: transparent;
-  font-size: 12px;
+  font-size: var(--sm-font-base);
   color: inherit;
   cursor: pointer;
   padding: 3px 4px;
-  border-radius: 6px;
+  border-radius: var(--sm-radius-control);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

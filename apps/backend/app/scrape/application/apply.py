@@ -7,10 +7,13 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+from sqlalchemy import select
+
 from app.library.application.covers.attach import attach_cover_image
 from app.library.application.covers.origin import COVER_ORIGIN_SCRAPED, is_user_locked
 from app.library.application.packages import layout_for
 from app.library.application.packages.resource_package import ResourcePackage, default_library_store
+from app.library.infrastructure.orm import FileRow
 from app.library.infrastructure.repositories import ResourceRepository
 from app.scrape.application.images import fetch_poster_bytes, normalize_https, unique_https
 from app.scrape.application.providers.base import ScrapeDetail
@@ -108,12 +111,13 @@ async def apply_scrape_detail(
     await resources.update(resource.id, resource, commit=False)
     if apply_tags and detail.tags:
         await resources.add_tags_union(resource.id, detail.tags, commit=False)
-    await remember(resources._session, resource.id, None, before)
     await resources.commit()
     # B 规则：作品级档案同时成为「第 1 季」的档案（仅当那季还没有自己的档案）
     if apply_catalog:
         await _sync_first_season(resources, resource, detail, apply_synopsis=apply_synopsis)
     if payload is None:
+        await remember(resources._session, resource.id, None, before)
+        await resources.commit()
         return
     tmp_path: Path | None = None
     try:
@@ -145,10 +149,14 @@ async def apply_scrape_detail(
             tmp_path,
             COVER_ORIGIN_SCRAPED,
             honor_user_lock=not replace_user_cover,
+            preserve_previous=True,
         )
     finally:
         if tmp_path is not None:
             tmp_path.unlink(missing_ok=True)
+    # 封面写入之后才快照，撤销快照里才看得到新封面
+    await remember(resources._session, resource.id, None, before)
+    await resources.commit()
 
 
 async def _apply_to_season(
@@ -226,17 +234,22 @@ async def _save_season_cover(
         cover_falls_back_to_primary=bool(layout and layout.cover_falls_back_to_primary),
     )
     dest = await asyncio.to_thread(package.season_cover_dest, season, suffix)
-    await asyncio.to_thread(dest.write_bytes, data)
-    # 换季封面时旧文件行要一起清掉，否则 files 表会越积越多
+    # 换季封面时保留旧文件引用，供撤销回滚（撤销只改 seasons.cover_file_id）
     row = await resources.get_season(resource.id, season)
+    old = None
     if row is not None and row.cover_file_id is not None:
         old = await resources.get_file(resource.id, row.cover_file_id)
-        if old is not None and Path(old.path).resolve() != dest.resolve():
-            try:
-                await asyncio.to_thread(Path(old.path).unlink)
-            except OSError:
-                pass
-            await resources.delete_file_row(old.id, commit=False)
+        if old is not None:
+            old_path = Path(old.path)
+            if old_path.resolve() == dest.resolve() and old_path.is_file():
+                # 同后缀会被新文件覆盖：先挪到旁边，保留旧文件
+                parked = old_path.with_name(
+                    f"season{season:02d}-cover-undo-{old.id}{old_path.suffix.lower()}"
+                )
+                await asyncio.to_thread(old_path.replace, parked)
+                old.path = str(parked)
+                await resources.session.flush()
+    await asyncio.to_thread(dest.write_bytes, data)
     file_row = await resources.add_file(
         resource.id,
         path=str(dest),
@@ -246,6 +259,25 @@ async def _save_season_cover(
         role=FILE_ROLE_SEASON_COVER,
         commit=False,
     )
+    # 只保留「当前封面 + 上一张（撤销用）」两行，更早的季封面行/文件清掉
+    keep = {file_row.id, old.id if old is not None else None}
+    stale = (
+        await resources.session.execute(
+            select(FileRow).where(
+                FileRow.resource_id == resource.id,
+                FileRow.role == FILE_ROLE_SEASON_COVER,
+                FileRow.id.notin_([i for i in keep if i is not None]),
+            )
+        )
+    ).scalars().all()
+    for stale_row in stale:
+        stale_path = Path(stale_row.path)
+        if stale_path.name.startswith(f"season{season:02d}-cover"):
+            try:
+                await asyncio.to_thread(stale_path.unlink)
+            except OSError:
+                pass
+            await resources.delete_file_row(stale_row.id, commit=False)
     return file_row.id
 
 

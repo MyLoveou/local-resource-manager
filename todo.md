@@ -14,6 +14,16 @@
 - 桌面端已有自动化覆盖系列导入确认、普通导入取消及字幕定位。临时库实测通过了从导入测试图片、调用 RapidOCR、读取文字框到用「站」与「出口」检索同一张图片的流程。桌面冒烟测试的复现命令见 [任务与 AI 工程规范](docs/standards/task-progress-and-ai-runtime.md)。
 - 12 月 4 日补：入库后追加/移除剧集、刮削文本撤销、导入忽略规则、近重复分组的后端测试已补齐；新增 1 万/5 万资源基准脚本，50k 时间线中位 1.55s、搜索 0.45s、首屏 0.10s（合成数据，见 [容量与性能](docs/product/容量与性能.md) §8）；图片质量基线用 5 个 Windows 样本复跑一致（top1/top3=5/5，仍缺 `室外`、`黑色` 标签）。
 
+## 2026-12-05 两个批次收尾
+
+- 剧集维护补全：`PATCH /library/resources/{id}/episodes/{eid}` 可改季/集并自动建季；`POST .../replace` 换视频文件（sha256 整库去重、迁移字幕与进度、保留封面、被引用时 409）。
+- 刮削撤销扩到标签与封面：只回滚未被手改的字段，旧封面保留为 `cover_previous`，季与作品级隔离；前端 30 秒可撤销提示。
+- 导入忽略规则支持扩展名、最大深度与 `ignored[]` 原因；预览/确认导入/目录监视共用同一 `classify_reasons`。
+- 全库近重复扫描阈值 4–16 可调，支持批量保留/移入回收站、重扫与进度；封面更换改为单行 patch，不再整页刷新。
+- 设计令牌门禁 `check:design-tokens` 已接入 `check:desktop`；Prompts/Home/TimelineDetail 等首批页面去除过期回退与裸样式；设计规范见 [design-system](docs/UI/design-system.md)。
+- 图片质量样本扩到 35 条：top1 15/35（42.9%）、top3 28/35（80%）；瓶颈是标签 prompt 与词表，详见容量与性能 §10。
+- 验证：`pnpm check:desktop` 全绿（56 tests、openapi 10618 行）；后端 582 passed + 20 subtests（15:19）。新改动未提交；release/ 产物尚未包含本批。
+
 ## 历史需求清单
 
 下文沿用 2026-10-07 的核对口径及后续逐项补记。对照 `docs/requirements/features/README.md` 与 `docs/product/facts.md`。

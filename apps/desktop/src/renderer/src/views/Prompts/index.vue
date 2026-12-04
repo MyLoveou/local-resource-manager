@@ -1,5 +1,5 @@
 <template>
-  <div class="ps">
+  <div class="ps sm-page">
     <header class="ps__top">
       <n-select v-model:value="model" size="small" :options="modelOptions" class="ps__model" />
       <n-input
@@ -116,7 +116,9 @@
       v-model:show="saveOpen"
       preset="card"
       :title="t('savePrompt' /* i18n: 保存提示词 */)"
-      :style="{ width: '460px' }"
+      :style="{ width: '480px' }"
+      :header-style="{ fontSize: 'var(--sm-font-md)' }"
+      :content-style="{ fontSize: 'var(--sm-font-base)' }"
       class="ps__modal"
     >
       <n-input
@@ -477,18 +479,14 @@ onMounted(async () => {
 
 <style scoped lang="less">
 .ps {
-  display: flex;
-  flex-direction: column;
   height: 100%;
   min-height: 0;
-  gap: 10px;
-  padding: 14px 16px;
 }
 
 .ps__top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sm-space-2);
   flex-wrap: wrap;
 }
 
@@ -508,47 +506,57 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: var(--sm-color-text-muted, #6b7280);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
 }
 
 .ps__spacer {
   flex: 1;
 }
 
+.ps__link {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--sm-color-accent);
+  font-size: var(--sm-font-sm);
+  cursor: pointer;
+  padding: 0;
+}
+
 .ps__notice {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  border-radius: 8px;
-  font-size: 12px;
-  color: var(--sm-color-text-muted, #6b7280);
+  gap: var(--sm-space-2);
+  padding: var(--sm-space-2) var(--sm-space-3);
+  border: 1px solid var(--sm-color-border);
+  border-radius: var(--sm-radius-control);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
 }
 
 .ps__body {
   display: grid;
   grid-template-columns: 168px minmax(0, 1fr) 372px;
-  gap: 12px;
+  gap: var(--sm-space-3);
   flex: 1;
   min-height: 0;
 }
 
 .ps__rail {
   overflow: auto;
-  padding-right: 4px;
+  padding-right: var(--sm-space-1);
   display: flex;
   flex-direction: column;
   gap: 1px;
 }
 
 .ps__group {
-  margin: 10px 0 4px;
-  padding-left: 8px;
-  font-size: 11px;
+  margin: 10px 0 var(--sm-space-1);
+  padding-left: var(--sm-space-2);
+  font-size: var(--sm-font-xs);
   letter-spacing: 0.04em;
-  color: var(--sm-color-text-muted, #9ca3af);
+  color: var(--sm-color-text-muted);
 }
 
 .ps__group:first-child {
@@ -561,9 +569,9 @@ onMounted(async () => {
   gap: 7px;
   border: none;
   background: transparent;
-  border-radius: 8px;
-  padding: 6px 8px;
-  font-size: 12.5px;
+  border-radius: var(--sm-radius-control);
+  padding: 6px var(--sm-space-2);
+  font-size: var(--sm-font-base);
   color: inherit;
   cursor: pointer;
   text-align: left;
@@ -591,254 +599,13 @@ onMounted(async () => {
 }
 
 .ps__nav-count {
-  font-size: 11px;
-  color: var(--sm-color-text-muted, #9ca3af);
-}
-
-.ps__stage {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.ps__stage-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--sm-color-border, #e5e7eb);
-  font-size: 12.5px;
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
 }
 
 .ps__muted {
-  font-size: 11.5px;
-  color: var(--sm-color-text-muted, #9ca3af);
-}
-
-.ps__tags {
-  flex: 1;
-  overflow: auto;
-  padding: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 6px;
-}
-
-.ps__tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  background: transparent;
-  border-radius: 8px;
-  padding: 4px 9px;
-  font-size: 12.5px;
-  color: inherit;
-  cursor: pointer;
-}
-
-.ps__tag:hover {
-  border-color: var(--sm-color-primary, #2080f0);
-}
-
-.ps__tag.is-on {
-  border-color: var(--sm-color-primary, #2080f0);
-  background: color-mix(in srgb, var(--sm-color-primary, #2080f0) 9%, transparent);
-  color: var(--sm-color-primary, #2080f0);
-}
-
-.ps__tag.is-artist .ps__tag-name::before {
-  content: '@';
-  opacity: 0.5;
-  margin-right: 1px;
-}
-
-.ps__tag-name {
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ps__tag-count {
-  font-style: normal;
-  font-size: 10.5px;
-  opacity: 0.5;
-}
-
-.ps__more {
-  padding: 6px 12px;
-  border-top: 1px solid var(--sm-color-border, #e5e7eb);
-  text-align: center;
-}
-
-.ps__composer {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  border-radius: 12px;
-  padding: 10px 12px;
-  overflow: auto;
-}
-
-.ps__tabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ps__tab {
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  background: transparent;
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 12px;
-  color: inherit;
-  cursor: pointer;
-}
-
-.ps__tab.is-active {
-  border-color: var(--sm-color-primary, #2080f0);
-  color: var(--sm-color-primary, #2080f0);
-}
-
-.ps__tab em {
-  font-style: normal;
-  opacity: 0.65;
-  margin-left: 2px;
-}
-
-.ps__link {
-  margin-left: auto;
-  border: none;
-  background: transparent;
-  color: var(--sm-color-primary, #2080f0);
-  font-size: 11.5px;
-  cursor: pointer;
-  padding: 0;
-}
-
-.ps__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-height: 54px;
-  max-height: 150px;
-  overflow: auto;
-  border: 1px dashed var(--sm-color-border, #e5e7eb);
-  border-radius: 8px;
-  padding: 8px;
-}
-
-.ps__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  border-radius: 999px;
-  padding: 2px 6px 2px 9px;
-  font-size: 11.5px;
-}
-
-.ps__chip-name {
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ps__chip button {
-  border: none;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font-size: 12px;
-  padding: 0 2px;
-  opacity: 0.7;
-}
-
-.ps__chip em {
-  font-style: normal;
-  min-width: 22px;
-  text-align: center;
-  color: var(--sm-color-text-muted, #6b7280);
-}
-
-.ps__chip-x {
-  opacity: 0.45;
-}
-
-.ps__out {
-  width: 100%;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  border-radius: 8px;
-  padding: 8px;
-  font-size: 12px;
-  line-height: 1.55;
-  font-family: inherit;
-  resize: vertical;
-  background: transparent;
-  color: inherit;
-}
-
-.ps__empty {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--sm-color-text-muted, #9ca3af);
-}
-
-.ps__saves {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.ps__saves li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ps__thumb {
-  width: 24px;
-  height: 24px;
-  object-fit: cover;
-  border-radius: 5px;
-  flex-shrink: 0;
-}
-
-.ps__thumb--empty {
-  background: var(--sm-color-bg-muted);
-}
-
-.ps__save-name {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  border: none;
-  background: transparent;
-  font-size: 12px;
-  color: inherit;
-  cursor: pointer;
-  padding: 3px 4px;
-  border-radius: 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ps__save-name:hover {
-  background: var(--sm-color-bg-muted);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
 }
 </style>
 
@@ -846,8 +613,8 @@ onMounted(async () => {
 .ps__attach {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--sm-space-2);
+  margin-top: var(--sm-space-3);
   flex-wrap: wrap;
 }
 
@@ -859,20 +626,20 @@ onMounted(async () => {
   width: 56px;
   height: 56px;
   object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
+  border-radius: var(--sm-radius-control);
+  border: 1px solid var(--sm-color-border);
   flex-shrink: 0;
 }
 
 .ps__modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--sm-space-2);
+  margin-top: var(--sm-space-3);
 }
 
 .ps__preview-x {
-  border: 1px solid var(--sm-color-border, #e5e7eb);
+  border: 1px solid var(--sm-color-border);
   background: transparent;
   color: inherit;
   border-radius: 999px;

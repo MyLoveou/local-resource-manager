@@ -13,6 +13,10 @@
   --sm-color-warning: #f0a020;
   --sm-color-success: #18a058;
   --sm-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --sm-color-on-media: #fff;
+  --sm-color-overlay-strong: rgba(0, 0, 0, 0.58);
+  --sm-color-overlay-badge: rgba(0, 0, 0, 0.62);
+  --sm-shadow-on-media: 0 1px 4px rgba(0, 0, 0, 0.45);
 
   /* 圆角 */
   --sm-radius-sm: 4px;

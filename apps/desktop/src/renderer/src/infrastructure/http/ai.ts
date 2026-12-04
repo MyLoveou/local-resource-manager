@@ -368,3 +368,30 @@ export async function pullVLMModel(model: string): Promise<AIJob> {
   })
   return data
 }
+/** 近重复组内的一张图：distance 是相对组内最相似图片的汉明距离 */
+export interface AIDuplicateScanItem {
+  id: number
+  title: string
+  preview: string
+  distance: number
+}
+export interface AIDuplicateScanResult {
+  /** 实际参与比对的图片数 */
+  scanned: number
+  /** 读取/解码失败、无法计算 dHash 的图片数 */
+  failed: number
+  /** 两两距离不超过阈值的连通组；组内每项都带 distance */
+  groups: AIDuplicateScanItem[][]
+}
+/** 全库近重复扫描：阈值越大越宽松；全库计算可能较久，故不设超时 */
+export async function scanAIDuplicates(
+  distance: number,
+  signal?: AbortSignal,
+): Promise<AIDuplicateScanResult> {
+  const { data } = await client.post<AIDuplicateScanResult>('/ai/duplicates/scan', null, {
+    params: { distance },
+    timeout: 0,
+    signal,
+  })
+  return data
+}

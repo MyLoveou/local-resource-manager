@@ -17,6 +17,7 @@ from app.library.application.confirmed_import import (
 from app.library.application.packages.layouts import layout_for
 from app.library.application.preview_schemas import (
     ImportPreviewIn, PlanRevision,
+    IgnoredFileOut,
     ImportPreviewOut,
     PreviewEpisodeOut,
     PreviewExtraOut,
@@ -199,10 +200,10 @@ async def preview_import(body: ImportPreviewIn) -> ImportPreviewOut:
     async with factory() as session:
         resources = ResourceRepository(session)
         rules = await load_rules(session)
-        ignored = await asyncio.to_thread(rules.classify, videos, root)
-        explained = await ImportService(session_factory=factory).plan_series(resources, root, [p for p in videos if p not in ignored])
-        if ignored:
-            explained = replace(explained, details=(*explained.details, *(f'{p.relative_to(root)} · {reason}' for p, reason in ignored.items())))
+        matches = await asyncio.to_thread(rules.classify_reasons, videos, root)
+        explained = await ImportService(session_factory=factory).plan_series(resources, root, [p for p in videos if p not in matches])
+        if matches:
+            explained = replace(explained, details=(*explained.details, *(f'{p.relative_to(root)} · {match.label}' for p, match in matches.items())))
         title = await ai_title_for(root, resources)
         plan = ConfirmedImport(str(root), body.type.value, title, explained, manifest, {},
                                tuple(path.relative_to(root).as_posix() for path in videos))
@@ -245,6 +246,16 @@ async def _save_preview(session, resources, plan: ConfirmedImport, *, replaces: 
         seen[digest] = name
     if changed := await asyncio.to_thread(plan.changed_files):
         return ImportPreviewOut(ok=False, code='plan_source_changed', message='导入源已变化，请重新预览', details=changed)
+    rules = await load_rules(session)
+    source_root = Path(plan.root)
+    matches = await asyncio.to_thread(
+        rules.classify_reasons, [source_root / file for file in plan.source_files], source_root
+    )
+    ignored = [
+        IgnoredFileOut(file=file, reason=matches[source_root / file].code)
+        for file in plan.source_files
+        if source_root / file in matches
+    ]
     confirmable = explained.ok and not duplicates
     await session.rollback()
     try:
@@ -262,6 +273,7 @@ async def _save_preview(session, resources, plan: ConfirmedImport, *, replaces: 
         code='plan_duplicate' if duplicates else explained.code,
         message='发现重复文件，无法按此计划导入' if duplicates else explained.message,
         details=list(explained.details),
+        ignored=ignored,
         total_files=summary.total_files,
         seasons=[
             PreviewSeasonOut(

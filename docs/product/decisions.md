@@ -7,6 +7,16 @@
 
 ## 有效决策
 
+### D-20261205-01 · 设计令牌门禁、剧集替换、刮削撤销扩展、导入规则扩展、近重复阈值
+
+- 日期：2026-12-05
+- 问题：设计系统只有文档，代码仍大量裸 hex/px 且回退值过期；剧集只能追加/移除，不能改集号或换文件；刮削撤销只回 title/synopsis；导入忽略规则只有 pattern+最小字节；近重复扫描阈值固定 8、无批量动作；封面更换仍整页刷新。
+- 结论：新增 `scripts/check-design-tokens.mjs` 与基线，`check:desktop` 纳入门禁；剧集支持 `PATCH` 改季/集与 `POST .../replace`（sha256 去重、迁移字幕/进度、保留封面、删旧文件）；刮削撤销快照扩到 tags/cover（旧封面保留为 `cover_previous`）且只回滚未被手改的字段，季与作品级隔离，前端 30 秒可撤销提示；忽略规则支持扩展名与最大深度，preview 返回 `ignored[]` 原因；近重复阈值 4–16、批量保留/回收站；封面变更改单行 patch。
+- 落点：`scripts/check-design-tokens.mjs`、`scripts/design-tokens-baseline.json`、`library/api/episode_edit.py`、`scrape/application/text_undo.py`、`library/application/import_rules.py`、`ai/api/router.py`、`useInfoPanelDraft.ts`、`components/ImportWizard/ImportRulesPanel.vue`、`components/AI/DuplicateScan.vue`、`components/ScrapeConfirmQueue/index.vue`。
+- 证据：`pnpm check:desktop` 全绿（56 tests、openapi 10618 行）；后端定向 33/27/18/9 passed；全量 pytest 582 passed + 20 subtests（15:19）。
+- 未做：图片评估指标未改善（35 条 top1 42.9%，瓶颈在标签 prompt 与词表）；Home 媒体遮罩缺 on-media 令牌；TimelineDetail 未套 sm-page 容器。
+
+
 ### D-20261204-01 · A/B 收尾：导入规则、剧集维护、刮削撤销、时间线分页、FTS
 
 - 日期：2026-12-04

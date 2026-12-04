@@ -1,7 +1,7 @@
 <template>
-  <section class="stage">
+  <section class="stage sm-panel">
     <div class="stage__head">
-      <strong>{{ title }}</strong>
+      <strong class="sm-panel__title">{{ title }}</strong>
       <span class="stage__muted">{{ total }} {{ t('items' /* i18n: 项 */) }}</span>
       <span v-if="selected" class="stage__muted"
         >{{ t('selected' /* i18n: · 已选 */) }} {{ selected }}</span
@@ -67,33 +67,31 @@ defineEmits<{
 </script>
 
 <style scoped lang="less">
+/* 列表面板：页头分隔线贴边，内容区自己滚动，因此覆盖 sm-panel 的内边距。 */
 .stage {
-  display: flex;
-  flex-direction: column;
+  gap: 0;
   min-height: 0;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
-  border-radius: 12px;
+  padding: 0;
   overflow: hidden;
 }
 
 .stage__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--sm-color-border, #e5e7eb);
-  font-size: 12.5px;
+  gap: var(--sm-space-2);
+  padding: 9px var(--sm-space-3);
+  border-bottom: 1px solid var(--sm-color-border);
 }
 
 .stage__muted {
-  font-size: 11.5px;
-  color: var(--sm-color-text-muted, #9ca3af);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
 }
 
 .stage__tags {
   flex: 1;
   overflow: auto;
-  padding: 12px;
+  padding: var(--sm-space-3);
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
@@ -103,25 +101,25 @@ defineEmits<{
 .stage__tag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sm-space-1);
   max-width: 100%;
-  border: 1px solid var(--sm-color-border, #e5e7eb);
+  border: 1px solid var(--sm-color-border);
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--sm-radius-control);
   padding: 4px 9px;
-  font-size: 12.5px;
+  font-size: var(--sm-font-base);
   color: inherit;
   cursor: pointer;
 }
 
 .stage__tag:hover {
-  border-color: var(--sm-color-primary, #2080f0);
+  border-color: var(--sm-color-primary);
 }
 
 .stage__tag.is-on {
-  border-color: var(--sm-color-primary, #2080f0);
-  background: color-mix(in srgb, var(--sm-color-primary, #2080f0) 9%, transparent);
-  color: var(--sm-color-primary, #2080f0);
+  border-color: var(--sm-color-primary);
+  background: color-mix(in srgb, var(--sm-color-primary) 9%, transparent);
+  color: var(--sm-color-primary);
 }
 
 .stage__tag.is-artist .stage__tag-name::before {
@@ -139,21 +137,21 @@ defineEmits<{
 
 .stage__tag-count {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: var(--sm-font-xs);
   opacity: 0.5;
 }
 
 .stage__more {
-  padding: 6px 12px;
-  border-top: 1px solid var(--sm-color-border, #e5e7eb);
+  padding: 6px var(--sm-space-3);
+  border-top: 1px solid var(--sm-color-border);
   text-align: center;
 }
 
 .stage__more-btn {
   border: none;
   background: transparent;
-  color: var(--sm-color-primary, #2080f0);
-  font-size: 11.5px;
+  color: var(--sm-color-accent);
+  font-size: var(--sm-font-sm);
   cursor: pointer;
 }
 </style>

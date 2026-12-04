@@ -32,6 +32,7 @@
 - **API 类型由后端 OpenAPI 生成**到 `domain/api-schema.d.ts`（`pnpm --filter desktop openapi:types`）。资源分页与更新使用生成的传输类型，空值归一化在 HTTP 层完成。`pnpm check:desktop` 供 PR 和发布共用，包含 OpenAPI、分层、i18n、lint、类型检查和桌面端测试。
 - **格式单一来源：Prettier**（`.prettierrc.json`：无分号、单引号、printWidth 100、LF）。改完文件跑 `pnpm --filter desktop format`（或 `lint:fix`），不要手工调换行
 - **SFC 的 CSS 必须写在 `<style>` 块内**：写在块外会被 Vue 编译器静默忽略，构建不报错但样式不生效（门禁 `pnpm check:sfc-blocks`）
+- **样式优先用令牌**：颜色/字号/圆角/间距/层级从 `ui/styles/tokens.css` 取；不要在组件里写裸 hex 或 `font-size: Npx`（媒体遮罩等少数例外进 `scripts/design-tokens-baseline.json`）。不要给已有令牌加过期 fallback（如 `var(--sm-color-primary, #2080f0)`）。门禁 `pnpm check:design-tokens`，已纳入 `check:desktop`。
 - **i18n 边界**：组件用 `useI18n()`（只在 `<script setup>` 顶层）；非组件模块从 `@/i18n` 导入 `t`；主进程用 `src/main/i18n.ts` 的 `t`。禁止在 `.ts` 模块顶层或 `defineProps` 默认值里调 `useI18n()`/`t()`（门禁 `pnpm check:i18n-usage`，清单见 `apps/desktop/i18n-auto.config.mjs`）
 - **i18n 原文注释**：在仓库根目录运行 `pnpm --filter desktop i18n:auto`，脚本会按 `zh-CN.ts` 同步调用处的 `t('save' /* i18n: 保存 */)` 注释，也会将 `t('保存')` 这类调用转换成对应的键。新增文案先添加中英词条。动态键表可在键值后放 `/* i18n: */`，脚本会填入和同步原文。需要转换组件已有的纯文本和 `title`、`placeholder` 等文案属性时，在命令后传入相对于 `apps/desktop` 的 `.vue` 路径。运行 `pnpm --filter desktop i18n:auto --check` 可检查待同步的文件。
 - 跨页选中用 Pinia，不把 InfoPanel 嵌进列表组件

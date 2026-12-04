@@ -27,6 +27,16 @@
       </div>
       <div class="sm-form-row">
         <span class="sm-form-row__label">
+          {{ t('ignoreExtensions' /* i18n: 忽略扩展名（逗号分隔） */) }}
+        </span>
+        <n-input
+          v-model:value="extensions"
+          :disabled="busy || !ready || !enabled"
+          placeholder="mp4, mkv"
+        />
+      </div>
+      <div class="sm-form-row">
+        <span class="sm-form-row__label">
           {{ t('minimumSizeMb' /* i18n: 最小文件大小（MB） */) }}
         </span>
         <div class="import-rules__size">
@@ -35,6 +45,23 @@
             :min="0"
             :step="0.1"
             :precision="1"
+            :disabled="busy || !ready || !enabled"
+          />
+          <span class="sm-hint">
+            {{ t('zeroMeansNoLimit' /* i18n: 0 表示不限制 */) }}
+          </span>
+        </div>
+      </div>
+      <div class="sm-form-row">
+        <span class="sm-form-row__label">
+          {{ t('maxImportDepth' /* i18n: 最大目录深度 */) }}
+        </span>
+        <div class="import-rules__size">
+          <n-input-number
+            v-model:value="maxDepth"
+            :min="0"
+            :step="1"
+            :precision="0"
             :disabled="busy || !ready || !enabled"
           />
           <span class="sm-hint">
@@ -63,10 +90,16 @@ import { useImportRules } from '@/hooks/useImportRules'
 
 const { t } = useI18n()
 const emit = defineEmits<{ saved: [] }>()
-const { patterns, bytes, error, busy, ready, sync } = useImportRules()
+const { patterns, extensions, maxDepth, bytes, error, busy, ready, sync } = useImportRules()
 
 const saved = ref(false)
-const hasRules = computed(() => patterns.value.trim().length > 0 || bytes.value > 0)
+const hasRules = computed(
+  () =>
+    patterns.value.trim().length > 0 ||
+    extensions.value.trim().length > 0 ||
+    bytes.value > 0 ||
+    maxDepth.value > 0,
+)
 const enabled = ref(true)
 const minMb = computed({
   get: () => Math.round((bytes.value / (1024 * 1024)) * 10) / 10,
@@ -89,6 +122,8 @@ async function save(): Promise<void> {
   saved.value = false
   if (!enabled.value) {
     patterns.value = ''
+    extensions.value = ''
+    maxDepth.value = 0
     bytes.value = 0
   }
   await sync(true)

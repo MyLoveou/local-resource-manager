@@ -176,7 +176,7 @@ async def build_index(
 
 
 @router.post("/duplicates/scan")
-async def scan_duplicates(distance: int = Query(4, ge=0, le=8), session: AsyncSession = Depends(get_session)):
+async def scan_duplicates(distance: int = Query(4, ge=0, le=16), session: AsyncSession = Depends(get_session)):
     import asyncio
     from sqlalchemy import text
     from app.ai.application.duplicate_scan import scan

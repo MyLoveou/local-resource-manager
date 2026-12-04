@@ -3,6 +3,8 @@ import client from '@/infrastructure/http/client'
 
 export function useImportRules() {
   const patterns = ref('')
+  const extensions = ref('')
+  const maxDepth = ref(0)
   const bytes = ref(0)
   const error = ref('')
   const busy = ref(false)
@@ -18,10 +20,17 @@ export function useImportRules() {
               .split(',')
               .map((s) => s.trim())
               .filter(Boolean),
+            extensions: extensions.value
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean),
+            maxDepth: maxDepth.value || 0,
             minBytes: bytes.value,
           })
         : await client.get(url)
       patterns.value = (data.patterns ?? []).join(', ')
+      extensions.value = (data.extensions ?? []).join(', ')
+      maxDepth.value = data.maxDepth ?? 0
       bytes.value = data.minBytes ?? 0
       ready.value = true
     } catch (cause) {
@@ -30,5 +39,5 @@ export function useImportRules() {
       busy.value = false
     }
   }
-  return { patterns, bytes, error, busy, ready, sync }
+  return { patterns, extensions, maxDepth, bytes, error, busy, ready, sync }
 }

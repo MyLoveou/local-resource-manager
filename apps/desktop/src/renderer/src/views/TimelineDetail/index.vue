@@ -1,10 +1,10 @@
 <template>
   <div class="timeline-detail">
-    <header class="timeline-detail__head">
+    <header class="timeline-detail__head sm-page__head">
       <div>
-        <h2>{{ title }}</h2>
-        <p>{{ subtitle }}</p>
-        <div v-if="viewNote" class="timeline-detail__note">
+        <h2 class="sm-page__title">{{ title }}</h2>
+        <p class="sm-page__desc">{{ subtitle }}</p>
+        <div v-if="viewNote" class="timeline-detail__note sm-panel">
           <strong v-if="viewNote.title">{{ viewNote.title }}</strong>
           <span v-if="viewNote.locationName">{{ viewNote.locationName }}</span>
           <p v-if="viewNote.body">
@@ -119,44 +119,25 @@ watch(
 }
 
 .timeline-detail__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px 8px;
-
-  h2 {
-    margin: 0;
-    font-size: 18px;
-  }
-
-  p {
-    margin: 4px 0 0;
-    color: var(--sm-color-text-muted);
-    font-size: 12px;
-  }
+  padding: var(--sm-space-4) var(--sm-space-6) var(--sm-space-2);
 }
 
 .timeline-detail__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--sm-space-2);
 }
 
 .timeline-detail__note {
-  display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-left: 3px solid var(--sm-color-primary, #6366f1);
-  background: var(--sm-color-bg-muted);
-  border-radius: 4px;
-  font-size: 12px;
-  line-height: 1.5;
+  gap: var(--sm-space-1) var(--sm-space-2);
+  margin-top: var(--sm-space-2);
+  font-size: var(--sm-font-sm);
+  line-height: var(--sm-line-base);
 
   strong {
-    font-size: 13px;
+    font-size: var(--sm-font-base);
   }
 
   span {
@@ -175,13 +156,13 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 20px 8px;
+  gap: var(--sm-space-3);
+  padding: 0 var(--sm-space-6) var(--sm-space-2);
 }
 
 .timeline-detail__scope {
   color: var(--sm-color-text-muted);
-  font-size: 12px;
+  font-size: var(--sm-font-sm);
 }
 
 .timeline-detail__body {
