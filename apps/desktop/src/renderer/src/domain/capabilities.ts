@@ -4,7 +4,7 @@
 import type { ResourceType } from './resource'
 import type { TimelineScope } from './savedView'
 
-/** 资源库的九类资源；work_directory 是工作台，不属于资源库。 */
+/** 资源库的十类资源；work_directory 是工作台，不属于资源库。 */
 export type LibraryType = Exclude<ResourceType, 'work_directory'>
 
 /** ready=可用；adapting=适配中（菜单可见但不可点）；planned=未开发（不出现）。 */
@@ -20,7 +20,7 @@ export type TypeNavKey = 'characters' | 'persons' | 'timeline' | 'map'
 export type RelationKind = 'category' | 'tag' | 'collection' | 'character' | 'person'
 
 export type PhotoViewScope = Exclude<TimelineScope, 'media'>
-type ScrapeCapability = { query: 'video' | 'work' } | { unavailableLabel: string }
+type ScrapeCapability = { query: 'video' | 'work' | 'book' } | { unavailableLabel: string }
 
 export interface TypeCapability {
   status: CapabilityStatus
@@ -52,6 +52,13 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
     photoViewScope: 'video',
     scrape: { query: 'video' },
   },
+  movie: {
+    status: 'ready',
+    nav: [],
+    relations: ['category', 'tag', 'collection', 'character', 'person'],
+    ai: false,
+    scrape: { query: 'video' },
+  },
   anime: {
     status: 'ready',
     nav: ['characters', 'persons'],
@@ -73,10 +80,11 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
     ai: false,
   },
   novel: {
-    status: 'adapting',
+    status: 'ready',
     nav: [],
     relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
+    scrape: { query: 'book' },
   },
   comic: {
     status: 'adapting',

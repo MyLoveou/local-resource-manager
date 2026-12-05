@@ -150,15 +150,15 @@ class ResourceRepository(TimelineReadMixin):
         if not ids:
             return resources
         rows = (await self._session.execute(
-            select(ResourcePersonRow.resource_id, PersonRow)
+            select(ResourcePersonRow.resource_id, PersonRow, ResourcePersonRow.role)
             .join(PersonRow, PersonRow.id == ResourcePersonRow.person_id)
             .where(ResourcePersonRow.resource_id.in_(ids))
             .order_by(PersonRow.name)
         )).all()
         by_resource: dict[int, list[PersonBrief]] = {}
-        for resource_id, person in rows:
+        for resource_id, person, role in rows:
             by_resource.setdefault(int(resource_id), []).append(
-                PersonBrief(id=person.id, name=person.name)
+                PersonBrief(id=person.id, name=person.name, role=role)
             )
         for resource in resources:
             if resource.id is not None:
@@ -624,6 +624,9 @@ class ResourceRepository(TimelineReadMixin):
         exif_iso: int | None = None,
         exif_aperture: str | None = None,
         exif_shutter: str | None = None,
+        icc_profile: str | None = None,
+        color_space: str | None = None,
+        dominant_color: str | None = None,
         commit: bool = True,
     ) -> FileRow:
         """写入库内文件行。"""
@@ -649,6 +652,9 @@ class ResourceRepository(TimelineReadMixin):
             exif_iso=exif_iso,
             exif_aperture=exif_aperture,
             exif_shutter=exif_shutter,
+            icc_profile=icc_profile,
+            color_space=color_space,
+            dominant_color=dominant_color,
             created_at=ts,
         )
         self._session.add(row)
@@ -1087,7 +1093,13 @@ class ResourceRepository(TimelineReadMixin):
     async def previews_by_type(self, limit: int = 3) -> dict[str, list[str]]:
         """Recent thumbnail stack per media type for the home overview."""
         previews: dict[str, list[str]] = {}
-        for type_ in (ResourceType.IMAGE, ResourceType.VIDEO, ResourceType.ANIME, ResourceType.AV):
+        for type_ in (
+            ResourceType.IMAGE,
+            ResourceType.VIDEO,
+            ResourceType.MOVIE,
+            ResourceType.ANIME,
+            ResourceType.AV,
+        ):
             stmt = (
                 select(ResourceRow.id, FileRow.id)
                 .join(FileRow, FileRow.resource_id == ResourceRow.id)

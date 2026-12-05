@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <section class="sm-panel set-modal__section">
     <div class="sm-panel__head">
       <h4 class="sm-panel__title">{{ t('scrapeChannels' /* i18n: 元数据渠道 */) }}</h4>
@@ -32,6 +32,22 @@
       <div>
         <div class="set-modal__provider-name">蜜柑</div>
         <div class="sm-hint">{{ t('providerMikanHint' /* i18n: 番剧资源搜索 */) }}</div>
+      </div>
+    </div>
+    <div class="set-modal__provider">
+      <n-switch v-model:value="providerFlags.googlebooks" :disabled="busy" />
+      <div>
+        <div class="set-modal__provider-name">Google Books</div>
+        <div class="sm-hint">{{ t('providerGoogleBooksHint' /* i18n: 小说元数据与简介 */) }}</div>
+      </div>
+    </div>
+    <div class="set-modal__provider">
+      <n-switch v-model:value="providerFlags.openlibrary" :disabled="busy" />
+      <div>
+        <div class="set-modal__provider-name">Open Library</div>
+        <div class="sm-hint">
+          {{ t('providerOpenLibraryHint' /* i18n: 小说元数据（英文书更全） */) }}
+        </div>
       </div>
     </div>
   </section>
@@ -93,7 +109,14 @@ const { t } = useI18n()
 const tmdbKey = ref('')
 const bangumiToken = ref('')
 const mikanUrl = ref('')
-const providerFlags = ref({ tmdb: true, bilibili: true, bangumi: true, mikan: true })
+const providerFlags = ref({
+  tmdb: true,
+  bilibili: true,
+  bangumi: true,
+  mikan: true,
+  googlebooks: true,
+  openlibrary: true,
+})
 const saving = ref(false)
 const busy = computed(() => props.busy || saving.value)
 
@@ -123,6 +146,8 @@ watch(
       bilibili: view?.scrape.providers?.bilibili ?? true,
       bangumi: view?.scrape.providers?.bangumi ?? true,
       mikan: view?.scrape.providers?.mikan ?? true,
+      googlebooks: view?.scrape.providers?.googlebooks ?? true,
+      openlibrary: view?.scrape.providers?.openlibrary ?? true,
     }
   },
   { immediate: true },

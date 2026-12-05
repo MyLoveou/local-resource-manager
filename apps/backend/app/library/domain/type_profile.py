@@ -110,6 +110,23 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
         supports_photo_views=True,
     ),
     TypeProfile(
+        ResourceType.MOVIE,
+        "电影",
+        "暂无电影，请先在顶栏导入",
+        "/movie",
+        "movie-open",
+        "file",
+        "overlay-video",
+        "file",
+        StorageKind.OWNED,
+        _OWNED,
+        VIDEO_EXTENSIONS,
+        False,
+        True,
+        search_keys=frozenset({"format"}),
+        sort_keys=frozenset({"duration", "resolution", "bitrate"}),
+    ),
+    TypeProfile(
         ResourceType.ANIME,
         "番剧",
         "暂无番剧，请先在顶栏导入文件夹",
@@ -251,7 +268,10 @@ SERIES_TYPES: frozenset[ResourceType] = frozenset(
 )
 PHOTO_VIEW_TYPES = tuple(p.type for p in TYPE_PROFILES if p.enabled and p.supports_photo_views)
 VIDEO_PROBE_TYPES: frozenset[ResourceType] = frozenset(
-    {ResourceType.VIDEO, ResourceType.ANIME, ResourceType.AV}
+    {ResourceType.VIDEO, ResourceType.MOVIE, ResourceType.ANIME, ResourceType.AV}
+)
+SINGLE_VIDEO_TYPES: frozenset[ResourceType] = frozenset(
+    {ResourceType.VIDEO, ResourceType.MOVIE}
 )
 AUDIO_PROBE_TYPES: frozenset[ResourceType] = frozenset({ResourceType.AUDIO})
 

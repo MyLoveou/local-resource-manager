@@ -70,10 +70,16 @@ class BilibiliParseTests(unittest.TestCase):
 
     def test_provider_registry_matches_import_and_candidate_lookup(self) -> None:
         for type_ in ResourceType:
-            supported = type_ in {ResourceType.VIDEO, ResourceType.ANIME}
+            supported = type_ in {
+                ResourceType.VIDEO,
+                ResourceType.ANIME,
+                ResourceType.MOVIE,
+                ResourceType.NOVEL,
+            }
+            auto_scrape = type_ in {ResourceType.VIDEO, ResourceType.ANIME, ResourceType.MOVIE}
             with self.subTest(resource_type=type_):
                 self.assertEqual(is_scrapeable(type_), supported)
-                self.assertEqual(enqueue_after_import(type_), supported)
+                self.assertEqual(enqueue_after_import(type_), auto_scrape)
                 if not supported:
                     with self.assertRaisesRegex(RuntimeError, "类型不支持获取元数据"):
                         providers_for(type_)

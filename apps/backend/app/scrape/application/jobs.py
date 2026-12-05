@@ -44,7 +44,7 @@ async def create_or_reuse_job(
     if resource is None:
         raise ScrapeError("资源不存在", 404)
     if not is_scrapeable(resource.type):
-        raise ScrapeError("仅视频与番剧支持获取元数据", 400)
+        raise ScrapeError("仅视频、番剧与电影支持获取元数据", 400)
     if season is not None:
         if not is_series_type(resource.type):
             raise ScrapeError("只有番剧/AV 可以按季刮削", 422)

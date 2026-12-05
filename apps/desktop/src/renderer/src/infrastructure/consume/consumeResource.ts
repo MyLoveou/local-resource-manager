@@ -14,6 +14,7 @@ import {
   type ResourceType,
 } from '@/domain'
 import { getResource } from '@/infrastructure/http'
+import { startGameSession } from '@/infrastructure/http/gameSessions'
 import { postConsumption } from '@/infrastructure/http/workbench'
 import { getConsumeChannels, type ChannelMode } from '@/infrastructure/http/settings'
 import {
@@ -25,11 +26,12 @@ import { PlayerByConsume } from './players'
 const DEFAULT_MODE: Record<ResourceType, ChannelMode> = {
   image: 'embedded',
   video: 'embedded',
+  movie: 'embedded',
   anime: 'embedded',
   av: 'embedded',
   audio: 'embedded',
   model: 'embedded',
-  novel: 'system',
+  novel: 'embedded',
   comic: 'system',
   game: 'system',
   work_directory: 'workbench',
@@ -114,9 +116,14 @@ export async function openResource(
     if (message) fail(message)
     return !message
   }
+  if (mode === 'embedded' && row.type === 'novel' && row.id != null) {
+    window.location.hash = `#/read/${row.id}`
+    return true
+  }
   if (kind == null || seriesNeedsFile) return false
   if (kind === 'shell-open') {
     const message = await openAny(row)
+    if (!message && row.type === 'game') void startGameSession(row.id).catch(() => undefined)
     if (message) fail(message)
     return !message
   }

@@ -4,7 +4,13 @@
 import { computed, ref, type Ref } from 'vue'
 import { notify } from '@/application/notify'
 import { useLibraryStore } from '@/application/stores/library'
-import { listCharacters, listPersons, patchResource } from '@/infrastructure/http'
+import {
+  listCharacters,
+  listPersons,
+  patchResource,
+  getResource,
+  setPersonRole,
+} from '@/infrastructure/http'
 import { t } from '@/i18n'
 import type { Resource } from '@/domain'
 import type { CaptureInfoPanelSelection } from './useInfoPanelSelection'
@@ -23,6 +29,8 @@ export function useInfoPanelRelations(deps: {
     (deps.resource.value?.characters ?? []).map((character) => character.id),
   )
   const personIds = computed(() => (deps.resource.value?.persons ?? []).map((person) => person.id))
+  const personRoles = computed(() => deps.resource.value?.persons ?? [])
+  const roleBusy = ref(false)
 
   async function loadCharacterOptions(): Promise<void> {
     try {
@@ -75,15 +83,34 @@ export function useInfoPanelRelations(deps: {
     }
   }
 
+  async function setRole(personId: number, role: string | null): Promise<void> {
+    const target = deps.captureSelection()
+    if (!target) return
+    roleBusy.value = true
+    try {
+      await setPersonRole(target.id, personId, role)
+      const fresh = await getResource(target.id)
+      if (target.isCurrent()) deps.resource.value = fresh
+      library.invalidate({ resources: [fresh.type], home: true })
+    } catch (error) {
+      notify.fromError(error, { context: t('failedToUpdatePerson' /* i18n: 更新人物失败 */) })
+    } finally {
+      roleBusy.value = false
+    }
+  }
+
   return {
     characterBusy,
     characterOptions,
     personBusy,
     personOptions,
+    personRoles,
+    roleBusy,
     characterIds,
     personIds,
     loadCharacterOptions,
     loadPersonOptions,
+    setRole,
     updatePersons,
     updateCharacters,
   }

@@ -7,6 +7,21 @@
     aria-modal="true"
   >
     <div class="audio-player-overlay__panel">
+      <h2 v-if="current?.title" class="audio-player-overlay__title">
+        {{ current.title }}
+      </h2>
+      <div v-if="lyricLines.length" ref="lyricsRef" class="audio-player-overlay__lyrics">
+        <button
+          v-for="(line, index) in lyricLines"
+          :key="`${line.time}-${index}`"
+          type="button"
+          class="audio-player-overlay__lyric"
+          :class="{ 'is-active': index === activeIndex }"
+          @click="seekTo(line.time)"
+        >
+          {{ line.text }}
+        </button>
+      </div>
       <input
         class="audio-player-overlay__progress"
         type="range"
@@ -57,6 +72,34 @@
             </n-icon>
           </template>
         </n-button>
+        <n-button
+          size="small"
+          circle
+          quaternary
+          :aria-label="loopLabel"
+          :type="player.loopMode === 'off' ? 'default' : 'primary'"
+          @click="player.cycleLoop"
+        >
+          <template #icon>
+            <n-icon :size="20">
+              <Icon :icon="loopIcon" />
+            </n-icon>
+          </template>
+        </n-button>
+        <n-button
+          size="small"
+          circle
+          quaternary
+          :aria-label="t('shufflePlayback' /* i18n: 随机播放 */)"
+          :type="player.shuffle ? 'primary' : 'default'"
+          @click="player.toggleShuffle"
+        >
+          <template #icon>
+            <n-icon :size="20">
+              <Icon icon="mdi:shuffle" />
+            </n-icon>
+          </template>
+        </n-button>
         <div class="audio-player-overlay__row-volume">
           <n-icon :size="18">
             <Icon icon="mdi:volume-high" />
@@ -85,28 +128,77 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { NButton, NIcon } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import { Howl } from 'howler'
 import { useAudioPlayerStore } from '@/application/stores/audioPlayer'
+import { activeLyricIndex } from '@/domain/lyrics'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
+import { useLyrics } from '@/hooks/useLyrics'
 import { useOverlayEscape } from '@/hooks/useOverlayEscape'
 import { usePlayerResource } from '@/hooks/usePlayerResource'
 
 const player = useAudioPlayerStore()
 const overlayRef = ref<HTMLElement | null>(null)
+const lyricsRef = ref<HTMLElement | null>(null)
 const overlayVisible = computed(() => player.visible)
 useFocusTrap(overlayRef, overlayVisible)
-const { src } = usePlayerResource(
+const { src, current } = usePlayerResource(
+  () => player.currentId,
+  () => player.visible,
+)
+const { lines: lyricLines } = useLyrics(
   () => player.currentId,
   () => player.visible,
 )
 const playing = ref(false)
 const progress = ref(0)
+const currentSeconds = ref(0)
 const volume = ref(80)
+const activeIndex = computed(() => activeLyricIndex(lyricLines.value, currentSeconds.value))
+const loopLabel = computed(() =>
+  player.loopMode === 'off'
+    ? t('loopOff' /* i18n: 循环关闭 */)
+    : player.loopMode === 'all'
+      ? t('loopAll' /* i18n: 列表循环 */)
+      : t('loopOne' /* i18n: 单曲循环 */),
+)
+const loopIcon = computed(() => (player.loopMode === 'one' ? 'mdi:repeat-once' : 'mdi:repeat'))
 let howl: Howl | null = null
 let timer: number | null = null
+
+function seekBy(delta: number): void {
+  if (!howl) return
+  const duration = howl.duration()
+  if (duration <= 0) return
+  const next = Math.min(Math.max((howl.seek() as number) + delta, 0), duration)
+  howl.seek(next)
+}
+
+function syncMediaSession(): void {
+  if (!('mediaSession' in navigator)) return
+  const session = navigator.mediaSession
+  if (!player.visible || !current.value) {
+    session.metadata = null
+    session.playbackState = 'none'
+    return
+  }
+  session.metadata = new MediaMetadata({ title: current.value.title })
+  session.setActionHandler('play', () => {
+    howl?.play()
+    playing.value = true
+  })
+  session.setActionHandler('pause', () => {
+    howl?.pause()
+    playing.value = false
+  })
+  session.setActionHandler('previoustrack', () => player.prev())
+  session.setActionHandler('nexttrack', () => void player.nextAuto())
+  session.setActionHandler('seekbackward', () => seekBy(-10))
+  session.setActionHandler('seekforward', () => seekBy(10))
+  session.playbackState = playing.value ? 'playing' : 'paused'
+}
 
 function stopTimer(): void {
   if (timer != null) {
@@ -121,6 +213,7 @@ function unload(): void {
   howl = null
   playing.value = false
   progress.value = 0
+  currentSeconds.value = 0
 }
 
 function load(): void {
@@ -131,15 +224,24 @@ function load(): void {
     html5: true,
     volume: volume.value / 100,
     onend: () => {
+      if (player.loopMode === 'one') {
+        howl?.seek(0)
+        howl?.play()
+        playing.value = true
+        return
+      }
       playing.value = false
+      void player.nextAuto()
     },
   })
   howl.play()
   playing.value = true
   timer = window.setInterval(() => {
     if (!howl) return
+    const seconds = howl.seek() as number
+    currentSeconds.value = seconds
     const duration = howl.duration()
-    if (duration > 0) progress.value = Math.round(((howl.seek() as number) / duration) * 1000)
+    if (duration > 0) progress.value = Math.round((seconds / duration) * 1000)
   }, 250)
 }
 
@@ -159,7 +261,19 @@ function onSeek(event: Event): void {
   progress.value = value
   if (!howl) return
   const duration = howl.duration()
-  if (duration > 0) howl.seek((value / 1000) * duration)
+  if (duration > 0) {
+    const seconds = (value / 1000) * duration
+    howl.seek(seconds)
+    currentSeconds.value = seconds
+  }
+}
+
+function seekTo(seconds: number): void {
+  if (!howl) return
+  howl.seek(seconds)
+  currentSeconds.value = seconds
+  const duration = howl.duration()
+  if (duration > 0) progress.value = Math.round((seconds / duration) * 1000)
 }
 
 function onVolume(event: Event): void {
@@ -177,6 +291,24 @@ useOverlayEscape(overlayVisible, close, { allowInTypingTarget: true })
 watch(src, (value) => {
   if (value) load()
   else unload()
+})
+
+watch(activeIndex, async (index) => {
+  if (index < 0) return
+  await nextTick()
+  lyricsRef.value?.querySelector('.is-active')?.scrollIntoView({ block: 'center' })
+})
+
+watch(
+  () => [player.visible, current.value?.id] as const,
+  () => syncMediaSession(),
+  { immediate: true },
+)
+
+watch(playing, () => {
+  if ('mediaSession' in navigator && player.visible) {
+    navigator.mediaSession.playbackState = playing.value ? 'playing' : 'paused'
+  }
 })
 
 onUnmounted(() => {
@@ -205,6 +337,42 @@ onUnmounted(() => {
 
 .audio-player-overlay__title {
   margin: 0 0 12px;
+  overflow: hidden;
+  font-size: var(--sm-font-lg);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audio-player-overlay__lyrics {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  margin-bottom: 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.audio-player-overlay__lyric {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(249, 250, 251, 0.65);
+  font-size: var(--sm-font-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.audio-player-overlay__lyric:hover {
+  color: rgba(249, 250, 251, 1);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.audio-player-overlay__lyric.is-active {
+  color: var(--sm-color-accent);
+  font-weight: 600;
 }
 
 .audio-player-overlay__progress,

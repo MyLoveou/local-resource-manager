@@ -107,6 +107,14 @@
       >
         {{ t('scrapeThisSeason' /* i18n: 刮削本季 */) }}
       </button>
+      <div v-if="resourceId != null" class="season-panel__actions">
+        <button type="button" class="season-panel__action" @click="openMaintenance('merge')">
+          {{ t('mergeSeasons' /* i18n: 合并季 */) }}
+        </button>
+        <button type="button" class="season-panel__action" @click="openMaintenance('split')">
+          {{ t('splitSeason' /* i18n: 拆分季 */) }}
+        </button>
+      </div>
     </template>
     <p v-else class="season-panel__hint">
       {{ t('thisWorkHasNoSeasonsYet' /* i18n: 这部作品还没有季。 */) }}
@@ -121,6 +129,15 @@
       :fallback-title="fallbackTitle"
       @applied="emit('refresh')"
     />
+    <SeasonMaintenanceModal
+      v-if="resourceId != null"
+      v-model:show="maintenanceOpen"
+      :mode="maintenanceMode"
+      :resource-id="resourceId"
+      :season="seasonNumber"
+      :seasons="seasons.map((item) => item.seasonNumber)"
+      @changed="emit('refresh')"
+    />
   </div>
 </template>
 
@@ -129,6 +146,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
 import SeasonScrape from '@/components/SeasonScrape/index.vue'
+import SeasonMaintenanceModal from '@/components/SeasonMaintenanceModal/index.vue'
 import { resolveLibraryMediaUrl } from '@/infrastructure/http'
 import type { SeriesSeason, WorkCatalog } from '@/domain'
 const props = defineProps<{
@@ -155,6 +173,12 @@ const emit = defineEmits<{
 }>()
 const seasonNumber = ref(props.season || props.seasons[0]?.seasonNumber || 1)
 const scrapeOpen = ref(false)
+const maintenanceOpen = ref(false)
+const maintenanceMode = ref<'merge' | 'split'>('merge')
+function openMaintenance(mode: 'merge' | 'split'): void {
+  maintenanceMode.value = mode
+  maintenanceOpen.value = true
+}
 watch(
   () => props.season,
   (next) => {

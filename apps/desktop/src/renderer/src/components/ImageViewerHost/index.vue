@@ -2,9 +2,10 @@
   <div class="image-viewer-host-wrap">
     <img
       v-if="animated"
+      ref="animRef"
       class="image-viewer-host__anim"
       :class="{ 'image-viewer-host__anim--hidden': loadError }"
-      :src="src"
+      :src="paused ? pausedSrc : src"
       alt=""
       draggable="false"
       :style="{ transform: `scale(${scale})` }"
@@ -12,6 +13,16 @@
       @error="onNativeError"
       @load="onNativeLoad"
     />
+    <n-button
+      v-if="animated && !loadError"
+      class="image-viewer-host__anim-toggle"
+      size="tiny"
+      quaternary
+      :aria-label="paused ? t('play' /* i18n: 播放 */) : t('pause' /* i18n: 暂停 */)"
+      @click="toggleAnimation"
+    >
+      {{ paused ? t('play' /* i18n: 播放 */) : t('pause' /* i18n: 暂停 */) }}
+    </n-button>
     <div
       v-else
       ref="hostRef"
@@ -46,6 +57,9 @@ defineEmits<{
   openExternal: []
 }>()
 const hostRef = ref<HTMLElement | null>(null)
+const animRef = ref<HTMLImageElement | null>(null)
+const paused = ref(false)
+const pausedSrc = ref('')
 const loadError = ref(false)
 const scale = ref(1)
 let viewer: InlineImageViewer | null = null
@@ -105,6 +119,24 @@ function onWheel(event: WheelEvent): void {
   const next = event.deltaY < 0 ? scale.value * 1.1 : scale.value / 1.1
   scale.value = Math.min(8, Math.max(0.2, next))
 }
+/** 暂停：把当前帧截图成静态图；继续时重新加载原图（动图从第一帧开始）。 */
+function toggleAnimation(): void {
+  const image = animRef.value
+  if (!paused.value && image && image.naturalWidth > 0) {
+    const canvas = document.createElement('canvas')
+    canvas.width = image.naturalWidth
+    canvas.height = image.naturalHeight
+    const context = canvas.getContext('2d')
+    if (context) {
+      context.drawImage(image, 0, 0)
+      pausedSrc.value = canvas.toDataURL('image/png')
+      paused.value = true
+      return
+    }
+  }
+  paused.value = false
+  pausedSrc.value = ''
+}
 onMounted(() => {
   if (props.animated) return
   ensureViewer()
@@ -120,6 +152,8 @@ watch(
   () => [props.src, props.animated] as const,
   async ([url, animated]) => {
     loadError.value = false
+    paused.value = false
+    pausedSrc.value = ''
     scale.value = 1
     if (animated) {
       destroyViewer()
@@ -202,6 +236,13 @@ onBeforeUnmount(() => {
   &--hidden {
     visibility: hidden;
   }
+}
+
+.image-viewer-host__anim-toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
 }
 
 .image-viewer-host__error {

@@ -20,7 +20,9 @@ from app.shared.log import logger
 
 # 规则没产出也值得问模型的类型：番剧/AV/视频的发布名长尾最多；
 # 图片一次几百张，逐张调模型不划算，交给规则即可
-_AI_UNSEEDED_TYPES = frozenset({ResourceType.ANIME, ResourceType.AV, ResourceType.VIDEO})
+_AI_UNSEEDED_TYPES = frozenset(
+    {ResourceType.ANIME, ResourceType.AV, ResourceType.VIDEO, ResourceType.MOVIE}
+)
 
 
 def evaluate(ctx: ActionContext) -> list[Suggestion]:

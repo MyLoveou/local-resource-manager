@@ -227,3 +227,33 @@ class VLMSelectRequest(StrictApiModel):
 
 class VLMSelectBinaryRequest(StrictApiModel):
     path: str
+
+
+class AssistantMessage(StrictApiModel):
+    role: str
+    content: str
+
+
+class AssistantChatRequest(StrictApiModel):
+    messages: list[AssistantMessage]
+
+
+class AssistantSettings(ApiModel):
+    provider: str = "ollama"
+    base_url: str = ""
+    model: str = ""
+    api_key: str = ""
+
+
+class AssistantSettingsUpdate(StrictApiModel):
+    provider: str = "ollama"
+    base_url: str = ""
+    model: str = ""
+    api_key: str = ""
+
+
+class AssistantReply(ApiModel):
+    reply: str
+    fallback: bool = False
+    provider: str = ""
+    model: str = ""

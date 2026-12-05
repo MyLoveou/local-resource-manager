@@ -7,6 +7,24 @@
 
 ## 有效决策
 
+### D-20261205-19 · 图片元数据：ICC/色彩空间/主色入库
+
+- 日期：2026-12-05
+- 问题：图片详情只有 EXIF 拍摄参数，没有 ICC/色彩空间/主色；路线图要求图片深度。
+- 结论：files 增 `icc_profile`/`color_space`/`dominant_color`（迁移 0058，避开已发布的 0057）；导入探测用 Pillow 读 ICC 描述、`image.mode`、量化主色（#rrggbb）；详情信息栏显示主色块与「ICC · 模式」。
+- 落点：`shared/db/migrations/0058_image_metadata.sql`、`library/application/media_probe.py`、`import_service.py`、`repositories_resources.py`、`repositories_common.py`、`domain/models.py`、`InfoPanelDetailTab.vue`。
+- 证据：`test_image_metadata.py` 3 passed；`check:desktop` 全绿（59 tests、openapi 12557 行）。
+- 未做：连拍堆叠、双图对比、RAW；旧图不回填。
+
+### D-20261205-18 · AI 助手：可配置模型 + 离线兜底
+
+- 日期：2026-12-05
+- 问题：路线图要求 AI 助手，但本机不保证有可用的 Ollama/OpenAI 服务。
+- 结论：配置存 `ai_preferences.assistant_config`（provider/base_url/model/api_key），不新增迁移；调用 Ollama `/api/chat` 或 OpenAI 兼容 `/chat/completions`，失败返回内置说明并标 `fallback`；顶栏 AI 菜单入口，设置 → AI 助手可改模型。
+- 落点：后端 `app/ai/application/assistant.py`、`app/ai/api/router.py`；前端 `infrastructure/http/assistant.ts`、`hooks/useAssistant.ts`、`components/AssistantChatModal`、`SettingsModal/AssistantSettingsPanel`、`ToolBar`。
+- 证据：`test_ai_assistant.py` 3 passed；`check:desktop` 全绿（59 tests、openapi 12551 行）。
+- 未做：工具调用、对话持久化、流式输出。
+
 ### D-20261205-01 · 设计令牌门禁、剧集替换、刮削撤销扩展、导入规则扩展、近重复阈值
 
 - 日期：2026-12-05

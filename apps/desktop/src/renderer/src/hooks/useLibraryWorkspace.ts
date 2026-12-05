@@ -9,6 +9,7 @@ import { notify } from '@/application/notify'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useCategoryTreeStore } from '@/application/stores/categoryTree'
 import { useLibraryStore } from '@/application/stores/library'
+import { useSelectionStore } from '@/application/stores/selection'
 import { profileFor } from '@/domain'
 import type { ResourceType } from '@/domain'
 import { capabilityFor } from '@/domain/capabilities'
@@ -22,6 +23,7 @@ export function useLibraryWorkspace() {
   const browse = useBrowseQueryStore()
   const categoryStore = useCategoryTreeStore()
   const library = useLibraryStore()
+  const selection = useSelectionStore()
   const manageOpen = ref(false)
   const manageParentId = ref<number | null>(null)
   let hydrating = false
@@ -65,6 +67,10 @@ export function useLibraryWorkspace() {
       order: query.order === 'asc' ? 'asc' : 'desc',
       savedViewId: null,
     })
+    const focus = Number(query.focus)
+    if (Number.isFinite(focus) && focus > 0) {
+      selection.select(focus)
+    }
     hydrating = false
   }
   async function loadTree(): Promise<void> {

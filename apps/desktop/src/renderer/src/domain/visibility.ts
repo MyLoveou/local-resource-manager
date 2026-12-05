@@ -3,7 +3,7 @@
  * 规则：命中菜单/路由/导入/首页；只影响入口，不改资源与 API。
  * 首页 `/` 不可隐藏；未知 path 忽略。
  */
-export const HIDDEN_SECTIONS: readonly string[] = ['/av', '/novel', '/comic', '/game', '/model']
+export const HIDDEN_SECTIONS: readonly string[] = ['/av', '/comic', '/game', '/model']
 
 /** 路由 path 是否属于隐藏分区（精确命中或子路径前缀）。 */
 export function isSectionHidden(path: string): boolean {

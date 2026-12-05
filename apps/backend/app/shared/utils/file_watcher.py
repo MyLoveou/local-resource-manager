@@ -28,6 +28,7 @@ import queue
 File_Extension_Map = {
     ResourceType.AUDIO: AUDIO_EXTENSIONS,
     ResourceType.VIDEO: VIDEO_EXTENSIONS,
+    ResourceType.MOVIE: VIDEO_EXTENSIONS,
     ResourceType.IMAGE: IMAGE_EXTENSIONS,
     ResourceType.NOVEL: NOVEL_EXTENSIONS,
     ResourceType.MODEL: MODEL_EXTENSIONS,

@@ -21,7 +21,7 @@ from app.library.application.ingest.placement import (
     find_launch,
     normalize_path,
 )
-from app.library.domain.type_profile import ingest_kind, profile_for
+from app.library.domain.type_profile import SINGLE_VIDEO_TYPES, ingest_kind, profile_for
 from app.library.application.thumbnails import source_for_grid_thumbnail, try_register_thumbnail
 from app.library.application.packages import ResourcePackage, layout_for
 from app.library.application.packages.layouts import PackageLayout
@@ -263,7 +263,7 @@ class ImportService:
         parsed_name: ParsedVideoName | None = None
         title = source.stem
         author: str | None = None
-        if type_ == ResourceType.VIDEO:
+        if type_ in SINGLE_VIDEO_TYPES:
             parse_settings = await load_parse_settings(resources.session)
             parsed_name = parse_video_name(source.stem, list(parse_settings.rules))
             if parsed_name is not None:
@@ -334,8 +334,8 @@ class ImportService:
                     exif_camera=probed.exif_camera,
                     exif_lens=probed.exif_lens,
                     exif_iso=probed.exif_iso,
-                    exif_aperture=probed.exif_aperture,
-                    exif_shutter=probed.exif_shutter,
+                    exif_aperture=probed.exif_aperture, exif_shutter=probed.exif_shutter,
+                    icc_profile=probed.icc_profile, color_space=probed.color_space, dominant_color=probed.dominant_color,
                     commit=False,
                 )
             cover = package.resolve_cover(role_paths)
@@ -354,8 +354,8 @@ class ImportService:
                 type_,
                 role_paths=role_paths,
                 source_file=source,
-                video_path=primary if type_ == ResourceType.VIDEO else None,
-                video_duration=video_duration if type_ == ResourceType.VIDEO else None,
+                video_path=primary if type_ in SINGLE_VIDEO_TYPES else None,
+                video_duration=video_duration if type_ in SINGLE_VIDEO_TYPES else None,
                 audio_path=primary if type_ == ResourceType.AUDIO else None,
             )
             job.phase = "thumb"

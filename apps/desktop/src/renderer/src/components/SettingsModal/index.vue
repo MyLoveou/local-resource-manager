@@ -15,6 +15,9 @@
       <n-tab-pane name="scrape" :tab="t('scrape' /* i18n: 刮削 */)">
         <ScrapeSettingsPanel :view="view" :busy="busy" @update:view="view = $event" />
       </n-tab-pane>
+      <n-tab-pane name="assistant" :tab="t('aiAssistant' /* i18n: AI 助手 */)">
+        <AssistantSettingsPanel />
+      </n-tab-pane>
       <n-tab-pane name="system" :tab="t('system' /* i18n: 系统 */)">
         <SystemPathsPanel :view="view" @update:view="view = $event" />
       </n-tab-pane>
@@ -128,6 +131,7 @@ import { getSettings, patchParseSettings, type SettingsView } from '@/infrastruc
 import { formatBytes, formatDuration } from '@/domain/format'
 import { useUpdateStore } from '@/application/stores/update'
 import SystemPathsPanel from './SystemPathsPanel.vue'
+import AssistantSettingsPanel from './AssistantSettingsPanel.vue'
 import ScrapeSettingsPanel from './ScrapeSettingsPanel.vue'
 import ConsumeSettingsPanel from './ConsumeSettingsPanel.vue'
 import WatchSettingsPanel from './WatchSettingsPanel.vue'
@@ -279,7 +283,9 @@ watch(
 
 .set-modal__provider {
   display: flex;
-  align-items: flex-start;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--sm-color-border);

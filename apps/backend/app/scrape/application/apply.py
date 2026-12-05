@@ -34,7 +34,8 @@ def up_from_catalog(catalog: WorkCatalog | None) -> str | None:
     if catalog is None:
         return None
     for row in catalog.infobox:
-        if str(row.get("key") or "") != "UP主":
+        key = str(row.get("key") or "")
+        if key not in {"UP主", "作者", "原作"}:
             continue
         value = row.get("value")
         text = str(value).strip() if value is not None else ""

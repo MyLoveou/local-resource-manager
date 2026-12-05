@@ -1,5 +1,5 @@
 """资源库应用 · SQLAlchemy ORM 表模型。"""
-from sqlalchemy import Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.db.base import Base, _SQLITE_NOW
@@ -74,6 +74,7 @@ class ResourcePersonRow(Base):
     person_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("persons.id", ondelete="CASCADE"), primary_key=True
     )
+    role: Mapped[str | None] = mapped_column(String)
 
 
 class CharacterRow(Base):
@@ -186,6 +187,22 @@ class EpisodeRow(Base):
     sort_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     status: Mapped[str] = mapped_column(String, nullable=False, default="active")
     cover_file_id: Mapped[int | None] = mapped_column(ForeignKey("files.id"))
+    subtitle_group: Mapped[str | None] = mapped_column(String)
+
+
+class EpisodeFileRow(Base):
+    """同一集的备选文件；episodes.file_id 是默认版本。"""
+
+    __tablename__ = "episode_files"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    episode_id: Mapped[int] = mapped_column(
+        ForeignKey("episodes.id", ondelete="CASCADE"), nullable=False
+    )
+    file_id: Mapped[int] = mapped_column(ForeignKey("files.id", ondelete="CASCADE"), nullable=False)
+    label: Mapped[str | None] = mapped_column(String)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[str | None] = mapped_column(String)
 
 
 class ExtraRow(Base):
@@ -229,6 +246,9 @@ class FileRow(Base):
     exif_iso: Mapped[int | None] = mapped_column(Integer)
     exif_aperture: Mapped[str | None] = mapped_column(String)
     exif_shutter: Mapped[str | None] = mapped_column(String)
+    icc_profile: Mapped[str | None] = mapped_column(String)
+    color_space: Mapped[str | None] = mapped_column(String)
+    dominant_color: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[str | None] = mapped_column(String)
 
 
@@ -325,6 +345,32 @@ class SubtitleTrackRow(Base):
     created_at: Mapped[str] = mapped_column(String, nullable=False, server_default=_SQLITE_NOW)
 
 
+class FranchiseRow(Base):
+    __tablename__ = "franchises"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    cover_file_id: Mapped[int | None] = mapped_column(ForeignKey("files.id", ondelete="SET NULL"))
+    created_at: Mapped[str] = mapped_column(String, nullable=False, server_default=_SQLITE_NOW)
+    updated_at: Mapped[str] = mapped_column(String, nullable=False, server_default=_SQLITE_NOW)
+
+
+class FranchiseItemRow(Base):
+    __tablename__ = "franchise_items"
+    __table_args__ = (
+        UniqueConstraint("franchise_id", "resource_id", name="uq_franchise_items_pair"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    franchise_id: Mapped[int] = mapped_column(
+        ForeignKey("franchises.id", ondelete="CASCADE"), nullable=False
+    )
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("resources.id", ondelete="CASCADE"), nullable=False
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    note: Mapped[str | None] = mapped_column(Text)
+
+
 class SavedViewRow(Base):
     __tablename__ = "saved_views"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -335,3 +381,16 @@ class SavedViewRow(Base):
     sort: Mapped[str] = mapped_column(String, nullable=False, default="takenAt")
     created_at: Mapped[str] = mapped_column(String, nullable=False, server_default=_SQLITE_NOW)
     updated_at: Mapped[str] = mapped_column(String, nullable=False, server_default=_SQLITE_NOW)
+
+
+class GameSessionRow(Base):
+    __tablename__ = "game_sessions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("resources.id", ondelete="CASCADE"), nullable=False
+    )
+    started_at: Mapped[str] = mapped_column(String, nullable=False)
+    last_seen_at: Mapped[str] = mapped_column(String, nullable=False)
+    ended_at: Mapped[str | None] = mapped_column(String)
+    duration_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    source: Mapped[str] = mapped_column(String, nullable=False, default="launch")

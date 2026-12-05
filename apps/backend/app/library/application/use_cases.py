@@ -369,7 +369,7 @@ class LibraryQueryService:
             return None
         is_episode_subtitle = body.episode_id is not None
         series_types = {ResourceType.ANIME, ResourceType.AV}
-        if existing.type != ResourceType.VIDEO and not (
+        if existing.type not in {ResourceType.VIDEO, ResourceType.MOVIE} and not (
             is_episode_subtitle and existing.type in series_types
         ):
             raise ValueError("subtitles only for video")

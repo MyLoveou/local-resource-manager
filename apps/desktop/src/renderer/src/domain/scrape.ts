@@ -16,6 +16,10 @@ const QUERY_COPY = {
     placeholder: 'workTitleOrBangumiLinkId' /* i18n: 作品名或 Bangumi 链接/ID（留空按标题搜） */,
     emptyHint: 'enterAWorkTitleOrBangumi' /* i18n: 请填写作品名或 Bangumi 链接/ID */,
   },
+  book: {
+    placeholder: 'bookTitleOrAuthor' /* i18n: 书名或作者（留空按标题搜） */,
+    emptyHint: 'enterABookTitleOrAuthor' /* i18n: 请填写书名或作者 */,
+  },
 }
 
 function scrapeQueryKind(type?: ResourceType | null) {

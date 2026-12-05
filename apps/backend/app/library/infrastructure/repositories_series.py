@@ -85,6 +85,7 @@ async def attach_series_tree(session: AsyncSession, resource: Resource) -> None:
                     cover_url=episode_cover_url(resource.id, episode.cover_file_id),
                     has_cover=episode.cover_file_id is not None,
                     has_subtitles=episode.id in subtitle_episode_ids,
+                    subtitle_group=episode.subtitle_group,
                 )
             )
         seasons.append(

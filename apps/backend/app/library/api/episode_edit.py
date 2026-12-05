@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.shared.config import settings
@@ -18,6 +18,7 @@ from app.library.application.ingest.fingerprint import hash_file
 from app.library.application.packages.resource_package import default_library_store
 from app.library.domain.type_profile import VIDEO_EXTENSIONS, is_series_type
 from app.library.infrastructure.repositories import ResourceRepository
+from app.library.api.recycle import recycle_package_files
 
 router = APIRouter(tags=['library-series-assets'])
 
@@ -33,6 +34,7 @@ class EpisodeUpdate(StrictApiModel):
 
     season: int | None = Field(default=None, ge=0, le=9999)
     episode: int | None = Field(default=None, ge=0, le=9999)
+    subtitle_group: str | None = Field(default=None, max_length=100)
 
 
 class ReplaceFile(StrictApiModel):
@@ -87,8 +89,8 @@ async def append_episode(rid: int, body: NewEpisode, session: AsyncSession = Dep
 async def update_episode(rid: int, eid: int, body: EpisodeUpdate,
                          session: AsyncSession = Depends(get_session)):
     """改季/改集号：同季集号冲突 409，目标季不存在时自动建季。"""
-    if body.season is None and body.episode is None:
-        raise HTTPException(400, '请指定要修改的季号或集号')
+    if body.season is None and body.episode is None and body.subtitle_group is None:
+        raise HTTPException(400, '请指定要修改的季号、集号或字幕组')
     await session.execute(text('BEGIN IMMEDIATE'))
     repo = ResourceRepository(session)
     resource = await repo.get(rid)
@@ -112,9 +114,15 @@ async def update_episode(rid: int, eid: int, body: EpisodeUpdate,
     await session.execute(text("""UPDATE episodes
         SET season_id=:sid, episode_number=:ep, sort_index=:ep WHERE id=:eid"""),
         {'sid':season.id, 'ep':episode_number, 'eid':eid})
+    if body.subtitle_group is not None:
+        await session.execute(
+            text('UPDATE episodes SET subtitle_group=:grp WHERE id=:eid'),
+            {'grp': body.subtitle_group.strip(), 'eid': eid},
+        )
     await session.commit()
     return {'id':eid, 'season':season_number, 'episode':episode_number,
-            'seasonId':season.id, 'fileId':current.file_id}
+            'seasonId':season.id, 'fileId':current.file_id,
+            'subtitleGroup': body.subtitle_group if body.subtitle_group is not None else None}
 
 
 @router.post('/resources/{rid}/episodes/{eid}/replace')
@@ -259,4 +267,226 @@ async def remove_episode(rid: int, eid: int, session: AsyncSession = Depends(get
         await session.execute(text("""UPDATE files SET role='primary' WHERE id=(
             SELECT id FROM files WHERE resource_id=:rid AND role IN ('episode','extra') ORDER BY role,id LIMIT 1)"""),params)
     await session.commit()
-    _discard_package_files(paths, default_library_store(settings.db_path) / row.type / str(rid))
+    recycle_package_files(paths, default_library_store(settings.db_path) / row.type / str(rid))
+
+
+class BatchSlot(StrictApiModel):
+    id: int
+    season: int = Field(ge=0, le=9999)
+    episode: int = Field(ge=0, le=9999)
+
+
+class BatchUpdate(StrictApiModel):
+    items: list[BatchSlot] = Field(min_length=1)
+
+
+async def _series_title(session: AsyncSession, rid: int) -> tuple[str, str]:
+    row = (
+        await session.execute(
+            text("SELECT title, type FROM resources WHERE id=:id AND status='active'"),
+            {'id': rid},
+        )
+    ).first()
+    if row is None or not is_series_type(row.type):
+        raise HTTPException(404, '作品不存在')
+    return str(row.title), str(row.type)
+
+
+async def _ensure_season(session: AsyncSession, rid: int, number: int) -> int:
+    found = await session.scalar(
+        text('SELECT id FROM seasons WHERE resource_id=:rid AND season_number=:n'),
+        {'rid': rid, 'n': number},
+    )
+    if found is not None:
+        return int(found)
+    result = await session.execute(
+        text("""INSERT INTO seasons(resource_id, season_number, title, sort_index)
+            VALUES(:rid, :n, :title, :n)"""),
+        {'rid': rid, 'n': number, 'title': f'第{number}季'},
+    )
+    return int(result.lastrowid or 0)
+
+
+@router.post('/resources/{rid}/episodes/batch')
+async def batch_update_episodes(rid: int, body: BatchUpdate,
+                                session: AsyncSession = Depends(get_session)) -> dict:
+    await _series_title(session, rid)
+    ids = [item.id for item in body.items]
+    if len(ids) != len(set(ids)):
+        raise HTTPException(409, '同一集在批量列表里出现了两次')
+    rows = (
+        await session.execute(
+            text("""SELECT e.id, s.season_number, e.episode_number
+                FROM episodes e JOIN seasons s ON s.id=e.season_id
+                WHERE s.resource_id=:rid AND e.id IN :ids""").bindparams(
+                bindparam('ids', expanding=True)
+            ),
+            {'rid': rid, 'ids': ids},
+        )
+    ).all()
+    if len(rows) != len(ids):
+        raise HTTPException(404, '剧集不存在或不属于该作品')
+    targets = [(item.season, item.episode) for item in body.items]
+    if len(targets) != len(set(targets)):
+        raise HTTPException(409, '目标季/集号有重复')
+    occupied = (
+        await session.execute(
+            text("""SELECT s.season_number, e.episode_number FROM episodes e
+                JOIN seasons s ON s.id=e.season_id
+                WHERE s.resource_id=:rid AND e.id NOT IN :ids""").bindparams(
+                bindparam('ids', expanding=True)
+            ),
+            {'rid': rid, 'ids': ids},
+        )
+    ).all()
+    if set(targets) & {(int(row[0]), int(row[1])) for row in occupied}:
+        raise HTTPException(409, '目标季/集号已被其他集占用')
+    for item in body.items:
+        await session.execute(
+            text('UPDATE episodes SET episode_number=:n WHERE id=:id'),
+            {'n': -item.id, 'id': item.id},
+        )
+    for item in body.items:
+        season_id = await _ensure_season(session, rid, item.season)
+        await session.execute(
+            text('UPDATE episodes SET season_id=:sid, episode_number=:n WHERE id=:id'),
+            {'sid': season_id, 'n': item.episode, 'id': item.id},
+        )
+    await session.commit()
+    return {'updated': ids}
+
+
+class RenameFiles(StrictApiModel):
+    season: int = Field(ge=0, le=9999)
+    dry_run: bool = False
+
+
+def _safe_name(value: str) -> str:
+    return ''.join(ch for ch in value if ch not in '\\/:*?"<>|').strip() or '未命名'
+
+
+@router.post('/resources/{rid}/episodes/rename-files')
+async def rename_episode_files(rid: int, body: RenameFiles,
+                               session: AsyncSession = Depends(get_session)) -> dict:
+    title, _ = await _series_title(session, rid)
+    rows = (
+        await session.execute(
+            text("""SELECT e.id, e.episode_number, f.id, f.path
+                FROM episodes e
+                JOIN seasons s ON s.id=e.season_id
+                JOIN files f ON f.id=e.file_id
+                WHERE s.resource_id=:rid AND s.season_number=:season
+                ORDER BY e.episode_number"""),
+            {'rid': rid, 'season': body.season},
+        )
+    ).all()
+    items: list[dict] = []
+    renamed = 0
+    for eid, number, fid, path in rows:
+        source = Path(str(path))
+        target = source.with_name(
+            f'{_safe_name(title)} S{body.season:02d}E{int(number):02d}{source.suffix}'
+        )
+        changed = target.name != source.name
+        item = {
+            'episodeId': int(eid),
+            'fileId': int(fid),
+            'from': str(source),
+            'to': str(target),
+            'changed': changed,
+        }
+        if changed and not body.dry_run:
+            if target.exists():
+                raise HTTPException(409, f'目标文件已存在：{target.name}')
+            source.rename(target)
+            await session.execute(
+                text('UPDATE files SET path=:path WHERE id=:id'),
+                {'path': str(target), 'id': fid},
+            )
+            renamed += 1
+        items.append(item)
+    if not body.dry_run:
+        await session.commit()
+    return {'renamed': renamed, 'items': items}
+
+
+class NewExtra(StrictApiModel):
+    path: str
+    title: str = ''
+    cover: str | None = None
+
+
+class ExtraIds(StrictApiModel):
+    ids: list[int] = Field(min_length=1)
+
+
+async def move_episodes_to_extras(rid: int, body: ExtraIds,
+                                  session: AsyncSession = Depends(get_session)) -> dict:
+    from app.library.api.episode_extra import move_episodes_to_extras as impl
+    return await impl(rid, body, session)
+
+
+@router.post('/resources/{rid}/extras')
+async def append_extra(rid: int, body: NewExtra,
+                       session: AsyncSession = Depends(get_session)) -> dict:
+    title, type_ = await _series_title(session, rid)
+    source = Path(body.path)
+    if not source.is_file() or source.suffix.lower() not in VIDEO_EXTENSIONS:
+        raise HTTPException(422, '请选择视频文件')
+    sha, size = await asyncio.to_thread(hash_file, source)
+    result = await session.execute(
+        text("""INSERT INTO files(resource_id, path, sha256, size, format, role)
+            VALUES(:rid, :path, :sha, :size, :fmt, 'extra')"""),
+        {
+            'rid': rid,
+            'path': str(source),
+            'sha': sha,
+            'size': source.stat().st_size,
+            'fmt': source.suffix.lstrip('.').lower(),
+        },
+    )
+    fid = int(result.lastrowid or 0)
+    sort_index = await session.scalar(
+        text('SELECT COALESCE(MAX(sort_index), -1) + 1 FROM extras WHERE resource_id=:rid'),
+        {'rid': rid},
+    )
+    extra = await session.execute(
+        text("""INSERT INTO extras(resource_id, file_id, title, sort_index, status)
+            VALUES(:rid, :fid, :title, :sort, 'active')"""),
+        {
+            'rid': rid,
+            'fid': fid,
+            'title': body.title or source.stem,
+            'sort': int(sort_index or 0),
+        },
+    )
+    await session.commit()
+    return {'id': int(extra.lastrowid or 0), 'fileId': fid, 'type': type_}
+
+
+@router.delete('/resources/{rid}/extras/{eid}')
+async def remove_extra(rid: int, eid: int,
+                       session: AsyncSession = Depends(get_session)) -> dict:
+    row = (
+        await session.execute(
+            text("""SELECT e.file_id, f.path FROM extras e
+                JOIN files f ON f.id=e.file_id
+                WHERE e.id=:id AND e.resource_id=:rid"""),
+            {'id': eid, 'rid': rid},
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(404, '特典不存在')
+    await session.execute(text('DELETE FROM extras WHERE id=:id'), {'id': eid})
+    await session.execute(
+        text('DELETE FROM files WHERE id=:id AND resource_id=:rid'),
+        {'id': int(row[0]), 'rid': rid},
+    )
+    await session.commit()
+    path = Path(str(row[1]))
+    referenced = await session.scalar(
+        text('SELECT COUNT(*) FROM files WHERE path=:path'), {'path': str(path)}
+    )
+    if path.is_file() and not referenced:
+        path.unlink(missing_ok=True)
+    return {'removed': eid}

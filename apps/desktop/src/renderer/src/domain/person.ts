@@ -3,6 +3,7 @@ import type { CharacterBrief } from './character'
 export interface PersonBrief {
   id: number
   name: string
+  role?: string | null
 }
 
 export interface Person {

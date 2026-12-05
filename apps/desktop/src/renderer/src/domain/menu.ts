@@ -46,9 +46,24 @@ export function menuFromCapabilities(): MenuItem[] {
       type: 'group',
       children: [
         {
+          key: '/authors',
+          label: t('authors' /* i18n: 作者 */),
+          icon: 'account-edit',
+        },
+        {
+          key: '/persons',
+          label: t('actors' /* i18n: 扮演者 */),
+          icon: 'account-star',
+        },
+        {
           key: '/collections',
           label: t('collections' /* i18n: 合集 */),
           icon: 'folder-multiple',
+        },
+        {
+          key: '/franchises',
+          label: t('franchises' /* i18n: 系列 */),
+          icon: 'movie-open',
         },
         {
           key: '/search',
@@ -71,6 +86,16 @@ export function menuFromCapabilities(): MenuItem[] {
           key: '/ai',
           label: t('aiCenter' /* i18n: AI 中心 */),
           icon: 'robot',
+        },
+        {
+          key: '/following',
+          label: t('following' /* i18n: 追更提醒 */),
+          icon: 'bell-outline',
+        },
+        {
+          key: '/health',
+          label: t('libraryHealth' /* i18n: 库健康 */),
+          icon: 'heart-pulse',
         },
         {
           key: '/prompts',

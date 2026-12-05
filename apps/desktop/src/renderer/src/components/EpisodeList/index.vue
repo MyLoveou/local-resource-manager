@@ -20,7 +20,6 @@
         {{ t('fillMissingCovers' /* i18n: 补封面 */) }}
       </button>
     </div>
-
     <section v-for="season in seasons" :key="season.id ?? season.seasonNumber">
       <div class="episode-list__label">
         <img
@@ -45,6 +44,15 @@
           @click="$emit('scrape', season.seasonNumber)"
         >
           {{ t('scrapeThisSeason' /* i18n: 刮削本季 */) }}
+        </button>
+        <button
+          v-if="(season.episodes?.length ?? 0) > 0"
+          type="button"
+          class="episode-list__action"
+          :disabled="busy"
+          @click="renameSeasonFiles(season.seasonNumber)"
+        >
+          {{ t('renameEpisodeFiles' /* i18n: 规范命名 */) }}
         </button>
       </div>
       <div class="episode-list__grid">
@@ -74,6 +82,9 @@
                 :title="t('subtitlesAvailable' /* i18n: 有字幕 */)"
                 >{{ t('subtitles' /* i18n: 字幕 */) }}</span
               >
+              <span v-if="ep.subtitleGroup" class="episode-card__group" :title="ep.subtitleGroup">
+                {{ ep.subtitleGroup }}
+              </span>
             </div>
             <span v-if="ep.title" class="episode-card__ep-title" :title="ep.title">
               {{ ep.title }}
@@ -99,37 +110,26 @@
         </div>
       </div>
     </section>
-
-    <template v-if="extras.length">
-      <div class="episode-list__label">
-        {{ t('specials' /* i18n: 特典 */) }}
-      </div>
-      <div class="episode-list__grid">
-        <div v-for="extra in extras" :key="extra.fileId" class="episode-card-wrap">
-          <button type="button" class="episode-card" @click="$emit('play', extra.fileId)">
-            <img
-              v-if="extra.coverUrl"
-              class="episode-card__cover"
-              :src="resolveLibraryMediaUrl(extra.coverUrl)"
-              alt=""
-            />
-            <div v-else class="episode-card__cover episode-card__cover--empty">
-              {{ t('specials' /* i18n: 特典 */) }}
-            </div>
-            <div class="episode-card__meta">
-              <span
-                class="episode-card__title"
-                :title="extra.title || t('specials' /* i18n: 特典 */)"
-              >
-                {{ extra.title || t('specials' /* i18n: 特典 */) }}
-              </span>
-            </div>
-            <span class="episode-card__duration">{{ durationLabel(extra.duration) }}</span>
-          </button>
-        </div>
-      </div>
-    </template>
-
+    <ExtraGrid
+      :extras="extras"
+      :resource-id="resourceId"
+      :resolve-url="resolveLibraryMediaUrl"
+      @play="$emit('play', $event)"
+      @refresh="emit('refresh')"
+    />
+    <EpisodeVersionsModal
+      v-model:show="versionsOpen"
+      :resource-id="resourceId ?? 0"
+      :episode-id="versionsTarget?.id ?? 0"
+      :episode-number="versionsTarget?.episodeNumber ?? 0"
+      @changed="$emit('refresh')"
+    />
+    <EpisodeBatchModal
+      v-model:show="batchOpen"
+      :resource-id="resourceId ?? 0"
+      :seasons="seasons"
+      @changed="$emit('refresh')"
+    />
     <n-modal
       v-model:show="renameOpen"
       preset="card"
@@ -155,20 +155,43 @@
         </div>
       </form>
     </n-modal>
+    <n-modal
+      v-model:show="groupOpen"
+      preset="card"
+      :title="t('editSubtitleGroup' /* i18n: 字幕组 */)"
+      style="width: 360px"
+    >
+      <form class="episode-list__rename" @submit.prevent="submitGroup">
+        <label
+          >{{ t('subtitleGroup' /* i18n: 字幕组 */) }}
+          <n-input v-model:value="groupValue" :maxlength="40" clearable />
+        </label>
+        <div class="episode-list__rename-actions">
+          <n-button type="primary" attr-type="submit" :disabled="busy" :loading="busy">
+            {{ t('save' /* i18n: 保存 */) }}
+          </n-button>
+        </div>
+      </form>
+    </n-modal>
   </div>
 </template>
-
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref } from 'vue'
 import {
   appendEpisode,
+  moveEpisodeToExtra,
   removeEpisode,
+  renameEpisodeFiles,
   replaceEpisode,
   updateEpisode,
+  updateEpisodeGroup,
 } from '@/hooks/useEpisodeMaintenance'
-import { NButton, NDropdown, NInputNumber, NModal } from 'naive-ui'
+import { NButton, NDropdown, NInput, NInputNumber, NModal } from 'naive-ui'
+import ExtraGrid from './ExtraGrid.vue'
+import EpisodeVersionsModal from '@/components/EpisodeVersionsModal/index.vue'
+import EpisodeBatchModal from '@/components/EpisodeBatchModal/index.vue'
 import {
   attachSubtitle,
   backfillCovers,
@@ -210,6 +233,12 @@ const renameOpen = ref(false)
 const renameTarget = ref<number | null>(null)
 const renameSeason = ref(1)
 const renameEpisode = ref(1)
+const groupOpen = ref(false)
+const groupTarget = ref<number | null>(null)
+const groupValue = ref('')
+const versionsOpen = ref(false)
+const versionsTarget = ref<SeriesEpisode | null>(null)
+const batchOpen = ref(false)
 async function append() {
   if (busy.value || props.resourceId == null) return
   busy.value = true
@@ -243,9 +272,53 @@ async function submitRename(): Promise<void> {
     busy.value = false
   }
 }
+async function submitGroup(): Promise<void> {
+  if (busy.value || props.resourceId == null || groupTarget.value == null) return
+  busy.value = true
+  try {
+    await updateEpisodeGroup(props.resourceId, groupTarget.value, groupValue.value.trim())
+    notify.toast.success(t('episodeGroupUpdated' /* i18n: 已更新字幕组 */))
+    groupOpen.value = false
+    emit('refresh')
+  } catch {
+    notify.toast.error(t('operationFailed' /* i18n: 操作失败 */))
+  } finally {
+    busy.value = false
+  }
+}
+async function renameSeasonFiles(season: number): Promise<void> {
+  if (busy.value || props.resourceId == null) return
+  const confirmed = await notify.confirm({
+    title: t('renameEpisodeFiles' /* i18n: 规范命名 */),
+    content: t(
+      'renameEpisodeFilesConfirm' /* i18n: 将本季文件改为「标题 SxxEyy」；只改库内文件，不会删除文件，但重命名后不可自动还原。 */,
+    ),
+  })
+  if (!confirmed) return
+  busy.value = true
+  try {
+    const renamed = await renameEpisodeFiles(props.resourceId, season)
+    if (renamed > 0) {
+      notify.toast.success(
+        t('renameEpisodeFilesDone' /* i18n: 已重命名 {count} 个文件 */, { count: renamed }),
+      )
+    } else {
+      notify.toast.info(t('renameEpisodeFilesNone' /* i18n: 文件名已是规范格式 */))
+    }
+    emit('refresh')
+  } catch {
+    notify.toast.error(t('operationFailed' /* i18n: 操作失败 */))
+  } finally {
+    busy.value = false
+  }
+}
 const cardOptions = [
+  { key: 'batch', label: t('episodeBatchEdit' /* i18n: 批量调整集号 */) },
+  { key: 'versions', label: t('episodeVersions' /* i18n: 版本管理 */) },
+  { key: 'toExtra', label: t('moveToExtra' /* i18n: 转为特典 */) },
   { key: 'remove', label: t('removeEpisode' /* i18n: 移除该集 */) },
   { key: 'rename', label: t('editEpisodeNumber' /* i18n: 修改集号 */) },
+  { key: 'group', label: t('editSubtitleGroup' /* i18n: 字幕组 */) },
   { key: 'replace', label: t('replaceEpisodeFile' /* i18n: 替换文件 */) },
   {
     label: t('changeCover2' /* i18n: 换封面 */),
@@ -278,7 +351,6 @@ const summary = computed(() => {
     },
   )
 })
-
 /** 季的站点档案摘要：原名 · 集数 · 放送 · 评分 */
 function seasonMeta(season: SeriesSeason): string {
   const catalog = season.catalog
@@ -305,7 +377,6 @@ function seasonMeta(season: SeriesSeason): string {
 function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
-
 /** 时长：不足一小时用 mm:ss，超过用 h:mm:ss；未知返回空串 */
 function durationLabel(seconds?: number | null): string {
   if (!seconds || !Number.isFinite(seconds) || seconds <= 0) return ''
@@ -320,7 +391,28 @@ async function onAction(ep: SeriesEpisode, key: string, seasonNumber: number): P
   if (props.resourceId == null || ep.id == null || busy.value) return
   busy.value = true
   try {
-    if (key === 'remove') {
+    if (key === 'batch') {
+      batchOpen.value = true
+      return
+    }
+    if (key === 'versions') {
+      versionsTarget.value = ep
+      versionsOpen.value = true
+      return
+    }
+    if (key === 'toExtra') {
+      if (
+        !(await notify.confirm({
+          title: t('moveToExtra' /* i18n: 转为特典 */),
+          content: t(
+            'moveToExtraNotice' /* i18n: 将该集转为特典并保留文件？字幕关联会被清除，有备选版本时需先移除。 */,
+          ),
+        }))
+      )
+        return
+      await moveEpisodeToExtra(props.resourceId, ep.id)
+      notify.toast.success(t('movedToExtra' /* i18n: 已转为特典 */))
+    } else if (key === 'remove') {
       if (
         !(await notify.confirm({
           title: t('removeEpisode' /* i18n: 移除该集 */),
@@ -348,6 +440,11 @@ async function onAction(ep: SeriesEpisode, key: string, seasonNumber: number): P
       if (!paths[0]) return
       await attachSubtitle(props.resourceId, paths[0], ep.id)
       notify.toast.success(t('subtitlesAdded' /* i18n: 已添加字幕 */))
+    } else if (key === 'group') {
+      groupTarget.value = ep.id
+      groupValue.value = ep.subtitleGroup ?? ''
+      groupOpen.value = true
+      return
     } else if (key === 'rename') {
       renameTarget.value = ep.id
       renameSeason.value = seasonNumber
@@ -397,14 +494,12 @@ async function backfill(): Promise<void> {
   }
 }
 </script>
-
 <style scoped lang="less">
 .episode-list__season-title {
   margin-left: 8px;
   font-size: 12px;
   color: var(--sm-color-text-muted, #6b7280);
 }
-
 .episode-list__season-meta {
   margin-left: 8px;
   font-size: 12px;
@@ -549,6 +644,14 @@ async function backfill(): Promise<void> {
 
 .episode-card__sub {
   color: var(--sm-color-primary, #2f6fed);
+}
+
+.episode-card__group {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sm-color-text-muted);
 }
 
 .episode-card__more {

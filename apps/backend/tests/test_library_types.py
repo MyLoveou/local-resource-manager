@@ -48,6 +48,17 @@ class LibraryTypePlatformTests(unittest.IsolatedAsyncioTestCase):
         await self.engine.dispose()
         self._tmp.cleanup()
 
+    def test_movie_is_single_file_video_profile(self) -> None:
+        from app.library.domain.type_profile import VIDEO_PROBE_TYPES, profile_for
+
+        profile = profile_for(ResourceType.MOVIE)
+        self.assertIsNotNone(profile)
+        assert profile is not None
+        self.assertEqual(profile.ingest_kind, "file")
+        self.assertEqual(profile.consume_kind, "overlay-video")
+        self.assertIn(ResourceType.MOVIE, VIDEO_PROBE_TYPES)
+        self.assertIn(".mkv", profile.extensions)
+
     def test_unknown_type_rejected(self) -> None:
         client = TestClient(app)
         response = client.post(
@@ -55,6 +66,23 @@ class LibraryTypePlatformTests(unittest.IsolatedAsyncioTestCase):
             json={"type": "unknown", "sourceKind": "file", "paths": ["a.mp3"]},
         )
         self.assertIn(response.status_code, (400, 422))
+
+    async def test_movie_import_single_file(self) -> None:
+        src = self.root / "Movie.mkv"
+        src.write_bytes(b"fake-mkv")
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            service = ImportService(repo, store_root=self.store, file_ops=self.ops)
+            job = ImportJobState(id="m1")
+            await service.run(job, ResourceType.MOVIE, "file", [str(src)])
+            self.assertEqual(
+                job.imported,
+                1,
+                (job.total, job.done, job.skipped_error, job.skipped_duplicate, job.details),
+            )
+            items = await repo.list(ResourceType.MOVIE, None, 10, 0, "desc")
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, ResourceType.MOVIE)
 
     async def test_audio_import_and_dedupe(self) -> None:
         src = self.root / "a.mp3"

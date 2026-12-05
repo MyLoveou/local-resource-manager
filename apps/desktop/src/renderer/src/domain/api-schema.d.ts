@@ -21,6 +21,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/health/report': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Health Report
+     * @description 按资源类型（缺省全库）汇总常见数据问题，只读、不修数据。
+     */
+    get: operations['health_report_library_health_report_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/overview': {
     parameters: {
       query?: never
@@ -1111,6 +1131,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/persons/{person_id}/credits': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Person Credits
+     * @description 扮演者详情：关联的 active 作品，按类型分组并标注角色名。
+     */
+    get: operations['person_credits_library_persons__person_id__credits_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/persons/{person_id}/merge': {
     parameters: {
       query?: never
@@ -1265,6 +1305,452 @@ export interface paths {
      * @description 用新视频替换某一集的物理文件，保留集封面并迁移字幕关联与播放进度。
      */
     post: operations['replace_episode_file_library_resources__rid__episodes__eid__replace_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/episodes/batch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Batch Update Episodes */
+    post: operations['batch_update_episodes_library_resources__rid__episodes_batch_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/episodes/rename-files': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Rename Episode Files */
+    post: operations['rename_episode_files_library_resources__rid__episodes_rename_files_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/extras': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Append Extra */
+    post: operations['append_extra_library_resources__rid__extras_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/extras/{eid}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Remove Extra */
+    delete: operations['remove_extra_library_resources__rid__extras__eid__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/episodes/to-extra': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move Episodes To Extras
+     * @description 把一集或多集整体转为特典：保留文件与集封面，清除字幕关联与备选版本。
+     */
+    post: operations['move_episodes_to_extras_library_resources__rid__episodes_to_extra_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/episodes/{eid}/files': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Episode Files */
+    get: operations['list_episode_files_library_resources__rid__episodes__eid__files_get']
+    put?: never
+    /** Add Episode File */
+    post: operations['add_episode_file_library_resources__rid__episodes__eid__files_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/episodes/{eid}/files/{fid}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Remove Episode File */
+    delete: operations['remove_episode_file_library_resources__rid__episodes__eid__files__fid__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/episodes/{eid}/files/{fid}/default': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Set Default Episode File */
+    post: operations['set_default_episode_file_library_resources__rid__episodes__eid__files__fid__default_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/seasons/merge': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Merge Seasons */
+    post: operations['merge_seasons_library_resources__rid__seasons_merge_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/seasons/split': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Split Season */
+    post: operations['split_season_library_resources__rid__seasons_split_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/persons/{pid}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Set Person Role */
+    patch: operations['set_person_role_library_resources__rid__persons__pid__patch']
+    trace?: never
+  }
+  '/library/authors': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Authors
+     * @description 按 author 分组，返回作品数与类型数；q 为包含匹配。
+     */
+    get: operations['list_authors_library_authors_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/authors/{name}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Author
+     * @description 作者详情：该作者的 active 作品，按类型分组。
+     */
+    get: operations['get_author_library_authors__name__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/authors/{name}/profile': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Author Profile */
+    get: operations['get_author_profile_library_authors__name__profile_get']
+    /** Save Author Profile */
+    put: operations['save_author_profile_library_authors__name__profile_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/following': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Following
+     * @description 返回开始观看且仍有未看集的系列，按最近观看时间倒序。
+     */
+    get: operations['following_library_following_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/franchises': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Franchises */
+    get: operations['list_franchises_library_franchises_get']
+    put?: never
+    /** Create Franchise */
+    post: operations['create_franchise_library_franchises_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/franchises/{franchise_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Franchise */
+    get: operations['get_franchise_library_franchises__franchise_id__get']
+    put?: never
+    post?: never
+    /** Delete Franchise */
+    delete: operations['delete_franchise_library_franchises__franchise_id__delete']
+    options?: never
+    head?: never
+    /** Update Franchise */
+    patch: operations['update_franchise_library_franchises__franchise_id__patch']
+    trace?: never
+  }
+  '/library/franchises/{franchise_id}/items': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Add Franchise Item
+     * @description 加成员；重复添加幂等返回已有成员。
+     */
+    post: operations['add_franchise_item_library_franchises__franchise_id__items_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/franchises/{franchise_id}/items/{resource_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Remove Franchise Item */
+    delete: operations['remove_franchise_item_library_franchises__franchise_id__items__resource_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/franchises/{franchise_id}/items/order': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Reorder Franchise Items */
+    patch: operations['reorder_franchise_items_library_franchises__franchise_id__items_order_patch']
+    trace?: never
+  }
+  '/library/library/resources/{resource_id}/lyrics': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Lyrics */
+    get: operations['get_lyrics_library_library_resources__resource_id__lyrics_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/novel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Novel */
+    get: operations['get_novel_library_resources__rid__novel_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/game-sessions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Game Stats */
+    get: operations['game_stats_library_resources__rid__game_sessions_get']
+    put?: never
+    /** Start Game */
+    post: operations['start_game_library_resources__rid__game_sessions_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/game-sessions/heartbeat': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Heartbeat */
+    post: operations['heartbeat_library_resources__rid__game_sessions_heartbeat_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/game-sessions/stop': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Stop Game */
+    post: operations['stop_game_library_resources__rid__game_sessions_stop_post']
     delete?: never
     options?: never
     head?: never
@@ -2042,6 +2528,41 @@ export interface paths {
     post: operations['feedback_ai_feedback_post']
     /** Remove Feedback */
     delete: operations['remove_feedback_ai_feedback_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/assistant/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Assistant Settings */
+    get: operations['assistant_settings_ai_assistant_settings_get']
+    /** Update Assistant Settings */
+    put: operations['update_assistant_settings_ai_assistant_settings_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/assistant/chat': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Assistant Chat */
+    post: operations['assistant_chat_ai_assistant_chat_post']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -3039,6 +3560,91 @@ export interface components {
        */
       error: string
     }
+    /** AddVersion */
+    AddVersion: {
+      /** Fileid */
+      fileId: number
+      /** Label */
+      label?: string | null
+    }
+    /** AssistantChatRequest */
+    AssistantChatRequest: {
+      /** Messages */
+      messages: components['schemas']['AssistantMessage'][]
+    }
+    /** AssistantMessage */
+    AssistantMessage: {
+      /** Role */
+      role: string
+      /** Content */
+      content: string
+    }
+    /** AssistantReply */
+    AssistantReply: {
+      /** Reply */
+      reply: string
+      /**
+       * Fallback
+       * @default false
+       */
+      fallback: boolean
+      /**
+       * Provider
+       * @default
+       */
+      provider: string
+      /**
+       * Model
+       * @default
+       */
+      model: string
+    }
+    /** AssistantSettings */
+    AssistantSettings: {
+      /**
+       * Provider
+       * @default ollama
+       */
+      provider: string
+      /**
+       * Baseurl
+       * @default
+       */
+      baseUrl: string
+      /**
+       * Model
+       * @default
+       */
+      model: string
+      /**
+       * Apikey
+       * @default
+       */
+      apiKey: string
+    }
+    /** AssistantSettingsUpdate */
+    AssistantSettingsUpdate: {
+      /**
+       * Provider
+       * @default ollama
+       */
+      provider: string
+      /**
+       * Baseurl
+       * @default
+       */
+      baseUrl: string
+      /**
+       * Model
+       * @default
+       */
+      model: string
+      /**
+       * Apikey
+       * @default
+       */
+      apiKey: string
+    }
     /** AudioTrackItem */
     AudioTrackItem: {
       /** Index */
@@ -3053,6 +3659,21 @@ export interface components {
       channels?: number | null
       /** Url */
       url: string
+    }
+    /** AuthorProfileUpdate */
+    AuthorProfileUpdate: {
+      /**
+       * Bio
+       * @default
+       */
+      bio: string
+      /**
+       * Avatar Url
+       * @default
+       */
+      avatar_url: string
+      /** Links */
+      links?: string[]
     }
     /** BackfillResult */
     BackfillResult: {
@@ -3071,6 +3692,20 @@ export interface components {
        * @default 0
        */
       failed: number
+    }
+    /** BatchSlot */
+    BatchSlot: {
+      /** Id */
+      id: number
+      /** Season */
+      season: number
+      /** Episode */
+      episode: number
+    }
+    /** BatchUpdate */
+    BatchUpdate: {
+      /** Items */
+      items: components['schemas']['BatchSlot'][]
     }
     /**
      * Category
@@ -3461,6 +4096,28 @@ export interface components {
        */
       clear: boolean
     }
+    /** EpisodeFileVersion */
+    EpisodeFileVersion: {
+      /** Fileid */
+      fileId: number
+      /** Name */
+      name: string
+      /** Path */
+      path: string
+      /** Size */
+      size?: number | null
+      /** Format */
+      format?: string | null
+      /** Label */
+      label?: string | null
+      /**
+       * Isdefault
+       * @default false
+       */
+      isDefault: boolean
+      /** Url */
+      url?: string | null
+    }
     /**
      * EpisodeUpdate
      * @description 改季/改集号；缺省字段保持原值。
@@ -3470,6 +4127,13 @@ export interface components {
       season?: number | null
       /** Episode */
       episode?: number | null
+      /** Subtitlegroup */
+      subtitleGroup?: string | null
+    }
+    /** ExtraIds */
+    ExtraIds: {
+      /** Ids */
+      ids: number[]
     }
     /** FileAssignment */
     FileAssignment: {
@@ -3485,10 +4149,165 @@ export interface components {
       /** Episode */
       episode?: number | null
     }
+    /**
+     * Franchise
+     * @description 通用系列：用户手动把作品组成一个系列（跨类型、可排序，与番剧季/集无关）。
+     */
+    Franchise: {
+      /** Id */
+      id?: number | null
+      /** Name */
+      name: string
+      /** Description */
+      description?: string | null
+      /** Coverfileid */
+      coverFileId?: number | null
+      /** Coverpath */
+      coverPath?: string | null
+      /**
+       * Membercount
+       * @default 0
+       */
+      memberCount: number
+      /** Items */
+      items?: components['schemas']['FranchiseItem'][]
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /**
+     * FranchiseCreate
+     * @description 新建通用系列。
+     */
+    FranchiseCreate: {
+      /** Name */
+      name: string
+      /** Description */
+      description?: string | null
+    }
+    /**
+     * FranchiseItem
+     * @description 通用系列成员：resourceId 引用 + 手动顺序 + 备注。
+     */
+    FranchiseItem: {
+      /** Resourceid */
+      resourceId: number
+      /** Title */
+      title: string
+      type: components['schemas']['ResourceType']
+      /** Coverpath */
+      coverPath?: string | null
+      /**
+       * Position
+       * @default 0
+       */
+      position: number
+      /** Note */
+      note?: string | null
+    }
+    /**
+     * FranchiseItemCreate
+     * @description 向通用系列添加成员。
+     */
+    FranchiseItemCreate: {
+      /** Resourceid */
+      resourceId: number
+      /** Note */
+      note?: string | null
+    }
+    /**
+     * FranchiseList
+     * @description 通用系列列表。
+     */
+    FranchiseList: {
+      /** Items */
+      items?: components['schemas']['Franchise'][]
+    }
+    /**
+     * FranchisePatch
+     * @description 更新通用系列（只传需要改的字段）。
+     */
+    FranchisePatch: {
+      /** Name */
+      name?: string | null
+      /** Description */
+      description?: string | null
+    }
+    /**
+     * FranchiseReorder
+     * @description 按 resourceId 顺序重排系列成员；未列出的成员保持原顺序追加在后面。
+     */
+    FranchiseReorder: {
+      /** Resourceids */
+      resourceIds?: number[]
+    }
+    /** GameSessionOut */
+    GameSessionOut: {
+      /** Id */
+      id: number
+      /** Resourceid */
+      resourceId: number
+      /** Startedat */
+      startedAt: string
+      /** Endedat */
+      endedAt?: string | null
+      /**
+       * Durationseconds
+       * @default 0
+       */
+      durationSeconds: number
+      /**
+       * Active
+       * @default false
+       */
+      active: boolean
+    }
+    /** GameStatsOut */
+    GameStatsOut: {
+      /** Totalseconds */
+      totalSeconds: number
+      /** Sessioncount */
+      sessionCount: number
+      /** Lastplayedat */
+      lastPlayedAt?: string | null
+      /**
+       * Active
+       * @default false
+       */
+      active: boolean
+      /** Sessions */
+      sessions?: components['schemas']['GameSessionOut'][]
+    }
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components['schemas']['ValidationError'][]
+    }
+    /** HealthCheck */
+    HealthCheck: {
+      /** Key */
+      key: string
+      /** Count */
+      count: number
+      /** Samples */
+      samples: components['schemas']['HealthSample'][]
+    }
+    /** HealthReport */
+    HealthReport: {
+      /** Total */
+      total: number
+      /** Checks */
+      checks: components['schemas']['HealthCheck'][]
+    }
+    /** HealthSample */
+    HealthSample: {
+      /** Id */
+      id: number
+      /** Type */
+      type: string
+      /** Title */
+      title: string
     }
     /** HistoryIn */
     HistoryIn: {
@@ -3739,6 +4558,13 @@ export interface components {
       /** Active */
       active: boolean
     }
+    /** LyricsResponse */
+    LyricsResponse: {
+      /** Format */
+      format: string
+      /** Content */
+      content: string
+    }
     /** NewEpisode */
     NewEpisode: {
       /** Path */
@@ -3747,6 +4573,18 @@ export interface components {
       season: number
       /** Episode */
       episode: number
+    }
+    /** NewExtra */
+    NewExtra: {
+      /** Path */
+      path: string
+      /**
+       * Title
+       * @default
+       */
+      title: string
+      /** Cover */
+      cover?: string | null
     }
     /** OCRLine */
     OCRLine: {
@@ -3796,6 +4634,8 @@ export interface components {
       id: number
       /** Name */
       name: string
+      /** Role */
+      role?: string | null
     }
     /** PersonCreate */
     PersonCreate: {
@@ -3828,6 +4668,14 @@ export interface components {
       coverResourceId?: number | null
       /** Aliases */
       aliases?: string[] | null
+    }
+    /**
+     * PersonRoleUpdate
+     * @description 设置该资源下某人的角色；空串/null 表示清除。
+     */
+    PersonRoleUpdate: {
+      /** Role */
+      role?: string | null
     }
     /** PhotoBackfillResult */
     PhotoBackfillResult: {
@@ -4042,6 +4890,16 @@ export interface components {
       /** Message */
       message?: string | null
     }
+    /** RenameFiles */
+    RenameFiles: {
+      /** Season */
+      season: number
+      /**
+       * Dryrun
+       * @default false
+       */
+      dryRun: boolean
+    }
     /** ReplaceFile */
     ReplaceFile: {
       /** Path */
@@ -4222,6 +5080,12 @@ export interface components {
       exifAperture?: string | null
       /** Exifshutter */
       exifShutter?: string | null
+      /** Iccprofile */
+      iccProfile?: string | null
+      /** Colorspace */
+      colorSpace?: string | null
+      /** Dominantcolor */
+      dominantColor?: string | null
       /** Createdat */
       createdAt?: string | null
     }
@@ -4364,6 +5228,7 @@ export interface components {
     ResourceType:
       | 'image'
       | 'video'
+      | 'movie'
       | 'anime'
       | 'av'
       | 'audio'
@@ -4656,6 +5521,22 @@ export interface components {
         [key: string]: boolean
       } | null
     }
+    /** SeasonMerge */
+    SeasonMerge: {
+      /** Source */
+      source: number
+      /** Target */
+      target: number
+    }
+    /** SeasonSplit */
+    SeasonSplit: {
+      /** Season */
+      season: number
+      /** Fromepisode */
+      fromEpisode: number
+      /** Target */
+      target: number
+    }
     /**
      * SeriesEpisode
      * @description 一集：挂在季下，指向 files 行，本身不是 Resource。
@@ -4687,6 +5568,8 @@ export interface components {
        * @default false
        */
       hasSubtitles: boolean
+      /** Subtitlegroup */
+      subtitleGroup?: string | null
     }
     /**
      * SeriesExtra
@@ -5249,6 +6132,37 @@ export interface operations {
           'application/json': {
             [key: string]: unknown
           }
+        }
+      }
+    }
+  }
+  health_report_library_health_report_get: {
+    parameters: {
+      query?: {
+        type?: components['schemas']['ResourceType'] | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HealthReport']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
         }
       }
     }
@@ -7978,6 +8892,37 @@ export interface operations {
       }
     }
   }
+  person_credits_library_persons__person_id__credits_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   merge_person_library_persons__person_id__merge_post: {
     parameters: {
       query?: never
@@ -8305,6 +9250,1013 @@ export interface operations {
         }
         content: {
           'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  batch_update_episodes_library_resources__rid__episodes_batch_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BatchUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  rename_episode_files_library_resources__rid__episodes_rename_files_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RenameFiles']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  append_extra_library_resources__rid__extras_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewExtra']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_extra_library_resources__rid__extras__eid__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  move_episodes_to_extras_library_resources__rid__episodes_to_extra_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtraIds']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_episode_files_library_resources__rid__episodes__eid__files_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EpisodeFileVersion'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_episode_file_library_resources__rid__episodes__eid__files_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddVersion']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EpisodeFileVersion'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_episode_file_library_resources__rid__episodes__eid__files__fid__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+        fid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EpisodeFileVersion'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  set_default_episode_file_library_resources__rid__episodes__eid__files__fid__default_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+        fid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EpisodeFileVersion'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  merge_seasons_library_resources__rid__seasons_merge_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SeasonMerge']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  split_season_library_resources__rid__seasons_split_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SeasonSplit']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  set_person_role_library_resources__rid__persons__pid__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        pid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PersonRoleUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_authors_library_authors_get: {
+    parameters: {
+      query?: {
+        q?: string | null
+        type?: components['schemas']['ResourceType'] | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_author_library_authors__name__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_author_profile_library_authors__name__profile_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  save_author_profile_library_authors__name__profile_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AuthorProfileUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  following_library_following_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+    }
+  }
+  list_franchises_library_franchises_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FranchiseList']
+        }
+      }
+    }
+  }
+  create_franchise_library_franchises_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FranchiseCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Franchise']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_franchise_library_franchises__franchise_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        franchise_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Franchise']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_franchise_library_franchises__franchise_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        franchise_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_franchise_library_franchises__franchise_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        franchise_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FranchisePatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Franchise']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_franchise_item_library_franchises__franchise_id__items_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        franchise_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FranchiseItemCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FranchiseItem']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_franchise_item_library_franchises__franchise_id__items__resource_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        franchise_id: number
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  reorder_franchise_items_library_franchises__franchise_id__items_order_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        franchise_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FranchiseReorder']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Franchise']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_lyrics_library_library_resources__resource_id__lyrics_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LyricsResponse']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_novel_library_resources__rid__novel_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  game_stats_library_resources__rid__game_sessions_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameStatsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  start_game_library_resources__rid__game_sessions_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameSessionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  heartbeat_library_resources__rid__game_sessions_heartbeat_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameSessionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  stop_game_library_resources__rid__game_sessions_stop_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameSessionOut']
         }
       }
       /** @description Validation Error */
@@ -9901,6 +11853,92 @@ export interface operations {
           'application/json': {
             [key: string]: unknown
           }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  assistant_settings_ai_assistant_settings_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssistantSettings']
+        }
+      }
+    }
+  }
+  update_assistant_settings_ai_assistant_settings_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssistantSettingsUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssistantSettings']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  assistant_chat_ai_assistant_chat_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssistantChatRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssistantReply']
         }
       }
       /** @description Validation Error */

@@ -22,5 +22,5 @@ export function useSearchQuerySync() {
     { immediate: true },
   )
 
-  return { q }
+  return { q, setQuery: browse.setQuery }
 }

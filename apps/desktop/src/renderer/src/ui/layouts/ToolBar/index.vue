@@ -39,6 +39,7 @@
     <ImportWizard ref="wizardRef" />
     <WorkDirectoryModal v-model:show="workDirectoryOpen" />
     <SettingsModal v-model:show="settingsOpen" :tab="settingsTab" />
+    <AssistantChatModal v-model:show="assistantOpen" />
     <ScrapeConfirmQueue v-model:show="scrapeOpen" :resource-ids="scrapeIds" />
     <BatchModals
       v-model:collections-show="batchCollectionOpen"
@@ -63,6 +64,7 @@ import ImportWizard from '@/components/ImportWizard/index.vue'
 import WorkDirectoryModal from '@/components/WorkDirectoryModal/index.vue'
 import RestartBackendButton from '@/components/RestartBackendButton/index.vue'
 import SettingsModal from '@/components/SettingsModal/index.vue'
+import AssistantChatModal from '@/components/AssistantChatModal/index.vue'
 import ScrapeConfirmQueue from '@/components/ScrapeConfirmQueue/index.vue'
 import BatchModals from '@/components/ToolBar/BatchModals.vue'
 import BatchBar from '@/components/ToolBar/BatchBar.vue'
@@ -88,6 +90,7 @@ const browse = useBrowseQueryStore()
 const scrapeOpen = ref(false)
 const scrapeIds = ref<number[]>([])
 const settingsOpen = ref(false)
+const assistantOpen = ref(false)
 const settingsTab = ref('scrape')
 const workDirectoryOpen = ref(false)
 const route = useRoute()
@@ -141,6 +144,10 @@ const batchOrganizeOptions = computed<DropdownOption[]>(() =>
 )
 const aiOptions: DropdownOption[] = [
   {
+    label: t('aiAssistant' /* i18n: AI 助手 */),
+    key: 'ai-assistant',
+  },
+  {
     label: t('aiCenter' /* i18n: AI 中心 */),
     key: 'ai-center',
   },
@@ -179,7 +186,8 @@ function onOrganizeSelect(key: string): void {
   else if (key === 'scrape') void startScrape()
 }
 function onAISelect(key: string): void {
-  if (key === 'ai-center') void router.push('/ai')
+  if (key === 'ai-assistant') assistantOpen.value = true
+  else if (key === 'ai-center') void router.push('/ai')
   else if (key === 'ai-search')
     void router.push({
       path: '/ai',

@@ -33,7 +33,7 @@
             "
             @click="migrateDataDir"
           >
-            {{ t('migrate' /* i18n: 迁移… */) }}
+            {{ t('migrate' /* i18n: 迁移数据目录 */) }}
           </n-button>
         </div>
       </div>

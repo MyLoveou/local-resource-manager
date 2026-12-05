@@ -5,6 +5,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useSelectionStore } from './selection'
 import { canGoNext } from '@/utils/canGoNext'
+export type AudioLoopMode = 'off' | 'all' | 'one'
 export type AudioPlayerPager = {
   hasMore: () => boolean
   loadingMore: () => boolean
@@ -15,6 +16,8 @@ export const useAudioPlayerStore = defineStore('audioPlayer', () => {
   const visible = ref(false)
   const playlistIds = ref<number[]>([])
   const currentId = ref<number | null>(null)
+  const loopMode = ref<AudioLoopMode>('off')
+  const shuffle = ref(false)
   const selection = useSelectionStore()
   let pager: AudioPlayerPager | null = null
   let advancing = false
@@ -71,6 +74,40 @@ export const useAudioPlayerStore = defineStore('audioPlayer', () => {
     open(playlistIds.value[index.value - 1], playlistIds.value)
   }
 
+  function cycleLoop(): void {
+    loopMode.value = loopMode.value === 'off' ? 'all' : loopMode.value === 'all' ? 'one' : 'off'
+  }
+
+  function toggleShuffle(): void {
+    shuffle.value = !shuffle.value
+  }
+
+  function playAt(offset: number): void {
+    if (playlistIds.value.length === 0) return
+    const count = playlistIds.value.length
+    open(playlistIds.value[(offset + count) % count], playlistIds.value)
+  }
+
+  function nextRandom(): void {
+    if (playlistIds.value.length <= 1) return
+    const current = index.value
+    let next = current
+    while (next === current) next = Math.floor(Math.random() * playlistIds.value.length)
+    open(playlistIds.value[next], playlistIds.value)
+  }
+
+  async function nextAuto(): Promise<void> {
+    if (shuffle.value && playlistIds.value.length > 1) {
+      nextRandom()
+      return
+    }
+    if (hasNext.value) {
+      await next()
+      return
+    }
+    if (loopMode.value === 'all' && playlistIds.value.length > 0) playAt(0)
+  }
+
   async function next(): Promise<void> {
     if (advancing) return
     if (index.value < 0) return
@@ -100,10 +137,15 @@ export const useAudioPlayerStore = defineStore('audioPlayer', () => {
     visible,
     playlistIds,
     currentId,
+    loopMode,
+    shuffle,
     open,
     close,
     prev,
     next,
+    nextAuto,
+    cycleLoop,
+    toggleShuffle,
     hasPrev,
     hasNext,
     syncPlaylist,

@@ -121,5 +121,8 @@ def _file_to_domain(f: FileRow) -> ResourceFile:
         exif_iso=f.exif_iso,
         exif_aperture=f.exif_aperture,
         exif_shutter=f.exif_shutter,
+        icc_profile=f.icc_profile,
+        color_space=f.color_space,
+        dominant_color=f.dominant_color,
         created_at=f.created_at,
     )

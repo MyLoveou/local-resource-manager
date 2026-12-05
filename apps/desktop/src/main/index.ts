@@ -302,6 +302,35 @@ function registerDialogIpc(): void {
  */
 let backendUrl = 'http://127.0.0.1:8000'
 let backendToken = ''
+
+function createReaderWindow(id: number): void {
+  const win = new BrowserWindow({
+    width: 900,
+    height: 760,
+    minWidth: 560,
+    minHeight: 420,
+    title: 'Reader',
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      additionalArguments: [`--backend-url=${backendUrl}`, `--backend-token=${backendToken}`],
+    },
+  })
+  const hash = `#/read/${id}`
+  if (process.env['ELECTRON_RENDERER_URL']) {
+    void win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}${hash}`)
+  } else {
+    void win.loadFile(join(__dirname, '../renderer/index.html'), { hash: `/read/${id}` })
+  }
+}
+
+function registerReaderIpc(): void {
+  ipcMain.handle('app:open-reader', (_event, id: number) => {
+    if (typeof id === 'number' && Number.isFinite(id)) createReaderWindow(id)
+  })
+}
+
 function createWindow(): void {
   const win = new BrowserWindow({
     width: 1280,
@@ -331,6 +360,7 @@ function createWindow(): void {
 app.whenReady().then(async () => {
   registerDialogIpc()
   registerShellOpenIpc()
+  registerReaderIpc()
   registerThemeCssIpc()
   registerUpdateIpc()
   // 统一根目录或迁移位置上的库文件不见了（拔盘、目录被删）：宁可停下，也不要在

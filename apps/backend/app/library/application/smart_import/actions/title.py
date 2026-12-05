@@ -34,6 +34,7 @@ class CleanTitleAction:
     applies_to = frozenset(
         {
             ResourceType.VIDEO,
+            ResourceType.MOVIE,
             ResourceType.ANIME,
             ResourceType.AV,
             ResourceType.IMAGE,

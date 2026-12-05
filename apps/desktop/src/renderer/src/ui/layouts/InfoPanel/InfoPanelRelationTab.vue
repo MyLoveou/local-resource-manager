@@ -58,14 +58,35 @@
       :loading="personBusy"
       @update:value="(value: number[]) => emit('update:persons', value ?? [])"
     />
+    <template v-if="resourceType === 'av' && personRoles.length">
+      <div class="info-panel-label">
+        {{ t('personRole' /* i18n: 人物角色 */) }}
+      </div>
+      <div class="info-panel-roles">
+        <div v-for="person in personRoles" :key="person.id" class="info-panel-role-row">
+          <span class="info-panel-role-name">{{ person.name }}</span>
+          <n-select
+            size="tiny"
+            clearable
+            :value="person.role ?? null"
+            :options="roleOptions"
+            :disabled="roleBusy"
+            style="width: 96px"
+            @update:value="(value: string | null) => emit('update:person-role', person.id, value)"
+          />
+        </div>
+      </div>
+    </template>
   </section>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 import { NInput, NRate, NSelect, NTag } from 'naive-ui'
+import type { PersonBrief } from '@/domain'
 
 defineProps<{
   rating: number
@@ -79,7 +100,17 @@ defineProps<{
   personOptions: { label: string; value: number }[]
   personIds: number[]
   personBusy: boolean
+  personRoles: PersonBrief[]
+  roleBusy: boolean
+  resourceType?: string
 }>()
+
+const roleOptions = computed(() => [
+  { label: t('roleActress' /* i18n: 女优 */), value: 'actress' },
+  { label: t('roleDirector' /* i18n: 监督 */), value: 'director' },
+  { label: t('roleStudio' /* i18n: 厂牌 */), value: 'studio' },
+  { label: t('roleOther' /* i18n: 其他 */), value: 'other' },
+])
 
 const emit = defineEmits<{
   'update:rating': [value: number]
@@ -89,6 +120,7 @@ const emit = defineEmits<{
   'commit-tag': []
   'update:characters': [value: number[]]
   'update:persons': [value: number[]]
+  'update:person-role': [personId: number, role: string | null]
 }>()
 </script>
 
@@ -114,5 +146,26 @@ const emit = defineEmits<{
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.info-panel-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.info-panel-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.info-panel-role-name {
+  color: var(--sm-color-text);
+  font-size: var(--sm-font-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

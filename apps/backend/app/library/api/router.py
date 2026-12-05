@@ -3,7 +3,17 @@ from fastapi import APIRouter
 
 from app.library.api import (
     audio,
+    authors,
     episode_edit,
+    episode_extra,
+    episode_files,
+    franchises,
+    following,
+    game_sessions,
+    lyrics,
+    novels,
+    resource_persons,
+    season_maintenance,
     categories,
     characters,
     collections,
@@ -49,3 +59,13 @@ router.include_router(persons.router)
 router.include_router(series_assets.router)
 router.include_router(audio.router)
 router.include_router(episode_edit.router)
+router.include_router(episode_extra.router)
+router.include_router(episode_files.router)
+router.include_router(season_maintenance.router)
+router.include_router(resource_persons.router)
+router.include_router(authors.router)
+router.include_router(following.router)
+router.include_router(franchises.router)
+router.include_router(lyrics.router)
+router.include_router(novels.router)
+router.include_router(game_sessions.router)

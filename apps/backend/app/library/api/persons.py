@@ -1,6 +1,7 @@
 """Cosplayer/person API."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.application.schemas import (
@@ -10,6 +11,7 @@ from app.library.application.schemas import (
     PersonPatch,
 )
 from app.library.domain.models import CharacterBrief, Person, ResourceType
+from app.library.infrastructure.orm import PersonRow, ResourcePersonRow, ResourceRow
 from app.library.infrastructure.repositories import PersonRepository
 from app.shared.db.db import get_session
 
@@ -50,6 +52,41 @@ async def person_characters(
     if await repo.get(person_id) is None:
         raise HTTPException(status_code=404, detail="person not found")
     return await repo.characters_for_person(person_id)
+
+
+@router.get("/{person_id}/credits")
+async def person_credits(
+    person_id: int,
+    session: AsyncSession = Depends(get_session),
+):
+    """扮演者详情：关联的 active 作品，按类型分组并标注角色名。"""
+    person = await session.get(PersonRow, person_id)
+    if person is None:
+        raise HTTPException(status_code=404, detail="person not found")
+    stmt = (
+        select(ResourceRow.id, ResourceRow.title, ResourceRow.type, ResourcePersonRow.role)
+        .join(ResourcePersonRow, ResourcePersonRow.resource_id == ResourceRow.id)
+        .where(
+            ResourcePersonRow.person_id == person_id,
+            ResourceRow.status == "active",
+        )
+        .order_by(ResourceRow.type, ResourceRow.title, ResourceRow.id)
+    )
+    rows = (await session.execute(stmt)).all()
+    groups: dict[str, list[dict]] = {}
+    for resource_id, title, type_, role in rows:
+        groups.setdefault(type_, []).append(
+            {"id": resource_id, "title": title, "type": type_, "role": role}
+        )
+    return {
+        "id": person_id,
+        "name": person.name,
+        "count": len(rows),
+        "groups": [
+            {"type": type_, "items": items}
+            for type_, items in groups.items()
+        ],
+    }
 
 
 @router.post("", response_model=Person)

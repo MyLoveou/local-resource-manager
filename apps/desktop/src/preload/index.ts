@@ -65,6 +65,7 @@ const api = {
   selectImageFile: (): Promise<{ name: string; dataBase64: string } | null> =>
     ipcRenderer.invoke('dialog:selectImage'),
   selectDirectory: (): Promise<string | null> => ipcRenderer.invoke('dialog:selectDirectory'),
+  openReaderWindow: (id: number): Promise<void> => ipcRenderer.invoke('app:open-reader', id),
   relaunch: (): Promise<void> => ipcRenderer.invoke('app:relaunch'),
   setDataRoot: (root: string): Promise<{ ok: true } | { ok: false; message: string }> =>
     ipcRenderer.invoke('app:set-data-root', root),

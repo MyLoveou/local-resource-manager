@@ -9,8 +9,13 @@ from sqlalchemy import text
 from app.library.api.episode_edit import (
     EpisodeUpdate,
     NewEpisode,
+    NewExtra,
+    RenameFiles,
     append_episode,
+    append_extra,
     remove_episode,
+    remove_extra,
+    rename_episode_files,
 )
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
 from app.library.infrastructure.repositories import ResourceRepository
@@ -483,4 +488,86 @@ class EpisodeEditTests(EpisodeEditTestBase):
         await self._expect_status(self._apply_update(rid, eid), 400)  # 两个字段都没给
         await self._expect_status(self._apply_update(await self._series(), eid, season=3), 404)
         await self._expect_status(self._apply_update(rid, 999999, season=3), 404)
+
+    async def test_update_subtitle_group(self) -> None:
+        rid = await self._series()
+        async with self.factory() as session:
+            created = await append_episode(
+                rid, NewEpisode(path=str(self._video("g.mp4", b"group")), season=1, episode=1), session
+            )
+        eid = created["id"]
+        result = await self._apply_update(rid, eid, subtitle_group="LoliHouse")
+        self.assertEqual(result["subtitleGroup"], "LoliHouse")
+        self.assertEqual(
+            await self._count(
+                "SELECT COUNT(*) FROM episodes WHERE id=:eid AND subtitle_group=:grp",
+                {"eid": eid, "grp": "LoliHouse"},
+            ),
+            1,
+        )
+        cleared = await self._apply_update(rid, eid, subtitle_group="")
+        self.assertEqual(cleared["subtitleGroup"], "")
+        self.assertEqual(
+            await self._count(
+                "SELECT COUNT(*) FROM episodes WHERE id=:eid AND subtitle_group=''",
+                {"eid": eid},
+            ),
+            1,
+        )
+
+    async def test_rename_files_previews_and_renames(self) -> None:
+        rid = await self._series()
+        async with self.factory() as session:
+            first = await append_episode(
+                rid, NewEpisode(path=str(self._video("old1.mp4", b"rename-one")), season=1, episode=1), session
+            )
+            second = await append_episode(
+                rid, NewEpisode(path=str(self._video("old2.mp4", b"rename-two")), season=1, episode=2), session
+            )
+        async with self.factory() as session:
+            preview = await rename_episode_files(rid, RenameFiles(season=1, dry_run=True), session)
+        self.assertEqual(preview["renamed"], 0)
+        self.assertTrue(all(item["changed"] for item in preview["items"]))
+        self.assertTrue(all("作品 S01E01" in item["to"] or "作品 S01E02" in item["to"] for item in preview["items"]))
+        self.assertTrue(Path(preview["items"][0]["from"]).is_file())
+
+        async with self.factory() as session:
+            result = await rename_episode_files(rid, RenameFiles(season=1), session)
+        self.assertEqual(result["renamed"], 2)
+        names = sorted(Path(item["to"]).name for item in result["items"])
+        self.assertEqual(names, ["作品 S01E01.mp4", "作品 S01E02.mp4"])
+        for item in result["items"]:
+            self.assertFalse(Path(item["from"]).exists())
+            self.assertTrue(Path(item["to"]).is_file())
+        self.assertTrue(first["id"] < second["id"])
+
+    async def test_append_and_remove_extra(self) -> None:
+        rid = await self._series()
+        async with self.factory() as session:
+            await append_episode(
+                rid, NewEpisode(path=str(self._video("ep.mp4", b"episode")), season=1, episode=1), session
+            )
+        source = self._video("extra.mkv", b"extra-bytes")
+        async with self.factory() as session:
+            created = await append_extra(rid, NewExtra(path=str(source), title="特典 1"), session)
+        self.assertGreater(created["id"], 0)
+        async with self.factory() as session:
+            row = (
+                await session.execute(
+                    text(
+                        """SELECT e.title, e.sort_index, f.role, f.path FROM extras e
+                        JOIN files f ON f.id=e.file_id WHERE e.id=:eid"""
+                    ),
+                    {"eid": created["id"]},
+                )
+            ).first()
+        self.assertEqual(row[0], "特典 1")
+        self.assertEqual(row[2], "extra")
+        self.assertTrue(Path(row[3]).is_file())
+        async with self.factory() as session:
+            await remove_extra(rid, created["id"], session)
+        async with self.factory() as session:
+            remaining = await session.scalar(text("SELECT COUNT(*) FROM extras WHERE resource_id=:rid"), {"rid": rid})
+        self.assertEqual(remaining, 0)
+        self.assertFalse(Path(row[3]).exists())
 

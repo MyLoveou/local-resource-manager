@@ -13,6 +13,10 @@
       {{ resource.title }}
     </div>
     <div class="info-panel-meta">{{ t('type' /* i18n: 类型 */) }} {{ typeLabel }}</div>
+    <div v-if="resource.type === 'novel'" class="info-panel-meta">
+      <n-button size="tiny" @click="openReader">{{ t('readNovel' /* i18n: 开始阅读 */) }}</n-button>
+    </div>
+    <GameStats v-if="resource.type === 'game' && resource.id != null" :resource-id="resource.id" />
     <div v-if="resource.storageKind === 'indexed'" class="info-panel-meta">
       {{ t('sourcePath' /* i18n: 源路径 */) }} {{ launchPathLabel }}
     </div>
@@ -200,6 +204,28 @@
         @input="onTakenAtInput"
       />
     </template>
+    <template
+      v-if="
+        isImage &&
+        (primaryFile?.dominantColor || primaryFile?.iccProfile || primaryFile?.colorSpace)
+      "
+    >
+      <div class="info-panel-label">
+        {{ t('colorProfile' /* i18n: 色彩 */) }}
+      </div>
+      <div class="info-panel-color">
+        <span
+          v-if="primaryFile?.dominantColor"
+          class="info-panel-color__swatch"
+          :style="{ backgroundColor: primaryFile.dominantColor }"
+        />
+        <span class="info-panel-color__text">
+          {{
+            [primaryFile?.iccProfile, primaryFile?.colorSpace].filter(Boolean).join(' · ') || '—'
+          }}
+        </span>
+      </div>
+    </template>
     <div class="info-panel-label">
       {{ t('toDo' /* i18n: 待办 */) }}
     </div>
@@ -288,8 +314,10 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { NButton, NCheckbox, NInput } from 'naive-ui'
 import SeasonPanel from '@/components/SeasonPanel/index.vue'
+import GameStats from '@/components/InfoPanel/GameStats.vue'
 import { resolveCardImageUrl } from '@/infrastructure/http'
 import { revealablePath } from '@/infrastructure/shell/openLibraryFile'
 import { catalogInfoboxRows, formatBytes, shown } from '@/domain/infoPanelFormat'
@@ -349,6 +377,12 @@ const emit = defineEmits<{
   'add-note': []
   'remove-note': [id: string]
 }>()
+
+const router = useRouter()
+
+function openReader(): void {
+  if (props.resource.id != null) void router.push(`/read/${props.resource.id}`)
+}
 
 const primaryFile = computed<ResourceFile | undefined>(() => {
   const files = props.resource.files ?? []
@@ -465,6 +499,27 @@ function onTakenAtInput(event: Event): void {
   margin-top: 8px;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.info-panel-color {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 24px;
+}
+
+.info-panel-color__swatch {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--sm-radius-sm);
+  border: 1px solid var(--sm-color-border);
+}
+
+.info-panel-color__text {
+  overflow-wrap: anywhere;
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
 }
 
 .info-panel-taken {

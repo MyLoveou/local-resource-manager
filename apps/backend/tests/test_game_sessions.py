@@ -1,0 +1,98 @@
+"""游戏会话：启动/心跳/停止与时长统计。"""
+
+from __future__ import annotations
+
+import sqlite3
+import tempfile
+import unittest
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from app.library.api import game_sessions
+from app.library.infrastructure.orm import FileRow, GameSessionRow, ResourceRow
+from app.shared.db.migrations import migrate
+
+
+class GameSessionTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tmp.name) / "library.db"
+        migrate_conn = sqlite3.connect(self.db_path)
+        migrate_conn.row_factory = sqlite3.Row
+        try:
+            migrate(migrate_conn)
+        finally:
+            migrate_conn.close()
+        self.engine = create_async_engine(f"sqlite+aiosqlite:///{self.db_path.as_posix()}")
+        self.factory = async_sessionmaker(self.engine, expire_on_commit=False)
+
+    async def asyncTearDown(self) -> None:
+        await self.engine.dispose()
+        self.tmp.cleanup()
+
+    async def _game(self) -> int:
+        async with self.factory() as db:
+            resource = ResourceRow(type="game", title="测试游戏")
+            db.add(resource)
+            await db.flush()
+            db.add(
+                FileRow(
+                    resource_id=resource.id,
+                    path=str(Path(self.tmp.name) / "game.exe"),
+                    role="launch",
+                    format="exe",
+                    created_at="2026-01-01T00:00:00+00:00",
+                )
+            )
+            await db.commit()
+            return resource.id
+
+    async def test_start_and_stop_records_duration(self) -> None:
+        rid = await self._game()
+        async with self.factory() as db:
+            started = await game_sessions.start_game(rid, db)
+            self.assertTrue(started.active)
+            stopped = await game_sessions.stop_game(rid, db)
+            self.assertFalse(stopped.active)
+            self.assertIsNotNone(stopped.ended_at)
+            stats = await game_sessions.game_stats(rid, db)
+            self.assertEqual(stats.session_count, 1)
+
+    async def test_heartbeat_closes_after_grace_when_process_gone(self) -> None:
+        rid = await self._game()
+        async with self.factory() as db:
+            started = await game_sessions.start_game(rid, db)
+            row = await db.get(GameSessionRow, started.id)
+            assert row is not None
+            row.started_at = (datetime.now(UTC) - timedelta(minutes=6)).isoformat(
+                timespec="seconds"
+            )
+            row.last_seen_at = (datetime.now(UTC) - timedelta(minutes=3)).isoformat(
+                timespec="seconds"
+            )
+            await db.commit()
+
+        async with self.factory() as db:
+            with patch.object(game_sessions, "_process_running", return_value=False):
+                closed = await game_sessions.heartbeat(rid, db)
+            self.assertFalse(closed.active)
+            self.assertGreaterEqual(closed.duration_seconds, 170)
+
+    async def test_rejects_non_game(self) -> None:
+        async with self.factory() as db:
+            resource = ResourceRow(type="video", title="视频")
+            db.add(resource)
+            await db.commit()
+            with self.assertRaises(HTTPException):
+                await game_sessions.start_game(resource.id, db)
+
+    def test_router_is_mounted_once_under_library(self) -> None:
+        from app.main import app
+
+        paths = app.openapi()["paths"]
+        assert "/library/resources/{rid}/game-sessions" in paths
+        assert "/library/library/resources/{rid}/game-sessions" not in paths

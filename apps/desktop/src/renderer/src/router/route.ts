@@ -149,6 +149,22 @@ export const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/authors',
+    name: 'Authors',
+    component: () => import('@/views/Authors/index.vue'),
+    meta: {
+      title: t('authors' /* i18n: 作者 */),
+      icon: 'account-edit',
+      menuGroup: 'organize',
+    },
+  },
+  {
+    path: '/authors/:name',
+    name: 'AuthorDetail',
+    component: () => import('@/views/AuthorDetail/index.vue'),
+    meta: { title: t('authors' /* i18n: 作者 */), hideMenu: true },
+  },
+  {
     path: '/characters',
     name: 'Characters',
     component: () => import('@/views/Characters/index.vue'),
@@ -191,6 +207,26 @@ export const routes: RouteRecordRaw[] = [
     meta: {
       title: t('aiCenter' /* i18n: AI 中心 */),
       icon: 'robot',
+      menuGroup: 'tools',
+    },
+  },
+  {
+    path: '/following',
+    name: 'Following',
+    component: () => import('@/views/Following/index.vue'),
+    meta: {
+      title: t('following' /* i18n: 追更提醒 */),
+      icon: 'bell-outline',
+      menuGroup: 'tools',
+    },
+  },
+  {
+    path: '/health',
+    name: 'Health',
+    component: () => import('@/views/Health/index.vue'),
+    meta: {
+      title: t('libraryHealth' /* i18n: 库健康 */),
+      icon: 'heart-pulse',
       menuGroup: 'tools',
     },
   },
@@ -240,6 +276,33 @@ export const routes: RouteRecordRaw[] = [
     },
   },
   ...legacyTypeRoutes,
+  {
+    path: '/read/:id',
+    name: 'NovelReader',
+    component: () => import('@/views/NovelReader/index.vue'),
+    meta: {
+      title: t('novelReader' /* i18n: 阅读 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/franchises',
+    name: 'Franchises',
+    component: () => import('@/views/Franchises/index.vue'),
+    meta: {
+      title: t('franchises' /* i18n: 系列 */),
+      icon: 'movie-open',
+    },
+  },
+  {
+    path: '/franchises/:id',
+    name: 'FranchiseDetail',
+    component: () => import('@/views/FranchiseDetail/index.vue'),
+    meta: {
+      title: t('franchises' /* i18n: 系列 */),
+      hideMenu: true,
+    },
+  },
   {
     path: '/collections',
     name: 'Collections',

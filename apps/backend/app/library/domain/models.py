@@ -18,6 +18,7 @@ class ResourceType(str, Enum):
 
     IMAGE = "image"
     VIDEO = "video"
+    MOVIE = "movie"
     ANIME = "anime"
     AV = "av"
     AUDIO = "audio"
@@ -58,6 +59,8 @@ class SeriesEpisode(ApiModel):
     has_cover: bool = False
     # 是否有可播放的字幕轨
     has_subtitles: bool = False
+    # 该集字幕组（覆盖作品默认；空则沿用默认）
+    subtitle_group: str | None = None
 
 
 class WorkCatalog(ApiModel):
@@ -108,6 +111,7 @@ class SeriesExtra(ApiModel):
 class PersonBrief(ApiModel):
     id: int
     name: str
+    role: str | None = None
 
 
 class Person(ApiModel):
@@ -244,6 +248,9 @@ class ResourceFile(ApiModel):
     exif_iso: int | None = None
     exif_aperture: str | None = None  # 如 f/2.8
     exif_shutter: str | None = None  # 如 1/125
+    icc_profile: str | None = None  # ICC 描述（如 Display P3）
+    color_space: str | None = None  # Pillow mode，如 RGB/CMYK/L
+    dominant_color: str | None = None  # 主色 #rrggbb
     created_at: datetime | None = None
 
     @property
@@ -361,6 +368,31 @@ class SourceKind(str, Enum):
 
     FILE = "file"
     DIRECTORY = "directory"
+
+
+class FranchiseItem(ApiModel):
+    """通用系列成员：resourceId 引用 + 手动顺序 + 备注。"""
+
+    resource_id: int
+    title: str
+    type: ResourceType
+    cover_path: str | None = None
+    position: int = 0
+    note: str | None = None
+
+
+class Franchise(ApiModel):
+    """通用系列：用户手动把作品组成一个系列（跨类型、可排序，与番剧季/集无关）。"""
+
+    id: int | None = None
+    name: str
+    description: str | None = None
+    cover_file_id: int | None = None
+    cover_path: str | None = None
+    member_count: int = 0  # active 成员数，列表展示用
+    items: list[FranchiseItem] = Field(default_factory=list)
+    created_at: str | None = None
+    updated_at: str | None = None
 
 
 HIDDEN_NAME_PREFIX = "."

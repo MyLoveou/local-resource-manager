@@ -102,7 +102,7 @@ async def _apply_ingest_cover_inner(
             resources, resource, package, sidecar, COVER_ORIGIN_FOLDER, role_paths=role_paths
         )
         return
-    if type_ in {ResourceType.VIDEO} and video_path is not None:
+    if type_ in {ResourceType.VIDEO, ResourceType.MOVIE} and video_path is not None:
         await _attach_frame(resources, resource, package, role_paths, video_path, video_duration)
         return
     if type_ in {ResourceType.ANIME, ResourceType.AV} and episode_path is not None:

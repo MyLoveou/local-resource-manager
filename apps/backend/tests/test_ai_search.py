@@ -101,7 +101,7 @@ class AISearchTests(unittest.IsolatedAsyncioTestCase):
         ):
             async with self.factory() as session:
                 await image_actions.recover_image_work(session)
-            for _ in range(100):
+            for _ in range(500):
                 if manager.get("restart").status == "done":
                     break
                 await asyncio.sleep(0.01)

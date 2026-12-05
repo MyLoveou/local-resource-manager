@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import shutil
@@ -40,6 +41,39 @@ class ProbeFields:
     exif_iso: int | None = None
     exif_aperture: str | None = None
     exif_shutter: str | None = None
+    icc_profile: str | None = None
+    color_space: str | None = None
+    dominant_color: str | None = None
+
+
+def _image_color_fields(image: object) -> tuple[str | None, str | None, str | None]:
+    """ICC 描述、色彩空间与主色；失败不抛。"""
+    icc: str | None = None
+    color_space: str | None = None
+    dominant: str | None = None
+    try:
+        from PIL import ImageCms
+
+        raw = getattr(image, "info", {}).get("icc_profile")
+        if raw:
+            profile = ImageCms.ImageCmsProfile(io.BytesIO(raw))
+            description = ImageCms.getProfileDescription(profile).strip()
+            icc = description or None
+    except Exception:
+        icc = None
+    try:
+        color_space = str(getattr(image, "mode", "") or "") or None
+    except Exception:
+        color_space = None
+    try:
+        small = image.convert("RGB")  # type: ignore[attr-defined]
+        small.thumbnail((64, 64))
+        quantized = small.quantize(colors=1, method=2)
+        red, green, blue = quantized.convert("RGB").getpixel((0, 0))
+        dominant = f"#{red:02x}{green:02x}{blue:02x}"
+    except Exception:
+        dominant = None
+    return icc, color_space, dominant
 
 
 def _parse_frame_rate(raw: str | None) -> float | None:
@@ -277,6 +311,7 @@ def probe_image(path: Path) -> ProbeFields:
             camera, lens, iso, aperture, shutter = _exif_camera_fields(image)
             oriented = ImageOps.exif_transpose(image)
             width, height = oriented.size
+            icc, color_space, dominant = _image_color_fields(oriented)
         return ProbeFields(
             width=width,
             height=height,
@@ -288,6 +323,9 @@ def probe_image(path: Path) -> ProbeFields:
             exif_iso=iso,
             exif_aperture=aperture,
             exif_shutter=shutter,
+            icc_profile=icc,
+            color_space=color_space,
+            dominant_color=dominant,
         )
     except Exception as exc:
         logger.warning("图片探测失败 %s: %s", path, exc)

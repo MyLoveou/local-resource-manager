@@ -64,6 +64,10 @@
           :person-options="personOptions"
           :person-ids="personIds"
           :person-busy="personBusy"
+          :person-roles="personRoles"
+          :role-busy="roleBusy"
+          :resource-type="resource?.type"
+          @update:person-role="setRole"
           @update:rating="draft.ratingStars = $event"
           @update:category-ids="draft.categoryIds = $event"
           @update:tag-input="draft.tagInput = $event"
@@ -221,10 +225,13 @@ const {
   characterOptions,
   personBusy,
   personOptions,
+  personRoles,
+  roleBusy,
   characterIds,
   personIds,
   loadCharacterOptions,
   loadPersonOptions,
+  setRole,
   updatePersons,
   updateCharacters,
 } = useInfoPanelRelations({ captureSelection, resource })

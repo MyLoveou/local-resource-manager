@@ -232,6 +232,7 @@ async def _append_events(
 HANDLERS: dict[ResourceType, WatchHandler] = {
     ResourceType.IMAGE: _import_files,
     ResourceType.VIDEO: _import_files,
+    ResourceType.MOVIE: _import_files,
     ResourceType.AUDIO: _import_files,
     ResourceType.NOVEL: _import_files,
     ResourceType.COMIC: _import_files,

@@ -4,6 +4,8 @@
  */
 export { default as client } from './client'
 export { getOverview } from './overview'
+export { getLibraryHealth } from './health'
+export type { HealthReport, HealthCheck, HealthSample } from './health'
 export { getHome } from './home'
 export {
   listCharacters,
@@ -23,6 +25,7 @@ export {
   deletePerson,
   mergePerson,
   getPersonCharacters,
+  setPersonRole,
 } from './persons'
 export { getCategoryTree, createCategory, patchCategory, deleteCategory } from './categories'
 export {
