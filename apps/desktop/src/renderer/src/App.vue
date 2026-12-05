@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { NConfigProvider, NMessageProvider, darkTheme } from 'naive-ui'
 import MenuBar from '@/ui/layouts/MenuBar/index.vue'
@@ -13,6 +13,8 @@ import AudioPlayerOverlay from '@/components/AudioPlayerOverlay/index.vue'
 import ModelPreviewOverlay from '@/components/ModelPreviewOverlay/index.vue'
 import SuggestionBadge from '@/components/SuggestionBadge/index.vue'
 import { menuFromCapabilities } from '@/domain/menu'
+import { usePrivacyStore } from '@/application/stores/privacy'
+import { useSectionVisibilityStore } from '@/application/stores/sectionVisibility'
 import { useThemeStore } from '@/application/stores/theme'
 import { readNaiveOverrides } from '@/ui/theme/applyTheme'
 import { useWatchAutoRefresh } from '@/hooks/useWatchAutoRefresh'
@@ -22,8 +24,39 @@ const route = useRoute()
 const readerOnly = computed(() => route.path.startsWith('/read/') && route.query.reader === '1')
 // 通过路由参数匹配是否显示元数据面板
 const showInspector = computed(() => !route.path.startsWith('/prompts'))
-// 读取菜单项
-const menuItems = computed(() => menuFromCapabilities())
+const sectionVisibility = useSectionVisibilityStore()
+const privacy = usePrivacyStore()
+// 读取菜单项（分区隐藏与隐私库解锁态都会改变入口）
+const menuItems = computed(() =>
+  menuFromCapabilities({
+    hiddenSections: sectionVisibility.hiddenSections,
+    privacyUnlocked: privacy.unlocked,
+  }),
+)
+// 启动时同步一次隐私库状态：后端重启即回到锁定态
+let unbindPrivacyAutoLock: (() => void) | undefined
+onMounted(() => {
+  void privacy.refresh()
+  unbindPrivacyAutoLock = privacy.bindAutoLock()
+})
+// 解锁态每分钟同步一次：后端空闲超时会自动锁定，界面要跟着回到解锁表单
+let privacyTimer: number | undefined
+watch(
+  () => privacy.unlocked,
+  (unlocked) => {
+    if (privacyTimer !== undefined) window.clearInterval(privacyTimer)
+    if (unlocked) {
+      privacyTimer = window.setInterval(() => void privacy.refresh(), 60_000)
+    } else {
+      privacyTimer = undefined
+    }
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  unbindPrivacyAutoLock?.()
+  if (privacyTimer !== undefined) window.clearInterval(privacyTimer)
+})
 // 获取主题
 const theme = useThemeStore()
 const naiveTheme = computed(() =>

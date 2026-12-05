@@ -11,7 +11,16 @@ from app.library.infrastructure.orm import (
     ResourceCharacterRow, ResourcePersonRow, ResourceRow, ResourceTagRow, SeasonRow, TagRow,
 )
 
+from app.library.infrastructure.privacy_gate import is_unlocked
+
 PHOTO_VIEW_TYPE_VALUES = tuple(type_.value for type_ in PHOTO_VIEW_TYPES)
+
+
+def apply_privacy(stmt):
+    """锁定态排除隐私资源；解锁态原样返回，让隐藏内容回到原库。"""
+    if is_unlocked():
+        return stmt
+    return stmt.where(ResourceRow.private == 0)
 
 # FTS5 external-content index over resources (migration 0050). The trigram
 # tokenizer indexes 3-char sliding windows, so only queries with >=3 chars can
@@ -239,7 +248,12 @@ def filter_resources(
     max_lng: float | None = None,
     character_ids: list[int] | None = None,
     person_ids: list[int] | None = None,
+    private: bool = False,
 ):
+    if private:
+        stmt = stmt.where(ResourceRow.private == 1)
+    else:
+        stmt = apply_privacy(stmt)
     if type_ is not None:
         stmt = stmt.where(ResourceRow.type == type_.value)
     if timeline_media:

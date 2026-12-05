@@ -4,7 +4,6 @@ import {
   registerDesktopBehavior,
   showDesktopWindow,
 } from './infrastructure/desktopBehavior'
-import { registerVault } from './infrastructure/vaultIpc'
 import { t } from './i18n'
 import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron'
 import { basename, isAbsolute, join } from 'path'
@@ -338,7 +337,6 @@ function registerReaderIpc(): void {
   })
 }
 
-let lockVault: (() => void) | undefined
 function createWindow(): void {
   const win = new BrowserWindow({
     show: !hideOnLogin(),
@@ -362,11 +360,6 @@ function createWindow(): void {
   attachDesktopWindow(win)
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
-  win.on('hide', () => lockVault?.())
-  win.on('closed', () => lockVault?.())
-  win.webContents.on('did-start-navigation', (_event, _url, inPlace, mainFrame) => {
-    if (mainFrame && !inPlace) lockVault?.()
-  })
   Menu.setApplicationMenu(null)
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
@@ -380,7 +373,6 @@ else app.on('second-instance', showDesktopWindow)
 app.whenReady().then(async () => {
   if (!primaryInstance) return
   registerDesktopBehavior()
-  lockVault = registerVault()
   registerDialogIpc()
   registerShellOpenIpc()
   registerReaderIpc()

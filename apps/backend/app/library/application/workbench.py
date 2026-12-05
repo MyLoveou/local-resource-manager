@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.infrastructure.repositories import ResourceRepository
 from app.library.infrastructure.orm import ConsumptionEventRow, FileRow, ResourceRow, ResourceTodoRow
+from app.library.infrastructure.resource_query import apply_privacy
 from app.settings.domain.constants import KEY_CONSUME, KEY_SYSTEM
 from app.settings.infrastructure.settings_repo import SettingsRepository
 from app.library.domain.media_types import FILE_ROLE_PRIMARY
@@ -187,7 +188,7 @@ async def active_work(session: AsyncSession, limit: int = 10) -> list[Resource]:
     cutoff = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
     open_ids = select(ResourceTodoRow.resource_id).where(ResourceTodoRow.done == 0)
     recent_open = select(ConsumptionEventRow.resource_id).where(ConsumptionEventRow.created_at >= cutoff)
-    stmt = (
+    stmt = apply_privacy(
         select(ResourceRow)
         .where(
             ResourceRow.type == ResourceType.WORK_DIRECTORY.value,
@@ -223,11 +224,12 @@ async def recent_game_launches(session: AsyncSession):
         .group_by(ResourceRow.id, ResourceRow.title)
         .order_by(latest.desc(), func.max(ConsumptionEventRow.id).desc()).limit(20)
     )
+    query = apply_privacy(query)
     return (await session.execute(query)).mappings().all()
 
 
 async def recent_consumption(session: AsyncSession, limit: int = 10) -> list[dict]:
-    stmt = (
+    stmt = apply_privacy(
         select(ConsumptionEventRow, ResourceRow)
         .join(ResourceRow, ResourceRow.id == ConsumptionEventRow.resource_id)
         .order_by(ConsumptionEventRow.id.desc())

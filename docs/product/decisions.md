@@ -7,6 +7,24 @@
 
 ## 有效决策
 
+### D-20261205-24 · 分区可见性从编译期常量改为设置页开关
+
+- 日期：2026-12-05
+- 问题：`HIDDEN_SECTIONS` 是写死的 TS 常量，隐藏哪些资源类型只能改代码再重启，用户没法自己关掉用不到的类型。
+- 结论：改为界面持久化 store `sectionVisibility`（localStorage 存 `hiddenTypes`，默认仍是 `av/comic/game/model`）；设置弹窗新增「界面」标签，逐类型开关 + 恢复默认；菜单、路由守卫、类型页、首页概览卡、导入向导统一读这个 store，`domain/visibility.ts` 只留纯谓词 `isSectionHidden(path, hiddenSections)`。
+- 落点：`application/stores/sectionVisibility.ts`、`components/SettingsModal/InterfaceSettingsPanel.vue`、`domain/menu.ts`、`router/index.ts`、`hooks/useLibraryWorkspace.ts`、`hooks/useHomeOverview.ts`、`components/ImportWizard`。
+- 证据：`typecheck`/`lint`/`desktop test` 通过；`i18n:auto` 已同步。
+- 未做：不动后端/DB；能力表 `planned` 状态仍然决定类型不可用。
+
+### D-20261205-23 · 隐私库改为「隐藏已导入资源」+ 后端密码闸门
+
+- 日期：2026-12-05
+- 问题：原隐私库是独立的加密副本库（Electron 侧 scrypt + AES-GCM 文件），资源要再导入一份、解锁后也只能在隐私页看；用户要的是「把库里已有的东西藏起来，解锁后回原来的库看」。
+- 结论：删掉整条加密副本链路（`privateVault.ts` / `vaultIpc.ts` / preload `vault` / 主进程锁定钩子）；资源加 `private` 标志（迁移 0064，合并后避开 0061 冲突），密码只存 scrypt 派生值到 settings KV `privacy`；锁定态下列表/统计/作者/人物/AI 检索/合集成员统一 `private = 0`，解锁态不过滤；新增 `/library/privacy`（state、password、unlock、lock、resources），批量动作加 `hide`/`unhide`，复用批量栏。
+- 落点：`0064_private_resources.sql`、`infrastructure/privacy_gate.py`、`application/privacy.py`、`api/privacy.py`、`resource_query.apply_privacy`、`use_cases.batch`、`views/Vault`、`ToolBar/BatchBar`、`stores/privacy.ts`。
+- 证据：`test_privacy_vault.py` 11 passed；类型重新生成后 `typecheck`/`lint`/`desktop test` 通过。
+- 未做：解锁态只在后端进程内，后端重启即回锁定；没有多用户/远程解锁。
+
 ### D-20261205-22 · 小说原生阅读、双模式与清理规则集
 
 - 日期：2026-12-05

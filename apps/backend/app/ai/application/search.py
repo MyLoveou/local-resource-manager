@@ -28,6 +28,7 @@ from app.ai.infrastructure.runtime import runtime
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
 from app.library.infrastructure.orm import FileRow, ResourceRow
 from app.library.infrastructure.repositories import ResourceRepository
+from app.library.infrastructure.resource_query import apply_privacy
 from app.shared.config import settings
 from app.shared.log import operations_logger
 
@@ -290,9 +291,11 @@ class SearchMixin:
         active_ids = set(
             (
                 await self.session.execute(
-                    select(ResourceRow.id).where(
-                        ResourceRow.type == ResourceType.IMAGE.value,
-                        ResourceRow.status == ResourceStatus.ACTIVE.value,
+                    apply_privacy(
+                        select(ResourceRow.id).where(
+                            ResourceRow.type == ResourceType.IMAGE.value,
+                            ResourceRow.status == ResourceStatus.ACTIVE.value,
+                        )
                     )
                 )
             ).scalars()
@@ -527,9 +530,11 @@ class SearchMixin:
         active_ids = set(
             (
                 await self.session.execute(
-                    select(ResourceRow.id).where(
-                        ResourceRow.type == ResourceType.IMAGE.value,
-                        ResourceRow.status == ResourceStatus.ACTIVE.value,
+                    apply_privacy(
+                        select(ResourceRow.id).where(
+                            ResourceRow.type == ResourceType.IMAGE.value,
+                            ResourceRow.status == ResourceStatus.ACTIVE.value,
+                        )
                     )
                 )
             ).scalars()
@@ -783,9 +788,11 @@ class SearchMixin:
         active_ids = set(
             (
                 await self.session.execute(
-                    select(ResourceRow.id).where(
-                        ResourceRow.type == ResourceType.IMAGE.value,
-                        ResourceRow.status == ResourceStatus.ACTIVE.value,
+                    apply_privacy(
+                        select(ResourceRow.id).where(
+                            ResourceRow.type == ResourceType.IMAGE.value,
+                            ResourceRow.status == ResourceStatus.ACTIVE.value,
+                        )
                     )
                 )
             ).scalars()

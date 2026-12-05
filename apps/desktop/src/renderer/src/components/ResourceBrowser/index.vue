@@ -72,7 +72,7 @@ import BrowseControls from '@/components/BrowseControls/index.vue'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useViewOptionsStore } from '@/application/stores/viewOptions'
 import { useResourcePage } from '@/hooks/useResourcePage'
-import { collectTrashedIds, useResourceHandle } from '@/hooks/useResourceHandle'
+import { collectPrivateIds, collectTrashedIds, useResourceHandle } from '@/hooks/useResourceHandle'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore, type LibraryInvalidation } from '@/application/stores/library'
 import { useShellBatchStore } from '@/application/stores/shellBatch'
@@ -110,8 +110,11 @@ const props = defineProps<{
   categoryIdsOverride?: number[]
   ignoreUncategorized?: boolean
   tagIdsOverride?: number[]
+  /** 只浏览隐私库内容（需解锁态；批量操作为取消隐藏） */
+  private?: boolean
 }>()
 const isTrash = computed(() => props.status === 'trashed')
+const isPrivate = computed(() => props.private === true)
 const selection = useSelectionStore()
 const library = useLibraryStore()
 const shellBatch = useShellBatchStore()
@@ -151,6 +154,7 @@ const { items, total, hasMore, loading, loadingMore, error, reset, loadMore } = 
   untimed: () => props.untimed ?? false,
   timelineVisible: () => (props.timelineVisible === true ? true : undefined),
   timelineMedia: () => props.timelineMedia ?? false,
+  private: () => props.private === true,
 })
 const { batchResources } = useResourceHandle()
 const imageViewer = useImageViewerStore()
@@ -286,6 +290,10 @@ async function runBatch(
     if (action === 'trash' || action === 'restore' || action === 'purge') {
       scope.collections = true
     }
+    if (action === 'hide' || action === 'unhide') {
+      scope.collections = true
+      scope.categories = props.type ? [props.type] : true
+    }
     library.invalidate(scope)
     if (!shellBatch.isLive(live)) return false
     if (action === 'add_tags') {
@@ -325,6 +333,10 @@ async function selectAllTrash(): Promise<void> {
   const ids = await collectTrashedIds(BATCH_LIMIT)
   selection.setSelection(ids)
 }
+/** 隐私库内全选：跨页收集已隐藏资源，锁定态取不到（query 会 403/409）。 */
+async function selectAllPrivate(): Promise<void> {
+  selection.setSelection(await collectPrivateIds(BATCH_LIMIT))
+}
 async function emptyTrash(): Promise<void> {
   const live = shellBatch.ticket()
   batchBusy.value = true
@@ -359,12 +371,12 @@ async function emptyTrash(): Promise<void> {
   }
 }
 watch(
-  [isTrash, total],
+  [isTrash, isPrivate, total],
   () => {
     shellBatch.bind({
-      context: isTrash.value ? 'trash' : 'browse',
+      context: isPrivate.value ? 'private' : isTrash.value ? 'trash' : 'browse',
       emptyTrash,
-      selectAll: selectAllTrash,
+      selectAll: isPrivate.value ? selectAllPrivate : selectAllTrash,
       runBatch,
     })
     shellBatch.setTotal(total.value)

@@ -11,6 +11,7 @@ from app.library.infrastructure.orm import (
     SeasonRow,
 )
 from app.shared.db.db import get_session
+from app.library.infrastructure.resource_query import apply_privacy
 from app.shared.models import ApiModel
 
 router = APIRouter(tags=["library-health"])
@@ -39,7 +40,7 @@ class HealthReport(ApiModel):
 
 
 def _base(type_: ResourceType | None):
-    stmt = select(ResourceRow.id, ResourceRow.type, ResourceRow.title)
+    stmt = apply_privacy(select(ResourceRow.id, ResourceRow.type, ResourceRow.title))
     if type_ is not None:
         stmt = stmt.where(ResourceRow.type == type_.value)
     return stmt
@@ -51,7 +52,7 @@ async def _check(
     where,
     type_: ResourceType | None,
 ) -> HealthCheck:
-    count_stmt = select(func.count()).select_from(ResourceRow).where(where)
+    count_stmt = apply_privacy(select(func.count()).select_from(ResourceRow).where(where))
     if type_ is not None:
         count_stmt = count_stmt.where(ResourceRow.type == type_.value)
     count = await session.scalar(count_stmt)
@@ -92,9 +93,11 @@ async def health_report(
     )
 
     total = await session.scalar(
-        select(func.count())
-        .select_from(ResourceRow)
-        .where(active, *([ResourceRow.type == type_.value] if type_ else []))
+        apply_privacy(
+            select(func.count())
+            .select_from(ResourceRow)
+            .where(active, *([ResourceRow.type == type_.value] if type_ else []))
+        )
     )
     checks = [
         await _check(session, "missingFiles", missing_files, type_),

@@ -15,9 +15,16 @@ export interface MenuItem {
 
 /**
  * 类型优先的侧栏：资源库按类型平铺，跨类型能力只剩合集/搜索/回收站，
- * AI 与提示词作为工具域。类型是否可点由能力表的 status 决定。
+ * AI 与提示词作为工具域。类型是否可点由能力表的 status 决定；
+ * 分区隐藏清单与隐私库解锁态由调用方（App.vue 的 store）注入。
  */
-export function menuFromCapabilities(): MenuItem[] {
+export interface MenuContext {
+  hiddenSections?: readonly string[]
+  privacyUnlocked?: boolean
+}
+
+export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
+  const hiddenSections = context.hiddenSections ?? []
   return [
     {
       key: '/',
@@ -37,7 +44,7 @@ export function menuFromCapabilities(): MenuItem[] {
         icon: profile.routeIcon,
         disabled:
           capabilityFor(profile.type)?.status === 'planned' ||
-          isSectionHidden(`/library/${profile.type}`),
+          isSectionHidden(`/library/${profile.type}`, hiddenSections),
       })),
     },
     {
@@ -57,8 +64,10 @@ export function menuFromCapabilities(): MenuItem[] {
         },
         {
           key: '/vault',
-          label: t('privateVault' /* i18n: 隐私库 */),
-          icon: 'lock-outline',
+          label: context.privacyUnlocked
+            ? `${t('privateVault' /* i18n: 隐私库 */)} · ${t('unlocked' /* i18n: 已解锁 */)}`
+            : t('privateVault' /* i18n: 隐私库 */),
+          icon: context.privacyUnlocked ? 'lock-open-variant' : 'lock-outline',
         },
         {
           key: '/bookmarks',

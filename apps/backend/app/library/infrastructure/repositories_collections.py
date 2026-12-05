@@ -16,6 +16,7 @@ from app.library.infrastructure.orm import (
 )
 from app.library.infrastructure.repositories_common import _orm_to_resource
 from app.library.infrastructure.repositories_resources import ResourceRepository
+from app.library.infrastructure.resource_query import apply_privacy
 from app.shared.utils.time import db_now
 
 
@@ -170,11 +171,13 @@ class CollectionRepository:
 
     async def members(self, collection_id: int) -> list[Resource]:
         rows = (await self._session.execute(
-            select(ResourceRow)
-            .join(CollectionItemRow, CollectionItemRow.resource_id == ResourceRow.id)
-            .where(CollectionItemRow.collection_id == collection_id,
-                   ResourceRow.status == ResourceStatus.ACTIVE.value)
-            .order_by(CollectionItemRow.position)
+            apply_privacy(
+                select(ResourceRow)
+                .join(CollectionItemRow, CollectionItemRow.resource_id == ResourceRow.id)
+                .where(CollectionItemRow.collection_id == collection_id,
+                       ResourceRow.status == ResourceStatus.ACTIVE.value)
+                .order_by(CollectionItemRow.position)
+            )
         )).scalars().all()
         resources = [_orm_to_resource(row) for row in rows]
         await ResourceRepository(self._session).attach_categories(resources)

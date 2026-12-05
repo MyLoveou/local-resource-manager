@@ -99,6 +99,13 @@ export type {
 export type { ImportCreate, ImportJob, ImportJobCreated, ImportSourceKind } from './imports'
 export { getSettings, patchScrapeSettings, backupLibrary, prepareRestore } from './settings'
 export {
+  getPrivacyState,
+  setPrivacyPassword,
+  unlockPrivacy,
+  lockPrivacy,
+  type PrivacyState,
+} from './privacy'
+export {
   createScrapeJob,
   getScrapeJob,
   listScrapeCandidates,
