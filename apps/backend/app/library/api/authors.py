@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.domain.models import ResourceType
 from app.library.infrastructure.orm import ResourceRow
+from app.library.infrastructure.resource_query import apply_privacy
 from app.shared.db.db import get_session
 
 router = APIRouter(tags=["library-authors"])
@@ -59,6 +60,7 @@ async def list_authors(
         .order_by(func.count(ResourceRow.id).desc(), ResourceRow.author)
         .limit(500)
     )
+    stmt = apply_privacy(stmt)
     if type_ is not None:
         stmt = stmt.where(ResourceRow.type == type_.value)
     if q and q.strip():
@@ -86,6 +88,7 @@ async def get_author(
         )
         .order_by(ResourceRow.type, ResourceRow.title, ResourceRow.id)
     )
+    stmt = apply_privacy(stmt)
     rows = (await session.execute(stmt)).all()
     if not rows:
         raise HTTPException(status_code=404, detail="author not found")

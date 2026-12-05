@@ -10,11 +10,11 @@ import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useCategoryTreeStore } from '@/application/stores/categoryTree'
 import { useLibraryStore } from '@/application/stores/library'
 import { useSelectionStore } from '@/application/stores/selection'
+import { useSectionVisibilityStore } from '@/application/stores/sectionVisibility'
 import { profileFor } from '@/domain'
 import type { ResourceType } from '@/domain'
 import { capabilityFor } from '@/domain/capabilities'
 import type { TypeNavKey } from '@/domain/capabilities'
-import { isSectionHidden } from '@/domain/visibility'
 import { t } from '@/i18n'
 
 export function useLibraryWorkspace() {
@@ -24,6 +24,7 @@ export function useLibraryWorkspace() {
   const categoryStore = useCategoryTreeStore()
   const library = useLibraryStore()
   const selection = useSelectionStore()
+  const sectionVisibility = useSectionVisibilityStore()
   const manageOpen = ref(false)
   const manageParentId = ref<number | null>(null)
   let hydrating = false
@@ -53,7 +54,7 @@ export function useLibraryWorkspace() {
   }
   function applyQuery(): void {
     const profile = profileFor(type.value)
-    if (!profile || isSectionHidden(profile.routePath)) {
+    if (!profile || sectionVisibility.isPathHidden(profile.routePath)) {
       void router.replace('/')
       return
     }

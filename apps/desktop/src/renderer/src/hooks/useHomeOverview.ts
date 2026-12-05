@@ -19,7 +19,7 @@ import { formatDuration } from '@/domain/format'
 import { typeMap } from '@/utils/typeMap'
 import { useLibraryStore } from '@/application/stores/library'
 import { notify } from '@/application/notify'
-import { isSectionHidden } from '@/domain/visibility'
+import { useSectionVisibilityStore } from '@/application/stores/sectionVisibility'
 import { t } from '@/i18n'
 
 export function useHomeOverview() {
@@ -33,6 +33,7 @@ export function useHomeOverview() {
   const overviewData = ref<HomeSummary | null>(null)
   const resumeList = ref<ResumeItem[]>([])
   const router = useRouter()
+  const sectionVisibility = useSectionVisibilityStore()
   const activeWork = computed(() => overviewData.value?.activeWork ?? [])
   const recentConsumption = computed(() => overviewData.value?.recentConsumption ?? [])
   const recent = computed(() => overviewData.value?.recent ?? [])
@@ -44,7 +45,7 @@ export function useHomeOverview() {
         // 工作目录不计入资源库类型卡片：点击无对应资源库页面，改由「进行中的工作」打开
         if (type === 'work_directory') return false
         const path = profileFor(type as ResourceType)?.routePath
-        return !path || !isSectionHidden(path)
+        return !path || !sectionVisibility.isPathHidden(path)
       })
       .map(([type, count]) => ({
         type,

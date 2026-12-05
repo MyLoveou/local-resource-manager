@@ -1,7 +1,4 @@
 import { expect } from '@playwright/test'
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { test } from './fixtures'
 
 test('private vault, bookmarks, prompts, game history and tray use the desktop entry points', async ({
@@ -11,32 +8,16 @@ test('private vault, bookmarks, prompts, game history and tray use the desktop e
 }) => {
   const menu = page.locator('.menu-bar')
   await menu.getByText('隐私库', { exact: true }).click()
-  await page.getByPlaceholder('隐私库密码', { exact: true }).fill('test-passphrase')
+  await page.getByPlaceholder('密码', { exact: true }).fill('test-passphrase')
   await page.getByPlaceholder('再次输入密码').fill('test-passphrase')
-  await page.getByRole('button', { name: /创建隐私库/ }).click()
+  await page.getByRole('button', { name: '设置密码并解锁' }).click()
   await expect(page.getByRole('button', { name: '立即锁定' })).toBeVisible()
-  const directory = await mkdtemp(join(tmpdir(), 'sm-ui-vault-'))
-  try {
-    const source = join(directory, 'example.txt'),
-      target = join(directory, 'restored.txt')
-    await writeFile(source, 'vault test data')
-    await electronApp.evaluate(
-      ({ dialog }, { source, target }) => {
-        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [source] })
-        dialog.showSaveDialog = async () => ({ canceled: false, filePath: target })
-      },
-      { source, target },
-    )
-    await page.getByRole('button', { name: '导入文件副本' }).click()
-    await expect(page.getByText(/example\.txt/)).toBeVisible()
-    await page.getByRole('button', { name: '导出明文副本' }).click()
-    await expect.poll(() => readFile(target, 'utf8').catch(() => null)).toBe('vault test data')
-    expect(await readFile(source, 'utf8')).toBe('vault test data')
-  } finally {
-    await rm(directory, { recursive: true, force: true })
-  }
+  await page.getByRole('button', { name: '立即锁定' }).click()
+  await expect(page.getByRole('button', { name: '解锁', exact: true })).toBeVisible()
+  await page.getByPlaceholder('密码', { exact: true }).fill('test-passphrase')
+  await page.getByRole('button', { name: '解锁', exact: true }).click()
+  await expect(page.getByRole('button', { name: '立即锁定' })).toBeVisible()
   await menu.getByText('书签管理', { exact: true }).click()
-  await expect.poll(() => page.evaluate(() => window.electron.vault.state())).toBe('locked')
   await page.getByRole('button', { name: '添加书签' }).click()
   await page.getByPlaceholder('标题', { exact: true }).fill('SQLite docs')
   await page.getByPlaceholder('https://…').fill('https://sqlite.org')

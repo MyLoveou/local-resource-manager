@@ -51,6 +51,9 @@
           <section v-show="activeTab === 'assistant'" class="set-pane">
             <AssistantSettingsPanel />
           </section>
+          <section v-show="activeTab === 'interface'" class="set-pane">
+            <InterfaceSettingsPanel />
+          </section>
           <section v-show="activeTab === 'system'" class="set-pane">
             <SystemPathsPanel :view="view" @update:view="view = $event" />
           </section>
@@ -177,8 +180,17 @@ import AssistantSettingsPanel from './AssistantSettingsPanel.vue'
 import ScrapeSettingsPanel from './ScrapeSettingsPanel.vue'
 import ConsumeSettingsPanel from './ConsumeSettingsPanel.vue'
 import WatchSettingsPanel from './WatchSettingsPanel.vue'
+import InterfaceSettingsPanel from './InterfaceSettingsPanel.vue'
 
-type Tab = 'scrape' | 'assistant' | 'system' | 'consume' | 'watch' | 'parse' | 'update'
+type Tab =
+  | 'scrape'
+  | 'assistant'
+  | 'interface'
+  | 'system'
+  | 'consume'
+  | 'watch'
+  | 'parse'
+  | 'update'
 type GroupId = 'library' | 'playback' | 'assistant' | 'app'
 
 const props = defineProps<{
@@ -307,6 +319,12 @@ const sections = computed<Section[]>(() => [
     label: t('aiAssistant' /* i18n: AI 助手 */),
     desc: t('settingsAssistantDesc' /* i18n: AI 助手连接与模型 */),
     keywords: 'ai assistant model ollama openai api 助手 模型 地址',
+  },
+  {
+    id: 'interface',
+    label: t('interface' /* i18n: 界面 */),
+    desc: t('settingsInterfaceDesc' /* i18n: 资源类型与隐私入口可见性 */),
+    keywords: 'interface visibility privacy vault 界面 可见 隐私',
   },
   {
     id: 'system',

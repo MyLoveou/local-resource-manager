@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import and_, asc, delete, desc, exists, func, literal, or_, select, text
+from sqlalchemy import and_, asc, delete, desc, exists, func, literal, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.domain.media_types import (
@@ -46,8 +46,10 @@ from app.library.infrastructure.media_paths import (
 )
 from app.library.infrastructure.repositories_series import attach_series_tree
 from app.library.infrastructure.resource_query import (
-    PHOTO_VIEW_TYPE_VALUES, filter_resources, resource_keyset_clause, resource_sort_expr,
+    PHOTO_VIEW_TYPE_VALUES, apply_privacy, filter_resources, resource_keyset_clause,
+    resource_sort_expr,
 )
+from app.library.infrastructure.privacy_gate import is_unlocked
 from app.shared.media_auth import unsigned_media_path
 from app.library.infrastructure.orm import (
     CategoryRow,
@@ -354,7 +356,26 @@ class ResourceRepository(TimelineReadMixin):
         row = await self._session.get(ResourceRow, resource_id)
         if row is None:
             return None
+        if row.private and not is_unlocked():
+            return None
         return await self._hydrate(row)
+
+    async def set_private(self, ids: list[int], private: bool) -> list[int]:
+        """把资源移入（private=True）或移出隐私库；返回命中的 id。"""
+        if not ids:
+            return []
+        rows = (
+            await self._session.execute(select(ResourceRow.id).where(ResourceRow.id.in_(ids)))
+        ).scalars().all()
+        targets = [int(rid) for rid in rows]
+        if targets:
+            await self._session.execute(
+                update(ResourceRow)
+                .where(ResourceRow.id.in_(targets))
+                .values(private=1 if private else 0, updated_at=db_now())
+            )
+            await self._session.commit()
+        return targets
 
     async def count(
         self,
@@ -374,8 +395,9 @@ class ResourceRepository(TimelineReadMixin):
         map_only: bool = False,
         character_ids: list[int] | None = None,
         person_ids: list[int] | None = None,
+        private: bool = False,
     ) -> int:
-        """按 list 筛选条件统计资源数量。"""
+        """按 list 筛选条件统计资源数量；private=True 只统计隐私库内的资源。"""
         stmt = filter_resources(
             select(func.count()).select_from(ResourceRow),
             type_,
@@ -395,6 +417,7 @@ class ResourceRepository(TimelineReadMixin):
             map_only,
             character_ids,
             person_ids,
+            private=private,
         )
         total = await self._session.scalar(stmt)
         return int(total or 0)
@@ -425,6 +448,7 @@ class ResourceRepository(TimelineReadMixin):
         map_only: bool = False,
         character_ids: list[int] | None = None,
         person_ids: list[int] | None = None,
+        private: bool = False,
     ) -> list[Resource]:
         resources, _keys = await self.list_with_sort_keys(
             type_,
@@ -450,6 +474,7 @@ class ResourceRepository(TimelineReadMixin):
             map_only=map_only,
             character_ids=character_ids,
             person_ids=person_ids,
+            private=private,
         )
         return resources
 
@@ -479,6 +504,7 @@ class ResourceRepository(TimelineReadMixin):
         map_only: bool = False,
         character_ids: list[int] | None = None,
         person_ids: list[int] | None = None,
+        private: bool = False,
     ) -> tuple[list[Resource], list[str]]:
         from app.library.application.list_query import serialize_sort_value
 
@@ -488,6 +514,7 @@ class ResourceRepository(TimelineReadMixin):
             type_, status, q, tag_ids, category_id, exclude_collected,
             taken_date, untimed, timeline_visible, timeline_media,
             category_ids, uncategorized, None, map_visible, map_only, character_ids, person_ids,
+            private=private,
         )
         cursor_key = after_key
         if cursor_key is None and after_created_at is not None and sort == "createdAt":
@@ -980,7 +1007,7 @@ class ResourceRepository(TimelineReadMixin):
         """标签词表；给类型时只返回该类型 active 资源实际打过的标签（本类标签筛选）。"""
         stmt = select(TagRow).order_by(TagRow.name)
         if type_ is not None:
-            stmt = (
+            stmt = apply_privacy(
                 select(TagRow)
                 .join(ResourceTagRow, ResourceTagRow.tag_id == TagRow.id)
                 .join(ResourceRow, ResourceRow.id == ResourceTagRow.resource_id)
@@ -1078,7 +1105,7 @@ class ResourceRepository(TimelineReadMixin):
 
     async def recent(self, limit: int = 12) -> list[Resource]:
         """获取最近添加的资源。"""
-        stmt = (
+        stmt = apply_privacy(
             select(ResourceRow)
             .where(ResourceRow.status == ResourceStatus.ACTIVE.value)
             .order_by(ResourceRow.created_at.desc())
@@ -1100,7 +1127,7 @@ class ResourceRepository(TimelineReadMixin):
             ResourceType.ANIME,
             ResourceType.AV,
         ):
-            stmt = (
+            stmt = apply_privacy(
                 select(ResourceRow.id, FileRow.id)
                 .join(FileRow, FileRow.resource_id == ResourceRow.id)
                 .where(
@@ -1127,15 +1154,17 @@ class ResourceRepository(TimelineReadMixin):
         collected_ids = select(CollectionItemRow.resource_id)
         grouped = (
             await self._session.execute(
-                select(ResourceRow.status, ResourceRow.type, func.count())
-                .select_from(ResourceRow)
-                .where(
-                    or_(
-                        ResourceRow.status != ResourceStatus.ACTIVE.value,
-                        ResourceRow.id.not_in(collected_ids),
+                apply_privacy(
+                    select(ResourceRow.status, ResourceRow.type, func.count())
+                    .select_from(ResourceRow)
+                    .where(
+                        or_(
+                            ResourceRow.status != ResourceStatus.ACTIVE.value,
+                            ResourceRow.id.not_in(collected_ids),
+                        )
                     )
+                    .group_by(ResourceRow.status, ResourceRow.type)
                 )
-                .group_by(ResourceRow.status, ResourceRow.type)
             )
         ).all()
         by_type: dict[str, int] = {}
@@ -1149,7 +1178,9 @@ class ResourceRepository(TimelineReadMixin):
                 trashed_count += n
             elif status == ResourceStatus.LOST.value:
                 lost_count += n
-        active_ids = select(ResourceRow.id).where(ResourceRow.status == ResourceStatus.ACTIVE.value)
+        active_ids = apply_privacy(
+            select(ResourceRow.id).where(ResourceRow.status == ResourceStatus.ACTIVE.value)
+        )
         total_size_bytes = await self._session.scalar(
             select(func.coalesce(func.sum(FileRow.size), 0)).where(FileRow.resource_id.in_(active_ids))
         )
@@ -1184,11 +1215,13 @@ class ResourceRepository(TimelineReadMixin):
         返回条目：Resource（领域模型）或合集卡 dict（cardType=collection）。
         exclude_collected=True 时资源部分不含已归集到合集的成员。
         """
-        resource_rows = select(
-            literal("resource").label("kind"),
-            ResourceRow.id.label("rid"),
-            ResourceRow.created_at.label("ts"),
-        ).where(ResourceRow.status == ResourceStatus.ACTIVE.value)
+        resource_rows = apply_privacy(
+            select(
+                literal("resource").label("kind"),
+                ResourceRow.id.label("rid"),
+                ResourceRow.created_at.label("ts"),
+            ).where(ResourceRow.status == ResourceStatus.ACTIVE.value)
+        )
         if exclude_collected:
             resource_rows = resource_rows.where(
                 ResourceRow.id.not_in(select(CollectionItemRow.resource_id))

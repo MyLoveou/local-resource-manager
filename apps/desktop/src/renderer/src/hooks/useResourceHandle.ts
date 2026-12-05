@@ -12,6 +12,7 @@ import {
   batchResources as batchResourcesApi,
 } from '@/infrastructure/http'
 import type { Resource } from '@/domain'
+import type { ResourcePageQuery } from '@/domain/resource'
 import { isCollectionCard } from '@/domain/collection'
 import type {
   ResourcePatch,
@@ -20,12 +21,13 @@ import type {
   ResourceBatchResult,
 } from '@/infrastructure/http/resources'
 
-export async function collectTrashedIds(limit: number): Promise<number[]> {
+/** 按游标翻页收集资源 id；回收站与隐私库的「全选」都走这里。 */
+async function collectIds(filters: ResourcePageQuery): Promise<number[]> {
   const ids: number[] = []
   let afterCreatedAt: string | undefined
   let afterId: number | undefined
   for (;;) {
-    const page = await getResources({ status: 'trashed', limit, afterCreatedAt, afterId })
+    const page = await getResources({ ...filters, afterCreatedAt, afterId })
     const resources = page.items.filter((item): item is Resource => !isCollectionCard(item))
     ids.push(...resources.flatMap((item) => (item.id === undefined ? [] : [item.id])))
     if (!page.hasMore || resources.length === 0) return ids
@@ -34,6 +36,15 @@ export async function collectTrashedIds(limit: number): Promise<number[]> {
     afterId = page.nextId ?? last?.id
     if (afterId === undefined) return ids
   }
+}
+
+export function collectTrashedIds(limit: number): Promise<number[]> {
+  return collectIds({ status: 'trashed', limit })
+}
+
+/** 隐私库内「全选」：只收集已隐藏且仍在库中的资源。 */
+export function collectPrivateIds(limit: number): Promise<number[]> {
+  return collectIds({ private: true, status: 'active', limit })
 }
 
 export function useResourceHandle() {

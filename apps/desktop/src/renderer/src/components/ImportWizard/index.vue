@@ -269,6 +269,7 @@ import { getImportSettings, saveImportSettings } from '@/infrastructure/http/sug
 import { ENABLED_IMPORT_TYPES, useLibraryImport } from '@/hooks/useLibraryImport'
 import { profileFor, SourceKind } from '@/domain'
 import type { ResourceType } from '@/domain'
+import { useSectionVisibility } from '@/hooks/useSectionVisibility'
 const {
   visible,
   step,
@@ -325,9 +326,11 @@ interface ImportTypeGroup {
   label: string
   items: (typeof ENABLED_IMPORT_TYPES)[number][]
 }
+const sectionVisibility = useSectionVisibility()
 const typeGroups = computed<ImportTypeGroup[]>(() => {
   const keyword = typeQuery.value.trim().toLowerCase()
   const matched = ENABLED_IMPORT_TYPES.filter((item) => {
+    if (!sectionVisibility.isTypeVisible(item.value)) return false
     if (!keyword) return true
     const extensions = profileFor(item.value)?.extensions ?? []
     return `${item.label} ${item.value} ${extensions.join(' ')}`.toLowerCase().includes(keyword)

@@ -5,7 +5,6 @@ import { t } from '@/i18n'
  */
 import type { ResourceType } from './resource'
 import { TYPE_PROFILES, profileFor } from './libraryTypes'
-import { isSectionHidden } from './visibility'
 export {
   AUDIO_EXTENSIONS,
   DEFAULT_IMPORT_SOURCE_KIND,
@@ -41,12 +40,10 @@ export const COVER_FILE_FILTER: FileDialogFilter = RESOURCE_FILE_FILTERS.image
 export const ENABLED_IMPORT_TYPES: {
   value: ResourceType
   label: string
-}[] = TYPE_PROFILES.filter((p) => p.type !== 'work_directory' && !isSectionHidden(p.routePath)).map(
-  (p) => ({
-    value: p.type,
-    label: p.label,
-  }),
-)
+}[] = TYPE_PROFILES.filter((p) => p.type !== 'work_directory').map((p) => ({
+  value: p.type,
+  label: p.label,
+}))
 export const FILE_ROLE = {
   PRIMARY: 'primary',
   COVER: 'cover',

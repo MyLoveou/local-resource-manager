@@ -82,10 +82,17 @@ async def list_resources(
     person_ids: list[int] | None = Query(default=None, alias="personIds"),
     sort: ResourceSortField = Query(default=ResourceSortField.CREATED_AT),
     order: Literal["asc", "desc"] = Query(default="desc"),
+    private: bool = Query(default=False),
     repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
 ) -> ResourcePage:
-    """资源分页列表（可按类型/状态/关键词/标签/分类过滤；默认不含合集成员）。"""
+    """资源分页列表（可按类型/状态/关键词/标签/分类过滤；默认不含合集成员）。
+
+    private=True 只返回隐私库中的资源，且必须处于解锁态。
+    """
     resources, tasks = repos
+    if private:
+        from app.library.application import privacy as privacy_service
+        await privacy_service.require_unlocked(resources.session)
     return await LibraryQueryService(resources, tasks).list_page(
         type_, status, limit, offset, sort, order,
         after_created_at=after_created_at,
@@ -105,6 +112,7 @@ async def list_resources(
         map_only=map_only,
         character_ids=character_ids,
         person_ids=person_ids,
+        private=private,
     )
 
 

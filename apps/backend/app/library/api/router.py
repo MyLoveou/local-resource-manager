@@ -25,6 +25,7 @@ from app.library.api import (
     overview,
     persons,
     photos,
+    privacy,
     progress,
     resources,
     saved_views,
@@ -59,6 +60,7 @@ router.include_router(tags.router)
 router.include_router(timeline_notes.router)
 router.include_router(characters.router)
 router.include_router(persons.router)
+router.include_router(privacy.router)
 router.include_router(series_assets.router)
 router.include_router(audio.router)
 router.include_router(episode_edit.router)
