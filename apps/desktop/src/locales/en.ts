@@ -501,7 +501,7 @@ export default {
   cancelFailed: 'Cancel failed',
   openWithExternalApp: 'Open with external app',
   canTDisplayThisImageIn:
-    "Can't display this image in the app (common with HEIC). Open it with your system image viewer.",
+    "Can't display this image in the app (often HEIC/RAW). Open it with your system image viewer.",
   canTDisplayThisImageOpen: "Can't display this image. Open it with a system app.",
   import: 'Import',
   selectResourceTypesToImport: 'Select resource types to import',
@@ -1462,6 +1462,7 @@ export default {
   authorCount: '{count} items',
   authorEmpty: 'No matching authors',
   authorProfile: 'Author profile',
+  personProfile: 'Person profile',
   authorBio: 'Bio',
   authorBioPlaceholder: 'Introduce this author',
   authorAvatar: 'Avatar URL',
@@ -1621,4 +1622,9 @@ export default {
   settingsWatchDesc: 'Watched folders and auto-import rules',
   settingsParseDesc: 'File name parsing patterns and grouping',
   settingsUpdateDesc: 'Version check and installation',
+  healthFix: 'Fix all',
+  healthFixConfirm: 'Fix this kind of issue for the current type filter. Continue?',
+  healthFixedCount: '{count} fixed',
+  healthIssues: 'View all',
+  healthNoIssues: 'No issues',
 }

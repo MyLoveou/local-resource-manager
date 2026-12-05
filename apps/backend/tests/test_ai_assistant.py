@@ -8,9 +8,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.ai.application.assistant import load_config, reply, save_config
+from app.ai.application.assistant_history import list_history, save_exchange
 from app.shared.db.migrations import migrate
 
 
@@ -55,3 +57,28 @@ class AssistantTests(unittest.IsolatedAsyncioTestCase):
                 text, fallback, _ = await reply(session, [{"role": "user", "content": "hi"}])
         self.assertFalse(fallback)
         self.assertEqual(text, "这是模型回复")
+
+    async def test_history_keeps_latest_200_messages(self) -> None:
+        async with self.factory() as session:
+            # 先批量写满 204 轮，让裁剪逻辑一次性面对 410 行，避免 205 次提交拖慢测试。
+            await session.execute(
+                text(
+                    "INSERT INTO assistant_messages (role, content, created_at) "
+                    "VALUES (:role, :content, datetime('now'))"
+                ),
+                [
+                    {"role": "user" if index % 2 == 0 else "assistant", "content": content}
+                    for index, content in enumerate(
+                        message for pair in range(204) for message in (f"u{pair}", f"a{pair}")
+                    )
+                ],
+            )
+            await session.commit()
+            await save_exchange(session, "u204", "a204")
+            history = await list_history(session, 200)
+            count = (
+                await session.execute(text("SELECT COUNT(*) FROM assistant_messages"))
+            ).scalar_one()
+        self.assertEqual(count, 200)
+        self.assertEqual(history[0]["content"], "u105")
+        self.assertEqual(history[-1]["content"], "a204")

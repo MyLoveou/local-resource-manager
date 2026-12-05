@@ -1,7 +1,7 @@
 # 项目事实基线
 
-> 只写**已确认**的实现与方向。推测标「未确认」。  
-> 约束/禁止项见 [浓缩基线](baseline.md) / [openspec/baseline.md](../../openspec/baseline.md)。  
+> 只写**已确认**的实现与方向。推测标「未确认」。
+> 约束/禁止项见 [浓缩基线](baseline.md) / [openspec/baseline.md](../../openspec/baseline.md)。
 > 历次拍板见 [decisions.md](decisions.md)。
 
 **最后核对**：2026-12-05 · v0.3.2（设计令牌门禁、剧集改号/替换、刮削撤销扩展，D-20261205-01）；资源库工作区、照片时间线、合集、角色/扮演者、地图、AI 图片检索与文案、备份恢复、Windows 生产包已实现，并已用 Electron 全量手验通过（D-20261025-01）；图片库阶段收口，进入视频阶段；下载方向拍板 D-20261007-01（不自建，委托第三方下载器）。
@@ -130,3 +130,11 @@
 - 后续还能加哪些能力、建议顺序见 [后续能力规划.md](后续能力规划.md)（草案，未拍板）。
 
 改实现或改方向：先记 `decisions.md`，再改本文对应句。
+
+## 2026-12-06 P1 深度批次
+
+- AI 助手：`/ai/assistant/{chat,stream,history,settings}`；对话落 `assistant_messages`（最近 200 条）；OpenAI/Ollama 工具调用 `library_stats`、`recent_resources`；`tools` 不受支持时退回普通回复；未配置模型时工具栏隐藏入口、设置页仍可配置。
+- 库健康：`POST /library/health/fix`（missing_cover/unscraped，支持 dry_run 与 resource_ids）与 `GET /library/health/issues/{key}`；健康页可批量修复并查看条目跳转。
+- 人物资料：`person_profiles` + `GET/PUT /library/persons/{id}/profile`；人物详情可编辑头像/简介/链接。
+- 合集：重命名弹窗可同时编辑描述。
+- RAW：应用内不内联预览 ARW/CR2/CR3/NEF/DNG/RAF/ORF/RW2/PEF/SRW，提示用系统看图打开。

@@ -117,6 +117,13 @@
         :placeholder="t('newCollectionName' /* i18n: 新合集名称 */)"
         @keydown.enter.prevent="submitRename"
       />
+      <n-input
+        v-model:value="renameDescription"
+        type="textarea"
+        :rows="3"
+        :placeholder="t('description' /* i18n: 简介 */)"
+        class="rename-description"
+      />
       <template #footer>
         <div class="sm-actions rename-actions">
           <n-button size="small" :disabled="renaming" @click="renameOpen = false">
@@ -150,6 +157,7 @@ const {
   loading,
   renameOpen,
   renameTitle,
+  renameDescription,
   renaming,
   selectedId,
   activeType,
@@ -250,5 +258,9 @@ const {
 
 .rename-actions {
   justify-content: flex-end;
+}
+
+.rename-description {
+  margin-top: var(--sm-space-2);
 }
 </style>

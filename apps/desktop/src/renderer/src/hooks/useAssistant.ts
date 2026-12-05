@@ -2,9 +2,11 @@ import { reactive, ref } from 'vue'
 import { notify } from '@/application/notify'
 import { t } from '@/i18n'
 import {
-  chatAssistant,
+  clearAssistantHistory,
   getAssistantSettings,
+  listAssistantHistory,
   saveAssistantSettings,
+  streamAssistant,
   type AssistantMessage,
   type AssistantSettings,
 } from '@/infrastructure/http/assistant'
@@ -19,16 +21,41 @@ export function useAssistantChat() {
     const text = content.trim()
     if (!text || sending.value) return
     messages.value.push({ role: 'user', content: text })
+    messages.value.push({ role: 'assistant', content: '' })
+    const index = messages.value.length - 1
     sending.value = true
     try {
-      const reply = await chatAssistant(messages.value)
-      messages.value.push({ role: 'assistant', content: reply.reply })
-      fallback.value = reply.fallback
+      fallback.value = await streamAssistant(messages.value.slice(0, -1), (delta) => {
+        const current = messages.value[index]
+        if (current) current.content += delta
+      })
     } catch (error) {
+      messages.value.splice(index, 1)
       notify.fromError(error, { context: t('aiAssistant' /* i18n: AI 助手 */) })
     } finally {
       sending.value = false
     }
+  }
+
+  async function loadHistory(): Promise<void> {
+    try {
+      const history = await listAssistantHistory()
+      if (history.length) {
+        messages.value = history.map((item) => ({ role: item.role, content: item.content }))
+      }
+    } catch {
+      // history is optional
+    }
+  }
+
+  async function clear(): Promise<void> {
+    try {
+      await clearAssistantHistory()
+    } catch {
+      // clearing history should not block the UI
+    }
+    messages.value = []
+    fallback.value = false
   }
 
   function reset(): void {
@@ -36,7 +63,7 @@ export function useAssistantChat() {
     fallback.value = false
   }
 
-  return { messages, sending, fallback, send, reset }
+  return { messages, sending, fallback, send, loadHistory, clear, reset }
 }
 
 /** 设置表单：读一次、保存一次，保存后以后端返回值回填。 */
@@ -70,4 +97,18 @@ export function useAssistantSettings() {
   }
 
   return { busy, form, load, save }
+}
+
+/** 是否已配置可用模型（用于隐藏入口，避免把设置入口也藏掉）。 */
+export function useAssistantConfigured() {
+  const configured = ref(false)
+  async function refresh(): Promise<void> {
+    try {
+      const settings = await getAssistantSettings()
+      configured.value = Boolean(settings.model?.trim())
+    } catch {
+      configured.value = false
+    }
+  }
+  return { configured, refresh }
 }

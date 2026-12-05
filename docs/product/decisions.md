@@ -1,11 +1,25 @@
 # 项目决策记忆（压缩）
 
-> 跨会话先读**本文最近条目** + [facts.md](facts.md)。  
+> 跨会话先读**本文最近条目** + [facts.md](facts.md)。
 > 每条 ≤8 行。新条目插在「有效决策」最上面。未拍板不进本文。
 
 ---
 
 ## 有效决策
+
+### D-20261206-02 · P1 深度批次：人物资料 UI、合集描述、AI 工具/流式、库健康修复、RAW 识别
+
+- 日期：2026-12-06
+- 问题：人物资料只有后端；合集只能改名；AI 助手无历史/工具/流式且未配置也显示入口；库健康只读；HEIC 提示未覆盖 RAW。
+- 结论：
+  - 人物资料复用 `person_profiles` 表，`PersonDetail` 接入 `PersonProfileModal`（头像/简介/链接）。
+  - 合集重命名弹窗同时编辑描述，`PATCH /library/collections/{id}` 传 title+description。
+  - AI 助手：迁移 `0066_assistant_history.sql`（保留最近 200 条）；`/ai/assistant/{chat,stream,history,settings}`；OpenAI/Ollama 工具调用（library_stats/recent_resources），服务端不支持 tools 时退回普通回复；前端 SSE 流式、历史加载/清空，未配置模型时隐藏入口。
+  - 库健康：`POST /library/health/fix`（missing_cover/unscraped，dry_run、按 id 过滤）与 `GET /library/health/issues/{key}`；前端卡片「批量修复」+「查看全部」跳转。
+  - RAW：`isLikelyUnsupportedInlineFormat` 覆盖 arw/cr2/cr3/nef/dng/raf/orf/rw2/pef/srw，提示改为 HEIC/RAW。
+- 落点：`api/assistant.py`、`assistant_history.py`、`assistant_tools.py`、`assistant_llm.py`、`api/health.py`、`PersonProfileModal`、`Health`、`AssistantChatModal`、`ToolBar`。
+- 证据：定向 `test_ai_assistant* + test_health_fix + test_library_health` 19 passed；`pnpm check:desktop` 全绿（59 tests、openapi 14490 行）；全量后端 **707 passed + 21 subtests**（1369s）。
+- 未做：电影手验、小说联动/MOBI/AZW3/OCR/批注/清理预览、RAW 解码、特典批量/筛选/元数据、系列统一元数据编辑。
 
 ### D-20261206-01 · P1 内容深度：内嵌歌词、连拍堆叠、人物资料与隐私分支合并
 
@@ -50,7 +64,7 @@
 - 结论：新增 `novel_chapter_edits` 覆盖层（迁移 0061，按 resource+chapter 唯一），`PUT/DELETE /library/resources/{rid}/novel/chapters/{index}` 保存/恢复原文；阅读页改为「保存后写入书库」并保留「恢复原文」。PDF 用 `pypdf` 按页提取（无文本层报错）；`NOVEL_EXTENSIONS` 已含 `.pdf`。独立窗口 URL 带 `?reader=1`，`App.vue` 只渲染阅读器，不挂顶栏/侧栏/元数据面板。左侧菜单支持折叠、拖宽（160–360）与滚动，宽度/折叠状态存 localStorage。书签新增 `GET /library/bookmarks/browser-sources` 与 `POST /library/bookmarks/browser-import`，直接读 Chrome/Edge/Brave 的 `Bookmarks` JSON 与 Firefox `places.sqlite`（复制到临时目录再查，不改浏览器数据），前端弹窗选择配置导入。
 - 落点：`shared/db/migrations/0061_novel_chapter_edits.sql`、`library/api/novels.py`、`library/application/novels.py`、`library/application/bookmark_sources.py`、`library/api/bookmarks.py`、`views/NovelReader/index.vue`、`views/Bookmarks/index.vue`、`ui/layouts/MenuBar/index.vue`、`App.vue`、`main/index.ts`。
 - 证据：`test_novels.py` 7 passed、`test_bookmarks.py` 3 passed；`check:desktop` 全绿（60 tests、openapi 13153 行）。
-- 未做：PDF 扫描版 OCR、跨章节批量替换、书签导入去重按 URL（保留）。 
+- 未做：PDF 扫描版 OCR、跨章节批量替换、书签导入去重按 URL（保留）。
 
 ### D-20261205-20 · 小说阅读器补全 + 书签导入导出
 

@@ -41,6 +41,48 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/health/issues/{key}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Health Issues
+     * @description 某类问题的资源清单（id/title/type/path/reason），供跳转修复。
+     */
+    get: operations['health_issues_library_health_issues__key__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/health/fix': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Health Fix
+     * @description 批量修复某类问题；逐条独立提交，单条失败不影响其它条。
+     *
+     *     dry_run 只做可行性判断，返回将要处理的项（status=planned），不写库。
+     */
+    post: operations['health_fix_library_health_fix_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/bookmarks': {
     parameters: {
       query?: never
@@ -2475,6 +2517,76 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/ai/assistant/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Assistant Settings */
+    get: operations['assistant_settings_ai_assistant_settings_get']
+    /** Update Assistant Settings */
+    put: operations['update_assistant_settings_ai_assistant_settings_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/assistant/chat': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Assistant Chat */
+    post: operations['assistant_chat_ai_assistant_chat_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/assistant/stream': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Assistant Stream */
+    post: operations['assistant_stream_ai_assistant_stream_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/ai/assistant/history': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Assistant History */
+    get: operations['assistant_history_ai_assistant_history_get']
+    put?: never
+    post?: never
+    /** Delete Assistant History */
+    delete: operations['delete_assistant_history_ai_assistant_history_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/ai/images/{resource_id}': {
     parameters: {
       query?: never
@@ -2898,41 +3010,6 @@ export interface paths {
     post: operations['feedback_ai_feedback_post']
     /** Remove Feedback */
     delete: operations['remove_feedback_ai_feedback_delete']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/ai/assistant/settings': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** Assistant Settings */
-    get: operations['assistant_settings_ai_assistant_settings_get']
-    /** Update Assistant Settings */
-    put: operations['update_assistant_settings_ai_assistant_settings_put']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/ai/assistant/chat': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** Assistant Chat */
-    post: operations['assistant_chat_ai_assistant_chat_post']
-    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -3942,6 +4019,25 @@ export interface components {
       /** Messages */
       messages: components['schemas']['AssistantMessage'][]
     }
+    /** AssistantHistoryClearResult */
+    AssistantHistoryClearResult: {
+      /**
+       * Deleted
+       * @default 0
+       */
+      deleted: number
+    }
+    /** AssistantHistoryMessage */
+    AssistantHistoryMessage: {
+      /** Id */
+      id: number
+      /** Role */
+      role: string
+      /** Content */
+      content: string
+      /** Createdat */
+      createdAt: string
+    }
     /** AssistantMessage */
     AssistantMessage: {
       /** Role */
@@ -4733,6 +4829,56 @@ export interface components {
       count: number
       /** Samples */
       samples: components['schemas']['HealthSample'][]
+    }
+    /** HealthFixItem */
+    HealthFixItem: {
+      /** Resourceid */
+      resourceId: number
+      /** Title */
+      title: string
+      /** Status */
+      status: string
+      /** Message */
+      message: string
+    }
+    /** HealthFixRequest */
+    HealthFixRequest: {
+      /** Key */
+      key: string
+      /** Resourceids */
+      resourceIds?: number[] | null
+      /**
+       * Dryrun
+       * @default false
+       */
+      dryRun: boolean
+    }
+    /** HealthFixResult */
+    HealthFixResult: {
+      /** Fixed */
+      fixed: number
+      /** Skipped */
+      skipped: number
+      /** Failed */
+      failed: number
+      /** Items */
+      items: components['schemas']['HealthFixItem'][]
+    }
+    /**
+     * HealthIssue
+     * @description 一条问题的资源，供前端「跳转修复」逐个打开。
+     */
+    HealthIssue: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Type */
+      type: string
+      /** Path */
+      path?: string | null
+      /** Reason */
+      reason: string
     }
     /** HealthReport */
     HealthReport: {
@@ -6840,6 +6986,72 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HealthReport']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  health_issues_library_health_issues__key__get: {
+    parameters: {
+      query?: {
+        limit?: number
+      }
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HealthIssue'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  health_fix_library_health_fix_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['HealthFixRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HealthFixResult']
         }
       }
       /** @description Validation Error */
@@ -12604,6 +12816,176 @@ export interface operations {
       }
     }
   }
+  assistant_settings_ai_assistant_settings_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssistantSettings']
+        }
+      }
+    }
+  }
+  update_assistant_settings_ai_assistant_settings_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssistantSettingsUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssistantSettings']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  assistant_chat_ai_assistant_chat_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssistantChatRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssistantReply']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  assistant_stream_ai_assistant_stream_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssistantChatRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  assistant_history_ai_assistant_history_get: {
+    parameters: {
+      query?: {
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssistantHistoryMessage'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_assistant_history_ai_assistant_history_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssistantHistoryClearResult']
+        }
+      }
+    }
+  }
   inspect_image_ai_images__resource_id__get: {
     parameters: {
       query?: never
@@ -13391,92 +13773,6 @@ export interface operations {
           'application/json': {
             [key: string]: unknown
           }
-        }
-      }
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['HTTPValidationError']
-        }
-      }
-    }
-  }
-  assistant_settings_ai_assistant_settings_get: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AssistantSettings']
-        }
-      }
-    }
-  }
-  update_assistant_settings_ai_assistant_settings_put: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AssistantSettingsUpdate']
-      }
-    }
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AssistantSettings']
-        }
-      }
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['HTTPValidationError']
-        }
-      }
-    }
-  }
-  assistant_chat_ai_assistant_chat_post: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AssistantChatRequest']
-      }
-    }
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AssistantReply']
         }
       }
       /** @description Validation Error */

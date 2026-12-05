@@ -15,6 +15,42 @@
       @delete="remove"
     />
 
+    <section class="sm-panel person-detail__profile">
+      <div class="person-detail__profile-head">
+        <img
+          v-if="profile?.avatarUrl"
+          :src="profile.avatarUrl"
+          alt=""
+          class="person-detail__avatar"
+        />
+        <div class="person-detail__profile-copy">
+          <strong>{{ person.name }}</strong>
+          <p v-if="profile?.bio" class="person-detail__bio">{{ profile.bio }}</p>
+          <p v-else class="sm-hint">
+            {{ t('authorProfileEmpty' /* i18n: 还没有作者简介，点「添加资料」补充。 */) }}
+          </p>
+          <div v-if="profile?.links.length" class="person-detail__links">
+            <a
+              v-for="link in profile.links"
+              :key="link"
+              :href="link"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {{ link }}
+            </a>
+          </div>
+        </div>
+        <n-button size="small" @click="profileOpen = true">
+          {{
+            profile?.bio
+              ? t('editProfile' /* i18n: 编辑资料 */)
+              : t('addProfile' /* i18n: 添加资料 */)
+          }}
+        </n-button>
+      </div>
+    </section>
+
     <div v-if="characters.length" class="person-detail__characters">
       <span>{{ t('relatedCharacters' /* i18n: 相关角色： */) }}</span>
       <button
@@ -63,6 +99,12 @@
     </div>
 
     <PersonEditorModal v-model:show="editOpen" :person="person" @saved="onSaved" />
+    <PersonProfileModal
+      v-if="person"
+      v-model:show="profileOpen"
+      :person-id="person.id"
+      @saved="loadProfile(person.id)"
+    />
 
     <EntityDetailMergeModal
       v-model:show="mergeOpen"
@@ -84,10 +126,13 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { useRouter } from 'vue-router'
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
+import { NButton } from 'naive-ui'
 import EntityDetailHeader from '@/components/EntityDetailHeader/index.vue'
 import EntityDetailMergeModal from '@/components/EntityDetailMergeModal/index.vue'
 import PersonEditorModal from '@/components/PersonEditorModal/index.vue'
+import PersonProfileModal from '@/components/PersonProfileModal/index.vue'
+import { usePersonProfile } from '@/hooks/usePersonProfile'
 import PhotoTimeline from '@/components/PhotoTimeline/index.vue'
 import { usePersonDetail } from '@/hooks/usePersonDetail'
 import { usePersonCredits } from '@/hooks/usePersonCredits'
@@ -110,11 +155,16 @@ const {
   merge,
 } = usePersonDetail()
 const { credits, error: creditsError, load: loadCredits } = usePersonCredits()
+const { profile, load: loadProfile } = usePersonProfile()
+const profileOpen = ref(false)
 
 watch(
   () => person.value?.id,
   (id) => {
-    if (id) void loadCredits(id)
+    if (id) {
+      void loadCredits(id)
+      void loadProfile(id)
+    }
   },
 )
 
@@ -136,6 +186,57 @@ function openWork(item: CreditItem): void {
   height: 100%;
   overflow: auto;
   padding: 20px;
+}
+
+.person-detail__profile {
+  margin-top: 14px;
+  padding: 12px 14px;
+}
+
+.person-detail__profile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.person-detail__avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--sm-color-bg-muted);
+}
+
+.person-detail__profile-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.person-detail__bio {
+  margin: 0;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-sm);
+  line-height: var(--sm-line-base);
+  white-space: pre-wrap;
+}
+
+.person-detail__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--sm-font-xs);
+}
+
+.person-detail__links a {
+  color: var(--sm-color-primary);
+  text-decoration: none;
+}
+
+.person-detail__links a:hover {
+  text-decoration: underline;
 }
 
 .person-detail__characters {

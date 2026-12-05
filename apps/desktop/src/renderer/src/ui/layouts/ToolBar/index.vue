@@ -65,6 +65,7 @@ import WorkDirectoryModal from '@/components/WorkDirectoryModal/index.vue'
 import RestartBackendButton from '@/components/RestartBackendButton/index.vue'
 import SettingsModal from '@/components/SettingsModal/index.vue'
 import AssistantChatModal from '@/components/AssistantChatModal/index.vue'
+import { useAssistantConfigured } from '@/hooks/useAssistant'
 import ScrapeConfirmQueue from '@/components/ScrapeConfirmQueue/index.vue'
 import BatchModals from '@/components/ToolBar/BatchModals.vue'
 import BatchBar from '@/components/ToolBar/BatchBar.vue'
@@ -142,32 +143,37 @@ const organizeOptions = computed<DropdownOption[]>(() => [
 const batchOrganizeOptions = computed<DropdownOption[]>(() =>
   organizeOptions.value.filter((option) => option.key !== 'select'),
 )
-const aiOptions: DropdownOption[] = [
-  {
-    label: t('aiAssistant' /* i18n: AI 助手 */),
-    key: 'ai-assistant',
-  },
-  {
-    label: t('aiCenter' /* i18n: AI 中心 */),
-    key: 'ai-center',
-  },
-  {
-    label: t('smartImageSearch' /* i18n: 智能搜图 */),
-    key: 'ai-search',
-  },
-  {
-    label: t('modelManagement' /* i18n: 模型管理 */),
-    key: 'ai-models',
-  },
-  {
-    label: t('aiTasks' /* i18n: AI 任务 */),
-    key: 'ai-jobs',
-  },
-  {
-    label: t('aiSuggestions' /* i18n: AI 建议 */),
-    key: 'ai-suggestions',
-  },
-]
+const { configured: assistantConfigured, refresh: refreshAssistantConfigured } =
+  useAssistantConfigured()
+const aiOptions = computed<DropdownOption[]>(() =>
+  [
+    {
+      label: t('aiAssistant' /* i18n: AI 助手 */),
+      key: 'ai-assistant',
+    },
+    {
+      label: t('aiCenter' /* i18n: AI 中心 */),
+      key: 'ai-center',
+    },
+    {
+      label: t('smartImageSearch' /* i18n: 智能搜图 */),
+      key: 'ai-search',
+    },
+    {
+      label: t('modelManagement' /* i18n: 模型管理 */),
+      key: 'ai-models',
+    },
+    {
+      label: t('aiTasks' /* i18n: AI 任务 */),
+      key: 'ai-jobs',
+    },
+    {
+      label: t('aiSuggestions' /* i18n: AI 建议 */),
+      key: 'ai-suggestions',
+    },
+  ].filter((option) => option.key !== 'ai-assistant' || assistantConfigured.value),
+)
+
 const addOptions: DropdownOption[] = [
   {
     label: t('workingDirectory' /* i18n: 工作目录 */),
@@ -383,6 +389,7 @@ function onOpenSettings(event: Event): void {
 }
 onMounted(() => {
   void ai.refresh()
+  void refreshAssistantConfigured()
   window.addEventListener('sm:open-settings', onOpenSettings)
   const warning = theme.consumeHydrateWarning()
   if (warning) notify.toast.warning(warning)
