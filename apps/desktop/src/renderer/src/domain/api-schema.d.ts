@@ -21,6 +21,42 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/bookmarks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Items */
+    get: operations['list_items_library_bookmarks_get']
+    put?: never
+    /** Create Item */
+    post: operations['create_item_library_bookmarks_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/bookmarks/{bookmark_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Update Item */
+    put: operations['update_item_library_bookmarks__bookmark_id__put']
+    post?: never
+    /** Delete Item */
+    delete: operations['delete_item_library_bookmarks__bookmark_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/overview': {
     parameters: {
       query?: never
@@ -696,6 +732,23 @@ export interface paths {
      * @description 监视导入修订号与最近类型；无导入时为 {revision: 0, type: null}。
      */
     get: operations['watch_revision_library_watch_revision_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/games/recent-launches': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Game Launches */
+    get: operations['game_launches_library_games_recent_launches_get']
     put?: never
     post?: never
     delete?: never
@@ -3072,6 +3125,38 @@ export interface components {
        */
       failed: number
     }
+    /** Bookmark */
+    Bookmark: {
+      /** Title */
+      title: string
+      /**
+       * Url
+       * Format: uri
+       */
+      url: string
+      /**
+       * Folder
+       * @default
+       */
+      folder: string
+      /** Id */
+      id: number
+    }
+    /** BookmarkInput */
+    BookmarkInput: {
+      /** Title */
+      title: string
+      /**
+       * Url
+       * Format: uri
+       */
+      url: string
+      /**
+       * Folder
+       * @default
+       */
+      folder: string
+    }
     /**
      * Category
      * @description 分类词表；每个资源类型一棵独立树。
@@ -3484,6 +3569,17 @@ export interface components {
       season?: number | null
       /** Episode */
       episode?: number | null
+    }
+    /** GameLaunchSummary */
+    GameLaunchSummary: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Lastlaunch */
+      lastLaunch: string
+      /** Launchcount */
+      launchCount: number
     }
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -5253,6 +5349,123 @@ export interface operations {
       }
     }
   }
+  list_items_library_bookmarks_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Bookmark'][]
+        }
+      }
+    }
+  }
+  create_item_library_bookmarks_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkInput']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Bookmark']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_item_library_bookmarks__bookmark_id__put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        bookmark_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkInput']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Bookmark']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_item_library_bookmarks__bookmark_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        bookmark_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   overview_library_overview_get: {
     parameters: {
       query?: never
@@ -6736,6 +6949,26 @@ export interface operations {
           'application/json': {
             [key: string]: unknown
           }
+        }
+      }
+    }
+  }
+  game_launches_library_games_recent_launches_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameLaunchSummary'][]
         }
       }
     }
@@ -8522,6 +8755,8 @@ export interface operations {
         tag?: string | null
         favorite?: boolean
         limit?: number
+        offset?: number
+        summary?: boolean
       }
       header?: never
       path?: never

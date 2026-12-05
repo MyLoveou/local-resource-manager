@@ -69,6 +69,21 @@ class WorkbenchTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 await add_work_directory(session, str(self.root / "missing"))
 
+    async def test_game_launch_history_counts_active_successes(self) -> None:
+        from app.library.application.workbench import recent_game_launches
+
+        async with self.factory() as session:
+            game = ResourceRow(title="Example", type="game", status="active")
+            session.add(game)
+            await session.commit()
+            for action in ["system", "game-launch", "game-launch"]:
+                await record_consumption(session, game.id, action)
+            rows = await recent_game_launches(session)
+            self.assertEqual([(row.id, row.launch_count) for row in rows], [(game.id, 2)])
+            game.status = "trashed"
+            await session.commit()
+            self.assertEqual(await recent_game_launches(session), [])
+
     async def test_consume_channels_roundtrip_and_workbench_only(self) -> None:
         async with self.factory() as session:
             view = await patch_consume(

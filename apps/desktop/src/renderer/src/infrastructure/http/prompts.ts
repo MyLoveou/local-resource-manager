@@ -80,9 +80,15 @@ export async function putPromptSettings(values: Record<string, unknown>): Promis
   await client.put('/prompts/settings', values)
 }
 
-export async function listPromptSaves(
-  params: { q?: string; tag?: string; favorite?: boolean } = {},
-) {
+export interface PromptSaveQuery {
+  q?: string
+  tag?: string
+  favorite?: boolean
+  limit?: number
+  offset?: number
+  summary?: boolean
+}
+export async function listPromptSaves(params: PromptSaveQuery = {}) {
   const { data } = await client.get<{ items: PromptSave[] }>('/prompts/saves', { params })
   return data.items
 }

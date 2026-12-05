@@ -4,6 +4,7 @@
       {{ t('backend' /* i18n: 后端 */) }} {{ view?.system.backendVersion ?? '—' }}
     </p>
 
+    <DesktopSettings />
     <AppRootPanel :data-root="dataRoot" :disabled="relocating" @update:root="appRoot = $event" />
 
     <div class="sys-paths__root">
@@ -145,6 +146,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { NButton } from 'naive-ui'
 import { notify } from '@/application/notify'
 import AppRootPanel from './AppRootPanel.vue'
+import DesktopSettings from './DesktopSettings.vue'
 import {
   backupLibrary,
   getRelocateStatus,

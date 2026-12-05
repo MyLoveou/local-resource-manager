@@ -99,9 +99,11 @@ async def list_saves(
     tag: str | None = Query(None),
     favorite: bool = Query(False),
     limit: int = Query(100, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    summary: bool = Query(False),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    items = await repo.list_saves(session, query=q, tag=tag, favorite=favorite, limit=limit)
+    items = await repo.list_saves(session, query=q, tag=tag, favorite=favorite, limit=limit, offset=offset, summary=summary)
     return {"items": items, "total": len(items)}
 
 

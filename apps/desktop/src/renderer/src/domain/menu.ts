@@ -46,6 +46,16 @@ export function menuFromCapabilities(): MenuItem[] {
       type: 'group',
       children: [
         {
+          key: '/vault',
+          label: t('privateVault' /* i18n: 隐私库 */),
+          icon: 'lock-outline',
+        },
+        {
+          key: '/bookmarks',
+          label: t('webBookmarks' /* i18n: 书签管理 */),
+          icon: 'bookmark-outline',
+        },
+        {
           key: '/collections',
           label: t('collections' /* i18n: 合集 */),
           icon: 'folder-multiple',

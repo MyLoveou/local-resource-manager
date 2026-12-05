@@ -4,12 +4,24 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.library.application.workbench import add_work_directory, add_work_note, delete_work_note, record_consumption
+from app.library.application.workbench import add_work_directory, add_work_note, delete_work_note, recent_game_launches, record_consumption
 from app.shared.db.db import get_session
 from app.shared.models import ApiModel, StrictApiModel
 from app.library.domain.models import Resource
 
 router = APIRouter(tags=["library-workbench"])
+
+
+class GameLaunchSummary(ApiModel):
+    id: int
+    title: str
+    last_launch: str
+    launch_count: int
+
+
+@router.get("/games/recent-launches", response_model=list[GameLaunchSummary])
+async def game_launches(session: AsyncSession = Depends(get_session)):
+    return await recent_game_launches(session)
 
 
 class WorkDirectoryCreate(StrictApiModel):

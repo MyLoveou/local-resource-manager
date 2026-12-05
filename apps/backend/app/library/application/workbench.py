@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.infrastructure.repositories import ResourceRepository
@@ -210,6 +210,20 @@ def _row(row: ResourceRow) -> Resource:
     from app.library.infrastructure.repositories import orm_to_resource
 
     return orm_to_resource(row)
+
+
+async def recent_game_launches(session: AsyncSession):
+    latest = func.max(ConsumptionEventRow.created_at)
+    query = (
+        select(ResourceRow.id, ResourceRow.title, latest.label("last_launch"),
+               func.count(ConsumptionEventRow.id).label("launch_count"))
+        .join(ConsumptionEventRow, ResourceRow.id == ConsumptionEventRow.resource_id)
+        .where(ResourceRow.type == ResourceType.GAME.value, ResourceRow.status == ResourceStatus.ACTIVE.value,
+               ConsumptionEventRow.action == "game-launch")
+        .group_by(ResourceRow.id, ResourceRow.title)
+        .order_by(latest.desc(), func.max(ConsumptionEventRow.id).desc()).limit(20)
+    )
+    return (await session.execute(query)).mappings().all()
 
 
 async def recent_consumption(session: AsyncSession, limit: int = 10) -> list[dict]:

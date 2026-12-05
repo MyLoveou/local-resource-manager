@@ -49,7 +49,36 @@ ipcRenderer.on('app:notify', (_event, payload: AppNotifyPayload) => {
   handlerRef?.(payload)
 })
 
+type DesktopSettings = {
+  trayAvailable: boolean
+  closeToTray: boolean
+  loginAvailable: boolean
+  openAtLogin: boolean
+}
 const api = {
+  desktop: {
+    state: (): Promise<DesktopSettings> => ipcRenderer.invoke('desktop:state'),
+    set: (option: 'closeToTray' | 'openAtLogin', enabled: boolean): Promise<DesktopSettings> =>
+      ipcRenderer.invoke('desktop:set', option, enabled),
+  },
+  vault: {
+    state: (): Promise<'new' | 'locked' | 'open'> => ipcRenderer.invoke('vault:state'),
+    lock: (): Promise<void> => ipcRenderer.invoke('vault:lock'),
+    unlock: (password: string, create: boolean): Promise<boolean> =>
+      ipcRenderer.invoke('vault:unlock', password, create),
+    list: (): Promise<{ id: string; name: string; size: number }[]> =>
+      ipcRenderer.invoke('vault:list'),
+    importFiles: (): Promise<void> => ipcRenderer.invoke('vault:import'),
+    exportFile: (id: string): Promise<void> => ipcRenderer.invoke('vault:export', id),
+    remove: (id: string): Promise<void> => ipcRenderer.invoke('vault:remove', id),
+    onLock: (handler: () => void) => {
+      const listener = () => handler()
+      ipcRenderer.on('vault:locked', listener)
+      return () => {
+        ipcRenderer.removeListener('vault:locked', listener)
+      }
+    },
+  },
   platform: process.platform,
   versions: {
     electron: process.versions.electron,

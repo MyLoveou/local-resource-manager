@@ -38,12 +38,15 @@ async def list_saves(
     tag: str | None = None,
     favorite: bool = False,
     limit: int = 100,
+    offset: int = 0,
+    summary: bool = False,
 ) -> list[dict]:
-    sql = "SELECT * FROM prompt_saves"
+    columns = "id,title,model,positive,negative,favorite,created_at,updated_at" if summary else "*"
+    sql = f"SELECT {columns} FROM prompt_saves"
     where: list[str] = []
-    params: dict[str, Any] = {"limit": min(limit, MAX_LIMIT)}
+    params: dict[str, Any] = {"limit": min(limit, MAX_LIMIT), "offset": offset}
     if query:
-        where.append("(title LIKE :q OR positive LIKE :q OR note LIKE :q)")
+        where.append("(title LIKE :q OR positive LIKE :q OR negative LIKE :q OR model LIKE :q OR note LIKE :q)")
         params["q"] = f"%{query}%"
     if tag:
         where.append("id IN (SELECT save_id FROM prompt_save_tags WHERE tag = :tag)")
@@ -52,7 +55,7 @@ async def list_saves(
         where.append("favorite = 1")
     if where:
         sql += " WHERE " + " AND ".join(where)
-    sql += " ORDER BY favorite DESC, updated_at DESC LIMIT :limit"
+    sql += " ORDER BY favorite DESC, updated_at DESC, id DESC LIMIT :limit OFFSET :offset"
     rows = (await session.execute(text(sql), params)).mappings().all()
     return [_row_to_save(row) for row in rows]
 
@@ -89,7 +92,7 @@ async def create_save(session: AsyncSession, payload: dict, tags: list[str]) -> 
         ),
         {
             "title": payload["title"],
-            "model": payload.get("model") or "anima",
+            "model": payload["model"] if payload.get("model") is not None else "anima",
             "positive": payload.get("positive") or "",
             "negative": payload.get("negative") or "",
             "params": json.dumps(payload.get("params"), ensure_ascii=False)

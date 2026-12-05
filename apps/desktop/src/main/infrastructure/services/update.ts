@@ -1,3 +1,4 @@
+import { prepareDesktopQuit } from '../desktopBehavior'
 import { t } from '../../i18n'
 /**
  * 应用更新（electron-updater）：检查 → 下载 → 重启安装。
@@ -166,6 +167,7 @@ export async function downloadUpdate(): Promise<UpdateStatus> {
 export function installUpdate(): void {
   if (status.phase !== 'downloaded') return
   log.info('[update] quit and install', status.version)
+  prepareDesktopQuit()
   autoUpdater.quitAndInstall(false, true)
 }
 export function registerUpdateIpc(): void {
