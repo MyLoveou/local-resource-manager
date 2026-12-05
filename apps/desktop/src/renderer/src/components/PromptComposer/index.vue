@@ -53,13 +53,27 @@
     />
 
     <div class="composer__head sm-panel__head">
-      <strong class="sm-panel__title">{{ t('recentSaves' /* i18n: 最近存档 */) }}</strong>
+      <strong class="sm-panel__title">
+        {{ t('recentSaves' /* i18n: 最近存档 */) }}
+        <em v-if="saves.length">{{ saves.length }}</em>
+      </strong>
+      <n-input
+        v-if="savesOpen && saves.length"
+        v-model:value="saveQuery"
+        size="tiny"
+        clearable
+        class="composer__save-search"
+        :placeholder="t('recentSavesSearch' /* i18n: 搜索最近存档 */)"
+      />
+      <button type="button" class="composer__link" @click="savesOpen = !savesOpen">
+        {{ savesOpen ? t('collapse' /* i18n: 收起 */) : t('expand' /* i18n: 展开 */) }}
+      </button>
       <button type="button" class="composer__link" @click="$emit('refresh-saves')">
         {{ t('refresh' /* i18n: 刷新 */) }}
       </button>
     </div>
-    <ul v-if="saves.length" class="composer__saves">
-      <li v-for="item in saves" :key="item.id">
+    <ul v-if="savesOpen && visibleSaves.length" class="composer__saves">
+      <li v-for="item in visibleSaves" :key="item.id">
         <img v-if="item.image_data" class="composer__thumb" :src="item.image_data" alt="" />
         <span v-else class="composer__thumb composer__thumb--empty" />
         <button
@@ -90,14 +104,20 @@
         <button type="button" class="composer__x" @click="$emit('remove-save', item.id)">×</button>
       </li>
     </ul>
-    <p v-else class="composer__muted">
-      {{ t('noSavesYet' /* i18n: 还没有存档 */) }}
+    <p v-else-if="savesOpen" class="composer__muted">
+      {{
+        saveQuery.trim()
+          ? t('promptNoSavesMatch' /* i18n: 没有匹配的存档 */)
+          : t('noSavesYet' /* i18n: 还没有存档 */)
+      }}
     </p>
   </aside>
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { NInput } from 'naive-ui'
 const { t } = useI18n()
 
 import type { PromptSave } from '@/infrastructure/http/prompts'
@@ -108,7 +128,7 @@ export interface ComposerTag {
   weight: number
 }
 
-defineProps<{
+const props = defineProps<{
   tab: 'positive' | 'negative'
   items: ComposerTag[]
   output: string
@@ -116,6 +136,20 @@ defineProps<{
   negativeCount: number
   saves: PromptSave[]
 }>()
+
+const savesOpen = ref(true)
+const saveQuery = ref('')
+const visibleSaves = computed(() => {
+  const keyword = saveQuery.value.trim().toLowerCase()
+  const list = keyword
+    ? props.saves.filter((item) =>
+        `${item.title} ${item.positive} ${item.negative} ${item.model}`
+          .toLowerCase()
+          .includes(keyword),
+      )
+    : props.saves
+  return list.slice(0, keyword ? 20 : 8)
+})
 
 defineEmits<{
   'update:tab': [value: 'positive' | 'negative']
@@ -135,6 +169,28 @@ defineEmits<{
 .composer {
   min-height: 0;
   overflow: auto;
+}
+
+.composer__head {
+  gap: var(--sm-space-2);
+  flex-wrap: wrap;
+}
+
+.composer__head .composer__link {
+  margin-left: 0;
+}
+
+.composer__head .sm-panel__title em {
+  font-style: normal;
+  margin-left: 3px;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
+  font-weight: 400;
+}
+
+.composer__save-search {
+  margin-left: auto;
+  width: 132px;
 }
 
 .composer__tabs {

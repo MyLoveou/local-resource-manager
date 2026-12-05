@@ -101,6 +101,7 @@ class WorkbenchTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(view.consume.channels["video"].command, "mpv {path}")
             self.assertEqual(view.consume.channels["work_directory"].mode, "workbench")
             self.assertEqual(view.consume.channels["image"].mode, "embedded")
+            self.assertEqual(view.consume.channels["comic"].mode, "embedded")
             self.assertEqual(view.consume.channels["novel"].mode, "system")
         async with self.factory() as session:
             again = await get_view(session, self.db_path, "0.0.0")

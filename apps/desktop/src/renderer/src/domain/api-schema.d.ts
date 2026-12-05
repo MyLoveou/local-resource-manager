@@ -1758,6 +1758,41 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{rid}/comic': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Comic */
+    get: operations['get_comic_library_resources__rid__comic_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/comic/progress': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put Comic Progress */
+    put: operations['put_comic_progress_library_resources__rid__comic_progress_put']
+    post?: never
+    /** Delete Comic Progress */
+    delete: operations['delete_comic_progress_library_resources__rid__comic_progress_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/resources/{rid}/game-sessions': {
     parameters: {
       query?: never
@@ -4094,6 +4129,11 @@ export interface components {
       title?: string | null
       /** Description */
       description?: string | null
+    }
+    /** ComicProgressIn */
+    ComicProgressIn: {
+      /** Page */
+      page: number
     }
     /** ConsumeSettingsPatch */
     ConsumeSettingsPatch: {
@@ -10367,6 +10407,101 @@ export interface operations {
         content: {
           'application/json': unknown
         }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_comic_library_resources__rid__comic_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_comic_progress_library_resources__rid__comic_progress_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ComicProgressIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_comic_progress_library_resources__rid__comic_progress_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Validation Error */
       422: {
