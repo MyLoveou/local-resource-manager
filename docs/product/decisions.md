@@ -7,6 +7,14 @@
 
 ## 有效决策
 
+### D-20261206-03 · GitHub Actions 打包失败的固定根因：Windows checkout 的 CRLF
+
+- 日期：2026-12-06
+- 问题：v0.4.2/v0.4.3 的 Release Windows 均失败；日志显示 `eslint` 报 65,759 个 `Delete ␍`，卡在 `desktop@0.4.3 lint`，不是打包工具或签名问题。
+- 根因：仓库没有 `.gitattributes`，GitHub Actions 的 windows-latest 默认 `core.autocrlf=true`，checkout 把 LF 转成 CRLF；Prettier 配置 `endOfLine: lf` 与 ESLint `prettier/prettier` 因此全量报错。本地 `core.autocrlf=false`，所以本地门禁通过。
+- 结论：新增根 `.gitattributes`（`* text=auto eol=lf`，`*.ps1/*.bat/*.cmd` 为 CRLF，二进制标记 binary）；release workflow 在 checkout 后加 `Normalize line endings`（`git config --global core.autocrlf false` + `git checkout-index -a -f`）；coding-conventions 增加换行符规则。
+- 证据：失败 run 47564494526，job log 末尾 `✖ 65759 problems`；修复后需重跑 release workflow 验证。
+- 预防：以后新增 CI 失败先下载 job log 定位步骤，不凭猜测重跑；发布 tag 只在流水线绿后保留。
 ### D-20261206-02 · P1 深度批次：人物资料 UI、合集描述、AI 工具/流式、库健康修复、RAW 识别
 
 - 日期：2026-12-06

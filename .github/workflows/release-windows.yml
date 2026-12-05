@@ -18,6 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Normalize line endings
+        shell: bash
+        run: |
+          git config --global core.autocrlf false
+          git checkout-index -a -f
+
       - uses: pnpm/action-setup@v4
         with:
           version: 11

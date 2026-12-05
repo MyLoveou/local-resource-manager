@@ -60,3 +60,9 @@
 - 不把 seed 做成公开 POST
 - **`async def` 里不得直接调用同步阻塞 IO**（`os.walk` / `iterdir` / `shutil.*` / `subprocess.run` / `PIL.Image.open` 等）；必须 `await asyncio.to_thread(...)`。单进程单事件循环，一处阻塞会拖住同一进程的 `/health` 与列表请求（D-20260927-06、`platform-performance`）
 - 鉴权豁免清单集中在 `shared/constants.py` 的 `AUTH_EXEMPT_*` + `is_auth_exempt()`；不得在路由里写路径条件
+
+## 换行符与 CI 一致性
+
+- 仓库根 `.gitattributes` 固定 `* text=auto eol=lf`；脚本类 `*.ps1/*.bat/*.cmd` 用 CRLF，二进制文件标记 binary。
+- Windows CI（GitHub Actions）默认 `core.autocrlf=true`，checkout 会把 LF 转成 CRLF，导致 Prettier `Delete ␍` 全量失败；workflow 在 checkout 后增加「Normalize line endings」步骤（`core.autocrlf=false` + `git checkout-index -a -f`）。
+- 本地提交前跑 `pnpm --filter desktop format:check` 不能替代 CI 检查；发布流水线必须保留 lint 作为门禁。
