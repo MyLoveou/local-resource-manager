@@ -37,5 +37,9 @@ export async function webpUrlIsAnimated(url: string): Promise<boolean | null> {
 /** Chromium 通常解不开，失败时引导外部应用。仍先尝试加载。 */
 export function isLikelyUnsupportedInlineFormat(format?: string | null): boolean {
   const value = (format ?? '').toLowerCase().replace(/^\./, '')
-  return value === 'heic' || value === 'heif'
+  return (
+    value === 'heic' ||
+    value === 'heif' ||
+    ['arw', 'cr2', 'cr3', 'nef', 'dng', 'raf', 'orf', 'rw2', 'pef', 'srw'].includes(value)
+  )
 }

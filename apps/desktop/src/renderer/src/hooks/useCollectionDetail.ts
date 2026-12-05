@@ -33,6 +33,7 @@ export function useCollectionDetail() {
   const loading = ref(false)
   const renameOpen = ref(false)
   const renameTitle = ref('')
+  const renameDescription = ref('')
   const renaming = ref(false)
   const selectedId = computed(() => selection.selectedId)
   const activeType = ref<ResourceType | 'all'>('all')
@@ -195,16 +196,21 @@ export function useCollectionDetail() {
   }
   function openRename(): void {
     renameTitle.value = collection.value?.title ?? ''
+    renameDescription.value = collection.value?.description ?? ''
     renameOpen.value = true
   }
   async function submitRename(): Promise<void> {
     const id = Number(route.params.id)
     const title = renameTitle.value.trim()
     if (!Number.isFinite(id) || !title) return
+    const description = renameDescription.value.trim()
     renaming.value = true
     try {
-      const updated = await patchCollection(id, { title })
-      if (collection.value) collection.value.title = updated.title
+      const updated = await patchCollection(id, { title, description })
+      if (collection.value) {
+        collection.value.title = updated.title
+        collection.value.description = updated.description
+      }
       renameOpen.value = false
       library.invalidate({ collections: true, home: true })
       notify.toast.success(
@@ -326,6 +332,7 @@ export function useCollectionDetail() {
     loading,
     renameOpen,
     renameTitle,
+    renameDescription,
     renaming,
     selectedId,
     activeType,

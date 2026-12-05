@@ -25,5 +25,7 @@ describe('imageFormat', () => {
     assert.equal(isLikelyUnsupportedInlineFormat('heic'), true)
     assert.equal(isLikelyUnsupportedInlineFormat('HEIF'), true)
     assert.equal(isLikelyUnsupportedInlineFormat('avif'), false)
+    assert.equal(isLikelyUnsupportedInlineFormat('arw'), true)
+    assert.equal(isLikelyUnsupportedInlineFormat('dng'), true)
   })
 })

@@ -1,11 +1,52 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { NButton, NSelect, NSpin } from 'naive-ui'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { NButton, NModal, NSelect, NSpin } from 'naive-ui'
+import { notify } from '@/application/notify'
 import { t } from '@/i18n'
 import { TYPE_PROFILES } from '@/domain'
 import { useLibraryHealth } from '@/hooks/useLibraryHealth'
 
-const { loading, error, report, total, checks: rawChecks, typeFilter, load } = useLibraryHealth()
+const router = useRouter()
+const {
+  loading,
+  error,
+  report,
+  total,
+  checks: rawChecks,
+  typeFilter,
+  fixing,
+  fixingResult,
+  issues,
+  fix,
+  loadIssues,
+  load,
+} = useLibraryHealth()
+
+const issuesOpen = ref(false)
+const issuesKey = ref('')
+
+async function onFix(key: string): Promise<void> {
+  const confirmed = await notify.confirm({
+    title: t('healthFix' /* i18n: 批量修复 */),
+    content: t('healthFixConfirm' /* i18n: 将按当前类型筛选修复这一类问题，是否继续？ */),
+  })
+  if (!confirmed) return
+  const result = await fix(key)
+  if (!result) return
+  notify.toast.success(t('healthFixedCount' /* i18n: 已修复 {count} 条 */, { count: result.fixed }))
+}
+
+async function openIssues(key: string): Promise<void> {
+  issuesKey.value = key
+  await loadIssues(key)
+  issuesOpen.value = true
+}
+
+function openIssue(type: string, id: number): void {
+  issuesOpen.value = false
+  void router.push({ path: `/library/${type}`, query: { focus: String(id) } })
+}
 
 const typeOptions = [
   { label: t('all' /* i18n: 全部 */), value: '' },
@@ -76,12 +117,48 @@ const checks = computed(() =>
               <span class="health__sample-type">{{ sample.type }}</span>
             </li>
           </ul>
+          <div v-if="!check.empty" class="sm-actions health__actions">
+            <n-button
+              size="tiny"
+              :loading="fixing === check.key"
+              :disabled="Boolean(fixing)"
+              @click="onFix(check.key)"
+            >
+              {{ t('healthFix' /* i18n: 批量修复 */) }}
+            </n-button>
+            <n-button size="tiny" quaternary @click="openIssues(check.key)">
+              {{ t('healthIssues' /* i18n: 查看全部 */) }}
+            </n-button>
+          </div>
         </article>
       </div>
       <p v-if="!checks.some((check) => !check.empty)" class="sm-empty">
         {{ t('libraryHealthEmpty' /* i18n: 没有发现问题 */) }}
       </p>
     </template>
+
+    <n-modal
+      v-model:show="issuesOpen"
+      preset="card"
+      :title="t('healthIssues' /* i18n: 查看全部 */)"
+      style="width: 560px"
+    >
+      <p v-if="!issues.length" class="sm-hint">
+        {{ t('healthNoIssues' /* i18n: 暂无问题条目 */) }}
+      </p>
+      <ul v-else class="health__issues">
+        <li v-for="issue in issues" :key="issue.id">
+          <button class="health__issue" type="button" @click="openIssue(issue.type, issue.id)">
+            <span>{{ issue.title }}</span>
+            <span class="health__sample-type">{{ issue.type }}</span>
+          </button>
+        </li>
+      </ul>
+      <p v-if="fixingResult" class="sm-hint">
+        {{ t('healthFixedCount' /* i18n: 已修复 {count} 条 */, { count: fixingResult.fixed }) }}
+        · {{ fixingResult.skipped }} skipped · {{ fixingResult.failed }} failed
+      </p>
+    </n-modal>
   </section>
 </template>
 
@@ -141,5 +218,33 @@ const checks = computed(() =>
 .health__sample-type {
   flex: none;
   color: var(--sm-color-text-muted);
+}
+.health__actions {
+  margin-top: auto;
+}
+.health__issues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-1);
+  max-height: 50vh;
+  overflow: auto;
+}
+.health__issue {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sm-space-2);
+  padding: var(--sm-space-1) 0;
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--sm-font-sm);
+}
+.health__issue:hover {
+  color: var(--sm-color-primary);
 }
 </style>

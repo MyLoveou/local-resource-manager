@@ -257,3 +257,14 @@ class AssistantReply(ApiModel):
     fallback: bool = False
     provider: str = ""
     model: str = ""
+
+
+class AssistantHistoryMessage(ApiModel):
+    id: int
+    role: str
+    content: str
+    created_at: str
+
+
+class AssistantHistoryClearResult(ApiModel):
+    deleted: int = 0

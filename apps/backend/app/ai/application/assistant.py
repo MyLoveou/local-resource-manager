@@ -1,25 +1,23 @@
-"""轻量 AI 助手：配置存取、模型调用与离线兜底。
+"""轻量 AI 助手：配置存取、模型调用（含工具）与离线兜底。
 
 设计约束：
 - 模型调用失败不抛异常，降级为固定帮助文本，聊天窗口永远有回复。
-- 配置存 `ai_preferences` 的 `assistant_config`，不新增迁移。
-- pytest 下不发真实网络请求（见经验 29）。
+- 配置存 `ai_preferences` 的 `assistant_config`；对话历史存迁移 0066 的 `assistant_messages`。
+- pytest 下不发真实网络请求（见经验 29）。`_call` 是普通（无工具）回复的独立入口，
+  既是工具调用失败后的退路，也保留了既有测试对 `assistant._call` 的 patch 点。
 """
 
 from __future__ import annotations
 
 import json
-import os
 
-import httpx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.application.assistant_llm import chat_with_tools, plain_chat
 from app.shared.config import settings
-from app.shared.log import logger
 
 CONFIG_KEY = "assistant_config"
-DEFAULT_TIMEOUT = 30.0
 
 FALLBACK = (
     "我暂时连不上本地模型，但可以先按内置说明回答：\n"
@@ -81,52 +79,21 @@ async def save_config(session: AsyncSession, config: dict[str, str]) -> dict[str
     return merged
 
 
-def _testing() -> bool:
-    return bool(os.environ.get("PYTEST_CURRENT_TEST"))
-
-
 async def _call(config: dict[str, str], messages: list[dict[str, str]]) -> str | None:
-    if _testing():
-        return None
-    base = (config.get("base_url") or "").rstrip("/")
-    if not base:
-        return None
-    provider = (config.get("provider") or "ollama").lower()
-    model = config.get("model") or ""
-    if not model:
-        return None
-    headers = {}
-    if config.get("api_key"):
-        headers["Authorization"] = f"Bearer {config['api_key']}"
-    try:
-        async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
-            if provider in {"openai", "openai-compatible", "lmstudio", "llamacpp"}:
-                url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
-                response = await client.post(
-                    url,
-                    json={"model": model, "messages": messages, "temperature": 0.2},
-                    headers=headers,
-                )
-                response.raise_for_status()
-                data = response.json()
-                content = data["choices"][0]["message"]["content"]
-            else:
-                response = await client.post(
-                    f"{base}/api/chat",
-                    json={"model": model, "messages": messages, "stream": False},
-                )
-                response.raise_for_status()
-                data = response.json()
-                content = data["message"]["content"]
-    except Exception as exc:  # noqa: BLE001 - 模型不可用是降级，不是错误
-        logger.info("AI 助手模型不可用，使用内置说明: %s", type(exc).__name__)
-        return None
-    return content.strip() if isinstance(content, str) and content.strip() else None
+    """普通（无工具）模型调用；工具调用失败时作为退路，也便于测试 patch。"""
+    return await plain_chat(config, messages)
 
 
-async def reply(session: AsyncSession, messages: list[dict[str, str]]) -> tuple[str, bool, dict[str, str]]:
+async def reply(
+    session: AsyncSession, messages: list[dict[str, str]]
+) -> tuple[str, bool, dict[str, str]]:
+    """生成助手回复：先尝试带工具的调用，再退回普通调用，最后用内置说明兜底。"""
     config = await load_config(session)
-    text = await _call(config, messages)
+    text, retry_plain = await chat_with_tools(session, config, messages)
     if text:
         return text, False, config
+    if retry_plain:
+        text = await _call(config, messages)
+        if text:
+            return text, False, config
     return FALLBACK, True, config

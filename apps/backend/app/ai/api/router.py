@@ -7,12 +7,9 @@ import base64
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.api.assistant import router as assistant_router
 from app.ai.application.schemas import (
     AIAnalyzeRequest,
-    AssistantChatRequest,
-    AssistantReply,
-    AssistantSettings,
-    AssistantSettingsUpdate,
     AIEntitySuggestion,
     AITagCandidate,
     AIFusionRequest,
@@ -32,7 +29,6 @@ from app.ai.application.schemas import (
     VLMSelectBinaryRequest,
     VLMSelectRequest,
 )
-from app.ai.application.assistant import load_config, reply as assistant_reply, save_config
 from app.ai.application.category_hint import suggest_categories
 from app.ai.application.tag_hint import new_tag_candidates
 from app.ai.application.image_actions import image_path, queue_image_action
@@ -45,6 +41,7 @@ from app.shared.db.db import get_session
 from app.shared.db.db import get_session_factory
 
 router = APIRouter(tags=["ai"])
+router.include_router(assistant_router)
 
 
 def _service(session: AsyncSession) -> AIService:
@@ -370,33 +367,6 @@ async def remove_feedback(
         return {"ok": True}
     except AIServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-
-
-@router.get("/assistant/settings", response_model=AssistantSettings)
-async def assistant_settings(session: AsyncSession = Depends(get_session)) -> AssistantSettings:
-    return AssistantSettings(**await load_config(session))
-
-
-@router.put("/assistant/settings", response_model=AssistantSettings)
-async def update_assistant_settings(
-    body: AssistantSettingsUpdate, session: AsyncSession = Depends(get_session)
-) -> AssistantSettings:
-    config = await save_config(session, body.model_dump())
-    return AssistantSettings(**config)
-
-
-@router.post("/assistant/chat", response_model=AssistantReply)
-async def assistant_chat(
-    body: AssistantChatRequest, session: AsyncSession = Depends(get_session)
-) -> AssistantReply:
-    messages = [message.model_dump() for message in body.messages]
-    text, fallback, config = await assistant_reply(session, messages)
-    return AssistantReply(
-        reply=text,
-        fallback=fallback,
-        provider=config.get("provider", ""),
-        model=config.get("model", ""),
-    )
 
 
 @router.get("/search", response_model=AISearchResponse)

@@ -25,3 +25,52 @@ export async function getLibraryHealth(type?: ResourceType | ''): Promise<Health
   })
   return data
 }
+
+export interface HealthFixItem {
+  resourceId: number
+  title: string
+  status: 'fixed' | 'skipped' | 'failed' | 'planned'
+  message: string
+}
+
+export interface HealthFixResult {
+  fixed: number
+  skipped: number
+  failed: number
+  items: HealthFixItem[]
+}
+
+export async function fixLibraryHealth(
+  key: string,
+  resourceIds?: number[],
+  dryRun = false,
+): Promise<HealthFixResult> {
+  const { data } = await client.post<HealthFixResult>('/library/health/fix', {
+    key,
+    resource_ids: resourceIds,
+    dry_run: dryRun,
+  })
+  return data
+}
+
+export interface HealthIssue {
+  id: number
+  title: string
+  type: string
+  path?: string | null
+  reason?: string | null
+}
+
+export interface HealthIssues {
+  key: string
+  label: string
+  total: number
+  items: HealthIssue[]
+}
+
+export async function getHealthIssues(key: string, limit = 100): Promise<HealthIssues> {
+  const { data } = await client.get<HealthIssues>(`/library/health/issues/${key}`, {
+    params: { limit },
+  })
+  return data
+}

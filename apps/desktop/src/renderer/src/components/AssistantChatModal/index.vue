@@ -31,6 +31,9 @@
         <span class="assistant__hint">
           {{ t('assistantModelHint' /* i18n: 模型与地址可在 设置 → AI 助手中修改 */) }}
         </span>
+        <n-button size="small" quaternary :disabled="sending || !messages.length" @click="clear">
+          {{ t('clear' /* i18n: 清空 */) }}
+        </n-button>
         <n-button
           size="small"
           type="primary"
@@ -46,18 +49,33 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NInput, NModal } from 'naive-ui'
 import { useAssistantChat } from '@/hooks/useAssistant'
 
 const { t } = useI18n()
-defineProps<{ show: boolean }>()
+const props = defineProps<{ show: boolean }>()
 const emit = defineEmits<{ 'update:show': [boolean] }>()
 
-const { messages, sending, fallback, send: sendMessage, reset } = useAssistantChat()
+const {
+  messages,
+  sending,
+  fallback,
+  send: sendMessage,
+  loadHistory,
+  clear,
+  reset,
+} = useAssistantChat()
 const draft = ref('')
 const listRef = ref<HTMLElement | null>(null)
+
+watch(
+  () => props.show,
+  (visible) => {
+    if (visible) void loadHistory()
+  },
+)
 
 async function scrollToBottom(): Promise<void> {
   await nextTick()

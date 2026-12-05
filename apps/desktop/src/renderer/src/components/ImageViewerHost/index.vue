@@ -69,7 +69,7 @@ let observer: ResizeObserver | null = null
 const errorText = computed(() =>
   isLikelyUnsupportedInlineFormat(props.format)
     ? t(
-        'canTDisplayThisImageIn' /* i18n: 无法在应用内显示此图片（常见于 HEIC），请用系统看图软件打开。 */,
+        'canTDisplayThisImageIn' /* i18n: 无法在应用内显示此图片（常见为 HEIC/RAW），请用系统看图软件打开。 */,
       )
     : t('canTDisplayThisImageOpen' /* i18n: 无法显示此图片，请用系统应用打开。 */),
 )
