@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useSelectionStore } from '@/application/stores/selection'
 import type { ResourceBatchAction } from '@/infrastructure/http'
 
-export type ShellBatchContext = 'browse' | 'trash'
+export type ShellBatchContext = 'browse' | 'trash' | 'private'
 
 type ShellBatchBindings = {
   emptyTrash: () => Promise<void>

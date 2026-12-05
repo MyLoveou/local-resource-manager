@@ -16,7 +16,7 @@
       </p>
       <n-radio-group v-model:value="resourceType">
         <n-space>
-          <n-radio v-for="item in ENABLED_IMPORT_TYPES" :key="item.value" :value="item.value">
+          <n-radio v-for="item in importTypes" :key="item.value" :value="item.value">
             {{ item.label }}
           </n-radio>
         </n-space>
@@ -233,6 +233,7 @@ import ImportRulesPanel from './ImportRulesPanel.vue'
 import type { ImportPreview } from '@/hooks/useLibraryImport'
 import { getImportSettings, saveImportSettings } from '@/infrastructure/http/suggestions'
 import { ENABLED_IMPORT_TYPES, useLibraryImport } from '@/hooks/useLibraryImport'
+import { useSectionVisibility } from '@/hooks/useSectionVisibility'
 import { SourceKind } from '@/domain'
 const {
   visible,
@@ -263,6 +264,11 @@ const {
   needsPlan,
   previewStructure,
 } = useLibraryImport()
+// 在设置里被隐藏的资源类型不该再出现在导入选项里
+const sectionVisibility = useSectionVisibility()
+const importTypes = computed(() =>
+  ENABLED_IMPORT_TYPES.filter((item) => sectionVisibility.isTypeVisible(item.value)),
+)
 const editingDraft = ref<string | null>(null)
 const editing = computed(
   () => !!editingDraft.value && editingDraft.value === preview.value?.draftId,

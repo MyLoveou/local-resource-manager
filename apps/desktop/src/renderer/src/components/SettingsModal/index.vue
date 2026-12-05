@@ -18,6 +18,9 @@
       <n-tab-pane name="assistant" :tab="t('aiAssistant' /* i18n: AI 助手 */)">
         <AssistantSettingsPanel />
       </n-tab-pane>
+      <n-tab-pane name="interface" :tab="t('interface' /* i18n: 界面 */)">
+        <InterfaceSettingsPanel />
+      </n-tab-pane>
       <n-tab-pane name="system" :tab="t('system' /* i18n: 系统 */)">
         <SystemPathsPanel :view="view" @update:view="view = $event" />
       </n-tab-pane>
@@ -135,6 +138,7 @@ import AssistantSettingsPanel from './AssistantSettingsPanel.vue'
 import ScrapeSettingsPanel from './ScrapeSettingsPanel.vue'
 import ConsumeSettingsPanel from './ConsumeSettingsPanel.vue'
 import WatchSettingsPanel from './WatchSettingsPanel.vue'
+import InterfaceSettingsPanel from './InterfaceSettingsPanel.vue'
 
 const props = defineProps<{
   show: boolean

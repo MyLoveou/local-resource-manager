@@ -22,10 +22,14 @@
           )
         }}
       </n-popconfirm>
+      <span v-if="isPrivate"
+        >{{ t('privateVault' /* i18n: 隐私库 */) }}
+        {{ t('hardcodedAItemCount' /* i18n: {count} 项 */, { count: total }) }}</span
+      >
       <n-button size="tiny" :disabled="busy" @click="enter">
         {{ t('selectMultiple' /* i18n: 批量选择 */) }}
       </n-button>
-      <n-button v-if="!isTrash" size="tiny" :disabled="busy" @click="emit('scrape')">
+      <n-button v-if="!isTrash && !isPrivate" size="tiny" :disabled="busy" @click="emit('scrape')">
         {{ t('fetchMetadata' /* i18n: 获取元数据 */) }}
       </n-button>
     </template>
@@ -34,11 +38,16 @@
       <span class="tool-bar__batch-hint">{{
         t('ctrlShiftToMultiSelectEsc' /* i18n: Ctrl/Shift 多选 · Esc 退出 */)
       }}</span>
+      <n-button
+        v-if="isTrash || isPrivate"
+        size="tiny"
+        :disabled="busy || total === 0"
+        @click="selectAll"
+      >
+        {{ t('selectAll' /* i18n: 全选 */) }}
+        {{ t('hardcodedAItemCount' /* i18n: {count} 项 */, { count: total }) }}
+      </n-button>
       <template v-if="isTrash">
-        <n-button size="tiny" :disabled="busy || total === 0" @click="selectAll">
-          {{ t('selectAll' /* i18n: 全选 */) }}
-          {{ t('hardcodedAItemCount' /* i18n: {count} 项 */, { count: total }) }}
-        </n-button>
         <n-popconfirm
           :positive-text="t('restore' /* i18n: 恢复 */)"
           :negative-text="t('cancel' /* i18n: 取消 */)"
@@ -71,7 +80,7 @@
         </n-popconfirm>
       </template>
       <n-popconfirm
-        v-else
+        v-else-if="!isPrivate"
         :positive-text="t('move' /* i18n: 移入 */)"
         :negative-text="t('cancel' /* i18n: 取消 */)"
         :disabled="selectedCount === 0"
@@ -88,8 +97,40 @@
           )
         }}
       </n-popconfirm>
+      <n-popconfirm
+        v-if="isPrivate"
+        :positive-text="t('unhide' /* i18n: 取消隐藏 */)"
+        :negative-text="t('cancel' /* i18n: 取消 */)"
+        :disabled="selectedCount === 0"
+        @positive-click="() => runBatch('unhide')"
+      >
+        <template #trigger>
+          <n-button size="tiny" :disabled="busy || selectedCount === 0">
+            {{ t('unhide' /* i18n: 取消隐藏 */) }}
+          </n-button>
+        </template>
+        {{ t('privacyUnhideConfirm' /* i18n: 取消隐藏后，这些资源会回到原库并立即可见。 */) }}
+      </n-popconfirm>
+      <n-popconfirm
+        v-else-if="!isTrash"
+        :positive-text="t('hide' /* i18n: 隐藏 */)"
+        :negative-text="t('cancel' /* i18n: 取消 */)"
+        :disabled="selectedCount === 0"
+        @positive-click="requestHide"
+      >
+        <template #trigger>
+          <n-button size="tiny" :disabled="busy || selectedCount === 0">
+            {{ t('privacyHideAction' /* i18n: 移入隐私库 */) }}
+          </n-button>
+        </template>
+        {{
+          t(
+            'privacyHideConfirm' /* i18n: 确定将所选资源移入隐私库？锁定后它们从其他库中消失，解锁后回到原库。 */,
+          )
+        }}
+      </n-popconfirm>
       <n-dropdown
-        v-if="!isTrash"
+        v-if="!isTrash && !isPrivate"
         trigger="click"
         :options="organizeOptions"
         @select="emit('organize', $event)"
@@ -98,7 +139,7 @@
           {{ t('organize2' /* i18n: 整理 */) }}
         </n-button>
       </n-dropdown>
-      <template v-if="!isTrash">
+      <template v-if="!isTrash && !isPrivate">
         <n-input
           class="tool-bar__tag-input"
           size="tiny"
@@ -129,17 +170,32 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { NButton, NInput, NPopconfirm, type DropdownOption } from 'naive-ui'
 import { storeToRefs } from 'pinia'
+import { usePrivacy } from '@/hooks/usePrivacy'
 import { useShellBatchStore } from '@/application/stores/shellBatch'
 
 const emit = defineEmits<{ scrape: []; organize: [string] }>()
 defineProps<{ organizeOptions: DropdownOption[] }>()
 const { t } = useI18n()
+const router = useRouter()
+const privacy = usePrivacy()
 const shellBatch = useShellBatchStore()
 const { batchMode, total, busy, selectedCount, context } = storeToRefs(shellBatch)
 const { enter, exit, emptyTrash, selectAll, runBatch } = shellBatch
 const isTrash = computed(() => context.value === 'trash')
+const isPrivate = computed(() => context.value === 'private')
+
+/** 移入隐私库前先确认已设置密码；未设置则引导去隐私库页 */
+async function requestHide(): Promise<void> {
+  if (!privacy.configured) await privacy.refresh()
+  if (!privacy.configured) {
+    await router.push('/vault')
+    return
+  }
+  await runBatch('hide')
+}
 
 const tagNames = ref<string[]>([])
 const tagDraft = ref('')

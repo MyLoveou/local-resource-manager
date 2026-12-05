@@ -184,6 +184,8 @@ export interface paths {
     /**
      * List Resources
      * @description 资源分页列表（可按类型/状态/关键词/标签/分类过滤；默认不含合集成员）。
+     *
+     *     private=True 只返回隐私库中的资源，且必须处于解锁态。
      */
     get: operations['list_resources_library_resources_get']
     put?: never
@@ -1215,6 +1217,86 @@ export interface paths {
     put?: never
     /** Merge Person */
     post: operations['merge_person_library_persons__person_id__merge_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/privacy': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Privacy State
+     * @description 隐私库状态：是否已设置密码、当前是否解锁、空闲超时分钟数。
+     */
+    get: operations['get_privacy_state_library_privacy_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/privacy/password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Set Privacy Password
+     * @description 首次设置或修改隐私密码（修改需提供旧密码），成功后立即解锁。
+     */
+    post: operations['set_privacy_password_library_privacy_password_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/privacy/unlock': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Unlock Privacy
+     * @description 校验密码后解锁：隐藏内容重新出现在原库中。
+     */
+    post: operations['unlock_privacy_library_privacy_unlock_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/privacy/lock': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Lock Privacy
+     * @description 立即锁定，隐藏内容从各库中消失。
+     */
+    post: operations['lock_privacy_library_privacy_lock_post']
     delete?: never
     options?: never
     head?: never
@@ -4938,6 +5020,47 @@ export interface components {
       /** Episodes */
       episodes?: components['schemas']['PreviewEpisodeOut'][]
     }
+    /**
+     * PrivacyPasswordIn
+     * @description 设置/修改隐私密码。
+     */
+    PrivacyPasswordIn: {
+      /** Password */
+      password: string
+      /** Currentpassword */
+      currentPassword?: string | null
+    }
+    /**
+     * PrivacyState
+     * @description 隐私库状态：是否已设置密码、当前是否解锁、空闲超时。
+     */
+    PrivacyState: {
+      /**
+       * Configured
+       * @default false
+       */
+      configured: boolean
+      /**
+       * Unlocked
+       * @default false
+       */
+      unlocked: boolean
+      /** Unlockeduntil */
+      unlockedUntil?: string | null
+      /**
+       * Idleminutes
+       * @default 30
+       */
+      idleMinutes: number
+    }
+    /**
+     * PrivacyUnlockIn
+     * @description 输入隐私密码解锁。
+     */
+    PrivacyUnlockIn: {
+      /** Password */
+      password: string
+    }
     /** ReleaseRelocationRequest */
     ReleaseRelocationRequest: {
       /** Releasetoken */
@@ -5103,6 +5226,8 @@ export interface components {
         | 'remove_characters'
         | 'add_persons'
         | 'remove_persons'
+        | 'hide'
+        | 'unhide'
       /** Ids */
       ids: number[]
       /** Tagnames */
@@ -6558,6 +6683,7 @@ export interface operations {
         personIds?: number[] | null
         sort?: components['schemas']['ResourceSortField']
         order?: 'asc' | 'desc'
+        private?: boolean
       }
       header?: never
       path?: never
@@ -9187,6 +9313,112 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_privacy_state_library_privacy_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PrivacyState']
+        }
+      }
+    }
+  }
+  set_privacy_password_library_privacy_password_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PrivacyPasswordIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PrivacyState']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  unlock_privacy_library_privacy_unlock_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PrivacyUnlockIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PrivacyState']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  lock_privacy_library_privacy_lock_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PrivacyState']
         }
       }
     }
