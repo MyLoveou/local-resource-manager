@@ -59,6 +59,57 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/bookmarks/import': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Import Items */
+    post: operations['import_items_library_bookmarks_import_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/bookmarks/browser-sources': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Browser Sources */
+    get: operations['list_browser_sources_library_bookmarks_browser_sources_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/bookmarks/browser-import': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Import Browser Source */
+    post: operations['import_browser_source_library_bookmarks_browser_import_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/bookmarks/{bookmark_id}': {
     parameters: {
       query?: never
@@ -72,6 +123,41 @@ export interface paths {
     post?: never
     /** Delete Item */
     delete: operations['delete_item_library_bookmarks__bookmark_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/comic': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Comic */
+    get: operations['get_comic_library_resources__rid__comic_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/comic/progress': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put Comic Progress */
+    put: operations['put_comic_progress_library_resources__rid__comic_progress_put']
+    post?: never
+    /** Delete Comic Progress */
+    delete: operations['delete_comic_progress_library_resources__rid__comic_progress_delete']
     options?: never
     head?: never
     patch?: never
@@ -590,6 +676,28 @@ export interface paths {
      * @description 单张重建缩略图，并为 HEIC/HEIF 生成浏览器预览。
      */
     post: operations['photo_thumbnail_rebuild_library_photos__resource_id__thumbnail_rebuild_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/photos/bursts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Photo Bursts
+     * @description 返回照片库里的连拍组（拍摄时间相邻 ≤2 秒且至少 2 张），按时间倒序。
+     *
+     *     散图（不足 2 张）不返回；`dateFrom`/`dateTo` 作为隐藏别名兼容前端 camelCase 习惯。
+     */
+    get: operations['photo_bursts_library_photos_bursts_get']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -1223,6 +1331,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/persons/{person_id}/profile': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Person Profile
+     * @description 无资料时返回空字段，而不是 404；person 不存在才 404。
+     */
+    get: operations['get_person_profile_library_persons__person_id__profile_get']
+    /** Save Person Profile */
+    put: operations['save_person_profile_library_persons__person_id__profile_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/privacy': {
     parameters: {
       query?: never
@@ -1840,15 +1969,33 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/library/resources/{rid}/comic': {
+  '/library/resources/{rid}/novel/chapters/{index}': {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
-    /** Get Comic */
-    get: operations['get_comic_library_resources__rid__comic_get']
+    get?: never
+    /** Save Chapter */
+    put: operations['save_chapter_library_resources__rid__novel_chapters__index__put']
+    post?: never
+    /** Reset Chapter */
+    delete: operations['reset_chapter_library_resources__rid__novel_chapters__index__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/novel/history': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Novel History */
+    get: operations['novel_history_library_resources__rid__novel_history_get']
     put?: never
     post?: never
     delete?: never
@@ -1857,7 +2004,25 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/library/resources/{rid}/comic/progress': {
+  '/library/novel-rules': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Rules */
+    get: operations['list_rules_library_novel_rules_get']
+    put?: never
+    /** Create Rule */
+    post: operations['create_rule_library_novel_rules_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/novel-rules/{rule_id}': {
     parameters: {
       query?: never
       header?: never
@@ -1865,11 +2030,46 @@ export interface paths {
       cookie?: never
     }
     get?: never
-    /** Put Comic Progress */
-    put: operations['put_comic_progress_library_resources__rid__comic_progress_put']
+    put?: never
     post?: never
-    /** Delete Comic Progress */
-    delete: operations['delete_comic_progress_library_resources__rid__comic_progress_delete']
+    /** Delete Rule */
+    delete: operations['delete_rule_library_novel_rules__rule_id__delete']
+    options?: never
+    head?: never
+    /** Update Rule */
+    patch: operations['update_rule_library_novel_rules__rule_id__patch']
+    trace?: never
+  }
+  '/library/resources/{rid}/novel/preview-rules': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Preview Rules */
+    post: operations['preview_rules_library_resources__rid__novel_preview_rules_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/novel/progress': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Progress */
+    get: operations['get_progress_library_resources__rid__novel_progress_get']
+    /** Save Progress */
+    put: operations['save_progress_library_resources__rid__novel_progress_put']
+    post?: never
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -3894,6 +4094,13 @@ export interface components {
       /** Id */
       id: number
     }
+    /** BookmarkImportResult */
+    BookmarkImportResult: {
+      /** Added */
+      added: number
+      /** Skipped */
+      skipped: number
+    }
     /** BookmarkInput */
     BookmarkInput: {
       /** Title */
@@ -3908,6 +4115,22 @@ export interface components {
        * @default
        */
       folder: string
+    }
+    /** BrowserBookmarkImport */
+    BrowserBookmarkImport: {
+      /** Sourceid */
+      sourceId: string
+    }
+    /** BrowserBookmarkSource */
+    BrowserBookmarkSource: {
+      /** Id */
+      id: string
+      /** Browser */
+      browser: string
+      /** Profile */
+      profile: string
+      /** Count */
+      count: number
     }
     /**
      * Category
@@ -4782,6 +5005,11 @@ export interface components {
       format: string
       /** Content */
       content: string
+      /**
+       * Source
+       * @default file
+       */
+      source: string
     }
     /** NewEpisode */
     NewEpisode: {
@@ -4803,6 +5031,151 @@ export interface components {
       title: string
       /** Cover */
       cover?: string | null
+    }
+    /** NovelChapterOut */
+    NovelChapterOut: {
+      /** Index */
+      index: number
+      /** Title */
+      title: string
+      /** Content */
+      content: string
+    }
+    /** NovelChapterUpdate */
+    NovelChapterUpdate: {
+      /** Content */
+      content: string
+      /** Title */
+      title?: string | null
+    }
+    /** NovelEditLogOut */
+    NovelEditLogOut: {
+      /** Id */
+      id: number
+      /** Chapterindex */
+      chapterIndex: number
+      /** Action */
+      action: string
+      /** Detail */
+      detail?: string | null
+      /** Createdat */
+      createdAt: string
+    }
+    /** NovelPreviewChapter */
+    NovelPreviewChapter: {
+      /** Index */
+      index: number
+      /** Title */
+      title: string
+      /** Content */
+      content: string
+    }
+    /** NovelPreviewOut */
+    NovelPreviewOut: {
+      /** Chapters */
+      chapters: components['schemas']['NovelPreviewChapter'][]
+      /** Hits */
+      hits: components['schemas']['NovelRuleHitOut'][]
+    }
+    /** NovelProgressIn */
+    NovelProgressIn: {
+      /**
+       * Mode
+       * @default native
+       */
+      mode: string
+      /**
+       * Locatortype
+       * @default text
+       */
+      locatorType: string
+      /** Locator */
+      locator?: string | null
+      /**
+       * Percent
+       * @default 0
+       */
+      percent: number
+    }
+    /** NovelProgressOut */
+    NovelProgressOut: {
+      /**
+       * Mode
+       * @default native
+       */
+      mode: string
+      /**
+       * Locatortype
+       * @default text
+       */
+      locatorType: string
+      /** Locator */
+      locator?: string | null
+      /**
+       * Percent
+       * @default 0
+       */
+      percent: number
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** NovelRuleHitOut */
+    NovelRuleHitOut: {
+      /** Ruleid */
+      ruleId?: number | null
+      /** Name */
+      name: string
+      /** Matches */
+      matches: number
+    }
+    /** NovelRuleIn */
+    NovelRuleIn: {
+      /** Name */
+      name: string
+      /** Pattern */
+      pattern: string
+      /**
+       * Replacement
+       * @default
+       */
+      replacement: string
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled: boolean
+    }
+    /** NovelRuleOut */
+    NovelRuleOut: {
+      /** Name */
+      name: string
+      /** Pattern */
+      pattern: string
+      /**
+       * Replacement
+       * @default
+       */
+      replacement: string
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled: boolean
+      /** Id */
+      id: number
+      /** Builtin */
+      builtin: boolean
+    }
+    /** NovelRulePatch */
+    NovelRulePatch: {
+      /** Name */
+      name?: string | null
+      /** Pattern */
+      pattern?: string | null
+      /** Replacement */
+      replacement?: string | null
+      /** Enabled */
+      enabled?: boolean | null
     }
     /** OCRLine */
     OCRLine: {
@@ -4887,6 +5260,21 @@ export interface components {
       /** Aliases */
       aliases?: string[] | null
     }
+    /** PersonProfileUpdate */
+    PersonProfileUpdate: {
+      /**
+       * Bio
+       * @default
+       */
+      bio: string
+      /**
+       * Avatar Url
+       * @default
+       */
+      avatar_url: string
+      /** Links */
+      links?: string[]
+    }
     /**
      * PersonRoleUpdate
      * @description 设置该资源下某人的角色；空串/null 表示清除。
@@ -4922,6 +5310,43 @@ export interface components {
        * @default 0
        */
       failed: number
+    }
+    /**
+     * PhotoBurstGroup
+     * @description 一组连拍照片；items 按拍摄时间升序，takenAt 是组内最早一张的时间。
+     */
+    PhotoBurstGroup: {
+      /** Burstid */
+      burstId: string
+      /** Takenat */
+      takenAt: string
+      /** Count */
+      count: number
+      /** Items */
+      items: components['schemas']['PhotoBurstItem'][]
+    }
+    /**
+     * PhotoBurstItem
+     * @description 连拍组内的一张图片，字段与照片墙 tile 对齐。
+     */
+    PhotoBurstItem: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Thumburl */
+      thumbUrl: string
+      /** Width */
+      width: number | null
+      /** Height */
+      height: number | null
+      /** Takenat */
+      takenAt: string
+    }
+    /** PhotoBurstList */
+    PhotoBurstList: {
+      /** Groups */
+      groups: components['schemas']['PhotoBurstGroup'][]
     }
     /** PhotoTile */
     PhotoTile: {
@@ -6481,6 +6906,92 @@ export interface operations {
       }
     }
   }
+  import_items_library_bookmarks_import_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkInput'][]
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookmarkImportResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_browser_sources_library_bookmarks_browser_sources_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BrowserBookmarkSource'][]
+        }
+      }
+    }
+  }
+  import_browser_source_library_bookmarks_browser_import_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BrowserBookmarkImport']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookmarkImportResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   update_item_library_bookmarks__bookmark_id__put: {
     parameters: {
       query?: never
@@ -6522,6 +7033,101 @@ export interface operations {
       header?: never
       path: {
         bookmark_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_comic_library_resources__rid__comic_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_comic_progress_library_resources__rid__comic_progress_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ComicProgressIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_comic_progress_library_resources__rid__comic_progress_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
       }
       cookie?: never
     }
@@ -7621,6 +8227,42 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ThumbnailBackfillResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  photo_bursts_library_photos_bursts_get: {
+    parameters: {
+      query?: {
+        /** @description 起始日期（含），YYYY-MM-DD */
+        date_from?: string | null
+        /** @description 结束日期（含），YYYY-MM-DD */
+        date_to?: string | null
+        /** @description 最多返回的连拍组数 */
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PhotoBurstList']
         }
       }
       /** @description Validation Error */
@@ -9357,6 +9999,72 @@ export interface operations {
       }
     }
   }
+  get_person_profile_library_persons__person_id__profile_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  save_person_profile_library_persons__person_id__profile_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PersonProfileUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   get_privacy_state_library_privacy_get: {
     parameters: {
       query?: never
@@ -10651,7 +11359,264 @@ export interface operations {
       }
     }
   }
-  get_comic_library_resources__rid__comic_get: {
+  save_chapter_library_resources__rid__novel_chapters__index__put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        index: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NovelChapterUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NovelChapterOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  reset_chapter_library_resources__rid__novel_chapters__index__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        index: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NovelChapterOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  novel_history_library_resources__rid__novel_history_get: {
+    parameters: {
+      query?: {
+        limit?: number
+      }
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NovelEditLogOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_rules_library_novel_rules_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NovelRuleOut'][]
+        }
+      }
+    }
+  }
+  create_rule_library_novel_rules_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NovelRuleIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NovelRuleOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_rule_library_novel_rules__rule_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rule_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: boolean
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_rule_library_novel_rules__rule_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rule_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NovelRulePatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NovelRuleOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  preview_rules_library_resources__rid__novel_preview_rules_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['NovelRuleIn'] | null
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NovelPreviewOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_progress_library_resources__rid__novel_progress_get: {
     parameters: {
       query?: never
       header?: never
@@ -10668,7 +11633,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': unknown
+          'application/json': components['schemas']['NovelProgressOut']
         }
       }
       /** @description Validation Error */
@@ -10682,7 +11647,7 @@ export interface operations {
       }
     }
   }
-  put_comic_progress_library_resources__rid__comic_progress_put: {
+  save_progress_library_resources__rid__novel_progress_put: {
     parameters: {
       query?: never
       header?: never
@@ -10693,7 +11658,7 @@ export interface operations {
     }
     requestBody: {
       content: {
-        'application/json': components['schemas']['ComicProgressIn']
+        'application/json': components['schemas']['NovelProgressIn']
       }
     }
     responses: {
@@ -10703,37 +11668,8 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': unknown
+          'application/json': components['schemas']['NovelProgressOut']
         }
-      }
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['HTTPValidationError']
-        }
-      }
-    }
-  }
-  delete_comic_progress_library_resources__rid__comic_progress_delete: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        rid: number
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful Response */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
       }
       /** @description Validation Error */
       422: {

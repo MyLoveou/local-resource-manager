@@ -254,7 +254,7 @@ def _read_epub(path: Path) -> NovelBook:
 
 _CHAPTER_RE = re.compile(
     r'(?m)^[ \t\u3000]*(?:第[0-9零〇一二三四五六七八九十百千万两]+[章节回卷部篇]'
-    r'(?:[ \t\u3000:：、.．-]*[^\n]{0,40})?'
+    r'(?:[ \t\u3000:：、.．—-]*[^\n]{0,120})?'
     r'|Chapter[ \t]+[0-9]+(?:[ \t:：.-]*[^\n]{0,60})?'
     r'|CHAPTER[ \t]+[0-9]+(?:[ \t:：.-]*[^\n]{0,60})?)[ \t\u3000]*$'
 )
@@ -294,6 +294,33 @@ def _read_txt(path: Path) -> NovelBook:
     return NovelBook(title=title, author=None, format='txt', chapters=chapters)
 
 
+def _read_pdf(path: Path) -> NovelBook:
+    """按页提取 PDF 文本；扫描版（无文字层）会明确报错。"""
+    try:
+        from pypdf import PdfReader
+    except ImportError as exc:  # pragma: no cover - 依赖缺失时给出可读错误
+        raise ValueError('PDF 解析依赖 pypdf 未安装') from exc
+    try:
+        reader = PdfReader(str(path))
+    except Exception as exc:  # noqa: BLE001 - 损坏文件统一报可读错误
+        raise ValueError('无法读取 PDF 文件') from exc
+    chapters: list[NovelChapter] = []
+    for number, page in enumerate(reader.pages, start=1):
+        try:
+            raw = page.extract_text() or ''
+        except Exception:  # noqa: BLE001 - 单页失败不阻断整本
+            raw = ''
+        raw = raw.replace('\r\n', '\n').replace('\r', '\n')
+        raw = re.sub(r'[ \t\u3000]+', ' ', raw)
+        raw = re.sub(r' *\n *', '\n', raw)
+        raw = re.sub(r'\n{3,}', '\n\n', raw).strip()
+        if raw:
+            chapters.append(NovelChapter(title=f'第 {number} 页', content=raw))
+    if not chapters:
+        raise ValueError('PDF 中没有可提取的文字（可能是扫描版）')
+    return NovelBook(title=path.stem, author=None, format='pdf', chapters=chapters)
+
+
 def parse_novel(path: Path) -> NovelBook:
     """按扩展名解析；不支持的格式抛 ValueError。"""
     suffix = path.suffix.lower()
@@ -301,4 +328,7 @@ def parse_novel(path: Path) -> NovelBook:
         return _read_epub(path)
     if suffix == '.txt':
         return _read_txt(path)
-    raise ValueError('暂不支持该小说格式，请使用 EPUB 或 TXT')
+    if suffix == '.pdf':
+        return _read_pdf(path)
+    raise ValueError('暂不支持该小说格式，请使用 EPUB、TXT 或 PDF')
+

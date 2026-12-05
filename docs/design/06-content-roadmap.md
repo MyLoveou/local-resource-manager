@@ -66,9 +66,9 @@
 - 图片深度：Pillow 读 EXIF/ICC/主色（quantize），XMP 用可选 `exiftool`；按拍摄时间+感知
   hash 做堆叠；幻灯片与双图对比在渲染层；RAW 用可选 `rawpy` 取内嵌预览，缺依赖则外部打开。
   - 2026-12-05：ICC 描述、色彩空间、主色已随导入落库并在信息栏展示（`D-20261205-19`）；连拍堆叠、双图对比、RAW 未做。
-- 小说：EPUB 用标准库 zipfile 解析 OPF/NCX（不引入 ebooklib）；TXT 用正则分章；MOBI 交给
+- 小说：EPUB 用标准库 zipfile 解析 OPF/NCX（不引入 ebooklib）；TXT 用正则分章；PDF 用 pypdf 按页提取；MOBI 交给
   系统/Calibre；元数据刮削走 Google Books + Open Library（无需 key），作者取 infobox「作者/原作」，失败保留手工。
-  - 2026-12-05：EPUB（zip+OPF/NCX）与 TXT（正则分章）已落地，阅读页目录/上一章/下一章/字号；元数据搜索与回填已落地（`providers/books.py`，`D-20261205-17`）；未做 MOBI/AZW3 与阅读进度。
+  - 2026-12-05：EPUB（zip+OPF/NCX）与 TXT（正则分章）已落地；阅读页完成原版/文本双模式（EPUB 用 epub.js、PDF 用 Chromium viewer）、全书搜索/替换/编辑持久化、阅读样式、清理规则集与进度保存（`D-20261205-21`/`D-20261205-22`）；元数据搜索与回填已落地（`providers/books.py`，`D-20261205-17`）；未做 MOBI/AZW3。
 - 验收：播放一首歌锁屏可切歌；HEIC 能打开；同一秒三张连拍堆叠；EPUB 目录可跳章。
 
 ### Phase 4 · 游戏时长、AI 助手

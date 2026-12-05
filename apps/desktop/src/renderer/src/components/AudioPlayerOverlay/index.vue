@@ -17,10 +17,27 @@
           type="button"
           class="audio-player-overlay__lyric"
           :class="{ 'is-active': index === activeIndex }"
-          @click="seekTo(line.time)"
+          @click="seekTo(line.time + lyricOffset)"
         >
           {{ line.text }}
         </button>
+      </div>
+      <div
+        v-if="lyricPlainText"
+        class="audio-player-overlay__lyrics audio-player-overlay__lyrics--plain"
+      >
+        <p class="audio-player-overlay__plain">{{ lyricPlainText }}</p>
+      </div>
+      <div v-if="lyricLines.length" class="audio-player-overlay__offset">
+        <span class="audio-player-overlay__offset-label">{{
+          t('lyricOffset' /* i18n: 歌词偏移 */)
+        }}</span>
+        <n-button size="tiny" quaternary @click="shiftOffset(-0.5)">-0.5s</n-button>
+        <span class="audio-player-overlay__offset-value">{{ offsetLabel }}</span>
+        <n-button size="tiny" quaternary @click="shiftOffset(0.5)">+0.5s</n-button>
+        <n-button size="tiny" quaternary :disabled="!lyricOffset" @click="resetOffset">
+          {{ t('lyricOffsetReset' /* i18n: 重置 */) }}
+        </n-button>
       </div>
       <input
         class="audio-player-overlay__progress"
@@ -148,7 +165,7 @@ const { src, current } = usePlayerResource(
   () => player.currentId,
   () => player.visible,
 )
-const { lines: lyricLines } = useLyrics(
+const { lines: lyricLines, plainText: lyricPlainText } = useLyrics(
   () => player.currentId,
   () => player.visible,
 )
@@ -156,7 +173,30 @@ const playing = ref(false)
 const progress = ref(0)
 const currentSeconds = ref(0)
 const volume = ref(80)
-const activeIndex = computed(() => activeLyricIndex(lyricLines.value, currentSeconds.value))
+const lyricOffset = ref(0)
+const offsetLabel = computed(
+  () => `${lyricOffset.value > 0 ? '+' : ''}${lyricOffset.value.toFixed(1)}s`,
+)
+const activeIndex = computed(() =>
+  activeLyricIndex(lyricLines.value, currentSeconds.value - lyricOffset.value),
+)
+watch(
+  () => player.currentId,
+  (id) => {
+    lyricOffset.value = Number(localStorage.getItem(`lyrics-offset:${id ?? 0}`) ?? 0) || 0
+  },
+  { immediate: true },
+)
+function shiftOffset(delta: number): void {
+  const id = player.currentId ?? 0
+  lyricOffset.value = Math.round((lyricOffset.value + delta) * 10) / 10
+  localStorage.setItem(`lyrics-offset:${id}`, String(lyricOffset.value))
+}
+function resetOffset(): void {
+  const id = player.currentId ?? 0
+  lyricOffset.value = 0
+  localStorage.removeItem(`lyrics-offset:${id}`)
+}
 const loopLabel = computed(() =>
   player.loopMode === 'off'
     ? t('loopOff' /* i18n: 循环关闭 */)
@@ -344,6 +384,21 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
+.audio-player-overlay__offset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
+}
+
+.audio-player-overlay__offset-value {
+  min-width: 40px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .audio-player-overlay__lyrics {
   display: flex;
   flex-direction: column;
@@ -352,6 +407,14 @@ onUnmounted(() => {
   margin-bottom: 12px;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+
+.audio-player-overlay__plain {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: var(--sm-font-sm);
+  line-height: var(--sm-line-base);
+  color: rgba(249, 250, 251, 0.85);
 }
 
 .audio-player-overlay__lyric {

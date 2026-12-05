@@ -5,3 +5,5 @@ allowBuilds:
   esbuild: true
   electron: true
   electron-winstaller: false
+  core-js: false
+  es5-ext: false

@@ -323,11 +323,11 @@ function createReaderWindow(id: number): void {
       additionalArguments: [`--backend-url=${backendUrl}`, `--backend-token=${backendToken}`],
     },
   })
-  const hash = `#/read/${id}`
+  const hash = `#/read/${id}?reader=1`
   if (process.env['ELECTRON_RENDERER_URL']) {
     void win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}${hash}`)
   } else {
-    void win.loadFile(join(__dirname, '../renderer/index.html'), { hash: `/read/${id}` })
+    void win.loadFile(join(__dirname, '../renderer/index.html'), { hash: `/read/${id}?reader=1` })
   }
 }
 

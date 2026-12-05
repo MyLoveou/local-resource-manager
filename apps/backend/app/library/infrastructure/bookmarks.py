@@ -1,4 +1,4 @@
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -24,3 +24,35 @@ async def remove_bookmark(session: AsyncSession, bookmark_id: int) -> bool:
     found = result.scalar_one_or_none() is not None
     await session.commit()
     return found
+
+
+async def import_bookmarks(session: AsyncSession, rows: list[dict]) -> int:
+    """按 URL 去重后批量插入，返回新增数量。"""
+    if not rows:
+        return 0
+    seen: set[str] = set()
+    unique = []
+    for row in rows:
+        url = row["url"]
+        if url in seen:
+            continue
+        seen.add(url)
+        unique.append(row)
+    existing = set(
+        (
+            await session.execute(
+                text("SELECT url FROM bookmarks WHERE url IN :urls").bindparams(
+                    bindparam("urls", expanding=True)
+                ),
+                {"urls": [row["url"] for row in unique]},
+            )
+        ).scalars()
+    )
+    fresh = [row for row in unique if row["url"] not in existing]
+    if fresh:
+        await session.execute(
+            text("INSERT INTO bookmarks(title,url,folder) VALUES (:title,:url,:folder)"),
+            fresh,
+        )
+    await session.commit()
+    return len(fresh)

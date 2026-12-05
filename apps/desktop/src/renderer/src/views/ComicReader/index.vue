@@ -157,7 +157,7 @@
           class="comic__arrow comic__arrow--prev"
           :aria-label="
             direction === 'rtl'
-              ? t('nextPage' /* i18n: 下一页 */)
+              ? t('comicNextPage' /* i18n: 下一页 */)
               : t('previousPage' /* i18n: 上一页 */)
           "
           :disabled="sideDisabled(-1)"
@@ -172,7 +172,7 @@
           :aria-label="
             direction === 'rtl'
               ? t('previousPage' /* i18n: 上一页 */)
-              : t('nextPage' /* i18n: 下一页 */)
+              : t('comicNextPage' /* i18n: 下一页 */)
           "
           :disabled="sideDisabled(1)"
           @click="sideStep(1)"

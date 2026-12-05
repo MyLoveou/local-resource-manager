@@ -1,5 +1,5 @@
 /**
- * 通用系列详情：成员加载、添加、移除、排序、重命名、删除�? */
+ * 通用系列详情：成员加载、添加、移除、排序、重命名、删除。 */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { notify } from '@/application/notify'

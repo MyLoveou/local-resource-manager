@@ -17,6 +17,24 @@
       <n-button type="primary" @click="edit()">
         {{ t('bookmarkAdd' /* i18n: 添加书签 */) }}
       </n-button>
+      <n-button :loading="busy" @click="pickImport">
+        {{ t('bookmarkImport' /* i18n: 导入 */) }}
+      </n-button>
+      <n-button :loading="sourceBusy" @click="openBrowserImport">
+        {{ t('browserImport' /* i18n: 从浏览器导入 */) }}
+      </n-button>
+      <n-dropdown :options="exportOptions" trigger="click" @select="exportAs">
+        <n-button :disabled="!filtered.length">
+          {{ t('bookmarkExport' /* i18n: 导出 */) }}
+        </n-button>
+      </n-dropdown>
+      <input
+        ref="fileInput"
+        type="file"
+        accept=".html,.htm,.json,text/html,application/json"
+        hidden
+        @change="onFileChange"
+      />
     </n-space>
     <n-list v-if="filtered.length" bordered>
       <n-list-item v-for="item in filtered" :key="item.id">
@@ -66,6 +84,43 @@
         </n-button>
       </form>
     </n-modal>
+    <n-modal
+      v-model:show="browserOpen"
+      preset="card"
+      style="width: min(560px, 92vw)"
+      :title="t('browserImport' /* i18n: 从浏览器导入 */)"
+    >
+      <p class="workspace-excerpt">
+        {{
+          t(
+            'browserImportHint' /* i18n: 直接读取本机 Chrome、Edge、Firefox 的书签，不会修改浏览器数据。 */,
+          )
+        }}
+      </p>
+      <n-list v-if="browserSources.length" bordered>
+        <n-list-item v-for="source in browserSources" :key="source.id">
+          <strong>{{ source.browser }}</strong>
+          <span class="workspace-excerpt"> · {{ source.profile }}</span>
+          <template #suffix>
+            <n-space>
+              <span class="sm-hint">{{ source.count }}</span>
+              <n-button
+                size="small"
+                type="primary"
+                :loading="importingSource === source.id"
+                @click="runBrowserImport(source.id)"
+              >
+                {{ t('import' /* i18n: 导入 */) }}
+              </n-button>
+            </n-space>
+          </template>
+        </n-list-item>
+      </n-list>
+      <n-empty
+        v-else
+        :description="t('browserImportEmpty' /* i18n: 没有找到可读取的浏览器书签 */)"
+      />
+    </n-modal>
   </main>
 </template>
 <script setup lang="ts">
@@ -82,18 +137,40 @@ import {
   NEmpty,
   NPopconfirm,
   NModal,
+  NDropdown,
   useMessage,
 } from 'naive-ui'
 import { useBookmarks, type Bookmark } from '@/hooks/useBookmarks'
+import { parseBookmarkFile, toBookmarkJson, toNetscapeHtml } from '@/domain/bookmarks'
 const { t } = useI18n(),
   message = useMessage()
-const { query, folder, folders, filtered, refresh, save, remove } = useBookmarks()
+const {
+  query,
+  folder,
+  folders,
+  filtered,
+  refresh,
+  save,
+  remove,
+  importMany,
+  browserSources: loadBrowserSources,
+  importFromBrowser,
+} = useBookmarks()
 const show = ref(false),
   busy = ref(false),
   id = ref<number | null>(null),
   title = ref(''),
   url = ref(''),
-  group = ref('')
+  group = ref(''),
+  fileInput = ref<HTMLInputElement | null>(null)
+const browserOpen = ref(false)
+const browserSources = ref<{ id: string; browser: string; profile: string; count: number }[]>([])
+const sourceBusy = ref(false)
+const importingSource = ref('')
+const exportOptions = [
+  { label: t('bookmarkExportHtml' /* i18n: 导出 HTML（浏览器通用） */), key: 'html' },
+  { label: t('bookmarkExportJson' /* i18n: 导出 JSON */), key: 'json' },
+]
 function edit(item?: Bookmark) {
   id.value = item?.id ?? null
   title.value = item?.title ?? ''
@@ -118,16 +195,56 @@ async function visit(link: string) {
     if (!result.ok) throw new Error(result.message)
   })
 }
+function pickImport() {
+  fileInput.value?.click()
+}
+async function onFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  await run(async () => {
+    const text = await file.text()
+    const items = parseBookmarkFile(text, file.name)
+    if (!items.length) {
+      message.warning(t('bookmarkImportEmpty' /* i18n: 没有找到可导入的书签 */))
+      return
+    }
+    const result = await importMany(items)
+    message.success(
+      t('bookmarkImported' /* i18n: 导入完成：新增 {added}，跳过 {skipped} */, {
+        added: result.added,
+        skipped: result.skipped,
+      }),
+    )
+    await refresh()
+  })
+}
+function exportAs(kind: string) {
+  const rows = filtered.value.map((item) => ({
+    title: item.title,
+    url: item.url,
+    folder: item.folder,
+  }))
+  const content = kind === 'json' ? toBookmarkJson(rows) : toNetscapeHtml(rows)
+  const type = kind === 'json' ? 'application/json' : 'text/html'
+  const blob = new Blob([content], { type: `${type};charset=utf-8` })
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = kind === 'json' ? 'bookmarks.json' : 'bookmarks.html'
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
 async function submit() {
   let valid = false
   try {
     const u = new URL(url.value)
-    valid = u.protocol === 'https:' && !u.username && !u.password
+    valid = (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password
   } catch {
     /* invalid URL */
   }
   if (!valid) {
-    message.warning(t('bookmarkUrlRule' /* i18n: 请输入不含账号密码的 HTTPS 网址 */))
+    message.warning(t('bookmarkUrlRule' /* i18n: 请输入不含账号密码的 HTTP(S) 网址 */))
     return
   }
   await save(id.value, {
@@ -137,6 +254,40 @@ async function submit() {
   })
   show.value = false
 }
+async function openBrowserImport(): Promise<void> {
+  browserOpen.value = true
+  sourceBusy.value = true
+  try {
+    browserSources.value = await loadBrowserSources()
+  } catch (error) {
+    message.error(
+      error instanceof Error ? error.message : t('operationFailed' /* i18n: 操作失败 */),
+    )
+  } finally {
+    sourceBusy.value = false
+  }
+}
+
+async function runBrowserImport(sourceId: string): Promise<void> {
+  if (importingSource.value) return
+  importingSource.value = sourceId
+  try {
+    const result = await importFromBrowser(sourceId)
+    message.success(
+      t('bookmarkImported' /* i18n: 导入完成：新增 {added}，跳过 {skipped} */, {
+        added: result.added,
+        skipped: result.skipped,
+      }),
+    )
+  } catch (error) {
+    message.error(
+      error instanceof Error ? error.message : t('operationFailed' /* i18n: 操作失败 */),
+    )
+  } finally {
+    importingSource.value = ''
+  }
+}
+
 onMounted(() => run(refresh))
 </script>
 <style src="../../assets/workspace-page.css"></style>

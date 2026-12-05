@@ -7,16 +7,16 @@
 
 ## 有效决策
 
-### D-20261205-21 · 隐私库改为「隐藏已导入资源」+ 后端密码闸门
+### D-20261206-01 · P1 内容深度：内嵌歌词、连拍堆叠、人物资料与隐私分支合并
 
-- 日期：2026-12-05
-- 问题：原隐私库是独立的加密副本库（Electron 侧 scrypt + AES-GCM 文件），资源要再导入一份、解锁后也只能在隐私页看；用户要的是「把库里已有的东西藏起来，解锁后回原来的库看」。
-- 结论：删掉整条加密副本链路（`privateVault.ts` / `vaultIpc.ts` / preload `vault` / 主进程锁定钩子）；资源加 `private` 标志（迁移 0061），密码只存 scrypt 派生值到 settings KV `privacy`；锁定态下列表/统计/作者/人物/AI 检索/合集成员统一 `private = 0`，解锁态不过滤；新增 `/library/privacy`（state、password、unlock、lock、resources），批量动作加 `hide`/`unhide`，复用批量栏。
-- 落点：`0061_private_resources.sql`、`infrastructure/privacy_gate.py`、`application/privacy.py`、`api/privacy.py`、`resource_query.apply_privacy`、`use_cases.batch`、`views/Vault`、`ToolBar/BatchBar`、`stores/privacy.ts`。
-- 证据：`test_privacy_vault.py` 11 passed；类型重新生成后 `typecheck`/`lint`/`desktop test` 通过。
-- 未做：解锁态只在后端进程内，后端重启即回锁定；没有多用户/远程解锁。
+- 日期：2026-12-06
+- 问题：0.4.1 后仍有内容深度缺口：音乐只有 sidecar 歌词、图片没有连拍归组、人物只有名称/关联、隐私分支未进主线。
+- 结论：合并 `feat/privacy-vault`（迁移重号 0064）；歌词接口在 sidecar 缺失时读 ID3 USLT / FLAC VORBIS `LYRICS` / MP4 `©lyr`（新增 `source` 字段，前端无时间戳时按纯文本渲染）；新增 `GET /library/photos/bursts`（按拍摄时间 ≤2s 分组，limit 1–200，返回组与缩略图）；新增 `person_profiles`（迁移 0065，GET/PUT `/library/persons/{id}/profile`）。
+- 落点：`api/lyrics.py`、`api/photo_bursts.py`、`api/person_profiles.py`、`requirements.txt`（mutagen、pypdf）、`PhotoBurstsPanel/Trigger`、`usePhotoBursts`、`PersonDetail`（已有资料头）。
+- 证据：`test_lyrics.py` 10、`test_photo_bursts.py` 10、`test_person_profiles.py` 4 passed；`pnpm check:desktop` 全绿（59 tests、openapi 14194 行）。
+- 未做：AI 工具/持久化/流式、库健康批量修复、电影类型手验、人物资料前端弹窗（复用现有编辑器）。
 
-### D-20261205-20 · 分区可见性从编译期常量改为设置页开关
+### D-20261205-24 · 分区可见性从编译期常量改为设置页开关
 
 - 日期：2026-12-05
 - 问题：`HIDDEN_SECTIONS` 是写死的 TS 常量，隐藏哪些资源类型只能改代码再重启，用户没法自己关掉用不到的类型。
@@ -24,6 +24,42 @@
 - 落点：`application/stores/sectionVisibility.ts`、`components/SettingsModal/InterfaceSettingsPanel.vue`、`domain/menu.ts`、`router/index.ts`、`hooks/useLibraryWorkspace.ts`、`hooks/useHomeOverview.ts`、`components/ImportWizard`。
 - 证据：`typecheck`/`lint`/`desktop test` 通过；`i18n:auto` 已同步。
 - 未做：不动后端/DB；能力表 `planned` 状态仍然决定类型不可用。
+
+### D-20261205-23 · 隐私库改为「隐藏已导入资源」+ 后端密码闸门
+
+- 日期：2026-12-05
+- 问题：原隐私库是独立的加密副本库（Electron 侧 scrypt + AES-GCM 文件），资源要再导入一份、解锁后也只能在隐私页看；用户要的是「把库里已有的东西藏起来，解锁后回原来的库看」。
+- 结论：删掉整条加密副本链路（`privateVault.ts` / `vaultIpc.ts` / preload `vault` / 主进程锁定钩子）；资源加 `private` 标志（迁移 0064，合并后避开 0061 冲突），密码只存 scrypt 派生值到 settings KV `privacy`；锁定态下列表/统计/作者/人物/AI 检索/合集成员统一 `private = 0`，解锁态不过滤；新增 `/library/privacy`（state、password、unlock、lock、resources），批量动作加 `hide`/`unhide`，复用批量栏。
+- 落点：`0064_private_resources.sql`、`infrastructure/privacy_gate.py`、`application/privacy.py`、`api/privacy.py`、`resource_query.apply_privacy`、`use_cases.batch`、`views/Vault`、`ToolBar/BatchBar`、`stores/privacy.ts`。
+- 证据：`test_privacy_vault.py` 11 passed；类型重新生成后 `typecheck`/`lint`/`desktop test` 通过。
+- 未做：解锁态只在后端进程内，后端重启即回锁定；没有多用户/远程解锁。
+
+### D-20261205-22 · 小说原生阅读、双模式与清理规则集
+
+- 日期：2026-12-05
+- 问题：文本提取会丢 EPUB/PDF 版式；下载站页眉页脚混入正文；替换/编辑缺少统一审计。
+- 结论：阅读器改为「原版 + 文本」双模式：PDF 用 Chromium 内置 viewer（iframe + `#page=`），EPUB 用 epub.js 渲染原格式（禁脚本/远程资源，CFI 定位）；文本模式保留分章、搜索、改写。新增 `novel_rules`（可配置正则、内置 5 条下载站清理规则、命中统计）、`novel_progress`（mode + locator_type + locator + percent，PDF 页码/EPUB CFI/文本章节）、`novel_edit_log`（保存/恢复审计）；`read_novel` 先应用规则再叠加章节覆盖层，规则可预览。
+- 落点：`shared/db/migrations/0062_novel_reader.sql`、`library/api/novel_common.py`、`novel_rules.py`、`novel_progress.py`、`novels.py`、`components/NovelNativeViewer`、`NovelRulesDrawer`、`NovelReaderSettings`、`NovelReaderSearch`、`NovelParseRules`、`hooks/useNovelReader.ts`。
+- 证据：`test_novels.py` + `test_novel_reader.py` 12 passed；`check:desktop` 全绿（60 tests、openapi 13625 行）；迁移 0062 已应用到开发库，内置规则 5 条。
+- 未做：PDF 批注/扫描版 OCR、EPUB CFI 精确回填到章节、MOBI/AZW3；原生模式下的搜索/替换仅文本模式可用。
+
+### D-20261205-21 · 小说改写持久化、PDF、纯阅读窗口与浏览器书签直导
+
+- 日期：2026-12-05
+- 问题：章节编辑/替换只在会话内；PDF 无法阅读；独立窗口仍是完整工作台；书签需先导出再导入。
+- 结论：新增 `novel_chapter_edits` 覆盖层（迁移 0061，按 resource+chapter 唯一），`PUT/DELETE /library/resources/{rid}/novel/chapters/{index}` 保存/恢复原文；阅读页改为「保存后写入书库」并保留「恢复原文」。PDF 用 `pypdf` 按页提取（无文本层报错）；`NOVEL_EXTENSIONS` 已含 `.pdf`。独立窗口 URL 带 `?reader=1`，`App.vue` 只渲染阅读器，不挂顶栏/侧栏/元数据面板。左侧菜单支持折叠、拖宽（160–360）与滚动，宽度/折叠状态存 localStorage。书签新增 `GET /library/bookmarks/browser-sources` 与 `POST /library/bookmarks/browser-import`，直接读 Chrome/Edge/Brave 的 `Bookmarks` JSON 与 Firefox `places.sqlite`（复制到临时目录再查，不改浏览器数据），前端弹窗选择配置导入。
+- 落点：`shared/db/migrations/0061_novel_chapter_edits.sql`、`library/api/novels.py`、`library/application/novels.py`、`library/application/bookmark_sources.py`、`library/api/bookmarks.py`、`views/NovelReader/index.vue`、`views/Bookmarks/index.vue`、`ui/layouts/MenuBar/index.vue`、`App.vue`、`main/index.ts`。
+- 证据：`test_novels.py` 7 passed、`test_bookmarks.py` 3 passed；`check:desktop` 全绿（60 tests、openapi 13153 行）。
+- 未做：PDF 扫描版 OCR、跨章节批量替换、书签导入去重按 URL（保留）。 
+
+### D-20261205-20 · 小说阅读器补全 + 书签导入导出
+
+- 日期：2026-12-05
+- 问题：阅读器缺搜索/替换/编辑/样式/翻页/独立窗口；上一/下一章置灰；书签 404，且只能逐条添加、不能从浏览器迁移。
+- 结论：阅读器改为 `chapters` 单一真源，上一/下一章按实际章节夹取并在切换后重置正文滚动；补滚动/翻页模式、字号/行距/字体/主题/版心（localStorage）、全书搜索、本章替换、本章编辑（仅会话内生效）、独立窗口；书签 URL 放宽到 HTTP(S)，新增 `POST /library/bookmarks/import`（按 URL 去重）与前端 Netscape HTML/JSON 导入、HTML/JSON 导出。
+- 落点：`views/NovelReader/index.vue`、`domain/bookmarks.ts`、`infrastructure/http/bookmarks.ts`、`hooks/useBookmarks.ts`、`views/Bookmarks/index.vue`、`library/api/bookmarks.py`、`library/infrastructure/bookmarks.py`。
+- 证据：`test_bookmarks.py` 2 passed、`test_novels.py` 5 passed；`check:desktop` 全绿（60 tests、openapi 12948 行）。
+- 未做：MOBI/AZW3、第三方阅读引擎、跨章节替换；书签去重按 URL 而非标题。
 
 ### D-20261205-19 · 图片元数据：ICC/色彩空间/主色入库
 

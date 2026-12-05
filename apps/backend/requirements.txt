@@ -6,6 +6,7 @@ aiosqlite
 Pillow
 pillow-heif
 pefile
+mutagen>=1.47
 
 pypdfium2
 httpx
@@ -16,3 +17,4 @@ tokenizers
 rapidocr==3.10.0
 opencv-python-headless>=4.10
 psutil
+pypdf>=5.0

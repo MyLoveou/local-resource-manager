@@ -64,6 +64,18 @@ class NovelParseTests(unittest.TestCase):
             self.assertEqual([c.title for c in book.chapters], ['第一章 陨落的天才', '第二章 斗气大陆', '第三章 客人'])
             self.assertIn('内容二', book.chapters[1].content)
 
+    def test_txt_keeps_long_chapter_titles(self) -> None:
+        heading = (
+            '第一章 使用色色游戏对重度兄控的绝色妹妹，爆乳肥臀的妩媚妈妈，'
+            '长腿毒舌的女神姐姐发布色情游戏直至完全攻略吧！（上）'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / '长标题.txt'
+            path.write_text(f'{heading}\n内容一。\n第二章 短标题\n内容二。', encoding='utf-8')
+            book = parse_novel(path)
+            self.assertEqual(book.chapters[0].title, heading)
+            self.assertEqual(book.chapters[1].title, '第二章 短标题')
+
     def test_epub_reads_toc_and_spine(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'book.epub'
@@ -73,6 +85,18 @@ class NovelParseTests(unittest.TestCase):
             self.assertEqual(book.author, '作者甲')
             self.assertEqual([c.title for c in book.chapters], ['第一章 起点', '第二章 终点'])
             self.assertIn('初始内容', book.chapters[0].content)
+
+    def test_pdf_without_text_layer_reports_clear_error(self) -> None:
+        from pypdf import PdfWriter
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'scan.pdf'
+            writer = PdfWriter()
+            writer.add_blank_page(width=100, height=100)
+            with path.open('wb') as handle:
+                writer.write(handle)
+            with self.assertRaisesRegex(ValueError, '没有可提取的文字'):
+                parse_novel(path)
 
 
 class NovelApiTests(unittest.IsolatedAsyncioTestCase):
@@ -125,3 +149,19 @@ class NovelApiTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(Exception) as caught:
                 await read_novel(rid, session)
         self.assertEqual(getattr(caught.exception, 'status_code', None), 422)
+
+    async def test_chapter_edit_persists_until_reset(self) -> None:
+        from app.library.api.novels import NovelChapterUpdate, reset_chapter, save_chapter
+
+        path = self.root / 'edit.txt'
+        path.write_text('第一章 开始\n正文\n第二章 继续\n正文二', encoding='utf-8')
+        rid = await self._resource(ResourceType.NOVEL, path)
+        async with self.factory() as session:
+            await save_chapter(rid, 1, NovelChapterUpdate(content='改写后的正文'), session)
+            book = await read_novel(rid, session)
+            self.assertEqual(book.chapters[1].content, '改写后的正文')
+            self.assertEqual(book.chapters[1].title, '第二章 继续')
+        async with self.factory() as session:
+            await reset_chapter(rid, 1, session)
+            book = await read_novel(rid, session)
+            self.assertIn('正文二', book.chapters[1].content)

@@ -1,7 +1,7 @@
 {
   "name": "desktop",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.4.2",
   "author": "MyLoveou",
   "description": "本地资源管理器桌面端（UI 层）",
   "main": "out/main/index.js",
@@ -29,6 +29,7 @@
     "dayjs": "^1.11.23",
     "electron-log": "^5.4.4",
     "electron-updater": "^6.8.9",
+    "epubjs": "^0.3.93",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
     "vue-i18n": "^11.4.24"

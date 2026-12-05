@@ -69,6 +69,7 @@
       <n-button v-if="!embedded" size="small" :loading="backfilling" @click="runBackfill">
         {{ t('backfillCaptureTime' /* i18n: 回填拍摄时间 */) }}
       </n-button>
+      <PhotoBurstsTrigger @open="openPhoto" />
     </div>
 
     <div v-if="layout === 'stream' && timeline && months.length" class="photo-timeline__density">
@@ -227,6 +228,7 @@ import { useElementSize } from '@vueuse/core'
 import EmptyGuide from '@/components/EmptyGuide/index.vue'
 import JustifiedMediaGrid from '@/components/JustifiedMediaGrid/index.vue'
 import TimelineNoteModal from '@/components/TimelineNoteModal/index.vue'
+import PhotoBurstsTrigger from '@/components/PhotoBurstsTrigger/index.vue'
 import PhotoRow from './PhotoRow.vue'
 import { notify } from '@/application/notify'
 import { useSelectionStore } from '@/application/stores/selection'

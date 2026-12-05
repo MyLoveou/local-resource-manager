@@ -5,30 +5,34 @@ from app.library.api import (
     audio,
     authors,
     bookmarks,
-    episode_edit,
-    episode_extra,
-    episode_files,
-    franchises,
-    following,
-    game_sessions,
-    lyrics,
-    novels,
-    resource_persons,
-    season_maintenance,
     categories,
     characters,
     collections,
     comics,
+    episode_edit,
+    episode_extra,
+    episode_files,
+    following,
+    franchises,
+    game_sessions,
     health,
     home,
     imports,
+    lyrics,
+    novel_progress,
+    novel_rules,
+    novels,
     overview,
+    person_profiles,
     persons,
+    photo_bursts,
     photos,
     privacy,
     progress,
+    resource_persons,
     resources,
     saved_views,
+    season_maintenance,
     series_assets,
     suggestions,
     tags,
@@ -41,6 +45,7 @@ from app.library.api import (
 router = APIRouter()
 router.include_router(health.router)
 router.include_router(bookmarks.router)
+router.include_router(comics.router)
 router.include_router(overview.router)
 router.include_router(imports.router)
 router.include_router(resources.router)
@@ -48,6 +53,7 @@ router.include_router(progress.resource_router)
 router.include_router(progress.router)
 router.include_router(suggestions.router)
 router.include_router(photos.router)
+router.include_router(photo_bursts.router)
 router.include_router(collections.router)
 router.include_router(collections.resource_collections_router)
 router.include_router(watch.router)
@@ -60,6 +66,7 @@ router.include_router(tags.router)
 router.include_router(timeline_notes.router)
 router.include_router(characters.router)
 router.include_router(persons.router)
+router.include_router(person_profiles.router)
 router.include_router(privacy.router)
 router.include_router(series_assets.router)
 router.include_router(audio.router)
@@ -73,5 +80,6 @@ router.include_router(following.router)
 router.include_router(franchises.router)
 router.include_router(lyrics.router)
 router.include_router(novels.router)
-router.include_router(comics.router)
+router.include_router(novel_rules.router)
+router.include_router(novel_progress.router)
 router.include_router(game_sessions.router)

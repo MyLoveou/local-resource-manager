@@ -15,7 +15,7 @@
 - 产品一句话：单机桌面工作台的**第一形态**是本地媒体库（图片/视频）；后续在同一壳里扩展工作上下文、模型/游戏等类型，以及设计系统与 AI 资产。
 - 已交付（代码在库内，2026-10-25 完成 Electron 全量手验）：
   - 启动 Electron 窗口；主进程拉起本机 FastAPI；健康检查通过后才开窗。首页按类型计数，并列出进行中工作与最近消费。
-  - 九种类型都能导入并最低打开：图片查看器（含跨页）、视频与番剧/AV 选集播放、音频 Howler、模型 gltf 预览、小说/漫画/游戏系统打开。游戏默认只登记路径。
+  - 九种类型都能导入并最低打开：图片查看器（含跨页）、视频与番剧/AV 选集播放、音频 Howler、模型 gltf 预览、小说/漫画内置阅读器（双击默认内嵌；小说支持原版/文本双模式：EPUB 用 epub.js、PDF 用 Chromium viewer，文本模式支持全书搜索、编辑/替换持久化、清理规则集与纯阅读独立窗口）。游戏默认只登记路径。
   - 虚拟网格 + 触底分页；信息栏可保存评分/分类/标签/待办/简介、弹窗编辑、换封面。回收站软删、恢复、彻底删除库内包、批量模式（T10–T16 已手验）。全类型「打开所在位置」。
   - 顶栏导入：选类型与文件/文件夹，复制进库并 sha256 去重。新导入写 `thumbs/grid.webp`；旧资源仍可能拉原图。封面：手选锁定、旁海报、抽帧、音频内嵌、exe/lnk、EPUB/PDF/cbz。图片 EXIF 拍摄时间可手改；机身/镜头/ISO/光圈/快门只读展示（Pillow，不写回文件）。拍摄时间旧库不自动回填（有独立回填接口）。
   - 番剧/AV：作品级 Resource + 季集树（A-min）。整理、字幕组、女优仍 OUT。
@@ -31,7 +31,8 @@
   - 右键菜单、紧凑列表、FTS5、按标签独立浏览、词表统计与删除。
   - AV 刮削、SearXNG、Pixiv 登录、适配器配置表、远程索引。
   - 番剧/AV 第二刀（规范重命名、增删集、字幕组、女优、集封面双列表）。
-  - rqbit / yt-dlp。合集、画廊沉浸、小说与漫画内置阅读器。
+  - rqbit / yt-dlp。小说/漫画内置阅读器已实现（小说支持全书搜索、样式、翻页、编辑/替换持久化、PDF、纯阅读独立窗口）。
+  - **书签与隐私库已实现**（`privacy-bookmarks-desktop` + `feat/privacy-vault`）：书签支持添加/编辑/删除、分组筛选；支持浏览器 Netscape HTML/JSON 导入导出，以及直接从 Chrome/Edge/Brave `Bookmarks` JSON、Firefox `places.sqlite` 选择配置导入；隐私库改为「隐藏已导入资源」：资源加 `private` 标志（迁移 0064），密码只存 scrypt 派生值，锁定态下列表/统计/作者/人物/AI 检索/合集成员统一过滤，解锁后回原库查看，批量栏可隐藏/取消隐藏。
   - 设计系统、提示词、Skill、导出、加密。
   - 常驻文件监视源目录**已实现**（`watch-source-dirs`，2026-10-07）：按类型配置监视目录、事件按类型派发、启动/设置后补扫、自动导入（sha256 去重、攒批并发、**anime/av 目录级增量挂集**）、前端轮询软刷新；待 Electron 手验。
   - **批量打标 + 合集导出已实现**（`batch-tag-export`，2026-10-07）：批量端点扩展 `add_tags`（只加不删、幂等、多标签）；顶栏批量条「打标」输入框；合集成员页「导出」按钮，按成员顺序复制主文件到所选目录，命名 `{序号3位}_{安全标题}{后缀}`，缺失文件跳过计数；命名规则为纯函数算法切片；后端 14 个新单测，待 Electron 手验。漫展返图工作流：**按 coser 建分类**（分类词表既有能力，零开发）。
@@ -44,8 +45,7 @@
   - **扮演者实体已实现**（`person-dimension`，2026-10-22）：`0024` 新增 persons/person_aliases/resource_persons；扮演者 CRUD、别名、资源多对多、批量设置、合并；`/persons` 人物页聚合图片/视频并显示相关角色；类型页/时间线/地图支持按扮演者筛选；角色↔扮演者通过共同关联资源派生。
   - **地图/GPS 已实现**（`photo-timeline-map` 后续，2026-10-20；2026-10-21 切换引擎并独立入口）：顶级「地图」`/maps` 与 `/maps/:id` 使用 Leaflet + MarkerCluster，内置 LayersControl 切换 OSM/Esri 浅色/深色底图，按 GPS 聚类；地图规则复用 `saved_views` 的 `kind='map'`，可新建/编辑/删除；`resources.map_visible` 独立控制加入地图（NULL=有 GPS 自动纳入，1=加入，0=排除），导入向导与信息栏可设置；图片/视频均解析 GPS（视频读取 ffprobe location/QuickTime ISO6709），地图查询使用 GPS + `map_visible`，不依赖时间线可见性；聚合点取簇内首张缩略图并叠加数量角标，单点使用缩略图圆形标记；点击聚合点查看该位置缩略图，点击缩略图打开资源，打开资源后保留聚合面板；右侧「城市 / 地点」面板使用本地城市库做最近城市分组（不上传坐标），点击城市聚焦；`PhotoTile` 返回 `lat/lng`；不引入反向地理编码或轨迹；OSM/Esri 在线瓦片会暴露当前地图视口/瓦片请求，不上传照片或精确坐标字段。
   - **应用内更新已实现**（`app-update`，2026-10-18）：electron-updater + GitHub Releases；启动/设置页检查、更新公告、下载、重启安装；版本 0.1.1 为首个 updater 版本（需手动装一次），之后 `v*` tag 由 CI 发布 Release；**v0.1.2 Release 已于 2026-10-19 发布成功（5 个资产）**；更新说明清洗、下载速度/剩余时间、手动下载兜底已在工作区实现，**不在 0.1.2 包内，待下个版本发布**；仍未签名，自动更新慢受 GitHub 网络影响；完整更新链路待安装版手验。
-  - **分区可见性已实现**（`section-visibility`，2026-10-07；2026-12-05 改为设置开关）：`domain/visibility.ts` 只剩纯谓词 `isSectionHidden(path, hiddenSections)`；隐藏清单由持久化 store `sectionVisibility` 提供（`hiddenTypes` 存 localStorage，默认 `av / comic / game / model`），设置弹窗「界面」标签可逐类型开关并恢复默认；菜单、路由直达（重定向首页）、类型页、导入向导类型、首页概览卡都读同一个 store；2026-11-29 起侧栏菜单的「适配中/未接入」由 `domain/capabilities.ts` 的 `status` 派生；`/` 不可隐藏；搜索与合集混排不过滤；不改后端/DB。
-  - **隐私库改为「隐藏已导入资源」**（2026-12-05）：废弃 Electron 侧加密副本库（`privateVault.ts` / `vaultIpc.ts` / preload `vault` 全部删除），改为资源级 `private` 标志（迁移 0061）+ 后端密码闸门；密码仅存 scrypt 派生值（settings KV `privacy`），解锁态在后端进程内（默认空闲 30 分钟、隐藏窗口即锁）；锁定态下列表/统计/作者/人物/AI 检索/合集成员一律过滤 `private=1`，解锁后资源回到原库原位可见；`/library/privacy` 提供状态/设置密码/解锁/锁定/隐私列表，批量栏新增「移入隐私库 / 取消隐藏」（200 条/批）。
+  - **分区可见性已实现**（`section-visibility`，2026-10-07；2026-12-05 改为设置开关）：设置 →「界面」按类型开关，持久化到 `sectionVisibility` store（localStorage `hiddenTypes`，默认 `av/comic/game/model`）；菜单、路由守卫、类型页、首页概览卡、导入向导统一读该 store，`domain/visibility.ts` 只留纯谓词；侧栏菜单仍由 `domain/capabilities.ts` 的 `status` 派生（`adapting` 标「适配中」，`planned` 不进菜单）。
   - **类型优先 IA 第一刀已实现**（`ia-v2`，2026-11-29）：侧栏改为「资源库（九类）/组织（合集/搜索/回收站）/工具（AI/提示词）」；角色/人物/时间线/地图新增 `/library/:type/...` 入口，列表按关联资源类型过滤（后端 `?type=`，`resourceCount` 只统计该类型）；旧路径保留、详情深链不变；能力表 `domain/capabilities.ts` 为菜单与类型内入口唯一来源；文档见 `docs/requirements/features/ia-v2/设计.md`。
   - **i18n 与搜索真源已收口**（2026-11-29）：1036 个哈希键改为可读 camelCase 键，zh/en 同步补全，en.ts 不再是中文副本；57 处硬编码中文抽为 key；搜索词唯一写入 `browseQuery.setQuery`（顶栏/搜索页/浏览筛选只派生）；合集写入走 `ensureCollection`/`addResourceIds`；实体编辑器、列表页、详情页、播放器骨架抽为共享组件/hook；新增 `check:import-boundaries` 与 `openapi:check` 发布门禁。
   - **A/B 收尾已实现**（`post-audit-backlog`，2026-12-04）：导入忽略规则（fnmatch 路径段 + 最小字节）统一作用于预览、确认导入与目录监视；剧集维护可在入库后追加/移除（去重、同槽 409、清理字幕/进度/孤立封面）；刮削撤销只回滚 title/synopsis 且保留手改；时间线 keyset 分页（`limit`/`cursor`/`hasMore`/`nextCursor`，迁移 0049 索引）与 500/页虚拟网格；地图按视口经纬度过滤；搜索迁移 0050 建 FTS5 trigram 索引（q≥3 走 MATCH，短查询与 tag/分类/路径保留 LIKE），10k 搜索 90.8→61.9ms；50k 基准首屏 103ms、时间线 1.55s；后端 560 passed + 16 subtests，桌面 56 tests。
