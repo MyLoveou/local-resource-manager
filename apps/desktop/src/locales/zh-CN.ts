@@ -1455,7 +1455,7 @@ export default {
   send: '发送',
   comicReader: '漫画阅读',
   previousPage: '上一页',
-  nextPage: '下一页',
+  comicNextPage: '下一页',
   fullscreen: '全屏',
   exitFullscreen: '退出全屏',
   singlePage: '单页',

@@ -1550,7 +1550,7 @@ export default {
   send: 'Send',
   comicReader: 'Comic reader',
   previousPage: 'Previous page',
-  nextPage: 'Next page',
+  comicNextPage: 'Next page',
   fullscreen: 'Fullscreen',
   exitFullscreen: 'Exit fullscreen',
   singlePage: 'Single page',
