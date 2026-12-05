@@ -11,16 +11,50 @@
     @update:show="onShow"
   >
     <div v-if="step === 'type'" class="wizard-step">
-      <p class="sm-hint">
-        {{ t('selectResourceTypesToImport' /* i18n: 选择要导入的资源类型 */) }}
-      </p>
-      <n-radio-group v-model:value="resourceType">
-        <n-space>
-          <n-radio v-for="item in ENABLED_IMPORT_TYPES" :key="item.value" :value="item.value">
-            {{ item.label }}
-          </n-radio>
-        </n-space>
-      </n-radio-group>
+      <div class="type-head">
+        <div>
+          <p class="sm-hint type-head__hint">
+            {{ t('selectResourceTypesToImport' /* i18n: 选择要导入的资源类型 */) }}
+          </p>
+          <p class="type-head__sub">
+            {{ t('importTypeHint' /* i18n: 选择资源类型后继续，下一步再选择文件或文件夹 */) }}
+          </p>
+        </div>
+        <n-input
+          v-model:value="typeQuery"
+          size="small"
+          clearable
+          class="type-head__search"
+          :placeholder="t('importTypeSearch' /* i18n: 搜索资源类型 */)"
+        />
+      </div>
+      <div class="type-scroll">
+        <div v-for="group in typeGroups" :key="group.id" class="type-group">
+          <div class="type-group__label">{{ group.label }}</div>
+          <div class="type-grid">
+            <button
+              v-for="item in group.items"
+              :key="item.value"
+              type="button"
+              class="type-card"
+              :class="{ 'is-active': resourceType === item.value }"
+              :title="`${item.label} · ${typeMeta(item.value)}`"
+              @click="selectType(item.value)"
+              @dblclick="selectTypeAndContinue(item.value)"
+            >
+              <span class="type-card__icon">{{ iconFor(item.value) }}</span>
+              <span class="type-card__text">
+                <strong>{{ item.label }}</strong>
+                <small>{{ typeMeta(item.value) }}</small>
+              </span>
+              <span v-if="resourceType === item.value" class="type-card__check">✓</span>
+            </button>
+          </div>
+        </div>
+        <p v-if="!typeGroups.length" class="type-empty">
+          {{ t('importTypeNoMatch' /* i18n: 没有匹配的资源类型 */) }}
+        </p>
+      </div>
       <div class="sm-actions wizard__actions">
         <n-button type="primary" @click="goSource">
           {{ t('next2' /* i18n: 下一步 */) }}
@@ -224,7 +258,7 @@ import TaskProgress from '@/components/TaskProgress.vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, onMounted, ref } from 'vue'
-import { NModal, NButton, NCheckbox, NRadio, NRadioGroup, NSelect, NSpace } from 'naive-ui'
+import { NModal, NButton, NCheckbox, NInput, NRadio, NRadioGroup, NSelect, NSpace } from 'naive-ui'
 import { notify } from '@/application/notify'
 import SuggestionReview from '@/components/SuggestionReview/index.vue'
 import ImportPlanPreview from './ImportPlanPreview.vue'
@@ -233,7 +267,8 @@ import ImportRulesPanel from './ImportRulesPanel.vue'
 import type { ImportPreview } from '@/hooks/useLibraryImport'
 import { getImportSettings, saveImportSettings } from '@/infrastructure/http/suggestions'
 import { ENABLED_IMPORT_TYPES, useLibraryImport } from '@/hooks/useLibraryImport'
-import { SourceKind } from '@/domain'
+import { profileFor, SourceKind } from '@/domain'
+import type { ResourceType } from '@/domain'
 const {
   visible,
   step,
@@ -263,6 +298,64 @@ const {
   needsPlan,
   previewStructure,
 } = useLibraryImport()
+const typeQuery = ref('')
+const TYPE_ICONS: Record<string, string> = {
+  image: '🖼️',
+  video: '🎬',
+  movie: '🎞️',
+  anime: '📺',
+  av: '🎬',
+  audio: '🎵',
+  novel: '📖',
+  game: '🎮',
+  model: '🧊',
+  comic: '📚',
+}
+const TYPE_GROUP_DEFS: { id: string; labelKey: string; types: string[] }[] = [
+  { id: 'text', labelKey: 'importTypeGroupText', types: ['novel', 'comic'] },
+  {
+    id: 'media',
+    labelKey: 'importTypeGroupMedia',
+    types: ['image', 'video', 'movie', 'anime', 'av', 'audio'],
+  },
+  { id: 'other', labelKey: 'importTypeGroupOther', types: ['model', 'game'] },
+]
+interface ImportTypeGroup {
+  id: string
+  label: string
+  items: (typeof ENABLED_IMPORT_TYPES)[number][]
+}
+const typeGroups = computed<ImportTypeGroup[]>(() => {
+  const keyword = typeQuery.value.trim().toLowerCase()
+  const matched = ENABLED_IMPORT_TYPES.filter((item) => {
+    if (!keyword) return true
+    const extensions = profileFor(item.value)?.extensions ?? []
+    return `${item.label} ${item.value} ${extensions.join(' ')}`.toLowerCase().includes(keyword)
+  })
+  return TYPE_GROUP_DEFS.map((group) => ({
+    id: group.id,
+    label: t(group.labelKey /* i18n: 资源类型分组 */),
+    items: matched.filter((item) => group.types.includes(item.value)),
+  })).filter((group) => group.items.length > 0)
+})
+function iconFor(value: string): string {
+  return TYPE_ICONS[value] ?? '📁'
+}
+function typeMeta(value: string): string {
+  if (value === 'comic') return 'CBZ · CBR'
+  const profile = profileFor(value as ResourceType)
+  return (profile?.extensions ?? [])
+    .slice(0, 4)
+    .map((ext) => ext.toUpperCase())
+    .join(' · ')
+}
+function selectType(value: ResourceType): void {
+  resourceType.value = value
+}
+function selectTypeAndContinue(value: ResourceType): void {
+  selectType(value)
+  goSource()
+}
 const editingDraft = ref<string | null>(null)
 const editing = computed(
   () => !!editingDraft.value && editingDraft.value === preview.value?.draftId,
@@ -370,6 +463,116 @@ defineExpose({
   display: flex;
   flex-direction: column;
   gap: var(--sm-space-3);
+}
+
+.type-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sm-space-3);
+}
+.type-head__hint {
+  margin: 0;
+}
+.type-head__sub {
+  margin: 2px 0 0;
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
+}
+.type-head__search {
+  flex: 0 0 200px;
+  width: 200px;
+}
+.type-scroll {
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.type-group + .type-group {
+  margin-top: var(--sm-space-3);
+}
+.type-group__label {
+  margin-bottom: 6px;
+  font-size: var(--sm-font-xs);
+  letter-spacing: 0.04em;
+  color: var(--sm-color-text-muted);
+}
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.type-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--sm-color-border);
+  border-radius: var(--sm-radius-control);
+  background: var(--sm-color-bg-surface);
+  color: var(--sm-color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.type-card:hover {
+  border-color: var(--sm-color-primary);
+}
+.type-card.is-active {
+  border-color: var(--sm-color-primary);
+  background: var(--sm-color-bg-page);
+  box-shadow: inset 0 0 0 1px var(--sm-color-primary);
+}
+.type-card__icon {
+  flex: none;
+  font-size: var(--sm-font-lg);
+  line-height: 1;
+}
+.type-card__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.type-card__text strong {
+  font-size: var(--sm-font-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.type-card__text small {
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.type-card__check {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-primary);
+}
+.type-empty {
+  margin: var(--sm-space-4) 0;
+  text-align: center;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-sm);
+}
+@media (max-width: 640px) {
+  .type-head {
+    flex-direction: column;
+  }
+  .type-head__search {
+    width: 100%;
+    flex: none;
+  }
+  .type-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .wizard-source-error {

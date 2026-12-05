@@ -5,30 +5,31 @@ from app.library.api import (
     audio,
     authors,
     bookmarks,
+    categories,
+    characters,
+    collections,
+    comics,
     episode_edit,
     episode_extra,
     episode_files,
-    franchises,
     following,
+    franchises,
     game_sessions,
+    health,
+    home,
+    imports,
     lyrics,
     novel_progress,
     novel_rules,
     novels,
-    resource_persons,
-    season_maintenance,
-    categories,
-    characters,
-    collections,
-    health,
-    home,
-    imports,
     overview,
     persons,
     photos,
     progress,
+    resource_persons,
     resources,
     saved_views,
+    season_maintenance,
     series_assets,
     suggestions,
     tags,
@@ -41,6 +42,7 @@ from app.library.api import (
 router = APIRouter()
 router.include_router(health.router)
 router.include_router(bookmarks.router)
+router.include_router(comics.router)
 router.include_router(overview.router)
 router.include_router(imports.router)
 router.include_router(resources.router)

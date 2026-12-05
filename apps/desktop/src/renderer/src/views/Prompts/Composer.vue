@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="ps sm-page">
     <header class="ps__top">
       <n-select v-model:value="model" size="small" :options="modelOptions" class="ps__model" />
@@ -61,24 +61,7 @@
     </div>
 
     <div class="ps__body">
-      <nav class="ps__rail">
-        <template v-for="group in navGroups" :key="group.label">
-          <div class="ps__group">
-            {{ group.label }}
-          </div>
-          <button
-            v-for="item in group.items"
-            :key="item.id"
-            type="button"
-            :class="['ps__nav', { 'is-active': item.id === category }]"
-            @click="selectCategory(item.id)"
-          >
-            <span class="ps__nav-icon">{{ item.icon }}</span>
-            <span class="ps__nav-name">{{ item.name }}</span>
-            <span class="ps__nav-count">{{ compact(item.count) }}</span>
-          </button>
-        </template>
-      </nav>
+      <PromptRail :groups="navGroups" :category="category" @select="selectCategory" />
 
       <PromptStage
         :title="stageTitle"
@@ -166,7 +149,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { computed, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NButton, NDropdown, NInput, NModal, NSelect, NSwitch } from 'naive-ui'
 import {
   loadPromptLibrary as getPromptLibrary,
@@ -179,9 +162,10 @@ import {
 } from '@/hooks/usePromptLibraryData'
 import { notify } from '@/application/notify'
 import type { StageTag } from '@/components/PromptStage/index.vue'
-import { compact, compose, pinyinOf, trimEnd, type PickedTag } from '@/domain/prompts/format'
+import { compose, pinyinOf, trimEnd, type PickedTag } from '@/domain/prompts/format'
 import PromptComposer from '@/components/PromptComposer/index.vue'
 import PromptStage from '@/components/PromptStage/index.vue'
+import PromptRail from '@/components/PromptRail/index.vue'
 import PromptLibraryDrawer from '@/components/Prompts/PromptLibraryDrawer.vue'
 import { persistShowNsfw } from '@/domain/prompts/settings'
 import { usePromptTransfer } from '@/hooks/usePromptTransfer'
@@ -193,10 +177,14 @@ interface Tag {
   cat: string
 }
 const PAGE = 240
+const props = defineProps<{
+  incoming?: { save: PromptSave; nonce: number } | null
+}>()
 const library = ref<PromptLibrary | null>(null)
 const model = ref('anima')
 const category = ref('danbooru:general')
 const search = ref('')
+const appliedSearch = ref('')
 const sortMode = ref<'hot' | 'name'>('hot')
 const showNsfw = ref(false)
 const tab = ref<'positive' | 'negative'>('positive')
@@ -287,7 +275,7 @@ const navGroups = computed(() => {
   ]
 })
 const stageTitle = computed(() => {
-  if (search.value.trim()) return t('searchResults' /* i18n: 搜索结果 */)
+  if (appliedSearch.value.trim()) return t('searchResults' /* i18n: 搜索结果 */)
   for (const group of navGroups.value) {
     const found = group.items.find((item) => item.id === category.value)
     if (found) return `${found.icon} ${found.name}`
@@ -297,7 +285,7 @@ const stageTitle = computed(() => {
 
 /** 当前分类或全局搜索得到的完整列表（未排序未分页） */
 const allTags = computed<Tag[]>(() => {
-  const keyword = search.value.trim().toLowerCase()
+  const keyword = appliedSearch.value.trim().toLowerCase()
   if (keyword) {
     const fromBuiltin = builtinCategories.value.flatMap((categoryItem) =>
       categoryItem.tags.map((tag) => ({
@@ -353,12 +341,20 @@ const stagedTags = computed(() => {
 const stageCount = computed(() => stagedTags.value.length)
 const visibleTags = computed(() => stagedTags.value.slice(0, limit.value))
 const hasMore = computed(() => visibleTags.value.length < stageCount.value)
-watch([category, search, sortMode, showNsfw], () => {
+watch([category, appliedSearch, sortMode, showNsfw], () => {
   limit.value = PAGE
+})
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+watch(search, (value) => {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    appliedSearch.value = value
+  }, 220)
 })
 function selectCategory(id: string): void {
   category.value = id
   search.value = ''
+  appliedSearch.value = ''
 }
 function toggle(tag: StageTag): void {
   const list = activeList.value
@@ -458,6 +454,26 @@ function onLoadHistory(item: PromptHistoryItem): void {
   libraryOpen.value = false
 }
 
+/** 从“我的提示词”切到编排页时，载入选中的存档。 */
+let appliedNonce = 0
+watch(
+  [() => props.incoming, library],
+  ([value, lib]) => {
+    if (!value) return
+    // 内置库未就绪时先按空前缀载入，库到达后再按模型前缀重新解析一次。
+    if (appliedNonce === value.nonce && !lib) return
+    loadSave(value.save)
+    appliedNonce = value.nonce
+    limit.value = PAGE
+    libraryOpen.value = false
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  if (searchTimer) clearTimeout(searchTimer)
+})
+
 /** 把预设 tags 推进正向区，并把分页重置回首页。 */
 function onApplyPreset(text: string): void {
   applyPreset(text)
@@ -541,66 +557,6 @@ onActivated(loadSaves)
   gap: var(--sm-space-3);
   flex: 1;
   min-height: 0;
-}
-
-.ps__rail {
-  overflow: auto;
-  padding-right: var(--sm-space-1);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.ps__group {
-  margin: 10px 0 var(--sm-space-1);
-  padding-left: var(--sm-space-2);
-  font-size: var(--sm-font-xs);
-  letter-spacing: 0.04em;
-  color: var(--sm-color-text-muted);
-}
-
-.ps__group:first-child {
-  margin-top: 0;
-}
-
-.ps__nav {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border: none;
-  background: transparent;
-  border-radius: var(--sm-radius-control);
-  padding: 6px var(--sm-space-2);
-  font-size: var(--sm-font-base);
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-
-.ps__nav:hover {
-  background: var(--sm-color-bg-muted);
-}
-
-.ps__nav.is-active {
-  background: var(--sm-color-bg-muted);
-  font-weight: 600;
-}
-
-.ps__nav-icon {
-  width: 16px;
-}
-
-.ps__nav-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ps__nav-count {
-  font-size: var(--sm-font-xs);
-  color: var(--sm-color-text-muted);
 }
 
 .ps__muted {

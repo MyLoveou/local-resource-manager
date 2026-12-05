@@ -33,7 +33,7 @@ DEFAULT_MODE: dict[str, str] = {
     "audio": "embedded",
     "model": "embedded",
     "novel": "system",
-    "comic": "system",
+    "comic": "embedded",
     "game": "system",
     "work_directory": "workbench",
 }
