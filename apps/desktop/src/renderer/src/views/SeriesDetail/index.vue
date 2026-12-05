@@ -8,6 +8,9 @@
         {{ resource?.title || t('loading' /* i18n: 加载中… */) }}
       </h1>
       <span v-if="counts" class="series-detail__counts">{{ counts }}</span>
+      <button v-if="resource" type="button" class="series-detail__back" @click="openEdit">
+        {{ t('editSeriesInfo' /* i18n: 编辑系列资料 */) }}
+      </button>
     </header>
 
     <p v-if="error" class="series-detail__error">
@@ -63,11 +66,35 @@
         @applied="load"
       />
     </div>
+
+    <n-modal
+      v-model:show="editOpen"
+      preset="card"
+      style="width: 480px"
+      :title="t('editSeriesInfo' /* i18n: 编辑系列资料 */)"
+    >
+      <div class="series-detail__form">
+        <label>{{ t('seriesTitleLabel' /* i18n: 系列标题 */) }}</label>
+        <n-input v-model:value="editTitle" :maxlength="200" />
+        <label>{{ t('seriesSynopsisLabel' /* i18n: 系列简介 */) }}</label>
+        <n-input v-model:value="editSynopsis" type="textarea" :rows="6" />
+      </div>
+      <template #footer>
+        <div class="series-detail__actions">
+          <n-button @click="editOpen = false">{{ t('cancel' /* i18n: 取消 */) }}</n-button>
+          <n-button type="primary" :loading="saving" @click="saveEdit">
+            {{ t('save' /* i18n: 保存 */) }}
+          </n-button>
+        </div>
+      </template>
+    </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { NButton, NInput, NModal } from 'naive-ui'
+import { useSeriesEdit } from '@/hooks/useSeriesEdit'
 const { t } = useI18n()
 import { RESOURCE_TYPE_LABEL } from '@/domain'
 import EpisodeList from '@/components/EpisodeList/index.vue'
@@ -92,6 +119,11 @@ const {
   openSeasonPanel,
   openSeasonScrape,
 } = useSeriesDetail()
+
+const { editOpen, editTitle, editSynopsis, saving, openEdit, saveEdit } = useSeriesEdit(
+  resource,
+  load,
+)
 </script>
 
 <style scoped lang="less">
@@ -171,5 +203,22 @@ const {
 .series-detail__error {
   font-size: 13px;
   color: var(--sm-color-text-muted, #6b7280);
+}
+
+.series-detail__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.series-detail__form label {
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
+}
+
+.series-detail__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

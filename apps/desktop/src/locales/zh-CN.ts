@@ -1528,4 +1528,8 @@ export default {
   healthFixedCount: '已修复 {count} 条',
   healthIssues: '查看全部',
   healthNoIssues: '暂无问题条目',
+  editSeriesInfo: '编辑系列资料',
+  seriesTitleLabel: '系列标题',
+  seriesSynopsisLabel: '系列简介',
+  seriesInfoSaved: '系列资料已保存',
 }

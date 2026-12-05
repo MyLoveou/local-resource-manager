@@ -1627,4 +1627,8 @@ export default {
   healthFixedCount: '{count} fixed',
   healthIssues: 'View all',
   healthNoIssues: 'No issues',
+  editSeriesInfo: 'Edit series info',
+  seriesTitleLabel: 'Series title',
+  seriesSynopsisLabel: 'Series synopsis',
+  seriesInfoSaved: 'Series info saved',
 }
