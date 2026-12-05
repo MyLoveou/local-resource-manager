@@ -140,6 +140,18 @@ export const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/vault',
+    name: 'PrivateVault',
+    component: () => import('@/views/Vault/index.vue'),
+    meta: { title: t('privateVault' /* i18n: 隐私库 */) },
+  },
+  {
+    path: '/bookmarks',
+    name: 'Bookmarks',
+    component: () => import('@/views/Bookmarks/index.vue'),
+    meta: { title: t('webBookmarks' /* i18n: 书签管理 */) },
+  },
+  {
     path: '/prompts',
     name: 'Prompts',
     component: () => import('@/views/Prompts/index.vue'),

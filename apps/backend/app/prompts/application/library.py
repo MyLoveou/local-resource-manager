@@ -112,7 +112,7 @@ def library_payload() -> dict:
                 model["prefix"] = (model.get("prefix") or "").rstrip(" ,，")
         return payload
 
-    models = _read("models.json")
+    models = _read("models.json") or {}
     # 模型前缀以 ", " 结尾时与后续标签拼接会出现双重逗号
     for model in models.values():
         if isinstance(model, dict):

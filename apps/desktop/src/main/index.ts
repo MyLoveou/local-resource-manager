@@ -1,3 +1,10 @@
+import {
+  attachDesktopWindow,
+  hideOnLogin,
+  registerDesktopBehavior,
+  showDesktopWindow,
+} from './infrastructure/desktopBehavior'
+import { registerVault } from './infrastructure/vaultIpc'
 import { t } from './i18n'
 import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron'
 import { basename, isAbsolute, join } from 'path'
@@ -331,8 +338,10 @@ function registerReaderIpc(): void {
   })
 }
 
+let lockVault: (() => void) | undefined
 function createWindow(): void {
   const win = new BrowserWindow({
+    show: !hideOnLogin(),
     width: 1280,
     height: 800,
     minWidth: 960,
@@ -350,6 +359,14 @@ function createWindow(): void {
     win.webContents.openDevTools()
   }
   // 隐藏顶部菜单栏
+  attachDesktopWindow(win)
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+  win.on('hide', () => lockVault?.())
+  win.on('closed', () => lockVault?.())
+  win.webContents.on('did-start-navigation', (_event, _url, inPlace, mainFrame) => {
+    if (mainFrame && !inPlace) lockVault?.()
+  })
   Menu.setApplicationMenu(null)
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
@@ -357,7 +374,13 @@ function createWindow(): void {
     win.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
+const primaryInstance = !app.isPackaged || app.requestSingleInstanceLock()
+if (!primaryInstance) app.quit()
+else app.on('second-instance', showDesktopWindow)
 app.whenReady().then(async () => {
+  if (!primaryInstance) return
+  registerDesktopBehavior()
+  lockVault = registerVault()
   registerDialogIpc()
   registerShellOpenIpc()
   registerReaderIpc()

@@ -67,6 +67,17 @@ export async function openResource(
   item: OpenableResource,
   options: ResourceOpenOptions = {},
 ): Promise<boolean> {
+  const opened = await dispatchResource(item, options)
+  if (opened && item.type === 'game' && item.id != null) {
+    await postConsumption(item.id, 'game-launch').catch(() => undefined)
+  }
+  return opened
+}
+
+async function dispatchResource(
+  item: OpenableResource,
+  options: ResourceOpenOptions,
+): Promise<boolean> {
   if (item.id == null) return false
   const row = await getResource(item.id)
   if (row.id == null) return false
@@ -82,7 +93,7 @@ export async function openResource(
     if (seriesNeedsFile) fail(t('pleaseSelectAnEpisodeToPlay' /* i18n: 请从选集里选择一集播放 */))
     return false
   }
-  void postConsumption(row.id, mode).catch(() => undefined)
+  if (row.type !== 'game') void postConsumption(row.id, mode).catch(() => undefined)
   if (mode === 'workbench') {
     // 工作目录：交给系统文件管理器打开，失败时给出错误并保留设置入口
     const message = await openAny(row)

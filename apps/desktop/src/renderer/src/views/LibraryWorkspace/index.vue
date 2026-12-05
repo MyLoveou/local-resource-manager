@@ -5,6 +5,7 @@
         :type="type"
         :placeholder="t('searchTitlesTagsFileNames' /* i18n: 搜索标题、标签、文件名 */)"
       />
+      <GameHistory v-if="type === 'game'" />
       <div v-if="featureNav.length" class="library-workspace__views">
         <n-button
           v-for="item in featureNav"
@@ -49,6 +50,7 @@ import CategoryTreePanel from '@/components/CategoryTreePanel/index.vue'
 import CategoryManageModal from '@/components/CategoryManageModal/index.vue'
 import BrowseControls from '@/components/BrowseControls/index.vue'
 import ResourceBrowser from '@/components/ResourceBrowser/index.vue'
+import GameHistory from '@/components/GameHistory.vue'
 import { useLibraryWorkspace } from '@/hooks/useLibraryWorkspace'
 
 const router = useRouter()

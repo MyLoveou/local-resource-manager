@@ -11,8 +11,10 @@ import {
   type PromptHistoryItem,
   type PromptLibrary,
   type PromptSave,
+  type PromptSaveQuery,
 } from '@/infrastructure/http/prompts'
 
+export { createPromptSave, patchPromptSave, deletePromptSave } from '@/infrastructure/http/prompts'
 export type { PromptHistoryItem, PromptLibrary, PromptSave }
 
 export function loadPromptLibrary(): Promise<PromptLibrary> {
@@ -23,9 +25,7 @@ export function loadPromptSettings(): Promise<Record<string, unknown>> {
   return getPromptSettings()
 }
 
-export async function loadPromptSaves(
-  params: { q?: string; tag?: string; favorite?: boolean } = {},
-): Promise<PromptSave[]> {
+export async function loadPromptSaves(params: PromptSaveQuery = {}): Promise<PromptSave[]> {
   return listPromptSaves(params)
 }
 

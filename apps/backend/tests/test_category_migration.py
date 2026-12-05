@@ -11,6 +11,19 @@ from app.shared.db.migrations import MIGRATIONS_DIR, migrate
 
 
 class CategoryMigrationTests(unittest.TestCase):
+    def test_independent_migration_can_arrive_below_current_version(self) -> None:
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp, sqlite3.connect(":memory:") as conn:
+            conn.row_factory = sqlite3.Row
+            directory = Path(tmp)
+            with patch("app.shared.db.migrations.MIGRATIONS_DIR", directory):
+                (directory / "0053_bookmarks.sql").write_text("CREATE TABLE bookmarks(id INTEGER)")
+                self.assertEqual(migrate(conn), 1)
+                (directory / "0051_episodes.sql").write_text("CREATE TABLE episodes(id INTEGER)")
+                self.assertEqual(migrate(conn), 1)
+                self.assertEqual(migrate(conn), 0)
+
     def test_legacy_categories_are_copied_by_type(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "legacy.db"

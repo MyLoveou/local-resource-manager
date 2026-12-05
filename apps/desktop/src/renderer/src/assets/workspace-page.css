@@ -1,0 +1,35 @@
+.workspace-page {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sm-space-4);
+  padding: var(--sm-space-6) clamp(var(--sm-space-4), 3vw, 42px);
+}
+.workspace-page > h1 {
+  margin: 0;
+  font-size: var(--sm-font-xl);
+}
+.workspace-page > p {
+  margin: 0;
+  color: var(--sm-color-text-muted);
+}
+.workspace-form {
+  display: grid;
+  gap: var(--sm-space-3);
+  max-width: 560px;
+}
+.workspace-page .n-list-item {
+  overflow-wrap: anywhere;
+}
+.workspace-excerpt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: var(--sm-space-1) 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

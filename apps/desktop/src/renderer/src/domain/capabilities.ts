@@ -99,7 +99,7 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
     ai: false,
   },
   game: {
-    status: 'adapting',
+    status: 'ready',
     nav: [],
     relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,

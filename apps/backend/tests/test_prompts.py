@@ -17,6 +17,18 @@ from app.shared.db.migrations import migrate
 
 
 class LibraryTests(unittest.TestCase):
+    def test_composer_can_open_without_optional_library(self) -> None:
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(prompt_library, "DATA_DIR", Path(tmp)), patch.object(prompt_library, "external_path", return_value=Path(tmp) / "external.json"):
+            reset_cache()
+            try:
+                payload = library_payload()
+                self.assertEqual(payload["models"], {})
+                self.assertEqual(payload["source"], "missing")
+            finally:
+                reset_cache()
+
     def test_payload_shape(self) -> None:
         reset_cache()
         payload = library_payload()
@@ -62,6 +74,15 @@ class SaveRepoTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self) -> None:
         await self.engine.dispose()
         self._tmp.cleanup()
+
+    async def test_search_and_page_without_loading_preview_images(self) -> None:
+        async with self.factory() as session:
+            for title in ["First", "Second"]:
+                await repo.create_save(session, {"title": title, "model": "sample-model", "positive": title, "image_data": "sample"}, [])
+            page = await repo.list_saves(session, query="sample-model", limit=1, offset=1, summary=True)
+            self.assertEqual(len(page), 1)
+            self.assertEqual(page[0]["title"], "First")
+            self.assertNotIn("image_data", page[0])
 
     async def test_create_list_update_delete(self) -> None:
         async with self.factory() as session:

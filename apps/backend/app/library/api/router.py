@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from app.library.api import (
     audio,
     authors,
+    bookmarks,
     episode_edit,
     episode_extra,
     episode_files,
@@ -37,6 +38,7 @@ from app.library.api import (
 
 router = APIRouter()
 router.include_router(health.router)
+router.include_router(bookmarks.router)
 router.include_router(overview.router)
 router.include_router(imports.router)
 router.include_router(resources.router)
