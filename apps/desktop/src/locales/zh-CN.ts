@@ -557,6 +557,8 @@ export default {
   showAllPhotos: '显示全部照片',
   includeUnknownDates: '包含未知时间',
   backfillCaptureTime: '回填拍摄时间',
+  photoBursts: '连拍堆叠',
+  photoBurstsEmpty: '没有可归组的连拍照片',
   noPhotosToShowYetAfter: '还没有可显示的照片。导入后可按拍摄时间在这里浏览。',
   photoTimelineDayCount: '{date} · {count} 张',
   editNote: '编辑备注',

@@ -1,11 +1,9 @@
 {
-  "apps/backend/app/library/infrastructure/repositories_resources.py": 1360,
-  "apps/backend/app/ai/application/service.py": 1081,
-  "apps/backend/app/ai/application/search.py": 934,
+  "apps/backend/app/library/infrastructure/repositories_resources.py": 1279,
+  "apps/backend/app/ai/application/service.py": 1001,
+  "apps/backend/app/ai/application/search.py": 925,
   "apps/backend/app/library/application/use_cases.py": 868,
   "apps/backend/app/library/application/import_service.py": 853,
-  "apps/desktop/src/renderer/src/components/SettingsModal/index.vue": 574,
-  "apps/backend/app/library/infrastructure/repositories_people.py": 542,
-  "apps/desktop/src/renderer/src/components/PhotoTimeline/index.vue": 546,
-  "apps/desktop/src/renderer/src/views/AI/index.vue": 511
+  "apps/desktop/src/renderer/src/components/PhotoTimeline/index.vue": 548,
+  "apps/backend/app/library/infrastructure/repositories_people.py": 542
 }

@@ -584,6 +584,8 @@ export default {
   showAllPhotos: 'Show all photos',
   includeUnknownDates: 'Include unknown dates',
   backfillCaptureTime: 'Backfill capture time',
+  photoBursts: 'Burst stacks',
+  photoBurstsEmpty: 'No burst groups found',
   noPhotosToShowYetAfter:
     'No photos to show yet. After importing, browse them here by capture time.',
   photoTimelineDayCount: '{date} · {count} images',

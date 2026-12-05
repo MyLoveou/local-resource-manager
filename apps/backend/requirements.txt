@@ -6,6 +6,7 @@ aiosqlite
 Pillow
 pillow-heif
 pefile
+mutagen>=1.47
 
 pypdfium2
 httpx

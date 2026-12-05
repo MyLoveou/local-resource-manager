@@ -8,9 +8,11 @@ export function useLyrics(
   active: () => boolean,
 ): {
   lines: Ref<LyricLine[]>
+  plainText: Ref<string>
   loading: Ref<boolean>
 } {
   const lines = ref<LyricLine[]>([])
+  const plainText = ref('')
   const loading = ref(false)
   let requestId = 0
 
@@ -18,15 +20,22 @@ export function useLyrics(
     const current = ++requestId
     if (id == null) {
       lines.value = []
+      plainText.value = ''
       return
     }
     loading.value = true
     try {
       const payload = await getLyrics(id)
       if (current !== requestId) return
-      lines.value = payload ? parseLyrics(payload.content, payload.format) : []
+      const parsed = payload ? parseLyrics(payload.content, payload.format) : []
+      lines.value = parsed
+      plainText.value =
+        payload && parsed.length === 0 && payload.content.trim() ? payload.content.trim() : ''
     } catch {
-      if (current === requestId) lines.value = []
+      if (current === requestId) {
+        lines.value = []
+        plainText.value = ''
+      }
     } finally {
       if (current === requestId) loading.value = false
     }
@@ -39,10 +48,11 @@ export function useLyrics(
       else {
         requestId += 1
         lines.value = []
+        plainText.value = ''
       }
     },
     { immediate: true },
   )
 
-  return { lines, loading }
+  return { lines, plainText, loading }
 }

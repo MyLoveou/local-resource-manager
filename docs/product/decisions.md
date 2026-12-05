@@ -7,6 +7,15 @@
 
 ## 有效决策
 
+### D-20261206-01 · P1 内容深度：内嵌歌词、连拍堆叠、人物资料与隐私分支合并
+
+- 日期：2026-12-06
+- 问题：0.4.1 后仍有内容深度缺口：音乐只有 sidecar 歌词、图片没有连拍归组、人物只有名称/关联、隐私分支未进主线。
+- 结论：合并 `feat/privacy-vault`（迁移重号 0064）；歌词接口在 sidecar 缺失时读 ID3 USLT / FLAC VORBIS `LYRICS` / MP4 `©lyr`（新增 `source` 字段，前端无时间戳时按纯文本渲染）；新增 `GET /library/photos/bursts`（按拍摄时间 ≤2s 分组，limit 1–200，返回组与缩略图）；新增 `person_profiles`（迁移 0065，GET/PUT `/library/persons/{id}/profile`）。
+- 落点：`api/lyrics.py`、`api/photo_bursts.py`、`api/person_profiles.py`、`requirements.txt`（mutagen、pypdf）、`PhotoBurstsPanel/Trigger`、`usePhotoBursts`、`PersonDetail`（已有资料头）。
+- 证据：`test_lyrics.py` 10、`test_photo_bursts.py` 10、`test_person_profiles.py` 4 passed；`pnpm check:desktop` 全绿（59 tests、openapi 14194 行）。
+- 未做：AI 工具/持久化/流式、库健康批量修复、电影类型手验、人物资料前端弹窗（复用现有编辑器）。
+
 ### D-20261205-24 · 分区可见性从编译期常量改为设置页开关
 
 - 日期：2026-12-05

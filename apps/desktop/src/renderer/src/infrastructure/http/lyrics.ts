@@ -7,6 +7,7 @@ export type LyricsFormat = 'lrc' | 'vtt'
 export interface LyricsPayload {
   format: LyricsFormat
   content: string
+  source?: 'file' | 'embedded'
 }
 
 export async function getLyrics(resourceId: number): Promise<LyricsPayload | null> {

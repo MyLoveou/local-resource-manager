@@ -183,14 +183,7 @@ import WatchSettingsPanel from './WatchSettingsPanel.vue'
 import InterfaceSettingsPanel from './InterfaceSettingsPanel.vue'
 
 type Tab =
-  | 'scrape'
-  | 'assistant'
-  | 'interface'
-  | 'system'
-  | 'consume'
-  | 'watch'
-  | 'parse'
-  | 'update'
+  'scrape' | 'assistant' | 'interface' | 'system' | 'consume' | 'watch' | 'parse' | 'update'
 type GroupId = 'library' | 'playback' | 'assistant' | 'app'
 
 const props = defineProps<{

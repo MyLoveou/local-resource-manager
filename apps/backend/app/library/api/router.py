@@ -23,7 +23,9 @@ from app.library.api import (
     novel_rules,
     novels,
     overview,
+    person_profiles,
     persons,
+    photo_bursts,
     photos,
     privacy,
     progress,
@@ -51,6 +53,7 @@ router.include_router(progress.resource_router)
 router.include_router(progress.router)
 router.include_router(suggestions.router)
 router.include_router(photos.router)
+router.include_router(photo_bursts.router)
 router.include_router(collections.router)
 router.include_router(collections.resource_collections_router)
 router.include_router(watch.router)
@@ -63,6 +66,7 @@ router.include_router(tags.router)
 router.include_router(timeline_notes.router)
 router.include_router(characters.router)
 router.include_router(persons.router)
+router.include_router(person_profiles.router)
 router.include_router(privacy.router)
 router.include_router(series_assets.router)
 router.include_router(audio.router)

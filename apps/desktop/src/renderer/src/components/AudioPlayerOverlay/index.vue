@@ -22,6 +22,12 @@
           {{ line.text }}
         </button>
       </div>
+      <div
+        v-if="lyricPlainText"
+        class="audio-player-overlay__lyrics audio-player-overlay__lyrics--plain"
+      >
+        <p class="audio-player-overlay__plain">{{ lyricPlainText }}</p>
+      </div>
       <div v-if="lyricLines.length" class="audio-player-overlay__offset">
         <span class="audio-player-overlay__offset-label">{{
           t('lyricOffset' /* i18n: 歌词偏移 */)
@@ -159,7 +165,7 @@ const { src, current } = usePlayerResource(
   () => player.currentId,
   () => player.visible,
 )
-const { lines: lyricLines } = useLyrics(
+const { lines: lyricLines, plainText: lyricPlainText } = useLyrics(
   () => player.currentId,
   () => player.visible,
 )
@@ -401,6 +407,14 @@ onUnmounted(() => {
   margin-bottom: 12px;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+
+.audio-player-overlay__plain {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: var(--sm-font-sm);
+  line-height: var(--sm-line-base);
+  color: rgba(249, 250, 251, 0.85);
 }
 
 .audio-player-overlay__lyric {

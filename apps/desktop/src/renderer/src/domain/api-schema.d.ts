@@ -682,6 +682,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/photos/bursts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Photo Bursts
+     * @description 返回照片库里的连拍组（拍摄时间相邻 ≤2 秒且至少 2 张），按时间倒序。
+     *
+     *     散图（不足 2 张）不返回；`dateFrom`/`dateTo` 作为隐藏别名兼容前端 camelCase 习惯。
+     */
+    get: operations['photo_bursts_library_photos_bursts_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/collections': {
     parameters: {
       query?: never
@@ -1303,6 +1325,27 @@ export interface paths {
     put?: never
     /** Merge Person */
     post: operations['merge_person_library_persons__person_id__merge_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/persons/{person_id}/profile': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Person Profile
+     * @description 无资料时返回空字段，而不是 404；person 不存在才 404。
+     */
+    get: operations['get_person_profile_library_persons__person_id__profile_get']
+    /** Save Person Profile */
+    put: operations['save_person_profile_library_persons__person_id__profile_put']
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -4962,6 +5005,11 @@ export interface components {
       format: string
       /** Content */
       content: string
+      /**
+       * Source
+       * @default file
+       */
+      source: string
     }
     /** NewEpisode */
     NewEpisode: {
@@ -5212,6 +5260,21 @@ export interface components {
       /** Aliases */
       aliases?: string[] | null
     }
+    /** PersonProfileUpdate */
+    PersonProfileUpdate: {
+      /**
+       * Bio
+       * @default
+       */
+      bio: string
+      /**
+       * Avatar Url
+       * @default
+       */
+      avatar_url: string
+      /** Links */
+      links?: string[]
+    }
     /**
      * PersonRoleUpdate
      * @description 设置该资源下某人的角色；空串/null 表示清除。
@@ -5247,6 +5310,43 @@ export interface components {
        * @default 0
        */
       failed: number
+    }
+    /**
+     * PhotoBurstGroup
+     * @description 一组连拍照片；items 按拍摄时间升序，takenAt 是组内最早一张的时间。
+     */
+    PhotoBurstGroup: {
+      /** Burstid */
+      burstId: string
+      /** Takenat */
+      takenAt: string
+      /** Count */
+      count: number
+      /** Items */
+      items: components['schemas']['PhotoBurstItem'][]
+    }
+    /**
+     * PhotoBurstItem
+     * @description 连拍组内的一张图片，字段与照片墙 tile 对齐。
+     */
+    PhotoBurstItem: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Thumburl */
+      thumbUrl: string
+      /** Width */
+      width: number | null
+      /** Height */
+      height: number | null
+      /** Takenat */
+      takenAt: string
+    }
+    /** PhotoBurstList */
+    PhotoBurstList: {
+      /** Groups */
+      groups: components['schemas']['PhotoBurstGroup'][]
     }
     /** PhotoTile */
     PhotoTile: {
@@ -8140,6 +8240,42 @@ export interface operations {
       }
     }
   }
+  photo_bursts_library_photos_bursts_get: {
+    parameters: {
+      query?: {
+        /** @description 起始日期（含），YYYY-MM-DD */
+        date_from?: string | null
+        /** @description 结束日期（含），YYYY-MM-DD */
+        date_to?: string | null
+        /** @description 最多返回的连拍组数 */
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PhotoBurstList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_collections_library_collections_get: {
     parameters: {
       query?: never
@@ -9850,6 +9986,72 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Person']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_person_profile_library_persons__person_id__profile_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  save_person_profile_library_persons__person_id__profile_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        person_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PersonProfileUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
         }
       }
       /** @description Validation Error */
