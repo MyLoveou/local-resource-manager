@@ -150,10 +150,12 @@ class LibraryQueryService:
         map_only: bool = False,
         character_ids: list[int] | None = None,
         person_ids: list[int] | None = None,
+        private: bool = False,
     ) -> ResourcePage:
         """分页列表。q/tagIds/categoryId/sort 服务端过滤；非法 sort 422。
 
         默认不显示已归集到合集的资源（include_collected=True 或有关键词时显示）。
+        private=True 时只返回隐私库内的资源（+ 专属入口使用）。
         """
         query = normalize_q(q)
         tags = tag_ids or []
@@ -186,6 +188,7 @@ class LibraryQueryService:
             and not map_only
             and not character_ids
             and not person_ids
+            and not private
         )
         if mixed_ok:
             items, total = await self._resources.list_mixed(
@@ -226,6 +229,7 @@ class LibraryQueryService:
             map_only=map_only,
             character_ids=character_ids,
             person_ids=person_ids,
+            private=private,
         )
         has_more = len(items) > limit
         items = items[:limit]
@@ -247,6 +251,7 @@ class LibraryQueryService:
             map_only=map_only,
             character_ids=character_ids,
             person_ids=person_ids,
+            private=private,
         )
         last = items[-1] if items else None
         next_key = keys[-1] if has_more and keys else None
@@ -484,6 +489,10 @@ class LibraryQueryService:
         from app.library.infrastructure.repositories import CharacterRepository, PersonRepository
         character_repo = CharacterRepository(self._resources.session)
         person_repo = PersonRepository(self._resources.session)
+        if action in ("hide", "unhide"):
+            from app.library.application import privacy
+
+            return await privacy.batch_private(self._resources, unique, action == "hide")
         for rid in unique:
             try:
                 if action == "trash":

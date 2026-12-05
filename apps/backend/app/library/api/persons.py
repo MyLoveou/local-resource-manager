@@ -13,6 +13,7 @@ from app.library.application.schemas import (
 from app.library.domain.models import CharacterBrief, Person, ResourceType
 from app.library.infrastructure.orm import PersonRow, ResourcePersonRow, ResourceRow
 from app.library.infrastructure.repositories import PersonRepository
+from app.library.infrastructure.resource_query import apply_privacy
 from app.shared.db.db import get_session
 
 router = APIRouter(prefix="/persons", tags=["library-persons"])
@@ -72,6 +73,7 @@ async def person_credits(
         )
         .order_by(ResourceRow.type, ResourceRow.title, ResourceRow.id)
     )
+    stmt = apply_privacy(stmt)
     rows = (await session.execute(stmt)).all()
     groups: dict[str, list[dict]] = {}
     for resource_id, title, type_, role in rows:

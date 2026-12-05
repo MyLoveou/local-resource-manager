@@ -396,6 +396,8 @@ class ResourceBatchRequest(StrictApiModel):
         "remove_characters",
         "add_persons",
         "remove_persons",
+        "hide",
+        "unhide",
     ]
     ids: list[int] = Field(min_length=1, max_length=200)
     tag_names: list[str] | None = None
@@ -491,3 +493,4 @@ class ResumePage(ApiModel):
 
     items: list[ResumeItem] = Field(default_factory=list)
     total: int = 0
+

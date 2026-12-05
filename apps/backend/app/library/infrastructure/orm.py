@@ -30,6 +30,8 @@ class ResourceRow(Base):
     source_name: Mapped[str | None] = mapped_column(String)
     timeline_visible: Mapped[int | None] = mapped_column(Integer)
     map_visible: Mapped[int | None] = mapped_column(Integer)
+    # 1 = 已移入隐私库；锁定态下所有浏览接口都不返回
+    private: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
 
 class WorkRow(Base):
