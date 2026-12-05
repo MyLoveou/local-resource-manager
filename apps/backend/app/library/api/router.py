@@ -18,6 +18,7 @@ from app.library.api import (
     categories,
     characters,
     collections,
+    comics,
     health,
     home,
     imports,
@@ -70,4 +71,5 @@ router.include_router(following.router)
 router.include_router(franchises.router)
 router.include_router(lyrics.router)
 router.include_router(novels.router)
+router.include_router(comics.router)
 router.include_router(game_sessions.router)

@@ -32,7 +32,7 @@ const DEFAULT_MODE: Record<ResourceType, ChannelMode> = {
   audio: 'embedded',
   model: 'embedded',
   novel: 'embedded',
-  comic: 'system',
+  comic: 'embedded',
   game: 'system',
   work_directory: 'workbench',
 }
@@ -89,6 +89,11 @@ async function dispatchResource(
   const playlist = options.playlist?.length ? options.playlist : [row.id]
   // 系列必须带具体集；只拿到作品卡时给出可执行提示，而不是静默失败
   const seriesNeedsFile = kind === 'overlay-series' && options.fileId == null
+  // 小说/漫画走内置阅读器：不依赖 PlayByConsume 映射，先于 kinds 判空处理
+  if (mode === 'embedded' && (row.type === 'novel' || row.type === 'comic') && row.id != null) {
+    window.location.hash = row.type === 'novel' ? `#/read/${row.id}` : `#/read/comic/${row.id}`
+    return true
+  }
   if (mode === 'embedded' && (kind == null || seriesNeedsFile)) {
     if (seriesNeedsFile) fail(t('pleaseSelectAnEpisodeToPlay' /* i18n: 请从选集里选择一集播放 */))
     return false
@@ -126,10 +131,6 @@ async function dispatchResource(
     const message = await openAny(row)
     if (message) fail(message)
     return !message
-  }
-  if (mode === 'embedded' && row.type === 'novel' && row.id != null) {
-    window.location.hash = `#/read/${row.id}`
-    return true
   }
   if (kind == null || seriesNeedsFile) return false
   if (kind === 'shell-open') {

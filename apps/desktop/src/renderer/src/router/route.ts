@@ -289,6 +289,15 @@ export const routes: RouteRecordRaw[] = [
   },
   ...legacyTypeRoutes,
   {
+    path: '/read/comic/:id',
+    name: 'ComicReader',
+    component: () => import('@/views/ComicReader/index.vue'),
+    meta: {
+      title: t('comicReader' /* i18n: 漫画阅读 */),
+      hideMenu: true,
+    },
+  },
+  {
     path: '/read/:id',
     name: 'NovelReader',
     component: () => import('@/views/NovelReader/index.vue'),
