@@ -57,6 +57,36 @@ export function useNovelReader(resourceId: () => number, readerOnly: () => boole
       .map((line) => line.trim())
       .filter(Boolean),
   )
+  const scrollIndexes = ref<number[]>([0])
+  const scrollChapters = computed<NovelChapter[]>(() =>
+    scrollIndexes.value.map((index) => chapters.value[index]).filter(Boolean),
+  )
+
+  function paragraphsOf(index: number): string[] {
+    return (chapters.value[index]?.content ?? '')
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+  }
+
+  function resetScrollChapters(): void {
+    scrollIndexes.value = [current.value]
+  }
+
+  function onBodyScroll(): void {
+    if (mode.value !== 'scroll') return
+    const el = bodyRef.value
+    if (!el) return
+    if (el.scrollHeight - el.scrollTop - el.clientHeight > 600) return
+    const last = scrollIndexes.value[scrollIndexes.value.length - 1] ?? current.value
+    if (last >= chapters.value.length - 1) return
+    const next = [last + 1, last + 2].filter((index) => index < chapters.value.length)
+    scrollIndexes.value = [...scrollIndexes.value, ...next]
+  }
+
+  watch(current, resetScrollChapters)
+  watch(chapters, resetScrollChapters)
+
   const bodyStyle = computed(() => ({
     fontSize: `${fontSize.value}px`,
     lineHeight: String(lineHeight.value),
@@ -339,6 +369,9 @@ export function useNovelReader(resourceId: () => number, readerOnly: () => boole
     saving,
     current,
     chapters,
+    scrollChapters,
+    paragraphsOf,
+    onBodyScroll,
     customChapters,
     chapter,
     paragraphs,

@@ -121,11 +121,18 @@
             class="reader__body"
             :class="`reader__body--${width}`"
             :style="bodyStyle"
+            @scroll="onBodyScroll"
           >
-            <h2 class="reader__title">{{ chapter?.title }}</h2>
-            <p v-for="(paragraph, index) in paragraphs" :key="index" class="reader__paragraph">
-              {{ paragraph }}
-            </p>
+            <section v-for="item in scrollChapters" :key="item.index" class="reader__chapter-block">
+              <h2 class="reader__title">{{ item.title }}</h2>
+              <p
+                v-for="(paragraph, index) in paragraphsOf(item.index)"
+                :key="index"
+                class="reader__paragraph"
+              >
+                {{ paragraph }}
+              </p>
+            </section>
           </article>
           <div v-if="mode === 'page'" class="reader__pager">
             <n-button size="small" @click="pageBy(-1)">{{
@@ -197,8 +204,9 @@ const {
   current,
   chapters,
   customChapters,
-  chapter,
-  paragraphs,
+  scrollChapters,
+  paragraphsOf,
+  onBodyScroll,
   bodyStyle,
   bodyRef,
   rulesOpen,
