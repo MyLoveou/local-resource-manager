@@ -20,9 +20,30 @@ const pages = ref(0)
 const epubHost = ref<HTMLElement | null>(null)
 const loading = ref(true)
 const failed = ref('')
+const tocOpen = ref(false)
+const toc = ref<{ label: string; href: string; depth: number }[]>([])
 let book: Book | null = null
 let rendition: Rendition | null = null
 let disposed = false
+
+function flattenToc(items: { label?: string; href?: string; subitems?: unknown[] }[], depth = 0) {
+  const out: { label: string; href: string; depth: number }[] = []
+  for (const item of items) {
+    if (item.href) out.push({ label: item.label || item.href, href: item.href, depth })
+    const children = (item.subitems ?? []) as {
+      label?: string
+      href?: string
+      subitems?: unknown[]
+    }[]
+    if (children.length) out.push(...flattenToc(children, depth + 1))
+  }
+  return out
+}
+
+function openToc(href: string): void {
+  void rendition?.display(href)
+  tocOpen.value = false
+}
 
 const pdfSrc = computed(() => `${props.src}#page=${page.value}&view=FitH&toolbar=1`)
 
@@ -48,6 +69,8 @@ async function mountEpub(): Promise<void> {
   try {
     book = ePub(props.src)
     await book.ready
+    const navigation = await book.loaded.navigation
+    toc.value = flattenToc(navigation.toc as never[])
     pages.value = 0
     rendition = book.renderTo(epubHost.value, {
       width: '100%',
@@ -127,7 +150,26 @@ watch(
       <iframe :src="pdfSrc" class="native-viewer__frame" title="PDF" />
     </div>
     <div v-else class="native-viewer__epub-wrap">
-      <div ref="epubHost" class="native-viewer__epub" />
+      <div class="native-viewer__bar">
+        <n-button size="tiny" secondary :disabled="!toc.length" @click="tocOpen = !tocOpen">
+          {{ t('toc' /* i18n: 目录 */) }}
+        </n-button>
+      </div>
+      <div class="native-viewer__epub-body">
+        <aside v-if="tocOpen" class="native-viewer__toc">
+          <button
+            v-for="item in toc"
+            :key="item.href"
+            type="button"
+            class="native-viewer__toc-item"
+            :style="{ paddingLeft: `${8 + item.depth * 12}px` }"
+            @click="openToc(item.href)"
+          >
+            {{ item.label }}
+          </button>
+        </aside>
+        <div ref="epubHost" class="native-viewer__epub" />
+      </div>
       <div v-if="loading" class="native-viewer__tip">
         {{ t('novelLoading' /* i18n: 加载中… */) }}
       </div>
@@ -167,6 +209,33 @@ watch(
   width: 100%;
   border: 0;
   background: var(--sm-color-bg-surface);
+}
+.native-viewer__epub-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.native-viewer__toc {
+  width: 220px;
+  flex: none;
+  overflow-y: auto;
+  padding: 6px 0;
+  border-right: 1px solid var(--sm-color-border);
+  background: var(--sm-color-bg-surface);
+}
+.native-viewer__toc-item {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--sm-color-text);
+  font-size: var(--sm-font-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.native-viewer__toc-item:hover {
+  background: var(--sm-color-bg-muted);
 }
 .native-viewer__epub {
   flex: 1;
