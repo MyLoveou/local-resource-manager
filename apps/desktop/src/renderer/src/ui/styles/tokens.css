@@ -48,4 +48,14 @@
   --sm-z-popover: 600;
   --sm-z-modal: 1000;
   --sm-z-toast: 3000;
+
+  /* 阅读器主题 */
+  --sm-reader-sepia-bg: #f7f0df;
+  --sm-reader-sepia-text: #4b3a24;
+  --sm-reader-sepia-border: #dfd2b8;
+  --sm-reader-sepia-panel: #efe4cc;
+  --sm-reader-dark-bg: #111827;
+  --sm-reader-dark-text: #e5e7eb;
+  --sm-reader-dark-border: #374151;
+  --sm-reader-dark-panel: #1f2937;
 }

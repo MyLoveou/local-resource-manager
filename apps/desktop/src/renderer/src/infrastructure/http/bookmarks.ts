@@ -10,3 +10,27 @@ export function saveBookmark(id: number | null, body: BookmarkInput) {
 export function deleteBookmark(id: number) {
   return client.delete(path + '/' + id)
 }
+export interface BookmarkImportResult {
+  added: number
+  skipped: number
+}
+export async function importBookmarks(items: BookmarkInput[]) {
+  return (await client.post<BookmarkImportResult>(path + '/import', items)).data
+}
+
+export interface BrowserBookmarkSource {
+  id: string
+  browser: string
+  profile: string
+  count: number
+}
+
+export async function listBrowserSources(): Promise<BrowserBookmarkSource[]> {
+  return (await client.get<BrowserBookmarkSource[]>(path + '/browser-sources')).data
+}
+
+export async function importBrowserSource(sourceId: string): Promise<BookmarkImportResult> {
+  return (
+    await client.post<BookmarkImportResult>(path + '/browser-import', { source_id: sourceId })
+  ).data
+}

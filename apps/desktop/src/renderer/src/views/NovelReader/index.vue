@@ -1,12 +1,13 @@
 <template>
-  <div class="reader">
+  <div class="reader" :class="[`reader--${themeName}`, { 'reader--page': mode === 'page' }]">
     <aside class="reader__toc">
       <div class="reader__book">{{ book?.title || t('novelReader' /* i18n: 阅读 */) }}</div>
       <div v-if="book?.author" class="reader__author">{{ book.author }}</div>
-      <div class="reader__chapters">
+      <div v-if="viewMode === 'text'" class="reader__chapters">
         <button
-          v-for="item in chapters ?? []"
+          v-for="item in chapters"
           :key="item.index"
+          :ref="(el) => setChapterRef(item.index, el)"
           class="reader__chapter"
           :class="{ 'reader__chapter--active': item.index === current }"
           @click="go(item.index)"
@@ -17,15 +18,40 @@
     </aside>
     <main class="reader__main">
       <header class="reader__bar">
-        <n-button size="small" quaternary @click="back">{{
+        <n-button v-if="!readerOnly" size="small" quaternary @click="back">{{
           t('backToLibrary' /* i18n: 返回资源库 */)
         }}</n-button>
-        <span class="reader__position"> {{ current + 1 }} / {{ chapters.length ?? 0 }} </span>
+        <span v-if="viewMode === 'text'" class="reader__position">
+          {{ current + 1 }} / {{ chapters.length }}
+        </span>
         <div class="reader__actions">
+          <n-button v-if="nativeAvailable" size="small" quaternary @click="toggleView">
+            {{
+              viewMode === 'native'
+                ? t('textMode' /* i18n: 文本模式 */)
+                : t('nativeMode' /* i18n: 原版模式 */)
+            }}
+          </n-button>
+          <n-button size="small" quaternary @click="cleanRulesOpen = true">
+            {{ t('novelRules' /* i18n: 清理规则 */) }}
+          </n-button>
+          <n-button size="small" quaternary @click="toggleMode">
+            {{
+              mode === 'scroll'
+                ? t('scrollMode' /* i18n: 滚动模式 */)
+                : t('pageMode' /* i18n: 翻页模式 */)
+            }}
+          </n-button>
+          <n-button size="small" quaternary @click="searchOpen = !searchOpen">
+            {{ t('searchInBook' /* i18n: 搜索全书 */) }}
+          </n-button>
+          <n-button size="small" quaternary @click="settingsOpen = !settingsOpen">
+            {{ t('readerSettings' /* i18n: 阅读样式 */) }}
+          </n-button>
           <n-button size="small" quaternary @click="rulesOpen = !rulesOpen">
             {{ t('parseRules' /* i18n: 解析规则 */) }}
           </n-button>
-          <n-button size="small" quaternary @click="openWindow">{{
+          <n-button v-if="!readerOnly" size="small" quaternary @click="openWindow">{{
             t('openInWindow' /* i18n: 独立窗口 */)
           }}</n-button>
           <n-button size="small" :disabled="current <= 0" @click="go(current - 1)">
@@ -33,169 +59,194 @@
           </n-button>
           <n-button
             size="small"
-            :disabled="!book || current >= book.chapters.length - 1"
+            :disabled="current >= chapters.length - 1"
             @click="go(current + 1)"
           >
             {{ t('nextChapter' /* i18n: 下一章 */) }}
           </n-button>
-          <n-button size="small" quaternary @click="fontSize = Math.max(14, fontSize - 1)"
-            >A-</n-button
-          >
-          <n-button size="small" quaternary @click="fontSize = Math.min(28, fontSize + 1)"
-            >A+</n-button
-          >
         </div>
       </header>
-      <div v-if="rulesOpen" class="reader__rules">
-        <p class="sm-hint">
-          {{ t('parseRulesHint' /* i18n: 每行一个正则，匹配章节标题。 */) }}
-        </p>
-        <n-input
-          v-model:value="rulesText"
-          type="textarea"
-          :autosize="{ minRows: 4, maxRows: 8 }"
-          placeholder="^Chapter\\s+[0-9]+.*"
+
+      <section v-if="settingsOpen" class="reader__panel">
+        <NovelReaderSettings
+          v-model:font-size="fontSize"
+          v-model:line-height="lineHeight"
+          v-model:font-family="fontFamily"
+          v-model:theme-name="themeName"
+          v-model:width="width"
         />
-        <div class="reader__rules-actions">
-          <span v-if="preview" class="sm-hint">
-            {{ t('parseRulePreview' /* i18n: 预览：{count} 章 */, { count: preview.count }) }}
-          </span>
-          <n-button size="small" @click="previewRule">
-            {{ t('preview' /* i18n: 预览 */) }}
-          </n-button>
-          <n-button size="small" type="primary" @click="applyRules">
-            {{ t('apply' /* i18n: 应用 */) }}
-          </n-button>
-        </div>
-        <ol v-if="preview" class="reader__rule-titles">
-          <li v-for="title in preview.titles" :key="title">{{ title }}</li>
-        </ol>
+      </section>
+
+      <section v-if="searchOpen" class="reader__panel">
+        <NovelReaderSearch
+          v-model:query="query"
+          v-model:replace-from="replaceFrom"
+          v-model:replace-to="replaceTo"
+          :results="results"
+          :searched="searched"
+          :saving="saving"
+          :can-reset="!customChapters"
+          @search="runSearch"
+          @replace="replaceCurrent"
+          @edit="openEditor"
+          @reset="resetCurrent"
+          @jump="jumpTo"
+        />
+      </section>
+
+      <div v-if="rulesOpen" class="reader__panel">
+        <NovelParseRules
+          v-model:rules-text="rulesText"
+          :preview="preview"
+          @preview="previewRule"
+          @apply="applyRules"
+        />
       </div>
+
       <div v-if="loading" class="reader__state">
         <n-spin size="small" />
       </div>
       <div v-else-if="error" class="reader__state">{{ error }}</div>
-      <article v-else class="reader__body" :style="{ fontSize: `${fontSize}px` }">
-        <h2 class="reader__title">{{ chapter?.title }}</h2>
-        <p v-for="(paragraph, index) in paragraphs" :key="index" class="reader__paragraph">
-          {{ paragraph }}
-        </p>
-      </article>
+      <template v-else>
+        <NovelNativeViewer
+          v-if="viewMode === 'native' && book?.contentUrl"
+          :src="book.contentUrl"
+          :format="book.format === 'pdf' ? 'pdf' : 'epub'"
+          :initial-locator="initialLocator"
+          @progress="onNativeProgress"
+        />
+        <template v-else>
+          <article
+            ref="bodyRef"
+            class="reader__body"
+            :class="`reader__body--${width}`"
+            :style="bodyStyle"
+          >
+            <h2 class="reader__title">{{ chapter?.title }}</h2>
+            <p v-for="(paragraph, index) in paragraphs" :key="index" class="reader__paragraph">
+              {{ paragraph }}
+            </p>
+          </article>
+          <div v-if="mode === 'page'" class="reader__pager">
+            <n-button size="small" @click="pageBy(-1)">{{
+              t('pageUp' /* i18n: 上一页 */)
+            }}</n-button>
+            <n-button size="small" @click="pageBy(1)">{{
+              t('pageDown' /* i18n: 下一页 */)
+            }}</n-button>
+          </div>
+        </template>
+      </template>
     </main>
+
+    <n-modal
+      v-model:show="editorOpen"
+      preset="card"
+      style="width: min(760px, 92vw)"
+      :title="t('editChapter' /* i18n: 编辑本章 */)"
+    >
+      <n-input
+        v-model:value="editorText"
+        type="textarea"
+        :autosize="{ minRows: 16, maxRows: 28 }"
+      />
+      <template #footer>
+        <div class="reader__pager">
+          <span class="sm-hint">{{ t('localOnlyHint' /* i18n: 编辑与替换仅本次阅读生效 */) }}</span>
+          <n-button size="small" @click="editorOpen = false">{{
+            t('cancel' /* i18n: 取消 */)
+          }}</n-button>
+          <n-button size="small" type="primary" @click="saveEditor">
+            {{ t('save' /* i18n: 保存 */) }}
+          </n-button>
+        </div>
+      </template>
+    </n-modal>
+
+    <NovelRulesDrawer
+      v-if="book?.resourceId != null"
+      v-model:show="cleanRulesOpen"
+      :resource-id="book.resourceId"
+      @applied="reloadBook"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { NButton, NInput, NSpin } from 'naive-ui'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { NButton, NInput, NModal, NSpin } from 'naive-ui'
 import { t } from '@/i18n'
-import { useNovel } from '@/hooks/useNovel'
-import type { NovelChapter } from '@/hooks/useNovel'
+import NovelNativeViewer from '@/components/NovelNativeViewer/index.vue'
+import NovelParseRules from '@/components/NovelParseRules/index.vue'
+import NovelReaderSearch from '@/components/NovelReaderSearch/index.vue'
+import NovelReaderSettings from '@/components/NovelReaderSettings/index.vue'
+import NovelRulesDrawer from '@/components/NovelRulesDrawer/index.vue'
+import { useNovelReader } from '@/hooks/useNovelReader'
 
 const route = useRoute()
 const router = useRouter()
-const { book, loading, error, load } = useNovel()
-const current = ref(0)
-const fontSize = ref(18)
-const rulesOpen = ref(false)
-const rulesText = ref('')
-const customChapters = ref<NovelChapter[] | null>(null)
-const preview = ref<{ count: number; titles: string[] } | null>(null)
+const resourceId = computed(() => Number(route.params.id))
+const readerOnly = computed(() => route.path.startsWith('/read/') && route.query.reader === '1')
 
-const chapters = computed(() => customChapters.value ?? book.value?.chapters ?? [])
-const chapter = computed(() => chapters.value[current.value] ?? null)
-const paragraphs = computed(() =>
-  (chapter.value?.content ?? '')
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean),
+const {
+  book,
+  loading,
+  error,
+  saving,
+  current,
+  chapters,
+  customChapters,
+  chapter,
+  paragraphs,
+  bodyStyle,
+  bodyRef,
+  rulesOpen,
+  rulesText,
+  preview,
+  settingsOpen,
+  fontSize,
+  lineHeight,
+  fontFamily,
+  themeName,
+  width,
+  searchOpen,
+  query,
+  searched,
+  results,
+  replaceFrom,
+  replaceTo,
+  editorOpen,
+  editorText,
+  mode,
+  viewMode,
+  initialLocator,
+  cleanRulesOpen,
+  nativeAvailable,
+  setChapterRef,
+  go,
+  toggleMode,
+  pageBy,
+  toggleView,
+  onNativeProgress,
+  openWindow,
+  runSearch,
+  jumpTo,
+  replaceCurrent,
+  resetCurrent,
+  openEditor,
+  saveEditor,
+  previewRule,
+  applyRules,
+  reloadBook,
+} = useNovelReader(
+  () => resourceId.value,
+  () => readerOnly.value,
 )
-
-function go(index: number): void {
-  if (!book.value) return
-  const next = Math.min(Math.max(index, 0), book.value.chapters.length - 1)
-  current.value = next
-  window.scrollTo({ top: 0 })
-}
 
 function back(): void {
   void router.push('/library/novel')
 }
-
-function openWindow(): void {
-  const id = Number(route.params.id)
-  if (!Number.isFinite(id)) return
-  void window.electron?.openReaderWindow?.(id)
-}
-
-function parseByRules(): NovelChapter[] {
-  const base = book.value?.chapters ?? []
-  const patterns = rulesText.value
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-  if (!patterns.length) return []
-  let matcher: RegExp
-  try {
-    matcher = new RegExp(patterns.map((line) => `(?:${line})`).join('|'), 'gm')
-  } catch {
-    return []
-  }
-  const text = base.map((item) => item.content).join('\n\n')
-  const matches = [...text.matchAll(matcher)]
-  return matches.map((match, index) => {
-    const start = (match.index ?? 0) + match[0].length
-    const end = index + 1 < matches.length ? (matches[index + 1].index ?? text.length) : text.length
-    return {
-      index,
-      title: match[0].trim().slice(0, 120),
-      content: text.slice(start, end).trim(),
-    }
-  })
-}
-
-function previewRule(): void {
-  const parsed = parseByRules()
-  preview.value = { count: parsed.length, titles: parsed.slice(0, 5).map((item) => item.title) }
-}
-
-function applyRules(): void {
-  const parsed = parseByRules()
-  if (!parsed.length) {
-    preview.value = { count: 0, titles: [] }
-    return
-  }
-  customChapters.value = parsed
-  current.value = 0
-  const id = Number(route.params.id)
-  if (Number.isFinite(id)) {
-    localStorage.setItem(`novel-rules:${id}`, rulesText.value)
-  }
-  preview.value = { count: parsed.length, titles: parsed.slice(0, 5).map((item) => item.title) }
-}
-
-watch(book, (value) => {
-  if (!value) return
-  const id = Number(route.params.id)
-  const stored = Number.isFinite(id) ? localStorage.getItem(`novel-rules:${id}`) : null
-  rulesText.value = stored ?? ''
-  customChapters.value = null
-  current.value = 0
-  if (stored?.trim()) applyRules()
-})
-
-function onKey(event: KeyboardEvent): void {
-  if (event.key === 'ArrowLeft') go(current.value - 1)
-  else if (event.key === 'ArrowRight') go(current.value + 1)
-}
-
-onMounted(async () => {
-  window.addEventListener('keydown', onKey)
-  await load(Number(route.params.id))
-})
-
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <style scoped>
@@ -204,6 +255,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   height: 100%;
   min-height: 0;
   background: var(--sm-color-bg-page);
+  color: var(--sm-color-text);
 }
 .reader__toc {
   display: flex;
@@ -216,7 +268,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   overflow: hidden;
 }
 .reader__book {
-  color: var(--sm-color-text);
   font-size: var(--sm-font-md);
   font-weight: 600;
   margin-bottom: var(--sm-space-1);
@@ -274,28 +325,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .reader__actions {
   display: flex;
   gap: var(--sm-space-1);
+  flex-wrap: wrap;
 }
-.reader__rules {
+.reader__panel {
   padding: var(--sm-space-3);
   border-bottom: 1px solid var(--sm-color-border);
   background: var(--sm-color-bg-surface);
 }
-
-.reader__rules-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sm-space-2);
-  margin-top: var(--sm-space-2);
-}
-
-.reader__rule-titles {
-  margin: var(--sm-space-2) 0 0;
-  padding-left: 20px;
-  color: var(--sm-color-text-muted);
-  font-size: var(--sm-font-sm);
-}
-
 .reader__state {
   padding: var(--sm-space-4);
   color: var(--sm-color-text-muted);
@@ -304,8 +340,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   flex: 1 1 auto;
   overflow-y: auto;
   padding: var(--sm-space-4) max(24px, calc((100% - 720px) / 2));
-  color: var(--sm-color-text);
   line-height: 1.8;
+}
+.reader__body--narrow {
+  padding-left: max(24px, calc((100% - 560px) / 2));
+  padding-right: max(24px, calc((100% - 560px) / 2));
+}
+.reader__body--wide {
+  padding-left: max(24px, calc((100% - 960px) / 2));
+  padding-right: max(24px, calc((100% - 960px) / 2));
 }
 .reader__title {
   font-size: var(--sm-font-xl);
@@ -314,5 +357,37 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .reader__paragraph {
   margin: 0 0 var(--sm-space-3);
   text-indent: 2em;
+}
+.reader__pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sm-space-2);
+  padding: var(--sm-space-2) var(--sm-space-3);
+  border-top: 1px solid var(--sm-color-border);
+}
+.reader--sepia {
+  background: var(--sm-reader-sepia-bg);
+  color: var(--sm-reader-sepia-text);
+}
+.reader--sepia .reader__toc,
+.reader--sepia .reader__bar,
+.reader--sepia .reader__pager {
+  border-color: var(--sm-reader-sepia-border);
+}
+.reader--sepia .reader__panel {
+  background: var(--sm-reader-sepia-panel);
+}
+.reader--dark {
+  background: var(--sm-reader-dark-bg);
+  color: var(--sm-reader-dark-text);
+}
+.reader--dark .reader__toc,
+.reader--dark .reader__bar,
+.reader--dark .reader__pager {
+  border-color: var(--sm-reader-dark-border);
+}
+.reader--dark .reader__panel {
+  background: var(--sm-reader-dark-panel);
 }
 </style>

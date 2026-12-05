@@ -21,13 +21,29 @@ class BookmarkInput(StrictApiModel):
     @field_validator("url")
     @classmethod
     def validate_link(cls, value):
-        if value.scheme != "https" or value.username or value.password:
-            raise ValueError("HTTPS URL without credentials required")
+        if value.scheme not in ("http", "https") or value.username or value.password:
+            raise ValueError("HTTP(S) URL without credentials required")
         return value
 
 
 class Bookmark(BookmarkInput):
     id: int
+
+
+class BookmarkImportResult(StrictApiModel):
+    added: int
+    skipped: int
+
+
+class BrowserBookmarkSource(StrictApiModel):
+    id: str
+    browser: str
+    profile: str
+    count: int
+
+
+class BrowserBookmarkImport(StrictApiModel):
+    source_id: str = Field(min_length=1, max_length=200)
 
 
 router = APIRouter(prefix="/bookmarks", tags=["bookmarks"])
@@ -36,6 +52,48 @@ router = APIRouter(prefix="/bookmarks", tags=["bookmarks"])
 @router.get("", response_model=list[Bookmark])
 async def list_items(session: AsyncSession = Depends(get_session)):
     return await repo.list_bookmarks(session)
+
+
+@router.post("/import", response_model=BookmarkImportResult)
+async def import_items(
+    body: list[BookmarkInput], session: AsyncSession = Depends(get_session)
+) -> BookmarkImportResult:
+    rows = [item.model_dump(mode="json") for item in body]
+    added = await repo.import_bookmarks(session, rows)
+    return BookmarkImportResult(added=added, skipped=len(rows) - added)
+
+
+@router.get("/browser-sources", response_model=list[BrowserBookmarkSource])
+async def list_browser_sources() -> list[BrowserBookmarkSource]:
+    from app.library.application import bookmark_sources
+
+    return [
+        BrowserBookmarkSource(
+            id=source["id"],
+            browser=source["browser"],
+            profile=source["profile"],
+            count=source["count"],
+        )
+        for source in bookmark_sources.browser_sources()
+    ]
+
+
+@router.post("/browser-import", response_model=BookmarkImportResult)
+async def import_browser_source(
+    body: BrowserBookmarkImport, session: AsyncSession = Depends(get_session)
+) -> BookmarkImportResult:
+    from app.library.application import bookmark_sources
+
+    raw = bookmark_sources.read_source(body.source_id)
+    rows = [
+        {"title": (item.get("title") or item["url"])[:300], "url": item["url"], "folder": (item.get("folder") or "")[:100]}
+        for item in raw
+        if str(item.get("url", "")).startswith(("http://", "https://"))
+    ]
+    if not rows:
+        raise HTTPException(404, detail="No bookmarks found for this browser profile")
+    added = await repo.import_bookmarks(session, rows)
+    return BookmarkImportResult(added=added, skipped=len(rows) - added)
 
 
 async def _save(session: AsyncSession, body: BookmarkInput, bookmark_id: int | None):

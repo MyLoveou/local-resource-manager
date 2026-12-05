@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.shared.config import settings
+from app.shared.db import db as db_module
+from app.shared.db.migrations import migrate
+
+
+class BookmarkImportTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self._previous_db = settings.db_path
+        self._previous_token = settings.token
+        settings.db_path = Path(self._tmpdir.name) / "bookmarks.db"
+        settings.token = ""
+        db_module._engine = None
+        db_module._async_session_factory = None
+        conn = db_module.connect(settings.db_path)
+        try:
+            migrate(conn)
+        finally:
+            conn.close()
+        self.client = TestClient(app)
+
+    def tearDown(self) -> None:
+        self.client.close()
+        settings.db_path = self._previous_db
+        settings.token = self._previous_token
+        db_module._engine = None
+        db_module._async_session_factory = None
+        self._tmpdir.cleanup()
+
+    def test_import_deduplicates_by_url(self) -> None:
+        body = [
+            {"title": "a", "url": "https://example.com/a", "folder": "x"},
+            {"title": "a again", "url": "https://example.com/a", "folder": "y"},
+            {"title": "b", "url": "http://example.com/b", "folder": ""},
+        ]
+        first = self.client.post("/library/bookmarks/import", json=body)
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertEqual(first.json()["data"], {"added": 2, "skipped": 1})
+        second = self.client.post("/library/bookmarks/import", json=body)
+        self.assertEqual(second.status_code, 200, second.text)
+        self.assertEqual(second.json()["data"], {"added": 0, "skipped": 3})
+        listed = self.client.get("/library/bookmarks").json()["data"]
+        self.assertEqual(len(listed), 2)
+        self.assertTrue(any(item["url"].startswith("http://") for item in listed))
+
+    def test_rejects_credentials(self) -> None:
+        body = [{"title": "x", "url": "https://user:pass@example.com/x", "folder": ""}]
+        response = self.client.post("/library/bookmarks/import", json=body)
+        self.assertEqual(response.status_code, 422)
+    def test_browser_sources_endpoint_returns_list(self) -> None:
+        response = self.client.get('/library/bookmarks/browser-sources')
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()['data']
+        self.assertIsInstance(payload, list)
+        for item in payload:
+            self.assertEqual(set(item), {'id', 'browser', 'profile', 'count'})
+
+class BrowserBookmarkSourceTests(unittest.TestCase):
+    def test_reads_chrome_default_profile(self) -> None:
+        import json
+        from unittest import mock
+
+        from app.library.application import bookmark_sources
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile = root / 'Google' / 'Chrome' / 'User Data' / 'Default'
+            profile.mkdir(parents=True)
+            payload = {
+                'roots': {
+                    'bookmark_bar': {
+                        'children': [
+                            {'type': 'url', 'name': 'Example', 'url': 'https://example.com/'},
+                            {'type': 'folder', 'name': 'F', 'children': [
+                                {'type': 'url', 'name': 'Nested', 'url': 'https://example.com/n'}
+                            ]},
+                        ]
+                    }
+                }
+            }
+            (profile / 'Bookmarks').write_text(json.dumps(payload), encoding='utf-8')
+            with mock.patch.dict('os.environ', {'LOCALAPPDATA': tmp, 'APPDATA': tmp}):
+                sources = bookmark_sources.browser_sources()
+                self.assertEqual(len(sources), 1)
+                self.assertEqual(sources[0]['id'], 'chrome:Default')
+                self.assertEqual(sources[0]['count'], 2)
+                rows = bookmark_sources.read_source('chrome:Default')
+                self.assertEqual({row['url'] for row in rows}, {'https://example.com/', 'https://example.com/n'})

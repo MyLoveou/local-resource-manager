@@ -142,7 +142,7 @@ function goBack(): void {
             :disabled="detail.busy.value || index === 0"
             @click="detail.move(item, 'up')"
           >
-            �?
+            ↑
           </n-button>
           <n-button
             size="tiny"
@@ -150,7 +150,7 @@ function goBack(): void {
             :disabled="detail.busy.value || index === detail.items.value.length - 1"
             @click="detail.move(item, 'down')"
           >
-            �?
+            ↓
           </n-button>
           <n-button
             size="tiny"

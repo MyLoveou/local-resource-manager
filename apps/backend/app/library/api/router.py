@@ -12,6 +12,8 @@ from app.library.api import (
     following,
     game_sessions,
     lyrics,
+    novel_progress,
+    novel_rules,
     novels,
     resource_persons,
     season_maintenance,
@@ -70,4 +72,6 @@ router.include_router(following.router)
 router.include_router(franchises.router)
 router.include_router(lyrics.router)
 router.include_router(novels.router)
+router.include_router(novel_rules.router)
+router.include_router(novel_progress.router)
 router.include_router(game_sessions.router)

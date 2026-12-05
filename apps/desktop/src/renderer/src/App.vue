@@ -18,6 +18,8 @@ import { readNaiveOverrides } from '@/ui/theme/applyTheme'
 import { useWatchAutoRefresh } from '@/hooks/useWatchAutoRefresh'
 
 const route = useRoute()
+// 独立阅读窗口只渲染阅读器本体，不加载完整工作台
+const readerOnly = computed(() => route.path.startsWith('/read/') && route.query.reader === '1')
 // 通过路由参数匹配是否显示元数据面板
 const showInspector = computed(() => !route.path.startsWith('/prompts'))
 // 读取菜单项
@@ -31,8 +33,8 @@ const themeOverrides = computed(() => {
   void theme.revision
   return readNaiveOverrides()
 })
-// 监视目录自动导入后，轮询检测并刷新资源列表
-useWatchAutoRefresh()
+// 监视目录自动导入后，轮询检测并刷新资源列表（纯阅读窗口不需要）
+if (!readerOnly.value) useWatchAutoRefresh()
 </script>
 
 <template>
@@ -40,8 +42,10 @@ useWatchAutoRefresh()
   <!-- config 是Naive UI 组件的设置中心，所有组件都会继承它的配置 -->
   <n-config-provider abstract :theme="naiveTheme" :theme-overrides="themeOverrides">
     <n-message-provider>
+      <!-- 独立阅读窗口：只有正文，不挂顶栏/侧栏/元数据面板 -->
+      <router-view v-if="readerOnly" />
       <!-- message 一个全局提示组件 -->
-      <AppShell>
+      <AppShell v-else>
         <template #top>
           <!-- 顶部工具栏 -->
           <ToolBar />

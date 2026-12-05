@@ -3,6 +3,9 @@ import {
   listBookmarks,
   saveBookmark,
   deleteBookmark,
+  importBookmarks,
+  listBrowserSources,
+  importBrowserSource,
   type Bookmark,
   type BookmarkInput,
 } from '@/infrastructure/http/bookmarks'
@@ -37,6 +40,30 @@ export function useBookmarks() {
     await deleteBookmark(id)
     await refresh()
   }
-  return { query, folder, folders, filtered, refresh, save, remove }
+  async function importMany(items: BookmarkInput[]) {
+    const result = await importBookmarks(items)
+    await refresh()
+    return result
+  }
+  async function browserSources() {
+    return listBrowserSources()
+  }
+  async function importFromBrowser(sourceId: string) {
+    const result = await importBrowserSource(sourceId)
+    await refresh()
+    return result
+  }
+  return {
+    query,
+    folder,
+    folders,
+    filtered,
+    refresh,
+    save,
+    remove,
+    importMany,
+    browserSources,
+    importFromBrowser,
+  }
 }
 export type { Bookmark }
