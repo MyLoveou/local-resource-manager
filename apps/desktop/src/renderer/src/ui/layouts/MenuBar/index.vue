@@ -33,10 +33,13 @@ import { NMenu, type MenuOption } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import type { MenuItem } from '@/domain/menu'
 
-const props = defineProps<{
-  items: MenuItem[]
-  collapsed?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    items: MenuItem[]
+    collapsed?: boolean
+  }>(),
+  { collapsed: undefined },
+)
 
 const route = useRoute()
 const router = useRouter()
