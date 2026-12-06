@@ -19,6 +19,7 @@ from app.scrape.application.images import fetch_poster_bytes, normalize_https, u
 from app.scrape.application.providers.base import ScrapeDetail
 from app.shared.config import settings
 from app.shared.fs.file_ops import FileOps
+from app.library.domain.catalog_merge import merge_work_catalog
 from app.library.domain.models import (
     Resource,
     ResourceType,
@@ -101,7 +102,7 @@ async def apply_scrape_detail(
     if apply_synopsis:
         resource.synopsis = detail.synopsis
     if apply_catalog and detail.catalog:
-        resource.catalog = detail.catalog
+        resource.catalog = merge_work_catalog(resource.catalog, detail.catalog)
     if apply_author:
         up = up_from_catalog(detail.catalog)
         if up:
@@ -179,8 +180,13 @@ async def _apply_to_season(
         return
     session = resources._session
     before = await snapshot(session, resource.id, season)
-    catalog = detail.catalog
-    payload = catalog.model_dump_json() if (apply_catalog and catalog is not None) else None
+    catalog = None
+    if apply_catalog and detail.catalog is not None:
+        existing = await resources.get_season(resource.id, season)
+        raw = existing.catalog_json if existing is not None else None
+        existing_catalog = WorkCatalog.model_validate_json(raw) if raw else None
+        catalog = merge_work_catalog(existing_catalog, detail.catalog)
+    payload = catalog.model_dump_json() if catalog is not None else None
     cover_id = None
     if apply_cover:
         cover_id = await _save_season_cover(resources, resource, season, detail, cover_url)
