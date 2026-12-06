@@ -69,3 +69,33 @@ class NovelOcrRequestTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HTTPException) as caught:
                 await ocr_novel(OcrRequest(resource_id=self.video_id), session)
         self.assertEqual(caught.exception.status_code, 422)
+
+    async def test_returns_cached_result_without_running_ocr(self) -> None:
+        import hashlib
+        import json
+
+        root = Path(self._tmp.name).resolve()
+        book = root / 'book.txt'
+        book.write_text('hello', encoding='utf-8')
+        sha = hashlib.sha256(book.read_bytes()).hexdigest()
+        async with self.factory() as session:
+            await session.execute(
+                text(
+                    'INSERT INTO files (resource_id, path, role, size, format, sha256) '
+                    "VALUES (:rid, :path, 'primary', 5, 'txt', :sha)"
+                ),
+                {'rid': self.rid, 'path': str(book), 'sha': sha},
+            )
+            await session.execute(
+                text(
+                    'INSERT INTO novel_ocr_cache '
+                    '(resource_id, sha256, language, psm, max_pages, text, pages_json, total_pages, truncated) '
+                    "VALUES (:rid, :sha, 'chi_sim', 3, 50, 'cached text', :pages, 1, 0)"
+                ),
+                {'rid': self.rid, 'sha': sha, 'pages': json.dumps(['cached text'])},
+            )
+            await session.commit()
+            result = await ocr_novel(OcrRequest(resource_id=self.rid), session)
+        self.assertTrue(result.cached)
+        self.assertEqual(result.text, 'cached text')
+        self.assertEqual(result.pages[0].text, 'cached text')

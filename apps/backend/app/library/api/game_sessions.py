@@ -188,12 +188,46 @@ async def poll_once(db: AsyncSession, now: datetime | None = None) -> int:
     return closed
 
 
+async def _detect_external(db: AsyncSession, now: datetime) -> int:
+    """Detect games started outside the app and open a session for them."""
+    rows = list(
+        (
+            await db.execute(
+                select(ResourceRow.id).where(
+                    ResourceRow.type == "game", ResourceRow.status == "active"
+                )
+            )
+        ).all()
+    )
+    started = 0
+    for (resource_id,) in rows:
+        if await _open_session(db, int(resource_id)) is not None:
+            continue
+        path = await _launch_path(db, int(resource_id))
+        if not await asyncio.to_thread(_process_running, path):
+            continue
+        db.add(
+            GameSessionRow(
+                resource_id=int(resource_id),
+                started_at=_iso(now),
+                last_seen_at=_iso(now),
+                ended_at=None,
+                duration_seconds=0,
+                source="launch",
+            )
+        )
+        await db.commit()
+        started += 1
+    return started
+
+
 async def monitor_loop(factory) -> None:
     """后台轮询未结束会话，让时长不依赖详情面板是否打开。"""
     while True:
         await asyncio.sleep(_POLL_SECONDS)
         try:
             async with factory() as db:
+                await _detect_external(db, _now())
                 await poll_once(db)
         except asyncio.CancelledError:
             raise

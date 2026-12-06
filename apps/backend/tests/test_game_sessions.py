@@ -140,6 +140,17 @@ class GameSessionTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(stats.active)
             self.assertGreaterEqual(stats.current_seconds, 290)
 
+    async def test_detect_external_starts_session_once(self) -> None:
+        rid = await self._game()
+        now = datetime.now(UTC)
+        async with self.factory() as db:
+            with patch.object(game_sessions, "_process_running", return_value=True):
+                self.assertEqual(await game_sessions._detect_external(db, now), 1)
+                self.assertEqual(await game_sessions._detect_external(db, now), 0)
+            stats = await game_sessions.game_stats(rid, db)
+        self.assertTrue(stats.active)
+        self.assertEqual(stats.session_count, 1)
+
     async def test_rejects_non_game(self) -> None:
         async with self.factory() as db:
             resource = ResourceRow(type="video", title="视频")
