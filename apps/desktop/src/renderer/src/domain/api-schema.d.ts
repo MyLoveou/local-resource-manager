@@ -223,6 +223,41 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{rid}/comic/chapters': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Comic Chapters */
+    get: operations['list_comic_chapters_library_resources__rid__comic_chapters_get']
+    put?: never
+    /** Create Comic Chapter */
+    post: operations['create_comic_chapter_library_resources__rid__comic_chapters_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/comic/chapters/{chapter_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Comic Chapter */
+    delete: operations['delete_comic_chapter_library_resources__rid__comic_chapters__chapter_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/resources/{rid}/comic/bookmarks/{bookmark_id}': {
     parameters: {
       query?: never
@@ -4793,6 +4828,26 @@ export interface components {
       /** Createdat */
       createdAt?: string | null
     }
+    /** ComicChapterIn */
+    ComicChapterIn: {
+      /** Title */
+      title: string
+      /** Startpage */
+      startPage: number
+      /** Endpage */
+      endPage: number
+    }
+    /** ComicChapterOut */
+    ComicChapterOut: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Startpage */
+      startPage: number
+      /** Endpage */
+      endPage: number
+    }
     /** ComicProgressIn */
     ComicProgressIn: {
       /** Page */
@@ -7976,6 +8031,102 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ComicBookmarkOut']
         }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_comic_chapters_library_resources__rid__comic_chapters_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComicChapterOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_comic_chapter_library_resources__rid__comic_chapters_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ComicChapterIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComicChapterOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_comic_chapter_library_resources__rid__comic_chapters__chapter_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        chapter_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Validation Error */
       422: {

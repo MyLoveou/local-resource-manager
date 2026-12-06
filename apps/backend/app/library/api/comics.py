@@ -38,12 +38,20 @@ class ComicBookmarkOut(ApiModel):
     created_at: str | None = None
 
 
+class ComicChapterOut(ApiModel):
+    id: int
+    title: str
+    start_page: int
+    end_page: int
+
+
 class ComicBookOut(ApiModel):
     resource_id: int
     title: str
     pages: list[ComicPageOut]
     progress: ComicProgressOut
     bookmarks: list[ComicBookmarkOut] = Field(default_factory=list)
+    chapters: list[ComicChapterOut] = Field(default_factory=list)
 
 
 class ComicProgressIn(StrictApiModel):
@@ -53,6 +61,12 @@ class ComicProgressIn(StrictApiModel):
 class ComicBookmarkIn(StrictApiModel):
     page: int
     note: str | None = None
+
+
+class ComicChapterIn(StrictApiModel):
+    title: str = Field(min_length=1, max_length=120)
+    start_page: int = Field(ge=0)
+    end_page: int = Field(ge=0)
 
 
 async def _comic_row(rid: int, session: AsyncSession):
@@ -126,6 +140,27 @@ async def _bookmarks(rid: int, session: AsyncSession) -> list[ComicBookmarkOut]:
     ]
 
 
+async def _chapters(rid: int, session: AsyncSession) -> list[ComicChapterOut]:
+    rows = (
+        await session.execute(
+            text(
+                'SELECT id, title, start_page, end_page FROM comic_chapters '
+                'WHERE resource_id = :rid ORDER BY start_page'
+            ),
+            {'rid': rid},
+        )
+    ).all()
+    return [
+        ComicChapterOut(
+            id=int(row.id),
+            title=row.title,
+            start_page=int(row.start_page),
+            end_page=int(row.end_page),
+        )
+        for row in rows
+    ]
+
+
 async def read_comic(rid: int, session: AsyncSession) -> ComicBookOut:
     row = await _comic_row(rid, session)
     pages = await _pages(rid, session)
@@ -148,6 +183,7 @@ async def read_comic(rid: int, session: AsyncSession) -> ComicBookOut:
         pages=pages,
         progress=_progress_out(current, len(pages), completed),
         bookmarks=await _bookmarks(rid, session),
+        chapters=await _chapters(rid, session),
     )
 
 
@@ -240,6 +276,72 @@ async def upsert_comic_bookmark(
         note=row.note,
         created_at=row.created_at,
     )
+
+
+@router.get('/resources/{rid}/comic/chapters', response_model=list[ComicChapterOut])
+async def list_comic_chapters(rid: int, session: AsyncSession = Depends(get_session)):
+    await _comic_row(rid, session)
+    return await _chapters(rid, session)
+
+
+@router.post('/resources/{rid}/comic/chapters', response_model=ComicChapterOut)
+async def create_comic_chapter(
+    rid: int,
+    body: ComicChapterIn,
+    session: AsyncSession = Depends(get_session),
+):
+    await _comic_row(rid, session)
+    pages = await _pages(rid, session)
+    if not pages:
+        raise HTTPException(404, '漫画没有可阅读的页面')
+    if body.start_page > body.end_page:
+        raise HTTPException(422, '章节起始页不能大于结束页')
+    if body.end_page >= len(pages):
+        raise HTTPException(422, '章节页码超出范围')
+    title = body.title.strip()
+    if not title:
+        raise HTTPException(422, '章节标题不能为空')
+    overlap = await session.scalar(
+        text(
+            'SELECT 1 FROM comic_chapters WHERE resource_id = :rid '
+            'AND NOT (end_page < :start OR start_page > :end) LIMIT 1'
+        ),
+        {'rid': rid, 'start': body.start_page, 'end': body.end_page},
+    )
+    if overlap:
+        raise HTTPException(422, '章节范围重叠')
+    result = await session.execute(
+        text(
+            'INSERT INTO comic_chapters (resource_id, title, start_page, end_page) '
+            'VALUES (:rid, :title, :start, :end)'
+        ),
+        {'rid': rid, 'title': title, 'start': body.start_page, 'end': body.end_page},
+    )
+    chapter_id = int(result.lastrowid)
+    await session.commit()
+    return ComicChapterOut(
+        id=chapter_id,
+        title=title,
+        start_page=body.start_page,
+        end_page=body.end_page,
+    )
+
+
+@router.delete('/resources/{rid}/comic/chapters/{chapter_id}', status_code=204)
+async def delete_comic_chapter(
+    rid: int,
+    chapter_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    await _comic_row(rid, session)
+    result = await session.execute(
+        text('DELETE FROM comic_chapters WHERE id = :id AND resource_id = :rid'),
+        {'id': chapter_id, 'rid': rid},
+    )
+    if result.rowcount == 0:
+        raise HTTPException(404, '章节不存在')
+    await session.commit()
+    return Response(status_code=204)
 
 
 @router.delete('/resources/{rid}/comic/bookmarks/{bookmark_id}', status_code=204)

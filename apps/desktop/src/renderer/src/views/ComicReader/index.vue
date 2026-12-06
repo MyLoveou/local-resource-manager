@@ -51,11 +51,15 @@
       </n-button>
       <ComicBookmarkPanel
         :bookmarks="book?.bookmarks ?? []"
+        :chapters="book?.chapters ?? []"
+        :total-pages="book?.pages.length ?? 0"
         :current-page="current"
         :busy="bookmarkBusy"
         @toggle="toggleCurrentBookmark"
         @remove="removeBookmarkItem"
         @select="go"
+        @add-chapter="addChapterItem"
+        @remove-chapter="removeChapterItem"
       />
       <n-button size="small" quaternary @click="toggleFullscreen">
         {{
@@ -199,8 +203,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
 import ComicBookmarkPanel from '@/components/ComicBookmarkPanel/index.vue'
 import { useComic } from '@/hooks/useComic'
+import { useComicPanelActions } from '@/hooks/useComicPanelActions'
 import type { ComicPage } from '@/hooks/useComic'
-import { notify } from '@/application/notify'
 
 type Mode = 'single' | 'double' | 'scroll'
 type Fit = 'contain' | 'width' | 'height'
@@ -208,8 +212,20 @@ type Direction = 'rtl' | 'ltr'
 
 const route = useRoute()
 const router = useRouter()
-const { book, loading, error, load, save, flush, reset, pageUrl, addBookmark, removeBookmark } =
-  useComic()
+const {
+  book,
+  loading,
+  error,
+  load,
+  save,
+  flush,
+  reset,
+  pageUrl,
+  addBookmark,
+  removeBookmark,
+  addChapter,
+  removeChapter,
+} = useComic()
 
 const resourceId = computed(() => Number(route.params.id))
 const current = ref(0)
@@ -219,7 +235,22 @@ const direction = ref<Direction>(readDirection())
 const thumbsOpen = ref(false)
 const fullscreen = ref(false)
 const restoredFrom = ref(0)
-const bookmarkBusy = ref(false)
+const {
+  busy: bookmarkBusy,
+  toggleCurrentBookmark,
+  removeBookmarkItem,
+  addChapterItem,
+  removeChapterItem,
+} = useComicPanelActions({
+  resourceId,
+  currentPage: current,
+  book,
+  addBookmark,
+  removeBookmark,
+  addChapter,
+  removeChapter,
+  failureMessage: t('operationFailed' /* i18n: 操作失败 */),
+})
 const failed = ref(new Set<number>())
 const viewport = ref<HTMLElement | null>(null)
 const pageEls: (HTMLElement | null)[] = []
@@ -284,33 +315,6 @@ function sideDisabled(side: -1 | 1): boolean {
 }
 function go(index: number): void {
   goTo(index)
-}
-async function toggleCurrentBookmark(): Promise<void> {
-  if (bookmarkBusy.value || resourceId.value <= 0) return
-  bookmarkBusy.value = true
-  try {
-    const existing = book.value?.bookmarks.find((item) => item.page === current.value)
-    if (existing) {
-      await removeBookmark(resourceId.value, existing.id)
-    } else {
-      await addBookmark(resourceId.value, current.value)
-    }
-  } catch {
-    notify.toast.error(t('operationFailed' /* i18n: 操作失败 */))
-  } finally {
-    bookmarkBusy.value = false
-  }
-}
-async function removeBookmarkItem(bookmarkId: number): Promise<void> {
-  if (bookmarkBusy.value || resourceId.value <= 0) return
-  bookmarkBusy.value = true
-  try {
-    await removeBookmark(resourceId.value, bookmarkId)
-  } catch {
-    notify.toast.error(t('operationFailed' /* i18n: 操作失败 */))
-  } finally {
-    bookmarkBusy.value = false
-  }
 }
 function setMode(value: Mode): void {
   mode.value = value

@@ -1,7 +1,9 @@
 /** 漫画阅读：加载页列表、恢复并持久化当前页。 */
 import { ref } from 'vue'
 import {
+  createComicChapter,
   deleteComicBookmark,
+  deleteComicChapter,
   getComic,
   putComicProgress,
   resetComicProgress,
@@ -11,7 +13,12 @@ import {
 import { mapHttpError } from '@/application/notify/mapHttpError'
 import { resolveLibraryMediaUrl } from '@/infrastructure/http/mediaUrl'
 
-export type { ComicBook, ComicBookmark, ComicPage } from '@/infrastructure/http/comics'
+export type {
+  ComicBook,
+  ComicBookmark,
+  ComicChapter,
+  ComicPage,
+} from '@/infrastructure/http/comics'
 
 export function useComic() {
   const book = ref<ComicBook | null>(null)
@@ -91,6 +98,25 @@ export function useComic() {
     book.value.bookmarks = book.value.bookmarks.filter((item) => item.id !== bookmarkId)
   }
 
+  async function addChapter(
+    resourceId: number,
+    title: string,
+    startPage: number,
+    endPage: number,
+  ): Promise<void> {
+    const chapter = await createComicChapter(resourceId, title, startPage, endPage)
+    if (book.value?.resourceId !== resourceId) return
+    book.value.chapters = [...book.value.chapters, chapter].sort(
+      (a, b) => a.startPage - b.startPage,
+    )
+  }
+
+  async function removeChapter(resourceId: number, chapterId: number): Promise<void> {
+    await deleteComicChapter(resourceId, chapterId)
+    if (book.value?.resourceId !== resourceId) return
+    book.value.chapters = book.value.chapters.filter((item) => item.id !== chapterId)
+  }
+
   function pageUrl(resourceId: number, fileId: number): string {
     return resolveLibraryMediaUrl(`/library/resources/${resourceId}/files/${fileId}/content`)
   }
@@ -106,5 +132,7 @@ export function useComic() {
     pageUrl,
     addBookmark,
     removeBookmark,
+    addChapter,
+    removeChapter,
   }
 }
