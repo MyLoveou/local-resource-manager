@@ -66,6 +66,31 @@ export interface NovelEditLog {
   createdAt: string
 }
 
+export interface NovelOcrPage {
+  index: number
+  text: string
+}
+
+export interface NovelOcrResult {
+  pages: NovelOcrPage[]
+  totalPages: number
+  truncated: boolean
+  text: string
+}
+
+export async function runNovelOcr(
+  resourceId: number,
+  body: { language?: string; maxPages?: number; psm?: number } = {},
+): Promise<NovelOcrResult> {
+  const { data } = await client.post<NovelOcrResult>('/library/novel/ocr', {
+    resource_id: resourceId,
+    language: body.language ?? 'chi_sim',
+    max_pages: body.maxPages ?? 10,
+    psm: body.psm ?? 3,
+  })
+  return data
+}
+
 export async function getNovel(resourceId: number): Promise<NovelBook> {
   const { data } = await client.get<NovelBook>(`/library/resources/${resourceId}/novel`)
   return data

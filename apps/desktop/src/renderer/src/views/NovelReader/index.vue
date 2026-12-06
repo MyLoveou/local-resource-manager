@@ -60,6 +60,9 @@
           <n-button size="small" quaternary @click="openOcrEngine">
             {{ t('ocrEngine' /* i18n: OCR 引擎 */) }}
           </n-button>
+          <n-button size="small" quaternary @click="openOcrExtract">
+            {{ t('extractText' /* i18n: 提取文本 */) }}
+          </n-button>
           <n-button v-if="!readerOnly" size="small" quaternary @click="openWindow">{{
             t('openInWindow' /* i18n: 独立窗口 */)
           }}</n-button>
@@ -253,6 +256,32 @@
       </template>
     </n-modal>
 
+    <n-modal
+      v-model:show="ocrExtractOpen"
+      preset="card"
+      :title="t('extractText' /* i18n: 提取文本 */)"
+      style="width: 760px"
+    >
+      <p class="sm-hint">
+        {{ t('ocrExtractHint' /* i18n: 仅扫描版 PDF/图片需要；本机需安装 Tesseract 与语言包 */) }}
+      </p>
+      <div class="reader__ocr-row">
+        <n-input v-model:value="ocrLanguage" placeholder="chi_sim" style="width: 160px" />
+        <n-button size="small" type="primary" :loading="ocrExtracting" @click="extractOcrText">
+          {{ t('ocrStart' /* i18n: 开始提取 */) }}
+        </n-button>
+      </div>
+      <p v-if="ocrError" class="sm-hint">{{ ocrError }}</p>
+      <template v-if="ocrResult">
+        <p class="sm-hint">
+          {{ t('ocrPagesDone' /* i18n: 已识别页数 */) }} {{ ocrResult.pages.length }} /
+          {{ ocrResult.totalPages }}
+          <span v-if="ocrResult.truncated">({{ t('ocrTruncated' /* i18n: 已截断 */) }})</span>
+        </p>
+        <n-input :value="ocrResult.text" type="textarea" :rows="14" readonly />
+      </template>
+    </n-modal>
+
     <NovelRulesDrawer
       v-if="book?.resourceId != null"
       v-model:show="cleanRulesOpen"
@@ -346,6 +375,11 @@ const {
   ocrOpen,
   ocrLoading,
   ocr,
+  ocrExtractOpen,
+  ocrExtracting,
+  ocrLanguage,
+  ocrResult,
+  ocrError,
   onSelectText,
   loadAnnotations,
   saveAnnotation,
@@ -353,6 +387,8 @@ const {
   loadOcr,
   openOcrEngine,
   downloadOcr,
+  openOcrExtract,
+  extractOcrText,
 } = useNovelAnnotations(() => resourceId.value)
 
 onMounted(() => {
@@ -365,6 +401,12 @@ function back(): void {
 </script>
 
 <style scoped>
+.reader__ocr-row {
+  display: flex;
+  gap: var(--sm-space-2);
+  align-items: center;
+  margin: var(--sm-space-2) 0;
+}
 .reader {
   display: flex;
   height: 100%;

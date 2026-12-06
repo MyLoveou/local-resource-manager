@@ -20,11 +20,41 @@ const {
   issues,
   fix,
   loadIssues,
+  reprocess,
+  duplicates,
   load,
 } = useLibraryHealth()
 
 const issuesOpen = ref(false)
 const issuesKey = ref('')
+const reprocessing = ref(false)
+const duplicatesOpen = ref(false)
+const duplicateGroups = ref<{ type: string; key: string; count: number; titles: string[] }[]>([])
+
+async function onReprocess(): Promise<void> {
+  if (reprocessing.value) return
+  reprocessing.value = true
+  try {
+    const result = await reprocess(50)
+    if (result) {
+      notify.toast.success(
+        t('healthReprocessDone' /* i18n: 已重探测 {count} 条 */, { count: result.metadata }),
+      )
+    }
+  } finally {
+    reprocessing.value = false
+  }
+}
+
+async function openDuplicates(): Promise<void> {
+  duplicateGroups.value = await duplicates()
+  duplicatesOpen.value = true
+}
+
+function openDuplicateGroup(group: { type: string; titles: string[] }): void {
+  duplicatesOpen.value = false
+  void router.push({ path: `/library/${group.type}`, query: { q: group.titles[0] } })
+}
 
 async function onFix(key: string): Promise<void> {
   const confirmed = await notify.confirm({
@@ -94,6 +124,12 @@ const checks = computed(() =>
         <n-button size="small" :loading="loading" @click="load">
           {{ t('libraryHealthRefresh' /* i18n: 重新检查 */) }}
         </n-button>
+        <n-button size="small" :loading="reprocessing" @click="onReprocess">
+          {{ t('healthReprocess' /* i18n: 修复元数据 */) }}
+        </n-button>
+        <n-button size="small" quaternary @click="openDuplicates">
+          {{ t('healthDuplicates' /* i18n: 重复标题 */) }}
+        </n-button>
       </div>
     </header>
 
@@ -158,6 +194,25 @@ const checks = computed(() =>
         {{ t('healthFixedCount' /* i18n: 已修复 {count} 条 */, { count: fixingResult.fixed }) }}
         · {{ fixingResult.skipped }} skipped · {{ fixingResult.failed }} failed
       </p>
+    </n-modal>
+
+    <n-modal
+      v-model:show="duplicatesOpen"
+      preset="card"
+      :title="t('healthDuplicates' /* i18n: 重复标题 */)"
+      style="width: 560px"
+    >
+      <p v-if="!duplicateGroups.length" class="sm-hint">
+        {{ t('healthNoDuplicates' /* i18n: 没有重复标题 */) }}
+      </p>
+      <ul v-else class="health__issues">
+        <li v-for="group in duplicateGroups" :key="group.type + group.key">
+          <button class="health__issue" type="button" @click="openDuplicateGroup(group)">
+            <span>{{ group.key }}</span>
+            <span class="health__sample-type">{{ group.type }} · {{ group.count }}</span>
+          </button>
+        </li>
+      </ul>
     </n-modal>
   </section>
 </template>

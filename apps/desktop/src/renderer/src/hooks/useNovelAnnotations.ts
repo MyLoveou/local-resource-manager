@@ -4,7 +4,9 @@ import {
   deleteNovelAnnotation,
   getOcrEngine,
   listNovelAnnotations,
+  runNovelOcr,
   type NovelAnnotation,
+  type NovelOcrResult,
   type OcrEngine,
 } from '@/infrastructure/http/novels'
 
@@ -24,6 +26,11 @@ export function useNovelAnnotations(resourceId: () => number) {
   const ocrOpen = ref(false)
   const ocrLoading = ref(false)
   const ocr = ref<OcrEngine | null>(null)
+  const ocrExtractOpen = ref(false)
+  const ocrExtracting = ref(false)
+  const ocrLanguage = ref('chi_sim')
+  const ocrResult = ref<NovelOcrResult | null>(null)
+  const ocrError = ref('')
 
   function onSelectText(): void {
     const sel = window.getSelection()
@@ -107,6 +114,29 @@ export function useNovelAnnotations(resourceId: () => number) {
     void bridge?.shell?.openExternal?.(url)
   }
 
+  function openOcrExtract(): void {
+    ocrExtractOpen.value = true
+    ocrError.value = ''
+    if (!ocr.value) void loadOcr()
+  }
+
+  async function extractOcrText(): Promise<void> {
+    if (ocrExtracting.value) return
+    ocrExtracting.value = true
+    ocrError.value = ''
+    try {
+      ocrResult.value = await runNovelOcr(resourceId(), {
+        language: ocrLanguage.value,
+        maxPages: 10,
+      })
+    } catch (error) {
+      ocrResult.value = null
+      ocrError.value = error instanceof Error ? error.message : String(error)
+    } finally {
+      ocrExtracting.value = false
+    }
+  }
+
   return {
     annotationOpen,
     annotationsOpen,
@@ -117,6 +147,11 @@ export function useNovelAnnotations(resourceId: () => number) {
     ocrOpen,
     ocrLoading,
     ocr,
+    ocrExtractOpen,
+    ocrExtracting,
+    ocrLanguage,
+    ocrResult,
+    ocrError,
     onSelectText,
     loadAnnotations,
     saveAnnotation,
@@ -124,5 +159,7 @@ export function useNovelAnnotations(resourceId: () => number) {
     loadOcr,
     openOcrEngine,
     downloadOcr,
+    openOcrExtract,
+    extractOcrText,
   }
 }

@@ -16,6 +16,7 @@ from app.library.api import (
     franchises,
     game_sessions,
     health,
+    health_deep,
     home,
     imports,
     lyrics,
@@ -46,6 +47,7 @@ from app.library.api import (
 
 router = APIRouter()
 router.include_router(health.router)
+router.include_router(health_deep.router)
 router.include_router(bookmarks.router)
 router.include_router(comics.router)
 router.include_router(novel_annotations.router)
