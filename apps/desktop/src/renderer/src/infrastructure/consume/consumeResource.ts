@@ -1,6 +1,8 @@
 import { t } from '@/i18n'
 /**
- * 璧勬簮鎵撳紑鍛戒护锛氶〉闈㈠彧浼犺祫婧愪笌鎾斁涓婁笅鏂囷紝娓犻亾/绫诲瀷/鎾斁鍣ㄥ湪杩欓噷缁熶竴鍒嗗彂銆? * 杩欎笉鏄暟鎹け鏁堝箍鎾紱鎵撳紑鏄湁璋冪敤鏂圭殑鍛戒护锛屼笉鑳藉叏灞€骞挎挱銆? */
+ * 资源打开命令：页面只传资源与播放上下文，渠道/类型/播放器在这里统一分发。
+ * 这不是数据失效广播；打开是有调用方的命令，不能全局广播。
+ */
 import { notify } from '@/application/notify'
 import type { AudioPlayerPager } from '@/application/stores/audioPlayer'
 import type { ImageViewerPager } from '@/application/stores/imageViewer'
@@ -36,11 +38,11 @@ const DEFAULT_MODE: Record<ResourceType, ChannelMode> = {
 }
 export type OpenableResource = Pick<Resource, 'id' | 'type'>
 export type ResourceOpenOptions = {
-  /** 鏌ョ湅鍣?鎾斁鍣ㄥ彲鍓嶅悗鍒囨崲鐨?ID 鍒楄〃锛涗笉浼犲垯鍙墦寮€褰撳墠椤?*/
+  /** 查看器/播放器可前后切换的 ID 列表；不传则只打开当前项 */
   playlist?: number[]
-  /** 瑙嗛鍒嗛泦锛氭墦寮€鎸囧畾鏂囦欢 */
+  /** 视频分集：打开指定文件 */
   fileId?: number | null
-  /** 鍥剧墖鏌ョ湅鍣?闊抽鎾斁鍣ㄧ殑缈婚〉鍣?*/
+  /** 图片查看器/音频播放器的分页器；不传则新建 */
   pager?: ImageViewerPager | AudioPlayerPager | null
 }
 function fail(description: string, offerSettings = false): void {
@@ -87,7 +89,7 @@ async function dispatchResource(
   const playlist = options.playlist?.length ? options.playlist : [row.id]
   // 系列必须带具体集；只拿到作品卡时给出可执行提示，而不是静默失败。
   const seriesNeedsFile = kind === 'overlay-series' && options.fileId == null
-  // 灏忚/婕敾璧板唴缃槄璇诲櫒锛氫笉渚濊禆 PlayByConsume 鏄犲皠锛屽厛浜?kinds 鍒ょ┖澶勭悊
+  // 小说/漫画走内置阅读器：不依赖 PlayByConsume 映射，先按 kinds 判空处理
   if (mode === 'embedded' && (row.type === 'novel' || row.type === 'comic') && row.id != null) {
     window.location.hash = row.type === 'novel' ? `#/read/${row.id}` : `#/read/comic/${row.id}`
     return true
