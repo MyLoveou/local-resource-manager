@@ -9,10 +9,12 @@ export function useLyrics(
 ): {
   lines: Ref<LyricLine[]>
   plainText: Ref<string>
+  source: Ref<'file' | 'embedded' | null>
   loading: Ref<boolean>
 } {
   const lines = ref<LyricLine[]>([])
   const plainText = ref('')
+  const source = ref<'file' | 'embedded' | null>(null)
   const loading = ref(false)
   let requestId = 0
 
@@ -21,6 +23,7 @@ export function useLyrics(
     if (id == null) {
       lines.value = []
       plainText.value = ''
+      source.value = null
       return
     }
     loading.value = true
@@ -31,10 +34,12 @@ export function useLyrics(
       lines.value = parsed
       plainText.value =
         payload && parsed.length === 0 && payload.content.trim() ? payload.content.trim() : ''
+      source.value = payload?.source ?? 'file'
     } catch {
       if (current === requestId) {
         lines.value = []
         plainText.value = ''
+        source.value = null
       }
     } finally {
       if (current === requestId) loading.value = false
@@ -49,10 +54,11 @@ export function useLyrics(
         requestId += 1
         lines.value = []
         plainText.value = ''
+        source.value = null
       }
     },
     { immediate: true },
   )
 
-  return { lines, plainText, loading }
+  return { lines, plainText, source, loading }
 }
