@@ -4668,6 +4668,8 @@ export interface components {
       title?: string | null
       /** Sortindex */
       sortIndex?: number | null
+      /** Coverfileid */
+      coverFileId?: number | null
     }
     /** FileAssignment */
     FileAssignment: {

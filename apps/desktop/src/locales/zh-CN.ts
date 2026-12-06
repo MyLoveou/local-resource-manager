@@ -1391,6 +1391,7 @@ export default {
   renameEpisodeFilesNone: '文件名已是规范格式',
   addExtra: '添加特典',
   addExtraDone: '已添加特典',
+  filterExtras: '筛选特典',
   following: '追更提醒',
   followingHint: '已开始观看但还没看完的系列，按最近观看时间排序。',
   followingNext: '下一集 {label}',

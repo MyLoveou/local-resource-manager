@@ -1486,6 +1486,7 @@ export default {
   renameEpisodeFilesNone: 'File names are already normalized',
   addExtra: 'Add extra',
   addExtraDone: 'Extra added',
+  filterExtras: 'Filter extras',
   following: 'Following',
   followingHint: 'Series you started but have not finished, most recently watched first.',
   followingNext: 'Next {label}',

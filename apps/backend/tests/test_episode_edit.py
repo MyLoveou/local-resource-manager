@@ -584,6 +584,14 @@ class EpisodeEditTests(EpisodeEditTestBase):
         self.assertEqual(updated["title"], "新标题")
         self.assertEqual(updated["sortIndex"], 7)
         async with self.factory() as session:
+            file_id = await session.scalar(
+                text("SELECT file_id FROM extras WHERE id=:id"), {"id": created["id"]}
+            )
+            covered = await update_extra(
+                rid, created["id"], ExtraUpdate(cover_file_id=file_id), session
+            )
+        self.assertEqual(covered["coverFileId"], file_id)
+        async with self.factory() as session:
             with self.assertRaises(Exception) as missing:
                 await update_extra(rid, 999999, ExtraUpdate(title="x"), session)
         self.assertEqual(getattr(missing.exception, "status_code", None), 404)
