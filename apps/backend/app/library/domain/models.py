@@ -112,6 +112,7 @@ class PersonBrief(ApiModel):
     id: int
     name: str
     role: str | None = None
+    character: str | None = None
 
 
 class Person(ApiModel):

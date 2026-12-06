@@ -77,6 +77,7 @@ class ResourcePersonRow(Base):
         Integer, ForeignKey("persons.id", ondelete="CASCADE"), primary_key=True
     )
     role: Mapped[str | None] = mapped_column(String)
+    character: Mapped[str | None] = mapped_column(String)
 
 
 class CharacterRow(Base):

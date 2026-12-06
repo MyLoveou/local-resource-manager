@@ -15,6 +15,7 @@ from app.library.domain.models import (
 )
 from app.library.infrastructure.media_paths import file_content_url as _file_content_url
 from app.library.infrastructure.people_hydration import hydrate_persons
+from app.library.infrastructure.person_credits import set_resource_persons
 from app.library.infrastructure.orm import (
     CharacterAliasRow,
     CharacterRow,
@@ -166,15 +167,9 @@ class PersonRepository:
     async def set_resources(
         self, resource_id: int, person_ids: list[int], *, commit: bool = True
     ) -> None:
-        await self._session.execute(
-            delete(ResourcePersonRow).where(ResourcePersonRow.resource_id == resource_id)
+        await set_resource_persons(
+            self._session, resource_id, person_ids, commit=commit
         )
-        for person_id in dict.fromkeys(person_ids):
-            self._session.add(ResourcePersonRow(resource_id=resource_id, person_id=person_id))
-        if commit:
-            await self._session.commit()
-        else:
-            await self._session.flush()
 
     async def add_resources(self, resource_ids: list[int], person_ids: list[int]) -> int:
         added = 0

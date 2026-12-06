@@ -83,12 +83,15 @@ export function useInfoPanelRelations(deps: {
     }
   }
 
-  async function setRole(personId: number, role: string | null): Promise<void> {
+  async function setCredit(
+    personId: number,
+    patch: { role?: string | null; character?: string | null },
+  ): Promise<void> {
     const target = deps.captureSelection()
     if (!target) return
     roleBusy.value = true
     try {
-      await setPersonRole(target.id, personId, role)
+      await setPersonRole(target.id, personId, patch)
       const fresh = await getResource(target.id)
       if (target.isCurrent()) deps.resource.value = fresh
       library.invalidate({ resources: [fresh.type], home: true })
@@ -97,6 +100,14 @@ export function useInfoPanelRelations(deps: {
     } finally {
       roleBusy.value = false
     }
+  }
+
+  async function setRole(personId: number, role: string | null): Promise<void> {
+    await setCredit(personId, { role })
+  }
+
+  async function setCharacter(personId: number, character: string | null): Promise<void> {
+    await setCredit(personId, { character })
   }
 
   return {
@@ -111,6 +122,7 @@ export function useInfoPanelRelations(deps: {
     loadCharacterOptions,
     loadPersonOptions,
     setRole,
+    setCharacter,
     updatePersons,
     updateCharacters,
   }

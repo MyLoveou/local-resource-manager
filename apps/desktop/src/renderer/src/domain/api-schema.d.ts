@@ -5768,6 +5768,8 @@ export interface components {
       name: string
       /** Role */
       role?: string | null
+      /** Character */
+      character?: string | null
     }
     /** PersonCreate */
     PersonCreate: {
@@ -5818,11 +5820,13 @@ export interface components {
     }
     /**
      * PersonRoleUpdate
-     * @description 设置该资源下某人的角色；空串/null 表示清除。
+     * @description 设置该资源下某人的角色/角色名；空串/null 表示清除，未传字段保持不变。
      */
     PersonRoleUpdate: {
       /** Role */
       role?: string | null
+      /** Character */
+      character?: string | null
     }
     /** PhotoBackfillResult */
     PhotoBackfillResult: {

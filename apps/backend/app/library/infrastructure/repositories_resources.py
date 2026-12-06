@@ -154,15 +154,25 @@ class ResourceRepository(TimelineReadMixin, ResourceFileWriterMixin):
         if not ids:
             return resources
         rows = (await self._session.execute(
-            select(ResourcePersonRow.resource_id, PersonRow, ResourcePersonRow.role)
+            select(
+                ResourcePersonRow.resource_id,
+                PersonRow,
+                ResourcePersonRow.role,
+                ResourcePersonRow.character,
+            )
             .join(PersonRow, PersonRow.id == ResourcePersonRow.person_id)
             .where(ResourcePersonRow.resource_id.in_(ids))
             .order_by(PersonRow.name)
         )).all()
         by_resource: dict[int, list[PersonBrief]] = {}
-        for resource_id, person, role in rows:
+        for resource_id, person, role, character in rows:
             by_resource.setdefault(int(resource_id), []).append(
-                PersonBrief(id=person.id, name=person.name, role=role)
+                PersonBrief(
+                    id=person.id,
+                    name=person.name,
+                    role=role,
+                    character=character,
+                )
             )
         for resource in resources:
             if resource.id is not None:
