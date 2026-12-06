@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { notify } from '@/application/notify'
+import { useAIStore } from '@/application/stores/ai'
 import { useUpdateStore } from '@/application/stores/update'
 import {
   cancelTask,
@@ -15,9 +16,29 @@ const NEEDS_ATTENTION = new Set(['failed', 'interrupted'])
 
 export function useTaskActivity() {
   const update = useUpdateStore()
+  const ai = useAIStore()
   const backend = ref<TaskItem[]>([])
   const active = computed(() => {
     const tasks = backend.value.filter((task) => ACTIVE.has(task.state))
+    const aiJob = ai.job
+    if (ai.jobActive && aiJob && !tasks.some((task) => task.id === `ai:${aiJob.kind}`)) {
+      tasks.unshift({
+        id: `ai:${aiJob.kind}`,
+        kind: `ai_${aiJob.kind}`,
+        state: aiJob.status,
+        phase: aiJob.status,
+        title: aiJob.message || aiJob.kind,
+        percent: aiJob.percent,
+        done: aiJob.done,
+        total: aiJob.total,
+        unit: 'items',
+        attempts: 0,
+        failed: 0,
+        cancelable: true,
+        cancelRequested: false,
+        retryable: false,
+      } as TaskItem)
+    }
     const status = update.status
     if (status.phase === 'downloading') {
       tasks.unshift({

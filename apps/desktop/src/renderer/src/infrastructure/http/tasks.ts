@@ -32,6 +32,12 @@ export function taskKindLabel(kind: string): string {
       return t('import' /* i18n: 导入 */)
     case 'ai_index':
       return t('aiIndex' /* i18n: AI 索引 */)
+    case 'ai_subtitle-index':
+      return t('subtitleIndex' /* i18n: 字幕索引 */)
+    case 'ai_install':
+    case 'ai_anime-install':
+    case 'ai_vlm-pull':
+      return t('aiModelInstall' /* i18n: AI 模型安装 */)
     case 'cover':
       return t('cover' /* i18n: 封面 */)
     case 'relocate':

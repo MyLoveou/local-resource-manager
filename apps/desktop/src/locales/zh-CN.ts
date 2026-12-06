@@ -853,6 +853,8 @@ export default {
   cannotRunCommandsInThisEnvironment: '当前环境不能执行命令',
   commandNotFound: '找不到命令',
   aiIndex: 'AI 索引',
+  subtitleIndex: '字幕索引',
+  aiModelInstall: 'AI 模型安装',
   noLocatableFileFound: '找不到可定位的文件',
   fileNotFoundInLibrary: '找不到库内文件',
   cannotOpenExternalAppsInThis: '当前环境不能打开外部应用',

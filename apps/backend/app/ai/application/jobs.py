@@ -21,6 +21,7 @@ def _now() -> str:
 class Job:
     id: str
     kind: str
+    group: str = ""
     status: str = "queued"
     total: int = 0
     done: int = 0
@@ -69,11 +70,11 @@ class JobManager:
 
     def create(
         self, kind: str, total: int = 0, *, job_id: str | None = None,
-        done: int = 0, failed: int = 0,
+        done: int = 0, failed: int = 0, group: str = "",
     ) -> Job:
         if relocation_in_progress():
             raise AIServiceError("数据目录迁移期间无法开始 AI 任务", 409)
-        job = Job(id=job_id or uuid.uuid4().hex, kind=kind, total=total, done=done, failed=failed)
+        job = Job(id=job_id or uuid.uuid4().hex, kind=kind, group=group, total=total, done=done, failed=failed)
         self._jobs[job.id] = job
         self._schedule_persist(job)
         return job
@@ -87,6 +88,12 @@ class JobManager:
     def has_active_kind(self, kind: str) -> bool:
         return any(
             job.kind == kind and job.status in {"queued", "running"}
+            for job in self._jobs.values()
+        )
+
+    def has_active_group(self, group: str) -> bool:
+        return any(
+            job.group == group and job.status in {"queued", "running"}
             for job in self._jobs.values()
         )
 

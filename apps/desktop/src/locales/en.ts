@@ -907,6 +907,8 @@ export default {
   cannotRunCommandsInThisEnvironment: 'Cannot run commands in this environment',
   commandNotFound: 'Command not found',
   aiIndex: 'AI index',
+  subtitleIndex: 'Subtitle index',
+  aiModelInstall: 'AI model install',
   noLocatableFileFound: 'Could not locate the file',
   fileNotFoundInLibrary: 'File not found in library',
   cannotOpenExternalAppsInThis: 'Cannot open external apps in this environment',
