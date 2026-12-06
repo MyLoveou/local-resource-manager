@@ -12,6 +12,7 @@ from sqlalchemy import select, text
 
 from app.ai.application.errors import AIServiceError
 from app.ai.application.labels import PROMPTS, select_labels
+from app.ai.application.orientation import orientation_label, orientation_of
 from app.ai.application.query import parse_query
 from app.ai.application.text_recall import TEXT_MATCHES, text_matches
 from app.ai.application.schemas import (
@@ -143,14 +144,6 @@ class SearchMixin:
             ][:12]
         return result
 
-    @staticmethod
-    def _orientation_label(value: str | None) -> str | None:
-        return {
-            "landscape": "横图",
-            "portrait": "竖图",
-            "square": "方图",
-        }.get(value or "", value)
-
     def _text_query_insight(self, raw: str, parsed) -> AIQueryInsight:
         person_count = next(
             (
@@ -180,7 +173,7 @@ class SearchMixin:
             labels=parsed.labels,
             filters=[item.label for item in parsed.filters],
             person_count=person_count,
-            orientation=self._orientation_label(orientation),
+            orientation=orientation_label(orientation),
             notes=notes,
         )
 
@@ -208,7 +201,7 @@ class SearchMixin:
                 if meta.get("person_count") is not None
                 else None
             ),
-            orientation=self._orientation_label(meta.get("orientation")),
+            orientation=orientation_label(meta.get("orientation")),
             notes=notes,
         )
 
@@ -241,7 +234,7 @@ class SearchMixin:
                 if meta.get("person_count") is not None
                 else None
             ),
-            orientation=self._orientation_label(meta.get("orientation")),
+            orientation=orientation_label(meta.get("orientation")),
         )
 
     def _text_match_explanation(
@@ -272,7 +265,7 @@ class SearchMixin:
                 if meta.get("person_count") is not None
                 else None
             ),
-            orientation=self._orientation_label(meta.get("orientation")),
+            orientation=orientation_label(meta.get("orientation")),
         )
 
     async def _similar_from_query(
@@ -483,7 +476,7 @@ class SearchMixin:
                 "labels": labels,
                 "person_count": detection.count if detection is not None else None,
                 "orientation": (
-                    self._orientation(detection.width, detection.height)
+                    orientation_of(detection.width, detection.height)
                     if detection is not None
                     else None
                 ),
@@ -903,7 +896,7 @@ class SearchMixin:
                     if meta.get("person_count") is not None
                     else None
                 )
-                explanations[index].orientation = self._orientation_label(
+                explanations[index].orientation = orientation_label(
                     meta.get("orientation")
                 )
         return AISearchResponse(

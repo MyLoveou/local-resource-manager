@@ -19,8 +19,8 @@
       <button
         type="button"
         class="category-panel__all"
-        :class="{ 'category-panel__all--active': selectedId === null && !uncategorized }"
-        @click="select(null, false)"
+        :class="{ 'category-panel__all--active': selectedIds.length === 0 && !uncategorized }"
+        @click="select([], false)"
       >
         {{ t('all' /* i18n: 全部 */) }}
       </button>
@@ -28,19 +28,23 @@
         type="button"
         class="category-panel__all"
         :class="{ 'category-panel__all--active': uncategorized }"
-        @click="select(null, true)"
+        @click="select([], true)"
       >
         {{ t('uncategorized' /* i18n: 未分类 */) }}
       </button>
       <div v-if="nodes.length === 0" class="category-panel__empty">
         {{ t('noCategoriesYet' /* i18n: 还没有分类 */) }}
       </div>
+      <p v-if="nodes.length > 0" class="category-panel__hint">
+        {{ t('categoryMultiHint' /* i18n: Ctrl / Cmd 点击可多选分类，结果为并集 */) }}
+      </p>
       <n-tree
         v-else
         block-line
         selectable
+        multiple
         :data="treeData"
-        :selected-keys="selectedId === null ? [] : [selectedId]"
+        :selected-keys="selectedIds"
         :expanded-keys="expandedKeys"
         :render-label="renderLabel"
         @update:expanded-keys="(keys: Array<string | number>) => (expandedKeys = keys)"
@@ -58,11 +62,11 @@ import { NTree, type TreeOption } from 'naive-ui'
 import type { CategoryNode } from '@/domain'
 const props = defineProps<{
   nodes: CategoryNode[]
-  selectedId: number | null
+  selectedIds: number[]
   uncategorized: boolean
 }>()
 const emit = defineEmits<{
-  select: [id: number | null, uncategorized: boolean]
+  select: [ids: number[], uncategorized: boolean]
   manage: []
   createChild: [id: number]
 }>()
@@ -123,15 +127,14 @@ function findNode(nodes: CategoryNode[], id: number): CategoryNode | null {
   return null
 }
 function onSelect(keys: Array<string | number>): void {
-  const key = keys[0]
-  if (key === undefined) {
-    select(null, false)
-    return
-  }
-  select(Number(key), false)
+  emit(
+    'select',
+    keys.map((key) => Number(key)),
+    false,
+  )
 }
-function select(id: number | null, uncategorized: boolean): void {
-  emit('select', id, uncategorized)
+function select(ids: number[], uncategorized: boolean): void {
+  emit('select', ids, uncategorized)
 }
 watch(
   () => props.nodes,
@@ -221,6 +224,13 @@ watch(
   padding: 8px;
   font-size: 12px;
   color: var(--sm-color-text-muted);
+}
+
+.category-panel__hint {
+  margin: 2px 4px 4px;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
+  line-height: 1.4;
 }
 
 :deep(.category-panel__label) {

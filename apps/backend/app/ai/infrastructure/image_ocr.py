@@ -20,13 +20,18 @@ def _engine():
 
 
 def recognize(path: Path) -> list[dict]:
-    import numpy as np
-
     with Image.open(path) as source:
         image = ImageOps.exif_transpose(source).convert('RGB')
-        image.thumbnail((2400, 2400), Image.Resampling.LANCZOS)
-        width, height = image.size
-        bgr = np.ascontiguousarray(np.asarray(image)[:, :, ::-1])
+        return recognize_image(image)
+
+
+def recognize_image(image: Image.Image) -> list[dict]:
+    import numpy as np
+
+    image = image.convert('RGB')
+    image.thumbnail((2400, 2400), Image.Resampling.LANCZOS)
+    width, height = image.size
+    bgr = np.ascontiguousarray(np.asarray(image)[:, :, ::-1])
     with _engine_lock:
         output = _engine()(bgr)
     if output.boxes is None:

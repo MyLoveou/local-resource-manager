@@ -84,6 +84,20 @@ class LibraryWorkspaceTests(unittest.IsolatedAsyncioTestCase):
             store_root=self.store,
         )
 
+    async def test_smart_collection_uses_saved_filter(self) -> None:
+        async with self.factory() as session:
+            await self._import_image(session, "alpha", 1)
+            await self._import_image(session, "beta", 2)
+            service = CollectionService(CollectionRepository(session), ResourceRepository(session))
+            smart = await service.create("smart", None, {"type": "image", "q": "alpha"})
+            self.assertIsNotNone(smart.id)
+            members = await service.members(smart.id)
+            self.assertEqual([item.title for item in members], ["alpha"])
+            listed = await service.list()
+            self.assertEqual(listed[0].member_count, 1)
+            with self.assertRaises(HTTPException):
+                await service.add_item(smart.id, members[0].id)
+
     async def test_tree_depth_cycle_and_delete_protection(self) -> None:
         async with self.factory() as session:
             categories = self._categories(session)
@@ -322,6 +336,21 @@ class LibraryWorkspaceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(home.collections), 1)
             self.assertEqual(home.collections[0].member_count, 2)
             self.assertEqual(len(home.collections[0].preview_thumbnails), 2)
+
+    async def test_remove_items_from_collection(self) -> None:
+        async with self.factory() as session:
+            a = await self._import_image(session, "a.png", 1)
+            b = await self._import_image(session, "b.png", 2)
+            collections = CollectionService(
+                CollectionRepository(session), ResourceRepository(session)
+            )
+            created = await collections.create("返图", None)
+            assert created.id is not None
+            await collections.add_items(created.id, [a, b])
+            removed = await collections.remove_items(created.id, [a])
+            self.assertEqual(removed, 1)
+            self.assertEqual([item.id for item in await collections.members(created.id)], [b])
+            self.assertEqual(await collections.remove_items(created.id, [a]), 0)
 
 
 if __name__ == "__main__":

@@ -75,6 +75,9 @@ class BilibiliParseTests(unittest.TestCase):
                 ResourceType.ANIME,
                 ResourceType.MOVIE,
                 ResourceType.NOVEL,
+                ResourceType.AV,
+                ResourceType.GAME,
+                ResourceType.COMIC,
             }
             auto_scrape = type_ in {ResourceType.VIDEO, ResourceType.ANIME, ResourceType.MOVIE}
             with self.subTest(resource_type=type_):

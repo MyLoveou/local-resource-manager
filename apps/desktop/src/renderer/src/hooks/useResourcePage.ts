@@ -4,7 +4,14 @@
 import { computed, onMounted, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { getResources, invalidateResourceCache } from '@/infrastructure/http'
 import { useLibraryStore } from '@/application/stores/library'
-import type { CollectionCardData, Resource, ResourceStatus, ResourceType } from '@/domain'
+import type {
+  CollectionCardData,
+  MediaFilter,
+  Resource,
+  ResourceStatus,
+  ResourceType,
+} from '@/domain'
+import { emptyMediaFilter, mediaFilterParams } from '@/domain'
 import { isResourceSortKey } from '@/domain/libraryTypes'
 
 const DEFAULT_LIMIT = 80
@@ -27,6 +34,8 @@ export function useResourcePage(options: {
   timelineMedia?: MaybeRefOrGetter<boolean>
   /** 只列隐私库里的资源（需解锁态） */
   private?: MaybeRefOrGetter<boolean>
+  /** 高级媒资筛选（视频） */
+  media?: MaybeRefOrGetter<MediaFilter | undefined>
   limit?: number
 }) {
   const items = ref<(Resource | CollectionCardData)[]>([])
@@ -61,6 +70,8 @@ export function useResourcePage(options: {
   const timelineVisible = computed(() => toValue(options.timelineVisible))
   const timelineMedia = computed(() => toValue(options.timelineMedia) ?? false)
   const onlyPrivate = computed(() => toValue(options.private) ?? false)
+  const media = computed(() => toValue(options.media) ?? emptyMediaFilter())
+  const mediaParams = computed(() => mediaFilterParams(media.value))
 
   async function fetchPage(append: boolean): Promise<void> {
     const run = runFetch(append)
@@ -100,6 +111,7 @@ export function useResourcePage(options: {
         timelineVisible: timelineVisible.value,
         timelineMedia: timelineMedia.value,
         private: onlyPrivate.value || undefined,
+        ...mediaParams.value,
         afterKey: append ? cursorKey : undefined,
         afterId: append ? cursorId : undefined,
       })
@@ -165,6 +177,7 @@ export function useResourcePage(options: {
         timelineVisible: timelineVisible.value,
         timelineMedia: timelineMedia.value,
         private: onlyPrivate.value || undefined,
+        ...mediaParams.value,
       })
       if (id !== requestId) return
       total.value = page.total
@@ -246,6 +259,7 @@ export function useResourcePage(options: {
       timelineVisible,
       timelineMedia,
       onlyPrivate,
+      () => JSON.stringify(media.value),
     ],
     () => {
       void reset()

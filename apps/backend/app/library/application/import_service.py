@@ -22,11 +22,13 @@ from app.library.application.ingest.placement import (
     normalize_path,
 )
 from app.library.domain.type_profile import SINGLE_VIDEO_TYPES, ingest_kind, profile_for
+from app.library.application.av_import import apply_av_import
 from app.library.application.thumbnails import source_for_grid_thumbnail, try_register_thumbnail
 from app.library.application.packages import ResourcePackage, layout_for
 from app.library.application.packages.layouts import PackageLayout
 from app.library.application.packages.resource_package import default_library_store
 from app.library.application.media_probe import ProbeFields, probe_media
+from app.library.application.probe_fields import probe_file_fields
 from app.library.application.series_plan import PlannedItem, explain_series_plan
 from app.library.application.confirmed_import import ChangedImportSource, ConfirmedImport, reject_plan_conflict, verify_digest, verify_source
 from app.library.application.import_progress import advance, copy_reporter, import_cpu_workers, report_hash
@@ -322,20 +324,7 @@ class ImportService:
                     size=file_size,
                     format_=dest.suffix.lower().lstrip("."),
                     role=role,
-                    duration=probed.duration,
-                    width=probed.width,
-                    height=probed.height,
-                    codec=probed.codec,
-                    fps=probed.fps,
-                    bitrate=probed.bitrate,
-                    exif_taken_at=probed.exif_taken_at,
-                    exif_lat=probed.exif_lat,
-                    exif_lng=probed.exif_lng,
-                    exif_camera=probed.exif_camera,
-                    exif_lens=probed.exif_lens,
-                    exif_iso=probed.exif_iso,
-                    exif_aperture=probed.exif_aperture, exif_shutter=probed.exif_shutter,
-                    icc_profile=probed.icc_profile, color_space=probed.color_space, dominant_color=probed.dominant_color,
+                    **probe_file_fields(probed),
                     commit=False,
                 )
             cover = package.resolve_cover(role_paths)
@@ -490,6 +479,8 @@ class ImportService:
                 commit=False,
             )
             assert resource.id is not None
+            if type_ is ResourceType.AV:
+                await apply_av_import(resource, root, resources)
             package = ResourcePackage(
                 self._store_root,
                 type_,
@@ -524,12 +515,7 @@ class ImportService:
                     size=size,
                     format_=dest.suffix.lower().lstrip("."),
                     role=role,
-                    duration=probed.duration,
-                    width=probed.width,
-                    height=probed.height,
-                    codec=probed.codec,
-                    fps=probed.fps,
-                    bitrate=probed.bitrate,
+                    **probe_file_fields(probed),
                     commit=False,
                 )
                 if item.kind == "episode":

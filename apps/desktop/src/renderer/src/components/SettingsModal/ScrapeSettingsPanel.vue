@@ -50,6 +50,15 @@
         </div>
       </div>
     </div>
+    <div class="set-modal__provider">
+      <n-switch v-model:value="providerFlags.avcode" :disabled="busy" />
+      <div>
+        <div class="set-modal__provider-name">AV 番号</div>
+        <div class="sm-hint">
+          {{ t('providerAvCodeHint' /* i18n: 本地番号识别，不发起外部请求 */) }}
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="sm-panel set-modal__section">
@@ -116,6 +125,7 @@ const providerFlags = ref({
   mikan: true,
   googlebooks: true,
   openlibrary: true,
+  avcode: true,
 })
 const saving = ref(false)
 const busy = computed(() => props.busy || saving.value)
@@ -148,6 +158,7 @@ watch(
       mikan: view?.scrape.providers?.mikan ?? true,
       googlebooks: view?.scrape.providers?.googlebooks ?? true,
       openlibrary: view?.scrape.providers?.openlibrary ?? true,
+      avcode: view?.scrape.providers?.avcode ?? true,
     }
   },
   { immediate: true },

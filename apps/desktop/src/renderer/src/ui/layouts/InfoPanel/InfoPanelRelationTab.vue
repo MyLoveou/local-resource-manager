@@ -63,8 +63,20 @@
         {{ t('personRole' /* i18n: 人物角色 */) }}
       </div>
       <div class="info-panel-roles">
-        <div v-for="person in personRoles" :key="person.id" class="info-panel-role-row">
+        <div
+          v-for="person in personRoles"
+          :key="`${person.id}:${person.character ?? ''}`"
+          class="info-panel-role-row"
+        >
           <span class="info-panel-role-name">{{ person.name }}</span>
+          <n-input
+            size="tiny"
+            :default-value="person.character ?? ''"
+            :placeholder="t('characterName' /* i18n: 角色名 */)"
+            :disabled="roleBusy"
+            style="width: 108px"
+            @change="(value: string) => emit('update:person-character', person.id, value || null)"
+          />
           <n-select
             size="tiny"
             clearable
@@ -121,6 +133,7 @@ const emit = defineEmits<{
   'update:characters': [value: number[]]
   'update:persons': [value: number[]]
   'update:person-role': [personId: number, role: string | null]
+  'update:person-character': [personId: number, character: string | null]
 }>()
 </script>
 

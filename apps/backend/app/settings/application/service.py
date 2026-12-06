@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import sqlite3
 import zipfile
@@ -13,6 +14,7 @@ from urllib.parse import urlparse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.library.application.ingest.excludes import normalize_excludes, set_exclude_globs
 from app.library.application.packages.resource_package import default_library_store
 from app.settings.application.errors import SettingsError
 from app.settings.application.watch_dirs import normalize_watch_dirs, validate_watch_dirs
@@ -25,6 +27,8 @@ from app.settings.application.schemas import (
     ConsumeSettingsOut,
     ConsumeSettingsPatch,
     MikanState,
+    NetworkSettingsOut,
+    NetworkSettingsPatch,
     ParseRulesOut,
     ParseRulesPatch,
     ScrapeSettingsOut,
@@ -50,6 +54,7 @@ from app.shared.config import resolve_log_dir
 from app.settings.domain.constants import (
     KEY_BANGUMI,
     KEY_MIKAN,
+    KEY_NETWORK,
     KEY_PARSE,
     KEY_SCRAPE_PROVIDERS,
     KEY_SYSTEM,
@@ -59,6 +64,7 @@ from app.settings.domain.constants import (
 from app.settings.infrastructure.settings_repo import SettingsRepository
 from app.shared.log import logger
 from app.shared.runtime_paths import set_library_root
+from app.shared.secret_box import seal_blob
 from app.shared.utils.watch_manager import watch_manager
 from app.shared.utils.watch_bridge import watch_bridge
 
@@ -109,15 +115,58 @@ def system_from_store(stored: dict, process_db: Path, backend_version: str) -> S
 async def load_watch_dirs(session: AsyncSession) -> dict[str, list[str]]:
     """已保存的监视目录（归一化后）。"""
     raw = await SettingsRepository(session).get_json(KEY_WATCH)
+    set_exclude_globs(normalize_excludes(raw.get("excludes") if isinstance(raw.get("excludes"), list) else []))
     dirs = raw.get("dirs")
     return normalize_watch_dirs(dirs if isinstance(dirs, dict) else {})
 
 
+async def load_watch_excludes(session: AsyncSession) -> list[str]:
+    raw = await SettingsRepository(session).get_json(KEY_WATCH)
+    values = raw.get("excludes")
+    return normalize_excludes(values if isinstance(values, list) else [])
+
+
 def env_watch_dirs() -> bool:
     """监视目录是否由环境变量锁定。"""
-    import os
-
     return bool(os.environ.get("BACKEND_WATCH_DIRS"))
+
+
+async def load_network(session: AsyncSession) -> NetworkSettingsOut:
+    raw = await SettingsRepository(session).get_json(KEY_NETWORK)
+    mode = raw.get("mode")
+    if mode not in ("system", "manual", "off"):
+        mode = "system"
+    return NetworkSettingsOut(
+        mode=mode,
+        proxy_url=str(raw.get("proxy_url") or ""),
+        no_proxy=str(raw.get("no_proxy") or ""),
+        env_locked=bool(os.environ.get("BACKEND_PROXY_LOCKED")),
+    )
+
+
+def apply_network(network: NetworkSettingsOut) -> None:
+    """把代理设置写入当前进程环境。空的 manual 地址按 direct 处理。"""
+    keys = ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")
+    if network.mode == "manual" and network.proxy_url:
+        url = network.proxy_url.strip()
+        for key in keys:
+            os.environ[key] = url
+    else:
+        for key in keys:
+            os.environ.pop(key, None)
+        if network.mode == "system":
+            try:
+                from app.shared.proxy import apply_system_proxy
+
+                apply_system_proxy()
+            except Exception:  # noqa: BLE001 - 代理探测失败不应阻塞设置保存
+                logger.warning("apply system proxy failed", exc_info=True)
+    if network.no_proxy:
+        os.environ["NO_PROXY"] = network.no_proxy
+        os.environ["no_proxy"] = network.no_proxy
+    elif network.mode != "system":
+        os.environ.pop("NO_PROXY", None)
+        os.environ.pop("no_proxy", None)
 
 
 async def load_parse_rules_raw(session: AsyncSession) -> list[str]:
@@ -150,6 +199,8 @@ async def get_view(session: AsyncSession, db_path: Path, backend_version: str) -
     stored = await SettingsRepository(session).get_json(KEY_SYSTEM)
     channels = await load_channels(session)
     watch_dirs = await load_watch_dirs(session)
+    watch_excludes = await load_watch_excludes(session)
+    network = await load_network(session)
     provider_flags = await load_provider_flags(session)
     title_with_ep, auto_collection = await load_parse_flags(session)
     return SettingsView(
@@ -161,12 +212,17 @@ async def get_view(session: AsyncSession, db_path: Path, backend_version: str) -
         ),
         system=system_from_store(stored, db_path, backend_version),
         consume=ConsumeSettingsOut(channels=channels),
-        watch=WatchSettingsOut(dirs=watch_dirs, env_locked=env_watch_dirs()),
+        watch=WatchSettingsOut(
+            dirs=watch_dirs,
+            excludes=watch_excludes,
+            env_locked=env_watch_dirs(),
+        ),
         parse=ParseRulesOut(
             rules=await load_parse_rules_raw(session),
             title_with_ep=title_with_ep,
             auto_collection=auto_collection,
         ),
+        network=network,
     )
 
 
@@ -182,16 +238,16 @@ async def patch_scrape(
         if env_tmdb_key():
             raise SettingsError("TMDB Key 由环境变量提供，不能在此修改", 400)
         key = (incoming["tmdb_api_key"] or "").strip()
-        blob = {"apiKey": key} if key else {}
+        blob = seal_blob({"apiKey": key} if key else {}, db_path, ("apiKey",))
         await repo.put_json(KEY_TMDB, blob)
-        remember(KEY_TMDB, blob)
+        remember(KEY_TMDB, {"apiKey": key} if key else {})
     if "bangumi_access_token" in incoming:
         if env_bangumi_token():
             raise SettingsError("Bangumi Token 由环境变量提供，不能在此修改", 400)
         token = (incoming["bangumi_access_token"] or "").strip()
-        blob = {"accessToken": token} if token else {}
+        blob = seal_blob({"accessToken": token} if token else {}, db_path, ("accessToken",))
         await repo.put_json(KEY_BANGUMI, blob)
-        remember(KEY_BANGUMI, blob)
+        remember(KEY_BANGUMI, {"accessToken": token} if token else {})
     if "mikan_base_url" in incoming:
         if env_mikan_base():
             raise SettingsError("蜜柑地址由环境变量提供，不能在此修改", 400)
@@ -235,12 +291,48 @@ async def patch_watch(
         raise SettingsError("监视目录由环境变量提供，不能在此修改", 400)
     normalized = normalize_watch_dirs(body.dirs)
     validate_watch_dirs(normalized)
-    await SettingsRepository(session).put_json(KEY_WATCH, {"dirs": normalized})
+    if body.excludes is not None:
+        excludes = normalize_excludes(body.excludes)
+    else:
+        excludes = await load_watch_excludes(session)
+    await SettingsRepository(session).put_json(
+        KEY_WATCH, {"dirs": normalized, "excludes": excludes}
+    )
+    set_exclude_globs(excludes)
     applied = {ResourceType(key): dirs for key, dirs in normalized.items()}
     await asyncio.to_thread(watch_manager.apply, applied)
     # 重配后补扫新目录，把后台未运行期间放入的文件补导入
     if applied:
         asyncio.create_task(watch_bridge.catch_up(applied))
+    return await get_view(session, db_path, backend_version)
+
+
+async def patch_network(
+    session: AsyncSession,
+    body: NetworkSettingsPatch,
+    db_path: Path,
+    backend_version: str,
+) -> SettingsView:
+    """保存代理设置并立即应用；manual 模式必须提供合法 http(s)/socks 地址。"""
+    if os.environ.get("BACKEND_PROXY_LOCKED"):
+        raise SettingsError("代理设置由环境变量锁定，不能在此修改", 400)
+    current = await load_network(session)
+    merged = current.model_dump()
+    incoming = body.model_dump(exclude_unset=True)
+    for key, value in incoming.items():
+        if value is not None:
+            merged[key] = value
+    network = NetworkSettingsOut(**merged)
+    if network.mode == "manual":
+        url = network.proxy_url.strip()
+        parsed = urlparse(url)
+        if parsed.scheme not in ("http", "https", "socks5", "socks5h") or not parsed.netloc:
+            raise SettingsError("代理地址需为 http(s) 或 socks5 地址", 400)
+    if network.no_proxy.strip():
+        if any(ch in network.no_proxy for ch in "\r\n"):
+            raise SettingsError("代理例外不能包含换行", 400)
+    await SettingsRepository(session).put_json(KEY_NETWORK, network.model_dump())
+    apply_network(network)
     return await get_view(session, db_path, backend_version)
 
 
@@ -272,6 +364,7 @@ async def patch_parse(
     await SettingsRepository(session).put_json(KEY_PARSE, merged)
     invalidate_user_rules()
     return await get_view(session, db_path, backend_version)
+
 
 _SYSTEM_PATH_KEYS = ("db_path", "library_path", "log_dir", "download_dir", "backup_dir")
 

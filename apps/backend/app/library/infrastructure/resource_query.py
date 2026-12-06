@@ -3,6 +3,7 @@
 from sqlalchemy import and_, exists, func, or_, select, text
 from sqlalchemy.sql import column, table
 
+from app.library.domain.media_filters import MediaFilters
 from app.library.domain.media_types import FILE_ROLE_PAGE, FILE_ROLE_PRIMARY
 from app.library.domain.models import ResourceStatus, ResourceType
 from app.library.domain.type_profile import PHOTO_VIEW_TYPES
@@ -249,6 +250,7 @@ def filter_resources(
     character_ids: list[int] | None = None,
     person_ids: list[int] | None = None,
     private: bool = False,
+    media: MediaFilters | None = None,
 ):
     if private:
         stmt = stmt.where(ResourceRow.private == 1)
@@ -331,4 +333,45 @@ def filter_resources(
                 )
             )
         )
+    if media is not None and media.active:
+        stmt = stmt.where(_media_filter_clause(media))
     return _search_filter(stmt, q, tag_ids)
+
+
+def _media_filter_clause(media: MediaFilters):
+    """主文件必须同时满足全部媒资条件（多个字段属于同一条文件记录）。"""
+    conditions = [FileRow.role == FILE_ROLE_PRIMARY]
+    if media.codec:
+        conditions.append(func.lower(FileRow.codec) == media.codec.strip().lower())
+    if media.audio_codec:
+        conditions.append(func.lower(FileRow.audio_codec) == media.audio_codec.strip().lower())
+    if media.audio_language:
+        conditions.append(
+            func.lower(FileRow.audio_language) == media.audio_language.strip().lower()
+        )
+    if media.min_width is not None:
+        conditions.append(FileRow.width >= media.min_width)
+    if media.max_width is not None:
+        conditions.append(FileRow.width <= media.max_width)
+    if media.min_height is not None:
+        conditions.append(FileRow.height >= media.min_height)
+    if media.max_height is not None:
+        conditions.append(FileRow.height <= media.max_height)
+    if media.min_duration is not None:
+        conditions.append(FileRow.duration >= media.min_duration)
+    if media.max_duration is not None:
+        conditions.append(FileRow.duration <= media.max_duration)
+    if media.min_bitrate is not None:
+        conditions.append(FileRow.bitrate >= media.min_bitrate)
+    if media.max_bitrate is not None:
+        conditions.append(FileRow.bitrate <= media.max_bitrate)
+    if media.min_fps is not None:
+        conditions.append(FileRow.fps >= media.min_fps)
+    if media.max_fps is not None:
+        conditions.append(FileRow.fps <= media.max_fps)
+    return exists(
+        select(FileRow.id).where(
+            FileRow.resource_id == ResourceRow.id,
+            *conditions,
+        )
+    )

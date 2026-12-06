@@ -10,7 +10,7 @@ import { notify } from '@/application/notify'
 import { useLibraryStore } from '@/application/stores/library'
 import { useViewOptionsStore } from '@/application/stores/viewOptions'
 import { createCollection, listCollections } from '@/infrastructure/http/collections'
-import type { Collection } from '@/domain'
+import type { Collection, CollectionRuleSort, ResourceType } from '@/domain'
 import { t } from '@/i18n'
 
 export function useCollectionList() {
@@ -21,6 +21,11 @@ export function useCollectionList() {
   const newTitle = ref('')
   const loading = ref(false)
   const busy = ref(false)
+  const smartOpen = ref(false)
+  const smartTitle = ref('')
+  const smartQuery = ref('')
+  const smartType = ref<ResourceType | null>(null)
+  const smartSort = ref<CollectionRuleSort>('createdAt')
 
   async function load(): Promise<void> {
     loading.value = true
@@ -56,6 +61,36 @@ export function useCollectionList() {
     }
   }
 
+  async function submitSmart(): Promise<void> {
+    const title = smartTitle.value.trim()
+    if (!title || (!smartQuery.value.trim() && !smartType.value)) return
+    busy.value = true
+    try {
+      const created = await createCollection({
+        title,
+        rule: {
+          q: smartQuery.value.trim() || null,
+          type: smartType.value,
+          tagIds: [],
+          categoryIds: [],
+          sort: smartSort.value,
+        },
+      })
+      library.invalidate({ collections: true, home: true })
+      smartOpen.value = false
+      smartTitle.value = ''
+      smartQuery.value = ''
+      smartType.value = null
+      await router.push(`/collections/${created.id}`)
+    } catch (error) {
+      notify.fromError(error, {
+        context: t('newCollection' /* i18n: 新建合集 */),
+      })
+    } finally {
+      busy.value = false
+    }
+  }
+
   function open(id: number): void {
     void router.push(`/collections/${id}`)
   }
@@ -70,5 +105,20 @@ export function useCollectionList() {
     void load()
   })
 
-  return { collections, newTitle, loading, busy, viewOptions, load, submit, open }
+  return {
+    collections,
+    newTitle,
+    loading,
+    busy,
+    viewOptions,
+    load,
+    submit,
+    open,
+    smartOpen,
+    smartTitle,
+    smartQuery,
+    smartType,
+    smartSort,
+    submitSmart,
+  }
 }

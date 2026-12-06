@@ -49,6 +49,18 @@
       <n-button size="small" quaternary @click="thumbsOpen = !thumbsOpen">
         {{ t('thumbnails' /* i18n: 页面缩略图 */) }}
       </n-button>
+      <ComicBookmarkPanel
+        :bookmarks="book?.bookmarks ?? []"
+        :chapters="book?.chapters ?? []"
+        :total-pages="book?.pages.length ?? 0"
+        :current-page="current"
+        :busy="bookmarkBusy"
+        @toggle="toggleCurrentBookmark"
+        @remove="removeBookmarkItem"
+        @select="go"
+        @add-chapter="addChapterItem"
+        @remove-chapter="removeChapterItem"
+      />
       <n-button size="small" quaternary @click="toggleFullscreen">
         {{
           fullscreen ? t('exitFullscreen' /* i18n: 退出全屏 */) : t('fullscreen' /* i18n: 全屏 */)
@@ -189,7 +201,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NButton, NSelect, NSlider, NSpin } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
+import ComicBookmarkPanel from '@/components/ComicBookmarkPanel/index.vue'
 import { useComic } from '@/hooks/useComic'
+import { useComicPanelActions } from '@/hooks/useComicPanelActions'
 import type { ComicPage } from '@/hooks/useComic'
 
 type Mode = 'single' | 'double' | 'scroll'
@@ -198,7 +212,20 @@ type Direction = 'rtl' | 'ltr'
 
 const route = useRoute()
 const router = useRouter()
-const { book, loading, error, load, save, flush, reset, pageUrl } = useComic()
+const {
+  book,
+  loading,
+  error,
+  load,
+  save,
+  flush,
+  reset,
+  pageUrl,
+  addBookmark,
+  removeBookmark,
+  addChapter,
+  removeChapter,
+} = useComic()
 
 const resourceId = computed(() => Number(route.params.id))
 const current = ref(0)
@@ -208,6 +235,22 @@ const direction = ref<Direction>(readDirection())
 const thumbsOpen = ref(false)
 const fullscreen = ref(false)
 const restoredFrom = ref(0)
+const {
+  busy: bookmarkBusy,
+  toggleCurrentBookmark,
+  removeBookmarkItem,
+  addChapterItem,
+  removeChapterItem,
+} = useComicPanelActions({
+  resourceId,
+  currentPage: current,
+  book,
+  addBookmark,
+  removeBookmark,
+  addChapter,
+  removeChapter,
+  failureMessage: t('operationFailed' /* i18n: 操作失败 */),
+})
 const failed = ref(new Set<number>())
 const viewport = ref<HTMLElement | null>(null)
 const pageEls: (HTMLElement | null)[] = []

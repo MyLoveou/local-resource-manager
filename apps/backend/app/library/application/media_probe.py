@@ -33,6 +33,9 @@ class ProbeFields:
     fps: float | None = None
     bitrate: int | None = None
     codec: str | None = None
+    audio_codec: str | None = None
+    audio_channels: int | None = None
+    audio_language: str | None = None
     exif_taken_at: str | None = None
     exif_lat: float | None = None
     exif_lng: float | None = None
@@ -44,6 +47,14 @@ class ProbeFields:
     icc_profile: str | None = None
     color_space: str | None = None
     dominant_color: str | None = None
+
+    def audio_fields(self) -> dict[str, str | int | None]:
+        """add_file 的音频三列，便于导入调用处保持紧凑。"""
+        return {
+            "audio_codec": self.audio_codec,
+            "audio_channels": self.audio_channels,
+            "audio_language": self.audio_language,
+        }
 
 
 def _image_color_fields(image: object) -> tuple[str | None, str | None, str | None]:
@@ -420,6 +431,7 @@ def probe_video(path: Path, *, ffprobe_bin: str | None = None) -> ProbeFields:
         return ProbeFields()
     streams = payload.get("streams") or []
     video = next((s for s in streams if s.get("codec_type") == "video"), None) or {}
+    audio = next((s for s in streams if s.get("codec_type") == "audio"), None) or {}
     fmt = payload.get("format") or {}
     width = video.get("width")
     height = video.get("height")
@@ -436,10 +448,14 @@ def probe_video(path: Path, *, ffprobe_bin: str | None = None) -> ProbeFields:
         bitrate = int(bitrate_raw) if bitrate_raw not in (None, "N/A") else None
     except (TypeError, ValueError):
         bitrate = None
-    codec = video.get("codec_name")
+    codec = video.get("codec_name") or audio.get("codec_name")
     format_tags = fmt.get("tags") if isinstance(fmt.get("tags"), dict) else {}
     stream_tags = video.get("tags") if isinstance(video.get("tags"), dict) else {}
     tags = {**stream_tags, **format_tags}
+    audio_tags = audio.get("tags") if isinstance(audio.get("tags"), dict) else {}
+    audio_codec = audio.get("codec_name")
+    channels = audio.get("channels")
+    language = audio_tags.get("language")
     taken_at = _video_taken_at(tags.get("creation_time"))
     lat, lng = _video_gps(tags)
     return ProbeFields(
@@ -449,6 +465,9 @@ def probe_video(path: Path, *, ffprobe_bin: str | None = None) -> ProbeFields:
         fps=fps,
         bitrate=bitrate,
         codec=str(codec) if codec else None,
+        audio_codec=str(audio_codec) if audio_codec else None,
+        audio_channels=int(channels) if isinstance(channels, int) else None,
+        audio_language=str(language).lower() if language else None,
         exif_taken_at=taken_at,
         exif_lat=lat,
         exif_lng=lng,

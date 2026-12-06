@@ -4,6 +4,7 @@ export interface PersonBrief {
   id: number
   name: string
   role?: string | null
+  character?: string | null
 }
 
 export interface Person {

@@ -19,6 +19,7 @@ from app.library.domain.media_types import (
     THUMB_MAX_EDGE_PX,
     THUMB_WEBP_QUALITY,
 )
+from app.library.application.raw_preview import is_raw_extension
 from app.library.domain.models import ResourceType
 
 if TYPE_CHECKING:
@@ -64,18 +65,21 @@ async def try_register_preview(
     resource_id: int,
     package: "ResourcePackage",
     role_paths: dict[str, Path],
-) -> None:
-    """HEIC/HEIF 额外写一份 jpg 预览；失败只记日志。"""
+) -> Path | None:
+    """HEIC/RAW 额外写一份 jpg 预览；失败只记日志。"""
     primary = role_paths.get(FILE_ROLE_PRIMARY)
-    if primary is None or primary.suffix.lower() not in {".heic", ".heif"}:
-        return
+    if primary is None:
+        return None
+    suffix = primary.suffix.lower()
+    if suffix not in {".heic", ".heif"} and not is_raw_extension(suffix):
+        return None
     existing = await resources.get_file_by_role(resource_id, FILE_ROLE_PREVIEW)
-    if existing is not None:
-        return
+    if existing is not None and existing.path:
+        return Path(existing.path)
     try:
         preview_dest = await asyncio.to_thread(package.put_preview, primary)
         if preview_dest is None:
-            return
+            return None
         size = (await asyncio.to_thread(preview_dest.stat)).st_size
         await resources.add_file(
             resource_id,
@@ -86,9 +90,11 @@ async def try_register_preview(
             role=FILE_ROLE_PREVIEW,
             commit=True,
         )
+        return preview_dest
     except Exception as exc:
         logger.warning("预览图登记失败 resource=%s: %s", resource_id, exc)
         await resources.rollback()
+        return None
 
 
 async def try_register_thumbnail(
@@ -99,8 +105,10 @@ async def try_register_thumbnail(
     role_paths: dict[str, Path],
 ) -> None:
     """缩略图失败只记日志，不回滚已复制的资源。"""
-    await try_register_preview(resources, resource_id, package, role_paths)
-    thumb_src = source_for_grid_thumbnail(type_, role_paths)
+    preview_src = await try_register_preview(
+        resources, resource_id, package, role_paths
+    )
+    thumb_src = preview_src or source_for_grid_thumbnail(type_, role_paths)
     if thumb_src is None:
         return
     existing_thumb = await resources.get_file_by_role(resource_id, FILE_ROLE_THUMBNAIL)

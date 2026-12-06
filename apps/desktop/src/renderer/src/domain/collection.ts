@@ -2,6 +2,18 @@
  * 合集类型（与后端 /library/collections 契约对齐）
  */
 
+import type { ResourceType } from './resource'
+
+export type CollectionRuleSort = 'createdAt' | 'title' | 'updatedAt'
+
+export interface CollectionRule {
+  q?: string | null
+  type?: ResourceType | null
+  tagIds: number[]
+  categoryIds: number[]
+  sort: CollectionRuleSort
+}
+
 /** 全库混排里的合集卡 */
 export interface CollectionCardData {
   cardType: 'collection'
@@ -18,6 +30,7 @@ export interface Collection {
   id: number
   title: string
   description?: string | null
+  rule?: CollectionRule | null
   memberCount: number
   previewThumbnails?: string[]
   createdAt?: string | null

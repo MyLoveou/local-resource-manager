@@ -23,13 +23,23 @@ export const IMAGE_EXTENSIONS = [
   'bmp',
   'heic',
   'avif',
+  'nef',
+  'cr2',
+  'cr3',
+  'arw',
+  'dng',
+  'raf',
+  'orf',
+  'rw2',
+  'pef',
+  'srw',
 ] as const
 export const VIDEO_EXTENSIONS = ['mp4', 'mkv', 'avi', 'mov', 'webm', 'flv', 'ts', 'm4v'] as const
 export const AUDIO_EXTENSIONS = ['mp3', 'flac', 'wav', 'aac', 'ogg', 'm4a', 'wma', 'opus'] as const
 export const NOVEL_EXTENSIONS = ['epub', 'pdf', 'txt', 'html', 'htm', 'mobi', 'azw3'] as const
 export const GAME_LAUNCH_EXTENSIONS = ['exe', 'bat', 'cmd', 'lnk'] as const
 export const MODEL_EXTENSIONS = ['gltf', 'glb', 'obj', 'fbx', 'stl'] as const
-export const MODEL_PREVIEW_EXTENSIONS = ['gltf', 'glb'] as const
+export const MODEL_PREVIEW_EXTENSIONS = ['gltf', 'glb', 'obj', 'fbx', 'stl'] as const
 export const COMIC_ARCHIVE_EXTENSIONS = ['cbz', 'cbr'] as const
 export interface TypeProfile {
   type: ResourceType

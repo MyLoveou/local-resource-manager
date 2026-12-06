@@ -154,6 +154,8 @@ import { Icon } from '@iconify/vue'
 import { Howl } from 'howler'
 import { useAudioPlayerStore } from '@/application/stores/audioPlayer'
 import { activeLyricIndex } from '@/domain/lyrics'
+import { MIN_RECORD_SECONDS, PROGRESS_REPORT_INTERVAL_SECONDS } from '@/domain/progress'
+import { usePlaybackProgress } from '@/hooks/usePlaybackProgress'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { useLyrics } from '@/hooks/useLyrics'
 import { useOverlayEscape } from '@/hooks/useOverlayEscape'
@@ -164,10 +166,11 @@ const overlayRef = ref<HTMLElement | null>(null)
 const lyricsRef = ref<HTMLElement | null>(null)
 const overlayVisible = computed(() => player.visible)
 useFocusTrap(overlayRef, overlayVisible)
-const { src, current } = usePlayerResource(
+const { src, current, primaryFile } = usePlayerResource(
   () => player.currentId,
   () => player.visible,
 )
+const { getPlaybackProgress, putPlaybackProgress } = usePlaybackProgress()
 const {
   lines: lyricLines,
   plainText: lyricPlainText,
@@ -214,6 +217,38 @@ const loopLabel = computed(() =>
 const loopIcon = computed(() => (player.loopMode === 'one' ? 'mdi:repeat-once' : 'mdi:repeat'))
 let howl: Howl | null = null
 let timer: number | null = null
+let activeResourceId: number | null = null
+let activeFileId: number | null = null
+let lastSavedPosition = 0
+let loadGeneration = 0
+
+function saveProgress(force = false): void {
+  if (!howl || activeResourceId == null || activeFileId == null) return
+  if (!howl.playing() && !force) return
+  const position = howl.seek() as number
+  const duration = howl.duration()
+  if (!Number.isFinite(position) || position < 0) return
+  if (position < MIN_RECORD_SECONDS) return
+  if (!force && position - lastSavedPosition < PROGRESS_REPORT_INTERVAL_SECONDS) return
+  lastSavedPosition = position
+  void putPlaybackProgress(activeResourceId, {
+    fileId: activeFileId,
+    position,
+    duration: Number.isFinite(duration) && duration > 0 ? duration : null,
+  }).catch(() => undefined)
+}
+
+function markCompleted(): void {
+  if (activeResourceId == null || activeFileId == null) return
+  const duration = howl?.duration() ?? 0
+  if (!Number.isFinite(duration) || duration <= 0) return
+  lastSavedPosition = duration
+  void putPlaybackProgress(activeResourceId, {
+    fileId: activeFileId,
+    position: duration,
+    duration,
+  }).catch(() => undefined)
+}
 
 function seekBy(delta: number): void {
   if (!howl) return
@@ -239,6 +274,7 @@ function syncMediaSession(): void {
   session.setActionHandler('pause', () => {
     howl?.pause()
     playing.value = false
+    saveProgress(true)
   })
   session.setActionHandler('previoustrack', () => player.prev())
   session.setActionHandler('nexttrack', () => void player.nextAuto())
@@ -261,22 +297,54 @@ function unload(): void {
   playing.value = false
   progress.value = 0
   currentSeconds.value = 0
+  activeResourceId = null
+  activeFileId = null
+  lastSavedPosition = 0
 }
 
-function load(): void {
+async function load(): Promise<void> {
+  saveProgress(true)
   unload()
   if (!src.value) return
+  const resourceId = player.currentId
+  const fileId = primaryFile.value?.id
+  if (resourceId == null || fileId == null) return
+  const generation = ++loadGeneration
+  activeResourceId = resourceId
+  activeFileId = fileId
+  let resumeAt = 0
+  try {
+    const saved = await getPlaybackProgress(resourceId, fileId)
+    if (saved && !saved.completed && saved.position >= 1) resumeAt = saved.position
+  } catch {
+    resumeAt = 0
+  }
+  if (generation !== loadGeneration || !src.value) return
+  lastSavedPosition = resumeAt
   howl = new Howl({
     src: [src.value],
     html5: true,
     volume: volume.value / 100,
+    onload: () => {
+      if (resumeAt > 0) {
+        howl?.seek(resumeAt)
+        currentSeconds.value = resumeAt
+        const duration = howl?.duration() ?? 0
+        if (duration > 0) progress.value = Math.round((resumeAt / duration) * 1000)
+      }
+    },
+    onplay: () => {
+      playing.value = true
+    },
     onend: () => {
       if (player.loopMode === 'one') {
+        markCompleted()
         howl?.seek(0)
         howl?.play()
         playing.value = true
         return
       }
+      markCompleted()
       playing.value = false
       void player.nextAuto()
     },
@@ -289,7 +357,8 @@ function load(): void {
     currentSeconds.value = seconds
     const duration = howl.duration()
     if (duration > 0) progress.value = Math.round((seconds / duration) * 1000)
-  }, 250)
+    saveProgress()
+  }, 1000)
 }
 
 function togglePlay(): void {
@@ -297,6 +366,7 @@ function togglePlay(): void {
   if (howl.playing()) {
     howl.pause()
     playing.value = false
+    saveProgress(true)
   } else {
     howl.play()
     playing.value = true
@@ -329,14 +399,22 @@ function onVolume(event: Event): void {
 }
 
 function close(): void {
+  saveProgress(true)
   unload()
   player.close()
 }
 
 useOverlayEscape(overlayVisible, close, { allowInTypingTarget: true })
 
+watch(
+  () => player.currentId,
+  (id, previous) => {
+    if (id !== previous) saveProgress(true)
+  },
+)
+
 watch(src, (value) => {
-  if (value) load()
+  if (value) void load()
   else unload()
 })
 
@@ -359,6 +437,7 @@ watch(playing, () => {
 })
 
 onUnmounted(() => {
+  saveProgress(true)
   unload()
 })
 </script>

@@ -10,6 +10,10 @@ test('photo view membership and typed navigation are independent', () => {
   assert.equal(photoViewScopeFor('anime'), undefined)
 })
 
+test('comic is fully available now that the reader shipped', () => {
+  assert.equal(capabilityFor('comic')?.status, 'ready')
+})
+
 test('route parameters outside the capability table are ignored', () => {
   for (const type of [undefined, ['image'], 'work_directory', '__proto__', 'toString']) {
     assert.equal(capabilityFor(type), undefined)

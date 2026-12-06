@@ -297,8 +297,15 @@ def _read_txt(path: Path) -> NovelBook:
     return NovelBook(title=title, author=None, format='txt', chapters=chapters)
 
 
+def _clean_pdf_text(raw: str) -> str:
+    raw = raw.replace('\r\n', '\n').replace('\r', '\n')
+    raw = re.sub(r'[ \t\u3000]+', ' ', raw)
+    raw = re.sub(r' *\n *', '\n', raw)
+    return re.sub(r'\n{3,}', '\n\n', raw).strip()
+
+
 def _read_pdf(path: Path) -> NovelBook:
-    """按页提取 PDF 文本；扫描版（无文字层）会明确报错。"""
+    """按页提取 PDF 文本；扫描版会退回本地 OCR。"""
     try:
         from pypdf import PdfReader
     except ImportError as exc:  # pragma: no cover - 依赖缺失时给出可读错误
@@ -313,22 +320,93 @@ def _read_pdf(path: Path) -> NovelBook:
             raw = page.extract_text() or ''
         except Exception:  # noqa: BLE001 - 单页失败不阻断整本
             raw = ''
-        raw = raw.replace('\r\n', '\n').replace('\r', '\n')
-        raw = re.sub(r'[ \t\u3000]+', ' ', raw)
-        raw = re.sub(r' *\n *', '\n', raw)
-        raw = re.sub(r'\n{3,}', '\n\n', raw).strip()
-        if raw:
-            chapters.append(NovelChapter(title=f'第 {number} 页', content=raw))
+        cleaned = _clean_pdf_text(raw)
+        if cleaned:
+            chapters.append(NovelChapter(title=f'第 {number} 页', content=cleaned))
     if not chapters:
-        raise ValueError('PDF 中没有可提取的文字（可能是扫描版）')
+        from app.library.application.pdf_ocr import ocr_pdf_pages
+
+        for number, raw in enumerate(ocr_pdf_pages(path), start=1):
+            cleaned = _clean_pdf_text(raw)
+            if cleaned:
+                chapters.append(NovelChapter(title=f'第 {number} 页', content=cleaned))
+    if not chapters:
+        raise ValueError('PDF 中没有可提取的文字（OCR 也未识别出内容）')
     return NovelBook(title=path.stem, author=None, format='pdf', chapters=chapters)
 
 
+def _strip_html_tags(fragment: str) -> str:
+    text, _ = _html_text(fragment.encode('utf-8', errors='replace'))
+    return text.replace('\n', ' ').strip()
+
+
+def _mobi_html_chapters(raw: bytes) -> list[NovelChapter]:
+    """MOBI7 抽出的是单个 HTML，按一级/二级标题或分页标记切章。"""
+    source = raw.decode('utf-8', errors='replace')
+    parts = re.split(r'(?i)(?=<(?:mbp:)?pagebreak\b|<h[12][\s>])', source)
+    chapters: list[NovelChapter] = []
+    for part in parts:
+        match = re.search(r'(?is)<h[12][^>]*>(.*?)</h[12]>', part)
+        title = _strip_html_tags(match.group(1)) if match else ''
+        body = re.sub(r'(?is)<h[12][^>]*>.*?</h[12]>', '', part, count=1)
+        content, _ = _html_text(body.encode('utf-8', errors='replace'))
+        if not content:
+            continue
+        chapters.append(NovelChapter(title=title or f'第 {len(chapters) + 1} 章', content=content))
+    return chapters
+
+
+def _read_mobi(path: Path) -> NovelBook:
+    """MOBI/AZW3 交给 mobi 解包；KF8 产出 EPUB，MOBI7 产出 HTML。"""
+    try:
+        import mobi
+    except ImportError as exc:  # pragma: no cover - 依赖缺失时给出可读错误
+        raise ValueError('MOBI/AZW3 解析依赖 mobi 未安装') from exc
+    tempdir = ''
+    try:
+        tempdir, extracted = mobi.extract(str(path))
+        extracted_path = Path(extracted)
+        suffix = extracted_path.suffix.lower()
+        book: NovelBook
+        if suffix == '.epub':
+            book = _read_epub(extracted_path)
+        elif suffix == '.html':
+            raw = extracted_path.read_bytes()
+            chapters = _mobi_html_chapters(raw)
+            if not chapters:
+                raise _EmptyMobiError('MOBI 中没有可读取的正文')
+            _, title = _html_text(raw)
+            book = NovelBook(
+                title=title or path.stem,
+                author=None,
+                format='mobi',
+                chapters=chapters,
+            )
+        elif suffix == '.pdf':
+            book = _read_pdf(extracted_path)
+        else:
+            raise ValueError('无法识别 MOBI 解包结果')
+        book.format = 'azw3' if path.suffix.lower() == '.azw3' else 'mobi'
+        return book
+    except ValueError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 第三方解析异常统一为可读错误
+        raise ValueError('无法读取 MOBI/AZW3 文件') from exc
+    finally:
+        if tempdir:
+            shutil.rmtree(tempdir, ignore_errors=True)
+
+
+
+class _EmptyMobiError(ValueError):
+    """Extraction succeeded but the MOBI contains no readable body text."""
+
+
 def _read_ebook_convert(path: Path, source_format: str) -> NovelBook:
-    """MOBI/AZW3：借助 Calibre 的 ebook-convert 转 EPUB 后复用 EPUB 解析。"""
+    """MOBI/AZW3 fallback: convert to EPUB with Calibre ebook-convert."""
     converter = shutil.which('ebook-convert') or shutil.which('ebook-convert.exe')
     if not converter:
-        raise ValueError('MOBI/AZW3 需要 Calibre 的 ebook-convert；安装后把安装目录加入 PATH')
+        raise ValueError('MOBI/AZW3 requires Calibre e-book-convert on PATH')
     with tempfile.TemporaryDirectory(prefix='lrm-novel-') as tmp:
         target = Path(tmp) / f'{path.stem}.epub'
         try:
@@ -340,18 +418,29 @@ def _read_ebook_convert(path: Path, source_format: str) -> NovelBook:
                 check=False,
             )
         except subprocess.TimeoutExpired as exc:
-            raise ValueError('MOBI/AZW3 转换超时（120 秒）') from exc
+            raise ValueError('MOBI/AZW3 conversion timed out after 120s') from exc
         if result.returncode != 0 or not target.is_file():
             detail = (result.stderr or result.stdout or '').strip().splitlines()
-            hint = detail[-1] if detail else '未知错误'
-            raise ValueError(f'MOBI/AZW3 转换失败：{hint[:200]}')
+            hint = detail[-1] if detail else 'unknown error'
+            raise ValueError(f'MOBI/AZW3 conversion failed: {hint[:200]}')
         book = _read_epub(target)
         book.format = source_format
         return book
 
 
+def _read_mobi_or_convert(path: Path) -> NovelBook:
+    try:
+        return _read_mobi(path)
+    except _EmptyMobiError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - fall back to Calibre error message
+        converter = shutil.which('ebook-convert') or shutil.which('ebook-convert.exe')
+        if converter:
+            return _read_ebook_convert(path, path.suffix.lower().lstrip('.'))
+        raise ValueError('MOBI/AZW3 requires Calibre ebook-convert or the mobi package') from exc
+
+
 def parse_novel(path: Path) -> NovelBook:
-    """按扩展名解析；不支持的格式抛 ValueError。"""
     suffix = path.suffix.lower()
     if suffix == '.epub':
         return _read_epub(path)
@@ -360,6 +449,5 @@ def parse_novel(path: Path) -> NovelBook:
     if suffix == '.pdf':
         return _read_pdf(path)
     if suffix in {'.mobi', '.azw3'}:
-        return _read_ebook_convert(path, suffix.lstrip('.'))
-    raise ValueError('暂不支持该小说格式，请使用 EPUB、TXT、PDF、MOBI 或 AZW3')
-
+        return _read_mobi_or_convert(path)
+    raise ValueError('unsupported novel format; use EPUB, MOBI, AZW3, TXT or PDF')

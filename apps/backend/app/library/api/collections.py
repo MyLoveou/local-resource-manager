@@ -13,6 +13,7 @@ from app.library.application.schemas import (
     CollectionMove,
     CollectionOut,
     CollectionPatch,
+    CollectionRemoveItemsResult,
 )
 from app.library.application.use_cases import CollectionService
 from app.library.domain.models import Collection
@@ -43,7 +44,7 @@ async def create_collection(
     body: CollectionCreate,
     service: CollectionService = Depends(_service),
 ) -> CollectionOut:
-    return _out(await service.create(body.title, body.description))
+    return _out(await service.create(body.title, body.description, body.rule.model_dump() if body.rule else None))
 
 
 @router.get("/{collection_id}", response_model=CollectionOut)
@@ -96,6 +97,18 @@ async def add_collection_items(
 ) -> CollectionAddItemsResult:
     added, skipped, missing = await service.add_items(collection_id, body.resource_ids)
     return CollectionAddItemsResult(added=added, skipped=skipped, missing=missing)
+
+
+@router.delete("/{collection_id}/items/batch", response_model=CollectionRemoveItemsResult)
+async def remove_collection_items(
+    collection_id: int,
+    body: CollectionAddItems,
+    service: CollectionService = Depends(_service),
+) -> CollectionRemoveItemsResult:
+    """从合集批量移除资源（资源本身保留）。"""
+    return CollectionRemoveItemsResult(
+        removed=await service.remove_items(collection_id, body.resource_ids)
+    )
 
 
 @router.delete("/{collection_id}/items/{resource_id}", status_code=204)

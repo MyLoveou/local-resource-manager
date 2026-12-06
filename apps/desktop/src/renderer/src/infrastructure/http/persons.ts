@@ -42,12 +42,17 @@ export async function mergePerson(targetId: number, sourceId: number): Promise<P
   return data
 }
 
+export interface PersonCreditPatch {
+  role?: string | null
+  character?: string | null
+}
+
 export async function setPersonRole(
   resourceId: number,
   personId: number,
-  role: string | null,
+  patch: PersonCreditPatch,
 ): Promise<void> {
-  await client.patch(`/library/resources/${resourceId}/persons/${personId}`, { role })
+  await client.patch(`/library/resources/${resourceId}/persons/${personId}`, patch)
 }
 
 export async function getPersonCharacters(id: number): Promise<CharacterBrief[]> {

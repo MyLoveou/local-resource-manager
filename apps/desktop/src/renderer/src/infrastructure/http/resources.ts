@@ -68,6 +68,11 @@ export async function patchResource(resourceId: number, patch: ResourcePatch): P
   return rememberDetail(resourceFromApi(data))
 }
 
+export async function parseAvResource(resourceId: number): Promise<Resource> {
+  const { data } = await client.post<ApiResource>(`/library/resources/${resourceId}/av-metadata`)
+  return rememberDetail(resourceFromApi(data))
+}
+
 export async function postResourceCover(resourceId: number, path: string): Promise<Resource> {
   const { data } = await client.post<Resource>(`/library/resources/${resourceId}/cover`, { path })
   return rememberDetail(data)

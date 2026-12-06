@@ -14,6 +14,7 @@ from app.ai.application.image_source import VECTOR_PROCESSOR, analysis_key
 from app.ai.application.index_versions import ACTIVE, STAGE
 from app.ai.application.jobs import Job, jobs
 from app.ai.application.labels import PROMPTS, select_labels
+from app.ai.application.orientation import orientation_of
 from app.ai.infrastructure.image_hash import dhash_many
 from app.ai.infrastructure.model_store import MODEL_ID
 from app.ai.infrastructure.person_detector import person_detector
@@ -25,13 +26,6 @@ INDEX_BATCH_SIZE = 8
 async def encode_labels():
     return await asyncio.to_thread(runtime.encode_text, list(PROMPTS))
 
-
-def _orientation(width: int, height: int) -> str:
-    if width >= height * 1.05:
-        return "landscape"
-    if height >= width * 1.05:
-        return "portrait"
-    return "square"
 
 async def _save_attribute(
     session: AsyncSession,
@@ -173,9 +167,7 @@ async def index_image_batches(
                     model="yolov8n",
                     table=tables.attributes,
                 )
-                orientation = _orientation(
-                    detection.width, detection.height
-                )
+                orientation = orientation_of(detection.width, detection.height)
                 await _save_attribute(
                     session,
                     resource_id,

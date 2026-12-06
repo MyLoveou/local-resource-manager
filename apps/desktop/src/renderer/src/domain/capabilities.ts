@@ -67,11 +67,11 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
     scrape: { query: 'work' },
   },
   av: {
-    status: 'adapting',
+    status: 'ready',
     nav: ['persons'],
     relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
-    scrape: { unavailableLabel: 'scrapeAvNotConnected' /* i18n: 刮削（AV 未接入） */ },
+    scrape: { query: 'work' },
   },
   audio: {
     status: 'ready',
@@ -87,13 +87,14 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
     scrape: { query: 'book' },
   },
   comic: {
-    status: 'adapting',
+    status: 'ready',
     nav: [],
     relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
+    scrape: { query: 'work' },
   },
   model: {
-    status: 'adapting',
+    status: 'ready',
     nav: [],
     relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
@@ -103,6 +104,7 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
     nav: [],
     relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
+    scrape: { query: 'work' },
   },
 }
 

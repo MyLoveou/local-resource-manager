@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager, suppress
 
 import asyncio
+import os
 import shutil
 import time
 from pathlib import Path
@@ -44,7 +45,12 @@ from app.shared.middleware.auth import require_token
 from app.shared.middleware.logging import log_requests
 from app.shared.middleware.maintenance import guard_writes
 from app.shared.proxy import apply_system_proxy
-from app.settings.application.service import load_provider_flags, load_watch_dirs
+from app.settings.application.service import (
+    apply_network,
+    load_network,
+    load_provider_flags,
+    load_watch_dirs,
+)
 from app.settings.application.restore import apply_pending_restore
 from app.settings.domain.constants import KEY_SYSTEM
 from app.settings.infrastructure.settings_repo import SettingsRepository
@@ -234,6 +240,10 @@ async def lifespan(_: FastAPI):
                 applied_dirs = parse_watch_dirs(await load_watch_dirs(session))
             logger.info("监视目录来自设置: %s", applied_dirs)
 
+        # 代理：环境变量优先（BACKEND_PROXY_LOCKED 锁定 UI），否则读数据库设置
+        if not os.environ.get("BACKEND_PROXY_LOCKED"):
+            async with factory() as session:
+                apply_network(await load_network(session))
         watch_bridge.start()
         watch_manager.apply(applied_dirs, callbacks=watch_bridge.callbacks())
         # 补扫：后台未运行期间放进监视目录的文件，合成事件补导入

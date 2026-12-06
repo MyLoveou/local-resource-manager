@@ -31,7 +31,9 @@
           :timeline-busy="timelineBusy"
           :map-busy="mapBusy"
           :audio-track-count="audioTrackCount"
+          :av-busy="avBusy"
           @refresh="reloadResource"
+          @recognize-av="recognizeAvMetadata"
           @update:season="selection.selectSeason"
           @update:synopsis="draft.synopsis = $event"
           @update:description="draft.description = $event"
@@ -68,6 +70,7 @@
           :role-busy="roleBusy"
           :resource-type="resource?.type"
           @update:person-role="setRole"
+          @update:person-character="setCharacter"
           @update:rating="draft.ratingStars = $event"
           @update:category-ids="draft.categoryIds = $event"
           @update:tag-input="draft.tagInput = $event"
@@ -232,6 +235,7 @@ const {
   loadCharacterOptions,
   loadPersonOptions,
   setRole,
+  setCharacter,
   updatePersons,
   updateCharacters,
 } = useInfoPanelRelations({ captureSelection, resource })
@@ -277,6 +281,8 @@ const {
   scrapePreferLatest,
   scrapeQueryHint,
   onScrapeApplied,
+  avBusy,
+  recognizeAvMetadata,
   timelineBusy,
   mapBusy,
   toggleTimeline,

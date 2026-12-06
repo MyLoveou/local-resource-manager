@@ -8,28 +8,35 @@
     :close-on-esc="!collectionBusy"
   >
     <div class="batch-modals__form">
+      <n-radio-group v-model:value="collectionMode" size="small" :disabled="collectionBusy">
+        <n-radio-button value="add">
+          {{ t('addToCollection' /* i18n: 加入合集 */) }}
+        </n-radio-button>
+        <n-radio-button value="remove">
+          {{ t('removeFromCollection' /* i18n: 移出合集 */) }}
+        </n-radio-button>
+      </n-radio-group>
       <n-select
-        v-model:value="collectionId"
+        v-model:value="collectionIds"
+        multiple
         :options="collectionOptions"
-        :placeholder="t('selectAnExistingCollection' /* i18n: 选择已有合集 */)"
+        :placeholder="t('selectExistingCollections' /* i18n: 选择已有合集（可多选） */)"
         filterable
         :disabled="collectionBusy"
         @update:value="collectionTitle = ''"
       />
       <n-input
+        v-if="collectionMode === 'add'"
         v-model:value="collectionTitle"
         :placeholder="t('orEnterANewCollectionName' /* i18n: 或输入新合集名称 */)"
         :disabled="collectionBusy"
-        @update:value="collectionId = null"
         @keydown.enter.prevent="confirmCollection"
       />
       <p class="batch-modals__hint">
-        {{ t('theSelected' /* i18n: 将把已选 */) }}
         {{
-          t(
-            'hardcodedBBatchAddToCollectionSuffix' /* i18n: {count} 项加入合集；资源仍保留在主库。 */,
-            { count: ids.length },
-          )
+          collectionMode === 'add'
+            ? t('batchAddCollectionsHint' /* i18n: 将把已选资源加入所选合集；资源仍保留在主库。 */)
+            : t('batchRemoveCollectionsHint' /* i18n: 只从所选合集移除成员关系，不会删除资源。 */)
         }}
       </p>
     </div>
@@ -42,7 +49,10 @@
           size="small"
           type="primary"
           :loading="collectionBusy"
-          :disabled="collectionBusy || (!collectionId && !collectionTitle.trim())"
+          :disabled="
+            collectionBusy ||
+            (collectionIds.length === 0 && (!collectionTitle.trim() || collectionMode === 'remove'))
+          "
           @click="confirmCollection"
         >
           {{ t('ok' /* i18n: 确定 */) }}
@@ -182,7 +192,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NInput, NModal, NSelect } from 'naive-ui'
+import { NButton, NInput, NModal, NRadioButton, NRadioGroup, NSelect } from 'naive-ui'
 import { notify } from '@/application/notify'
 import { useCategoryTreeStore } from '@/application/stores/categoryTree'
 import { useLibraryStore } from '@/application/stores/library'
@@ -198,6 +208,7 @@ import {
   addResourceIds,
   ensureCollection,
   listCollections,
+  removeResourceIds,
 } from '@/infrastructure/http/collections'
 
 const collectionOpen = defineModel<boolean>('collectionsShow', { default: false })
@@ -219,7 +230,8 @@ const categoryStore = useCategoryTreeStore()
 
 const collectionBusy = ref(false)
 const collections = ref<Collection[]>([])
-const collectionId = ref<number | null>(null)
+const collectionIds = ref<number[]>([])
+const collectionMode = ref<'add' | 'remove'>('add')
 const collectionTitle = ref('')
 const collectionOptions = computed(() =>
   collections.value.map((collection) => ({
@@ -229,7 +241,8 @@ const collectionOptions = computed(() =>
 )
 
 async function loadCollections(): Promise<void> {
-  collectionId.value = null
+  collectionIds.value = []
+  collectionMode.value = 'add'
   collectionTitle.value = ''
   collectionBusy.value = false
   try {
@@ -243,35 +256,60 @@ async function confirmCollection(): Promise<void> {
   const ids = props.ids
   if (ids.length === 0) return
   const title = collectionTitle.value.trim()
-  if (!title && collectionId.value == null) return
+  if (collectionIds.value.length === 0 && (!title || collectionMode.value === 'remove')) return
   collectionBusy.value = true
   try {
-    const targetId = await ensureCollection({ id: title ? undefined : collectionId.value, title })
-    const targetTitle =
-      title || collections.value.find((collection) => collection.id === targetId)?.title || ''
-    const { added, skipped, missing } = await addResourceIds(targetId, ids)
-    const extras = [
-      skipped > 0
-        ? t('skippedName1DuplicateItems' /* i18n: 跳过重复 {name1} 项 */, { name1: skipped })
-        : '',
-      missing > 0
-        ? t('skippedName1MissingItems' /* i18n: 跳过缺失 {name1} 项 */, { name1: missing })
-        : '',
-    ].filter(Boolean)
-    const summary = t(
-      'addedName1ItemsToName2Name3' /* i18n: 已加入 {name1} 项到「{name2}」{name3} */,
-      {
-        name1: added,
-        name2: targetTitle || t('collections' /* i18n: 合集 */),
-        name3: extras.length ? `（${extras.join('，')}）` : '',
-      },
-    )
-    shellBatch.message = summary
-    notify.toast.success(summary)
+    const targetIds = [...collectionIds.value]
+    if (collectionMode.value === 'add' && title) {
+      targetIds.push(await ensureCollection({ title }))
+    }
+    if (collectionMode.value === 'remove') {
+      let removed = 0
+      for (const targetId of targetIds) removed += await removeResourceIds(targetId, ids)
+      const summary = t(
+        'removedName1ItemsFromName2Collections' /* i18n: 已从 {name2} 个合集移除 {name1} 项 */,
+        { name1: removed, name2: targetIds.length },
+      )
+      shellBatch.message = summary
+      notify.toast.success(summary)
+    } else {
+      let added = 0
+      let skipped = 0
+      let missing = 0
+      for (const targetId of targetIds) {
+        const result = await addResourceIds(targetId, ids)
+        added += result.added
+        skipped += result.skipped
+        missing += result.missing
+      }
+      const extras = [
+        skipped > 0
+          ? t('skippedName1DuplicateItems' /* i18n: 跳过重复 {name1} 项 */, { name1: skipped })
+          : '',
+        missing > 0
+          ? t('skippedName1MissingItems' /* i18n: 跳过缺失 {name1} 项 */, { name1: missing })
+          : '',
+      ].filter(Boolean)
+      const summary = t(
+        'addedName1ItemsToName2CollectionsName3' /* i18n: 已加入 {name1} 项到 {name2} 个合集{name3} */,
+        {
+          name1: added,
+          name2: targetIds.length,
+          name3: extras.length ? `（${extras.join('，')}）` : '',
+        },
+      )
+      shellBatch.message = summary
+      notify.toast.success(summary)
+    }
     collectionOpen.value = false
     emit('done')
   } catch (error) {
-    notify.fromError(error, { context: t('addToCollection' /* i18n: 加入合集 */) })
+    notify.fromError(error, {
+      context:
+        collectionMode.value === 'add'
+          ? t('addToCollection' /* i18n: 加入合集 */)
+          : t('removeFromCollection' /* i18n: 移出合集 */),
+    })
   } finally {
     collectionBusy.value = false
   }

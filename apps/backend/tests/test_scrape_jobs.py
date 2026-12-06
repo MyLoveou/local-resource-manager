@@ -164,7 +164,7 @@ class ScrapeJobsTests(unittest.IsolatedAsyncioTestCase):
         async with self.factory() as session:
             repo = ResourceRepository(session)
             img = await repo.create(
-                Resource(type=ResourceType.AV, title="clip", status=ResourceStatus.ACTIVE)
+                Resource(type=ResourceType.IMAGE, title="clip", status=ResourceStatus.ACTIVE)
             )
             with self.assertRaises(ScrapeError) as ctx:
                 await create_or_reuse_job(session, img.id)

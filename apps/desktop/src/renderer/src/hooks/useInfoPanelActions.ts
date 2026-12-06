@@ -11,14 +11,16 @@ import { useSelectionStore } from '@/application/stores/selection'
 import { useVideoPlayerStore } from '@/application/stores/videoPlayer'
 import { useResourceHandle } from '@/hooks/useResourceHandle'
 import { useResourcePrivacy } from '@/hooks/useResourcePrivacy'
+import { useShellActions } from '@/hooks/useShellActions'
 import { openResource } from '@/infrastructure/consume/consumeResource'
-import { getResource, invalidateResourceCache, rebuildThumbnail } from '@/infrastructure/http'
+import {
+  getResource,
+  invalidateResourceCache,
+  parseAvResource,
+  rebuildThumbnail,
+} from '@/infrastructure/http'
 import {
   launchOrPrimaryPath,
-  openAny,
-  openLaunchOrPrimary,
-  openPrimaryWithOther,
-  revealInFolder,
   revealablePath,
 } from '@/infrastructure/shell/openLibraryFile'
 import { t } from '@/i18n'
@@ -51,8 +53,8 @@ export function useInfoPanelActions(deps: {
   const { privateBusy, togglePrivate } = useResourcePrivacy(deps.resource, deps.captureSelection)
   const { deleteResource, restoreResource, purgeResource, patchResource, addSubtitle } =
     useResourceHandle()
+  const { shellBusy, onReveal, onOpenDefault, onOpenWith } = useShellActions(deps)
 
-  const shellBusy = ref(false)
   const subtitleBusy = ref(false)
   const timelineBusy = ref(false)
   const mapBusy = ref(false)
@@ -86,6 +88,7 @@ export function useInfoPanelActions(deps: {
   const scrapeQueryEmptyHint = computed(() => queryEmptyHintFor(deps.resource.value?.type))
 
   const scrapeBusy = ref(false)
+  const avBusy = ref(false)
   const scrapeOpen = ref(false)
   const scrapeIds = ref<number[]>([])
   const scrapeForce = ref(false)
@@ -294,39 +297,30 @@ export function useInfoPanelActions(deps: {
     void openResource(row, { playlist: ids })
   }
 
+  async function recognizeAvMetadata(): Promise<void> {
+    const target = deps.captureSelection()
+    if (!target || target.resource.type !== 'av') return
+    avBusy.value = true
+    deps.errorMessage.value = ''
+    try {
+      await parseAvResource(target.id)
+      if (!target.isCurrent()) return
+      await reloadResource()
+      notify.toast.success(t('avMetadataApplied' /* i18n: 已识别番号并补齐元数据 */))
+    } catch (error) {
+      if (target.isCurrent())
+        deps.errorMessage.value = t('avMetadataFailed' /* i18n: 未识别出番号，可手动编辑标题 */)
+      console.error(error)
+    } finally {
+      avBusy.value = false
+    }
+  }
+
   async function reloadResource(): Promise<void> {
     const target = deps.captureSelection()
     if (!target) return
     const row = await getResource(target.id)
     if (target.isCurrent()) deps.resource.value = row
-  }
-
-  async function runShell(action: (row: Resource | null) => Promise<string | null>): Promise<void> {
-    const target = deps.captureSelection()
-    if (!target) return
-    shellBusy.value = true
-    deps.errorMessage.value = ''
-    try {
-      const message = await action(target.resource)
-      if (message && target.isCurrent()) deps.errorMessage.value = message
-    } catch (error) {
-      if (target.isCurrent()) deps.errorMessage.value = t('failedToOpen' /* i18n: 打开失败 */)
-      console.error(error)
-    } finally {
-      shellBusy.value = false
-    }
-  }
-
-  function onReveal(): void {
-    void runShell(revealInFolder)
-  }
-
-  function onOpenDefault(): void {
-    void runShell(isWork.value ? openAny : openLaunchOrPrimary)
-  }
-
-  function onOpenWith(): void {
-    void runShell(openPrimaryWithOther)
   }
 
   function openCollections(): void {
@@ -464,6 +458,8 @@ export function useInfoPanelActions(deps: {
     scrapePreferLatest,
     scrapeQueryHint,
     onScrapeApplied,
+    avBusy,
+    recognizeAvMetadata,
     timelineBusy,
     mapBusy,
     toggleTimeline,

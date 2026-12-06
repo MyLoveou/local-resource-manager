@@ -12,7 +12,7 @@ export const useSectionVisibilityStore = defineStore(
   'sectionVisibility',
   () => {
     /** 被用户关闭的资源类型（ResourceType，只存类型名；默认隐藏尚未打磨的类型） */
-    const hiddenTypes = ref<string[]>(['av', 'comic', 'game', 'model'])
+    const hiddenTypes = ref<string[]>(['av', 'game', 'model'])
 
     const hiddenSections = computed(() => hiddenTypes.value.map((type) => `/library/${type}`))
 
@@ -47,7 +47,7 @@ export const useSectionVisibilityStore = defineStore(
     )
 
     function reset(): void {
-      hiddenTypes.value = ['av', 'comic', 'game', 'model']
+      hiddenTypes.value = ['av', 'game', 'model']
     }
 
     return {

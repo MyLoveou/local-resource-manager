@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from app.library.application.raw_preview import extract_embedded_jpeg, is_raw_extension
 from app.shared.image_support import register_optional_image_decoders
 from app.shared.log import logger
 
@@ -28,6 +29,8 @@ def write_preview(source: Path, dest: Path) -> Path | None:
         tmp.replace(dest)
         return dest
     except Exception as exc:  # noqa: BLE001 - preview failure must not break import
-        logger.warning("预览图生成失败 %s: %s", source, exc)
         tmp.unlink(missing_ok=True)
+        if is_raw_extension(source.suffix):
+            return extract_embedded_jpeg(source, dest)
+        logger.warning("预览图生成失败 %s: %s", source, exc)
         return None

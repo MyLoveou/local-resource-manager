@@ -8,6 +8,7 @@ import sqlite3
 from pathlib import Path
 
 from app.shared.config import settings
+from app.shared.secret_box import open_blob
 from app.settings.domain.constants import KEY_BANGUMI, KEY_MIKAN, KEY_TMDB
 
 DEFAULT_MIKAN = "https://mikanani.kas.pub"
@@ -94,5 +95,8 @@ def _ensure_loaded() -> None:
         except json.JSONDecodeError:
             data = {}
         if isinstance(data, dict):
+            fields = (KEY_TMDB, KEY_BANGUMI, KEY_MIKAN)
+            if str(key) in fields:
+                data = open_blob(data, Path(settings.db_path), ("apiKey", "accessToken"))
             _cache[str(key)] = data
     _loaded = True

@@ -41,6 +41,7 @@ export interface SettingsView {
   }
   watch: {
     dirs: Record<string, string[]>
+    excludes: string[]
     envLocked: boolean
   }
   parse: {
@@ -48,6 +49,26 @@ export interface SettingsView {
     titleWithEp: boolean
     autoCollection: boolean
   }
+  network: NetworkSettings
+}
+
+export interface NetworkSettings {
+  mode: 'system' | 'manual' | 'off'
+  proxyUrl: string
+  noProxy: string
+  envLocked: boolean
+}
+
+export interface SettingsExport {
+  version: number
+  exportedAt: string
+  providers: Record<string, boolean>
+  channels: Record<string, ChannelSetting>
+  watchDirs: Record<string, string[]>
+  watchExcludes: string[]
+  parse: { rules: string[]; titleWithEp: boolean; autoCollection: boolean }
+  network: NetworkSettings
+  secrets: Record<string, string>
 }
 
 export interface ScrapeSettingsPatch {
@@ -195,9 +216,29 @@ export async function getRelocateStatus(): Promise<RelocateStatus> {
  */
 export async function patchWatchSettings(body: {
   dirs: Record<string, string[]>
+  excludes?: string[]
 }): Promise<SettingsView> {
   const { data } = await client.patch<SettingsView>('/settings/watch', body)
   return data
+}
+
+export async function patchNetworkSettings(body: {
+  mode?: NetworkSettings['mode']
+  proxyUrl?: string
+  noProxy?: string
+}): Promise<SettingsView> {
+  const { data } = await client.patch<SettingsView>('/settings/network', body)
+  return data
+}
+
+export async function exportSettings(): Promise<SettingsExport> {
+  const { data } = await client.get<SettingsExport>('/settings/export')
+  return data
+}
+
+export async function importSettings(body: Partial<SettingsExport>): Promise<SettingsView> {
+  const { data } = await client.post<SettingsView>('/settings/import', body)
+  return rememberChannels(data)
 }
 
 /**

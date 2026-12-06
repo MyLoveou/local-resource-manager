@@ -35,6 +35,14 @@
           <n-button size="small" quaternary @click="cleanRulesOpen = true">
             {{ t('novelRules' /* i18n: 清理规则 */) }}
           </n-button>
+          <n-button
+            v-if="viewMode === 'native' && book?.format === 'pdf'"
+            size="small"
+            quaternary
+            @click="pdfNotesOpen = !pdfNotesOpen"
+          >
+            {{ t('pdfAnnotations' /* i18n: PDF 批注 */) }}
+          </n-button>
           <n-button size="small" quaternary @click="toggleMode">
             {{
               mode === 'scroll'
@@ -89,6 +97,17 @@
         />
       </section>
 
+      <section
+        v-if="pdfNotesOpen && viewMode === 'native' && book?.format === 'pdf'"
+        class="reader__panel"
+      >
+        <NovelPdfAnnotations
+          :resource-id="book.resourceId"
+          :page="nativePage"
+          :open="pdfNotesOpen"
+        />
+      </section>
+
       <section v-if="searchOpen" class="reader__panel">
         <NovelReaderSearch
           v-model:query="query"
@@ -125,7 +144,7 @@
           :src="book.contentUrl"
           :format="book.format === 'pdf' ? 'pdf' : 'epub'"
           :initial-locator="initialLocator"
-          @progress="onNativeProgress"
+          @progress="handleNativeProgress"
         />
         <template v-else>
           <article
@@ -298,6 +317,7 @@ import { NButton, NInput, NModal, NSpin } from 'naive-ui'
 import { t } from '@/i18n'
 import NovelNativeViewer from '@/components/NovelNativeViewer/index.vue'
 import NovelParseRules from '@/components/NovelParseRules/index.vue'
+import NovelPdfAnnotations from '@/components/NovelPdfAnnotations/index.vue'
 import NovelReaderSearch from '@/components/NovelReaderSearch/index.vue'
 import NovelReaderSettings from '@/components/NovelReaderSettings/index.vue'
 import NovelRulesDrawer from '@/components/NovelRulesDrawer/index.vue'
@@ -397,6 +417,19 @@ onMounted(() => {
 
 function back(): void {
   void router.push('/library/novel')
+}
+
+const nativePage = ref(1)
+const pdfNotesOpen = ref(false)
+
+function handleNativeProgress(payload: {
+  locatorType: 'pdf' | 'epub'
+  locator: string
+  percent: number
+}): void {
+  const match = /^page:(\d+)$/.exec(payload.locator)
+  if (match) nativePage.value = Math.max(1, Number(match[1]))
+  onNativeProgress(payload)
 }
 </script>
 

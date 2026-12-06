@@ -2,7 +2,7 @@
  * 合集端点（infrastructure/http · 后端 /library/collections）
  */
 import client from './client'
-import type { Collection, Resource } from '@/domain'
+import type { Collection, CollectionRule, Resource } from '@/domain'
 
 export async function listCollections(): Promise<Collection[]> {
   const { data } = await client.get<{ items: Collection[] }>('/library/collections')
@@ -17,6 +17,7 @@ export async function getCollection(id: number): Promise<Collection> {
 export async function createCollection(body: {
   title: string
   description?: string
+  rule?: CollectionRule
 }): Promise<Collection> {
   const { data } = await client.post<Collection>('/library/collections', body)
   return data
@@ -91,6 +92,19 @@ export async function addResourceIds(
 
 export async function removeCollectionItem(id: number, resourceId: number): Promise<void> {
   await client.delete(`/library/collections/${id}/items/${resourceId}`)
+}
+
+/** 批量从合集移除（资源本身保留），按 200 分片，返回移除数量。 */
+export async function removeResourceIds(collectionId: number, ids: number[]): Promise<number> {
+  let removed = 0
+  for (let start = 0; start < ids.length; start += COLLECTION_ITEMS_BATCH_SIZE) {
+    const { data } = await client.delete<{ removed: number }>(
+      `/library/collections/${collectionId}/items/batch`,
+      { data: { resourceIds: ids.slice(start, start + COLLECTION_ITEMS_BATCH_SIZE) } },
+    )
+    removed += data.removed
+  }
+  return removed
 }
 
 export async function moveCollectionItem(

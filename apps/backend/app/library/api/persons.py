@@ -65,7 +65,13 @@ async def person_credits(
     if person is None:
         raise HTTPException(status_code=404, detail="person not found")
     stmt = (
-        select(ResourceRow.id, ResourceRow.title, ResourceRow.type, ResourcePersonRow.role)
+        select(
+            ResourceRow.id,
+            ResourceRow.title,
+            ResourceRow.type,
+            ResourcePersonRow.role,
+            ResourcePersonRow.character,
+        )
         .join(ResourcePersonRow, ResourcePersonRow.resource_id == ResourceRow.id)
         .where(
             ResourcePersonRow.person_id == person_id,
@@ -76,9 +82,15 @@ async def person_credits(
     stmt = apply_privacy(stmt)
     rows = (await session.execute(stmt)).all()
     groups: dict[str, list[dict]] = {}
-    for resource_id, title, type_, role in rows:
+    for resource_id, title, type_, role, character in rows:
         groups.setdefault(type_, []).append(
-            {"id": resource_id, "title": title, "type": type_, "role": role}
+            {
+                "id": resource_id,
+                "title": title,
+                "type": type_,
+                "role": role,
+                "character": character,
+            }
         )
     return {
         "id": person_id,

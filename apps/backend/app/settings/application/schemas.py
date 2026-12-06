@@ -1,5 +1,7 @@
 """设置 API DTO。"""
 
+from typing import Literal
+
 from app.shared.models import ApiModel, StrictApiModel
 
 
@@ -40,9 +42,19 @@ class ConsumeSettingsOut(ApiModel):
 
 
 class WatchSettingsOut(ApiModel):
-    """监视目录：资源类型 → 目录列表。"""
+    """监视目录：资源类型 → 目录列表；excludes 为相对路径 glob。"""
 
     dirs: dict[str, list[str]]
+    excludes: list[str] = []
+    env_locked: bool = False
+
+
+class NetworkSettingsOut(ApiModel):
+    """网络代理：system 跟随系统，manual 使用 proxy_url，off 直连。"""
+
+    mode: Literal["system", "manual", "off"] = "system"
+    proxy_url: str = ""
+    no_proxy: str = ""
     env_locked: bool = False
 
 
@@ -60,16 +72,49 @@ class SettingsView(ApiModel):
     consume: ConsumeSettingsOut
     watch: WatchSettingsOut
     parse: ParseRulesOut
+    network: NetworkSettingsOut
 
 
 class WatchSettingsPatch(StrictApiModel):
     dirs: dict[str, list[str]]
+    excludes: list[str] | None = None
+
+
+class NetworkSettingsPatch(StrictApiModel):
+    mode: Literal["system", "manual", "off"] | None = None
+    proxy_url: str | None = None
+    no_proxy: str | None = None
 
 
 class ParseRulesPatch(StrictApiModel):
     rules: list[str] | None = None
     title_with_ep: bool | None = None
     auto_collection: bool | None = None
+
+
+class SettingsExport(ApiModel):
+    """可导入导出的设置快照；secrets 为用户主动导出的凭证。"""
+
+    version: Literal[1] = 1
+    exported_at: str
+    providers: dict[str, bool] = {}
+    channels: dict[str, ChannelSetting] = {}
+    watch_dirs: dict[str, list[str]] = {}
+    watch_excludes: list[str] = []
+    parse: ParseRulesOut
+    network: NetworkSettingsOut
+    secrets: dict[str, str] = {}
+
+
+class SettingsImport(StrictApiModel):
+    version: int = 1
+    providers: dict[str, bool] | None = None
+    channels: dict[str, ChannelSetting] | None = None
+    watch_dirs: dict[str, list[str]] | None = None
+    watch_excludes: list[str] | None = None
+    parse: ParseRulesPatch | None = None
+    network: NetworkSettingsPatch | None = None
+    secrets: dict[str, str] | None = None
 
 
 class ConsumeSettingsPatch(StrictApiModel):

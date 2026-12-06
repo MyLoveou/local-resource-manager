@@ -51,6 +51,7 @@ export {
   getResource,
   invalidateResourceCache,
   patchResource,
+  parseAvResource,
   postResourceCover,
   postResourceSubtitle,
   postResourceTodo,
@@ -63,11 +64,30 @@ export {
 } from './resources'
 export { createImport, getImportJob } from './imports'
 export {
+  getGameConfig,
+  putGameConfig,
+  listGameSaves,
+  backupGameSaves,
+  launchGame,
+  type GameConfig,
+  type GameConfigInput,
+  type GameLaunch,
+  type GameSaveBackup,
+  type GameSaveBackupList,
+  type GameLaunchResult,
+} from './gameSaves'
+export {
   getPlaybackProgress,
   putPlaybackProgress,
   clearPlaybackProgress,
   getResumeList,
 } from './progress'
+export {
+  listPdfAnnotations,
+  createPdfAnnotation,
+  deletePdfAnnotation,
+  type PdfAnnotation,
+} from './novels'
 export {
   getSuggestionGroups,
   getSuggestionSummary,
@@ -97,7 +117,15 @@ export type {
   ResourceBatchResult,
 } from './resources'
 export type { ImportCreate, ImportJob, ImportJobCreated, ImportSourceKind } from './imports'
-export { getSettings, patchScrapeSettings, backupLibrary, prepareRestore } from './settings'
+export {
+  getSettings,
+  patchScrapeSettings,
+  backupLibrary,
+  prepareRestore,
+  patchNetworkSettings,
+  exportSettings,
+  importSettings,
+} from './settings'
 export {
   getPrivacyState,
   setPrivacyPassword,

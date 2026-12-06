@@ -16,6 +16,7 @@ from typing import Awaitable, Callable
 
 from app.library.application.import_service import ImportService
 from app.library.application.import_rules import load_rules
+from app.library.application.ingest.excludes import is_excluded
 from app.library.application.ingest.fingerprint import hash_file
 from app.shared.maintenance import background_write
 from app.library.application.importers import importer_for
@@ -43,7 +44,7 @@ def _walk_files(root: Path, exts: frozenset[str]) -> list[str]:
     result: list[str] = []
     for p in root.rglob("*"):
         try:
-            if p.is_file() and p.suffix.lower() in exts:
+            if p.is_file() and p.suffix.lower() in exts and not is_excluded(p, root):
                 result.append(str(p))
         except OSError:
             continue
@@ -257,6 +258,8 @@ class WatchBridge:
     def _on_event(self, event: FileEvent, type_: ResourceType) -> None:
         """worker 线程回调：只投递，不碰 DB。"""
         if self._loop is None:
+            return
+        if is_excluded(Path(event.path)):
             return
         self._loop.call_soon_threadsafe(self._queue.put_nowait, (event, type_))
 

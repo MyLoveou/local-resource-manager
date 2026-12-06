@@ -177,6 +177,32 @@ class SeasonTargetTests(unittest.IsolatedAsyncioTestCase):
             first = await resources.get_season(created.id, 1)
             self.assertIn("Own Season One", first.catalog_json or "")
 
+    async def test_season_apply_merges_existing_catalog(self) -> None:
+        async with self.factory() as session:
+            created = await self._anime(session)
+            resources = ResourceRepository(session)
+            second = await resources.get_season(created.id, 2)
+            own = WorkCatalog(name_cn="保留的中文名", infobox=[{"key": "话数", "value": "24"}])
+            await session.execute(
+                text("UPDATE seasons SET catalog_json = :c WHERE id = :id"),
+                {"c": own.model_dump_json(), "id": second.id},
+            )
+            await session.commit()
+            session.expire_all()
+            await apply_scrape_detail(
+                resources,
+                created,
+                self.fake.payload,
+                apply_cover=False,
+                apply_tags=False,
+                season=2,
+            )
+            session.expire_all()
+            merged = await resources.get_season(created.id, 2)
+            self.assertIn("Season Two", merged.catalog_json or "")
+            self.assertIn("保留的中文名", merged.catalog_json or "")
+            self.assertIn("话数", merged.catalog_json or "")
+
     async def test_resource_payload_exposes_season_catalog(self) -> None:
         async with self.factory() as session:
             created = await self._anime(session)

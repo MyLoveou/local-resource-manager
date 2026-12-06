@@ -273,6 +273,76 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{rid}/comic/bookmarks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Comic Bookmarks */
+    get: operations['list_comic_bookmarks_library_resources__rid__comic_bookmarks_get']
+    put?: never
+    /** Upsert Comic Bookmark */
+    post: operations['upsert_comic_bookmark_library_resources__rid__comic_bookmarks_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/comic/chapters': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Comic Chapters */
+    get: operations['list_comic_chapters_library_resources__rid__comic_chapters_get']
+    put?: never
+    /** Create Comic Chapter */
+    post: operations['create_comic_chapter_library_resources__rid__comic_chapters_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/comic/chapters/{chapter_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Comic Chapter */
+    delete: operations['delete_comic_chapter_library_resources__rid__comic_chapters__chapter_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/comic/bookmarks/{bookmark_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Comic Bookmark */
+    delete: operations['delete_comic_bookmark_library_resources__rid__comic_bookmarks__bookmark_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/resources/{rid}/novel/annotations': {
     parameters: {
       query?: never
@@ -307,6 +377,41 @@ export interface paths {
     head?: never
     /** Update Annotation */
     patch: operations['update_annotation_library_resources__rid__novel_annotations__aid__patch']
+    trace?: never
+  }
+  '/library/resources/{rid}/pdf-annotations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Pdf Annotations */
+    get: operations['list_pdf_annotations_library_resources__rid__pdf_annotations_get']
+    put?: never
+    /** Create Pdf Annotation */
+    post: operations['create_pdf_annotation_library_resources__rid__pdf_annotations_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/pdf-annotations/{annotation_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Pdf Annotation */
+    delete: operations['delete_pdf_annotation_library_resources__rid__pdf_annotations__annotation_id__delete']
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   '/library/library/novel/ocr/engine': {
@@ -589,6 +694,26 @@ export interface paths {
      * @description 将本机字幕复制进包内，按原始视频名改名。
      */
     post: operations['add_subtitle_library_resources__resource_id__subtitles_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/av-metadata': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Parse Av Metadata
+     * @description 从标题/文件名识别 AV 番号，补齐发行日期与片商（本地兜底）。
+     */
+    post: operations['parse_av_metadata_library_resources__resource_id__av_metadata_post']
     delete?: never
     options?: never
     head?: never
@@ -950,7 +1075,11 @@ export interface paths {
     put?: never
     /** Add Collection Items */
     post: operations['add_collection_items_library_collections__collection_id__items_batch_post']
-    delete?: never
+    /**
+     * Remove Collection Items
+     * @description 从合集批量移除资源（资源本身保留）。
+     */
+    delete: operations['remove_collection_items_library_collections__collection_id__items_batch_delete']
     options?: never
     head?: never
     patch?: never
@@ -1060,6 +1189,41 @@ export interface paths {
     /** Game Launches */
     get: operations['game_launches_library_games_recent_launches_get']
     put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/tree': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Work Directory Tree */
+    get: operations['work_directory_tree_library_resources__resource_id__tree_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/work-config': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Work Config */
+    get: operations['get_work_config_library_resources__resource_id__work_config_get']
+    /** Put Work Config */
+    put: operations['put_work_config_library_resources__resource_id__work_config_put']
     post?: never
     delete?: never
     options?: never
@@ -2308,6 +2472,75 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{resource_id}/game-config': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Game Config */
+    get: operations['get_game_config_library_resources__resource_id__game_config_get']
+    /** Put Game Config */
+    put: operations['put_game_config_library_resources__resource_id__game_config_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-config/launch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Launch Game */
+    post: operations['launch_game_library_resources__resource_id__game_config_launch_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-saves': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Game Saves */
+    get: operations['list_game_saves_library_resources__resource_id__game_saves_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-saves/backup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Backup Game Saves */
+    post: operations['backup_game_saves_library_resources__resource_id__game_saves_backup_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/tasks': {
     parameters: {
       query?: never
@@ -3514,6 +3747,57 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/settings/network': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch Network Settings */
+    patch: operations['patch_network_settings_settings_network_patch']
+    trace?: never
+  }
+  '/settings/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Export Settings File */
+    get: operations['export_settings_file_settings_export_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings/import': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Import Settings File */
+    post: operations['import_settings_file_settings_import_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/settings/watch': {
     parameters: {
       query?: never
@@ -4623,6 +4907,10 @@ export interface components {
       title: string
       /** Description */
       description?: string | null
+      /** Rule */
+      rule?: {
+        [key: string]: unknown
+      } | null
       /**
        * Membercount
        * @default 0
@@ -4688,6 +4976,7 @@ export interface components {
       title: string
       /** Description */
       description?: string | null
+      rule?: components['schemas']['CollectionRule'] | null
     }
     /** CollectionExportRequest */
     CollectionExportRequest: {
@@ -4724,6 +5013,7 @@ export interface components {
       title: string
       /** Description */
       description?: string | null
+      rule?: components['schemas']['CollectionRule'] | null
       /**
        * Membercount
        * @default 0
@@ -4742,6 +5032,72 @@ export interface components {
       title?: string | null
       /** Description */
       description?: string | null
+    }
+    /** CollectionRemoveItemsResult */
+    CollectionRemoveItemsResult: {
+      /** Removed */
+      removed: number
+    }
+    /**
+     * CollectionRule
+     * @description 智能合集的保存查询；空规则表示普通手动合集。
+     */
+    CollectionRule: {
+      /** Q */
+      q?: string | null
+      type?: components['schemas']['ResourceType'] | null
+      /** Tagids */
+      tagIds?: number[]
+      /** Categoryids */
+      categoryIds?: number[]
+      /**
+       * Sort
+       * @default createdAt
+       * @enum {string}
+       */
+      sort: 'createdAt' | 'title' | 'updatedAt'
+    }
+    /** ComicBookmarkIn */
+    ComicBookmarkIn: {
+      /** Page */
+      page: number
+      /** Note */
+      note?: string | null
+    }
+    /** ComicBookmarkOut */
+    ComicBookmarkOut: {
+      /** Id */
+      id: number
+      /** Page */
+      page: number
+      /** Note */
+      note?: string | null
+      /** Createdat */
+      createdAt?: string | null
+    }
+    /** ComicChapterIn */
+    ComicChapterIn: {
+      /** Title */
+      title: string
+      /** Startpage */
+      startPage: number
+      /** Endpage */
+      endPage: number
+      /** Volume */
+      volume?: number | null
+    }
+    /** ComicChapterOut */
+    ComicChapterOut: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Startpage */
+      startPage: number
+      /** Endpage */
+      endPage: number
+      /** Volume */
+      volume?: number | null
     }
     /** ComicProgressIn */
     ComicProgressIn: {
@@ -5000,6 +5356,64 @@ export interface components {
       /** Resourceids */
       resourceIds?: number[]
     }
+    /** GameConfigIn */
+    GameConfigIn: {
+      /** Savepaths */
+      savePaths?: string[]
+      /**
+       * Launchargs
+       * @default
+       */
+      launchArgs: string
+      /**
+       * Workingdirectory
+       * @default
+       */
+      workingDirectory: string
+      /** Launches */
+      launches?: components['schemas']['GameLaunch'][]
+    }
+    /** GameConfigOut */
+    GameConfigOut: {
+      /** Resourceid */
+      resourceId: number
+      /** Savepaths */
+      savePaths?: string[]
+      /**
+       * Launchargs
+       * @default
+       */
+      launchArgs: string
+      /**
+       * Workingdirectory
+       * @default
+       */
+      workingDirectory: string
+      /** Launches */
+      launches?: components['schemas']['GameLaunch'][]
+    }
+    /** GameLaunch */
+    GameLaunch: {
+      /**
+       * Label
+       * @default
+       */
+      label: string
+      /** Path */
+      path: string
+      /**
+       * Args
+       * @default
+       */
+      args: string
+    }
+    /** GameLaunchResult */
+    GameLaunchResult: {
+      /** Pid */
+      pid: number
+      /** Path */
+      path: string
+    }
     /** GameLaunchSummary */
     GameLaunchSummary: {
       /** Id */
@@ -5010,6 +5424,24 @@ export interface components {
       lastLaunch: string
       /** Launchcount */
       launchCount: number
+    }
+    /** GameSaveBackupList */
+    GameSaveBackupList: {
+      /** Directory */
+      directory: string
+      /** Items */
+      items?: components['schemas']['GameSaveBackupOut'][]
+    }
+    /** GameSaveBackupOut */
+    GameSaveBackupOut: {
+      /** Name */
+      name: string
+      /** Path */
+      path: string
+      /** Size */
+      size: number
+      /** Createdat */
+      createdAt: string
     }
     /** GameSessionOut */
     GameSessionOut: {
@@ -5389,6 +5821,42 @@ export interface components {
        */
       source: string
     }
+    /**
+     * NetworkSettingsOut
+     * @description 网络代理：system 跟随系统，manual 使用 proxy_url，off 直连。
+     */
+    NetworkSettingsOut: {
+      /**
+       * Mode
+       * @default system
+       * @enum {string}
+       */
+      mode: 'system' | 'manual' | 'off'
+      /**
+       * Proxyurl
+       * @default
+       */
+      proxyUrl: string
+      /**
+       * Noproxy
+       * @default
+       */
+      noProxy: string
+      /**
+       * Envlocked
+       * @default false
+       */
+      envLocked: boolean
+    }
+    /** NetworkSettingsPatch */
+    NetworkSettingsPatch: {
+      /** Mode */
+      mode?: ('system' | 'manual' | 'off') | null
+      /** Proxyurl */
+      proxyUrl?: string | null
+      /** Noproxy */
+      noProxy?: string | null
+    }
     /** NewEpisode */
     NewEpisode: {
       /** Path */
@@ -5631,6 +6099,27 @@ export interface components {
       /** Opened */
       opened: boolean
     }
+    /**
+     * ParseRulesOut
+     * @description 视频文件名解析规则（每行一条正则，命名组 title/author/bv/ep/date）。
+     */
+    ParseRulesOut: {
+      /**
+       * Rules
+       * @default []
+       */
+      rules: string[]
+      /**
+       * Titlewithep
+       * @default false
+       */
+      titleWithEp: boolean
+      /**
+       * Autocollection
+       * @default false
+       */
+      autoCollection: boolean
+    }
     /** ParseRulesPatch */
     ParseRulesPatch: {
       /** Rules */
@@ -5639,6 +6128,24 @@ export interface components {
       titleWithEp?: boolean | null
       /** Autocollection */
       autoCollection?: boolean | null
+    }
+    /** PdfAnnotationIn */
+    PdfAnnotationIn: {
+      /** Page */
+      page: number
+      /** Note */
+      note: string
+    }
+    /** PdfAnnotationOut */
+    PdfAnnotationOut: {
+      /** Id */
+      id: number
+      /** Page */
+      page: number
+      /** Note */
+      note: string
+      /** Createdat */
+      createdAt?: string | null
     }
     /** Person */
     Person: {
@@ -5672,6 +6179,8 @@ export interface components {
       name: string
       /** Role */
       role?: string | null
+      /** Character */
+      character?: string | null
     }
     /** PersonCreate */
     PersonCreate: {
@@ -5722,11 +6231,13 @@ export interface components {
     }
     /**
      * PersonRoleUpdate
-     * @description 设置该资源下某人的角色；空串/null 表示清除。
+     * @description 设置该资源下某人的角色/角色名；空串/null 表示清除，未传字段保持不变。
      */
     PersonRoleUpdate: {
       /** Role */
       role?: string | null
+      /** Character */
+      character?: string | null
     }
     /** PhotoBackfillResult */
     PhotoBackfillResult: {
@@ -6209,6 +6720,12 @@ export interface components {
       fps?: number | null
       /** Bitrate */
       bitrate?: number | null
+      /** Audiocodec */
+      audioCodec?: string | null
+      /** Audiochannels */
+      audioChannels?: number | null
+      /** Audiolanguage */
+      audioLanguage?: string | null
       /** Exiftakenat */
       exifTakenAt?: string | null
       /** Exiflat */
@@ -6769,6 +7286,83 @@ export interface components {
       episodes?: components['schemas']['SeriesEpisode'][]
     }
     /**
+     * SettingsExport
+     * @description 可导入导出的设置快照；secrets 为用户主动导出的凭证。
+     */
+    SettingsExport: {
+      /**
+       * Version
+       * @default 1
+       * @constant
+       */
+      version: 1
+      /** Exportedat */
+      exportedAt: string
+      /**
+       * Providers
+       * @default {}
+       */
+      providers: {
+        [key: string]: boolean
+      }
+      /**
+       * Channels
+       * @default {}
+       */
+      channels: {
+        [key: string]: components['schemas']['ChannelSetting']
+      }
+      /**
+       * Watchdirs
+       * @default {}
+       */
+      watchDirs: {
+        [key: string]: string[]
+      }
+      /**
+       * Watchexcludes
+       * @default []
+       */
+      watchExcludes: string[]
+      parse: components['schemas']['ParseRulesOut']
+      network: components['schemas']['NetworkSettingsOut']
+      /**
+       * Secrets
+       * @default {}
+       */
+      secrets: {
+        [key: string]: string
+      }
+    }
+    /** SettingsImport */
+    SettingsImport: {
+      /**
+       * Version
+       * @default 1
+       */
+      version: number
+      /** Providers */
+      providers?: {
+        [key: string]: boolean
+      } | null
+      /** Channels */
+      channels?: {
+        [key: string]: components['schemas']['ChannelSetting']
+      } | null
+      /** Watchdirs */
+      watchDirs?: {
+        [key: string]: string[]
+      } | null
+      /** Watchexcludes */
+      watchExcludes?: string[] | null
+      parse?: components['schemas']['ParseRulesPatch'] | null
+      network?: components['schemas']['NetworkSettingsPatch'] | null
+      /** Secrets */
+      secrets?: {
+        [key: string]: string
+      } | null
+    }
+    /**
      * SourceKind
      * @description 导入来源：文件或多文件 / 一次选目录。
      * @enum {string}
@@ -7181,6 +7775,8 @@ export interface components {
       dirs: {
         [key: string]: string[]
       }
+      /** Excludes */
+      excludes?: string[] | null
     }
     /** Work */
     Work: {
@@ -7227,6 +7823,54 @@ export interface components {
       /** Sourceid */
       sourceId?: string | null
     }
+    /** WorkConfigIn */
+    WorkConfigIn: {
+      /**
+       * Status
+       * @default active
+       */
+      status: string
+      /**
+       * Priority
+       * @default medium
+       */
+      priority: string
+      /**
+       * Notes
+       * @default
+       */
+      notes: string
+      /**
+       * Lastpath
+       * @default
+       */
+      lastPath: string
+    }
+    /** WorkConfigOut */
+    WorkConfigOut: {
+      /** Resourceid */
+      resourceId: number
+      /**
+       * Status
+       * @default active
+       */
+      status: string
+      /**
+       * Priority
+       * @default medium
+       */
+      priority: string
+      /**
+       * Notes
+       * @default
+       */
+      notes: string
+      /**
+       * Lastpath
+       * @default
+       */
+      lastPath: string
+    }
     /** WorkDirectoryCreate */
     WorkDirectoryCreate: {
       /** Path */
@@ -7249,6 +7893,33 @@ export interface components {
        * @default
        */
       content: string
+    }
+    /** WorkTreeEntry */
+    WorkTreeEntry: {
+      /** Name */
+      name: string
+      /** Path */
+      path: string
+      /** Isdir */
+      isDir: boolean
+      /** Size */
+      size?: number | null
+      /** Modified */
+      modified?: string | null
+      /** Children */
+      children?: components['schemas']['WorkTreeEntry'][]
+    }
+    /** WorkTreeOut */
+    WorkTreeOut: {
+      /** Root */
+      root: string
+      /** Entries */
+      entries?: components['schemas']['WorkTreeEntry'][]
+      /**
+       * Truncated
+       * @default false
+       */
+      truncated: boolean
     }
   }
   responses: never
@@ -7793,6 +8464,198 @@ export interface operations {
       }
     }
   }
+  list_comic_bookmarks_library_resources__rid__comic_bookmarks_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComicBookmarkOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  upsert_comic_bookmark_library_resources__rid__comic_bookmarks_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ComicBookmarkIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComicBookmarkOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_comic_chapters_library_resources__rid__comic_chapters_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComicChapterOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_comic_chapter_library_resources__rid__comic_chapters_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ComicChapterIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComicChapterOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_comic_chapter_library_resources__rid__comic_chapters__chapter_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        chapter_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_comic_bookmark_library_resources__rid__comic_bookmarks__bookmark_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        bookmark_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_annotations_library_resources__rid__novel_annotations_get: {
     parameters: {
       query?: never
@@ -7913,6 +8776,102 @@ export interface operations {
         content: {
           'application/json': components['schemas']['AnnotationOut']
         }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_pdf_annotations_library_resources__rid__pdf_annotations_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PdfAnnotationOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_pdf_annotation_library_resources__rid__pdf_annotations_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PdfAnnotationIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PdfAnnotationOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_pdf_annotation_library_resources__rid__pdf_annotations__annotation_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        annotation_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Validation Error */
       422: {
@@ -8157,6 +9116,19 @@ export interface operations {
         sort?: components['schemas']['ResourceSortField']
         order?: 'asc' | 'desc'
         private?: boolean
+        codec?: string | null
+        audioCodec?: string | null
+        audioLanguage?: string | null
+        minWidth?: number | null
+        maxWidth?: number | null
+        minHeight?: number | null
+        maxHeight?: number | null
+        minDuration?: number | null
+        maxDuration?: number | null
+        minBitrate?: number | null
+        maxBitrate?: number | null
+        minFps?: number | null
+        maxFps?: number | null
       }
       header?: never
       path?: never
@@ -8490,6 +9462,37 @@ export interface operations {
         'application/json': components['schemas']['SubtitleAdd']
       }
     }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  parse_av_metadata_library_resources__resource_id__av_metadata_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
     responses: {
       /** @description Successful Response */
       200: {
@@ -9350,6 +10353,41 @@ export interface operations {
       }
     }
   }
+  remove_collection_items_library_collections__collection_id__items_batch_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionAddItems']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionRemoveItemsResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   remove_collection_item_library_collections__collection_id__items__resource_id__delete: {
     parameters: {
       query?: never
@@ -9518,6 +10556,103 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['GameLaunchSummary'][]
+        }
+      }
+    }
+  }
+  work_directory_tree_library_resources__resource_id__tree_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkTreeOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_work_config_library_resources__resource_id__work_config_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkConfigOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_work_config_library_resources__resource_id__work_config_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkConfigIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkConfigOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
         }
       }
     }
@@ -12671,6 +13806,165 @@ export interface operations {
       }
     }
   }
+  get_game_config_library_resources__resource_id__game_config_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameConfigOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_game_config_library_resources__resource_id__game_config_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GameConfigIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameConfigOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  launch_game_library_resources__resource_id__game_config_launch_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameLaunchResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_game_saves_library_resources__resource_id__game_saves_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameSaveBackupList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  backup_game_saves_library_resources__resource_id__game_saves_backup_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameSaveBackupOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_tasks_tasks_get: {
     parameters: {
       query?: {
@@ -15039,6 +16333,94 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_network_settings_settings_network_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NetworkSettingsPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  export_settings_file_settings_export_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SettingsExport']
+        }
+      }
+    }
+  }
+  import_settings_file_settings_import_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SettingsImport']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
       }
       /** @description Validation Error */
       422: {
