@@ -57,7 +57,7 @@ class ParseTests(unittest.TestCase):
     def test_prompt_lists_every_file(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
+        root = Path(tmp.name).resolve()
         videos = _videos(root)
         prompt = build_prompt(videos)
         self.assertIn("1: ", prompt)
@@ -69,7 +69,7 @@ class BuildPlanTests(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name).resolve()
         self.videos = _videos(self.root, main_count=3, ova_count=2)
 
     def _extras(self) -> set[str]:
@@ -101,7 +101,7 @@ class PlanWithAITests(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name).resolve()
         self.videos = _videos(self.root, main_count=3, ova_count=2)
 
     async def test_uses_model_indices(self) -> None:
@@ -154,7 +154,7 @@ class CleanTitlesTests(unittest.IsolatedAsyncioTestCase):
     async def test_titles_are_used(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
+        root = Path(tmp.name).resolve()
         videos = _videos(root, main_count=2, ova_count=2)
         extras = [path for path in videos if "Megami" in path.name]
         fake = _Fake("1|女神篇 第一话\n2|女神篇 第二话")
@@ -165,7 +165,7 @@ class CleanTitlesTests(unittest.IsolatedAsyncioTestCase):
     async def test_failure_returns_empty(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
+        root = Path(tmp.name).resolve()
         extras = [path for path in _videos(root) if "Megami" in path.name]
         self.assertEqual(await clean_titles(_Fake("不知道"), extras), {})
 
@@ -174,7 +174,7 @@ class PlanUsesAITitlesTests(unittest.IsolatedAsyncioTestCase):
     async def test_extra_title_comes_from_model(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
+        root = Path(tmp.name).resolve()
         videos = _videos(root, main_count=2, ova_count=2)
         fake = _Fake(["3,4", "1|女神篇 上\n2|女神篇 下"])
         plan = await plan_with_ai(root, videos, complete=fake)
@@ -189,7 +189,7 @@ class TitleDegradeTests(unittest.IsolatedAsyncioTestCase):
     async def test_duplicate_titles_fall_back(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
+        root = Path(tmp.name).resolve()
         videos = _videos(root, main_count=2, ova_count=2)
         fake = _Fake(["3,4", "1|同一名字\n2|同一名字"])
         plan = await plan_with_ai(root, videos, complete=fake)

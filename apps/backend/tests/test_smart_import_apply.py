@@ -20,7 +20,7 @@ from app.shared.db.migrations import migrate
 class SmartImportApplyTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.db_path = Path(self._tmp.name) / "t.db"
+        self.db_path = Path(self._tmp.name).resolve() / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         migrate(conn)

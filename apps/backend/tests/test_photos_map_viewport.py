@@ -29,7 +29,7 @@ VIEWPORT = {"min_lat": 30.0, "max_lat": 32.0, "min_lng": 120.0, "max_lng": 122.0
 class PhotoMapViewportTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row

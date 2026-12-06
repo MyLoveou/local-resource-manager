@@ -39,7 +39,11 @@ a = Analysis(
         (
             str(BACKEND / "app" / "shared" / "db" / "migrations"),
             "app/shared/db/migrations",
-        )
+        ),
+        (
+            str(BACKEND / "app" / "prompts" / "data"),
+            "app/prompts/data",
+        ),
     ],
     hiddenimports=hiddenimports + [
         # uvicorn 动态导入的 loop/protocol/lifespan 实现

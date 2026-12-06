@@ -66,3 +66,10 @@
 - 仓库根 `.gitattributes` 固定 `* text=auto eol=lf`；脚本类 `*.ps1/*.bat/*.cmd` 用 CRLF，二进制文件标记 binary。
 - Windows CI（GitHub Actions）默认 `core.autocrlf=true`，checkout 会把 LF 转成 CRLF，导致 Prettier `Delete ␍` 全量失败；workflow 在 checkout 后增加「Normalize line endings」步骤（`core.autocrlf=false` + `git checkout-index -a -f`）。
 - 本地提交前跑 `pnpm --filter desktop format:check` 不能替代 CI 检查；发布流水线必须保留 lint 作为门禁。
+
+## CI 预检
+
+- 推 tag 前跑 `pnpm preflight:ci`：检查 index 是否有 CRLF、`app/prompts/data` 是否被 git 跟踪、`backend.spec` 是否打包提示词数据，并用 `subst` 盘符模拟 runner 的短路径跑 6 个路径敏感测试。
+- 打包数据必须入库：`apps/backend/app/prompts/data/*.json` 由 `.gitignore` 的 `!` 例外保留，CI checkout 才有种子数据；新增运行时数据目录时同步 `backend.spec` 的 `datas`。
+- 发版前先在 GitHub Actions 手动触发 `Release Windows`（`workflow_dispatch`，不建 tag）做 dry-run；只有手动运行通过后才打 tag 走正式发布。`workflow_dispatch` 不会执行 `Publish GitHub Release`，因为该步骤只对 `refs/tags/v*` 生效。
+

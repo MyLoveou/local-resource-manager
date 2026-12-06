@@ -24,7 +24,7 @@ _PNG = bytes.fromhex(
 class HealthFixTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self._tmpdir.name)
+        self.root = Path(self._tmpdir.name).resolve()
         self._previous_db = settings.db_path
         self._previous_token = settings.token
         settings.db_path = self.root / "health.db"

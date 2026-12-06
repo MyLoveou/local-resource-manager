@@ -25,7 +25,7 @@ class DiscoverTests(unittest.TestCase):
     def _root(self) -> Path:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        return Path(tmp.name)
+        return Path(tmp.name).resolve()
 
     def test_finds_subtitle_next_to_video(self) -> None:
         root = self._root()
@@ -118,7 +118,7 @@ class MigrationTests(unittest.TestCase):
     def test_0033_applies_and_cascades(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        conn = sqlite3.connect(Path(tmp.name) / "t.db")
+        conn = sqlite3.connect(Path(tmp.name).resolve() / "t.db")
         conn.row_factory = sqlite3.Row
         migrate(conn)
         conn.execute("PRAGMA foreign_keys=ON")

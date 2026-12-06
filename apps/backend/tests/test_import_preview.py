@@ -29,7 +29,7 @@ class CollectTests(unittest.TestCase):
     def test_only_video_files(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
+        root = Path(tmp.name).resolve()
         (root / "a.mkv").write_bytes(b"")
         (root / "b.mp4").write_bytes(b"")
         (root / "c.txt").write_bytes(b"")
@@ -79,7 +79,7 @@ class ConfirmedPlanTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        db = Path(tmp.name) / 'test.db'
+        db = Path(tmp.name).resolve() / 'test.db'
         with sqlite3.connect(db) as conn:
             conn.row_factory = sqlite3.Row
             migrate(conn)
@@ -87,7 +87,7 @@ class ConfirmedPlanTests(unittest.IsolatedAsyncioTestCase):
         engine = create_async_engine(f'sqlite+aiosqlite:///{db.as_posix()}')
         self.addAsyncCleanup(engine.dispose)
         self.factory = async_sessionmaker(engine, expire_on_commit=False)
-        self.root = Path(tmp.name) / 'series'
+        self.root = Path(tmp.name).resolve() / 'series'
         self.root.mkdir()
         self.episode = self.root / 'S01E01.mkv'
         self.episode.write_bytes(b'first episode')

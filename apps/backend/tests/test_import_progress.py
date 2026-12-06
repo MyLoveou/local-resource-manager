@@ -86,7 +86,7 @@ class CopyProgressTests(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name).resolve()
 
     def test_chunks_are_reported_and_content_matches(self) -> None:
         src = self.root / "src.bin"

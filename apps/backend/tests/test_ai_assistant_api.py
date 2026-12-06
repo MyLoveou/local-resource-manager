@@ -53,7 +53,7 @@ class AssistantApiHttpTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        db_path = Path(self._tmp.name) / "assistant.db"
+        db_path = Path(self._tmp.name).resolve() / "assistant.db"
         connection = sqlite3.connect(db_path)
         connection.row_factory = sqlite3.Row
         try:

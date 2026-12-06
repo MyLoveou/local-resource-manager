@@ -26,7 +26,7 @@ class ListTracksTests(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.video = Path(tmp.name) / "v.mkv"
+        self.video = Path(tmp.name).resolve() / "v.mkv"
         self.video.write_bytes(b"x")
 
     def _run(self, payload: dict, returncode: int = 0):
@@ -70,7 +70,7 @@ class RemuxTests(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.base = Path(tmp.name)
+        self.base = Path(tmp.name).resolve()
         self.source = self.base / "v.mkv"
         self.source.write_bytes(b"x")
 

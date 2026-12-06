@@ -43,7 +43,7 @@ class ExtraTitleTests(unittest.TestCase):
 class _DbCase(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        path = Path(self._tmp.name) / "t.db"
+        path = Path(self._tmp.name).resolve() / "t.db"
         conn = sqlite3.connect(path)
         conn.row_factory = sqlite3.Row
         migrate(conn)

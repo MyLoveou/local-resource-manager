@@ -31,7 +31,7 @@ class PersonProfileTests(unittest.TestCase):
         self._tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self._previous_db = settings.db_path
         self._previous_token = settings.token
-        settings.db_path = Path(self._tmpdir.name) / "person_profiles.db"
+        settings.db_path = Path(self._tmpdir.name).resolve() / "person_profiles.db"
         settings.token = ""
         db_module._engine = None
         db_module._async_session_factory = None

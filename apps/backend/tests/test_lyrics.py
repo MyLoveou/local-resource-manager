@@ -67,7 +67,7 @@ def _write_flac(path: Path, key: str, value: str) -> None:
 class LyricsTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         db_path = self.root / 't.db'
         conn = sqlite3.connect(db_path)
         conn.row_factory = sqlite3.Row

@@ -17,7 +17,7 @@ class FlatMixedOvaTests(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name) / "[VCB-Studio] Kami nomi zo Shiru Sekai"
+        self.root = Path(tmp.name).resolve() / "[VCB-Studio] Kami nomi zo Shiru Sekai"
         self.root.mkdir()
         for number in range(1, 13):
             (self.root / MAIN.format(number)).write_bytes(b"")
@@ -52,7 +52,7 @@ class FlatSeasonSuffixTests(unittest.TestCase):
     def test_roman_season_stays_episodes(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name) / "show"
+        root = Path(tmp.name).resolve() / "show"
         root.mkdir()
         videos = []
         for number in range(1, 4):

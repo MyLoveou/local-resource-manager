@@ -63,7 +63,7 @@ class LibraryTests(unittest.TestCase):
 class SaveRepoTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        db_path = Path(self._tmp.name) / "t.db"
+        db_path = Path(self._tmp.name).resolve() / "t.db"
         conn = sqlite3.connect(db_path)
         conn.row_factory = sqlite3.Row
         migrate(conn)

@@ -75,7 +75,7 @@ class PhotoBurstsContractTests(unittest.TestCase):
 class PhotoBurstsApiTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -354,7 +354,7 @@ class PhotoBurstsHttpTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         db_path = self.root / "http.db"
         conn = sqlite3.connect(db_path)
         conn.row_factory = sqlite3.Row

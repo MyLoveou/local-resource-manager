@@ -20,7 +20,7 @@ class FranchiseApiTests(unittest.TestCase):
         self._tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self._previous_db = settings.db_path
         self._previous_token = settings.token
-        settings.db_path = Path(self._tmpdir.name) / "franchises.db"
+        settings.db_path = Path(self._tmpdir.name).resolve() / "franchises.db"
         settings.token = ""
         db_module._engine = None
         db_module._async_session_factory = None

@@ -63,7 +63,7 @@ def _make_source(root: Path) -> Path:
 class RelocateTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.source = _make_source(self.root)
         set_library_root(None)
 

@@ -28,7 +28,7 @@ class SubfolderOvaTests(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name) / "Kami nomi zo Shiru Sekai"
+        self.root = Path(tmp.name).resolve() / "Kami nomi zo Shiru Sekai"
         self.root.mkdir()
         self.videos = _build(self.root)
 
@@ -63,7 +63,7 @@ class SeasonDirTests(unittest.TestCase):
     def test_season_directory_stays_episodes(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name) / "Show"
+        root = Path(tmp.name).resolve() / "Show"
         (root / "Season 01").mkdir(parents=True)
         (root / "Season 02").mkdir(parents=True)
         videos = []

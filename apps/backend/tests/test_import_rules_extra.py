@@ -20,7 +20,7 @@ from app.shared.db.migrations import migrate
 class ExtraRulesTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -110,7 +110,7 @@ class PreviewIgnoredReasonTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        db = Path(tmp.name) / "test.db"
+        db = Path(tmp.name).resolve() / "test.db"
         with sqlite3.connect(db) as conn:
             conn.row_factory = sqlite3.Row
             migrate(conn)
@@ -120,7 +120,7 @@ class PreviewIgnoredReasonTests(unittest.IsolatedAsyncioTestCase):
         self.engine = engine
         self.addAsyncCleanup(engine.dispose)
         self.factory = async_sessionmaker(engine, expire_on_commit=False)
-        self.root = Path(tmp.name) / "series"
+        self.root = Path(tmp.name).resolve() / "series"
         self.root.mkdir()
         self.write("S01E01.mkv", b"episode one bytes")
         self.write("S01E02.mp4")

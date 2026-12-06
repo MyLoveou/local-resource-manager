@@ -31,7 +31,7 @@ class AuthTests(unittest.TestCase):
         # 自带临时库：不依赖本机是否已有开发库（CI 上曾经因此报 no such table: files）
         self._tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self._previous_db = settings.db_path
-        settings.db_path = Path(self._tmpdir.name) / "auth.db"
+        settings.db_path = Path(self._tmpdir.name).resolve() / "auth.db"
         db_module._engine = None
         db_module._async_session_factory = None
         conn = db_module.connect(settings.db_path)

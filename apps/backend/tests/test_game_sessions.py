@@ -20,7 +20,7 @@ from app.shared.db.migrations import migrate
 class GameSessionTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
-        self.db_path = Path(self.tmp.name) / "library.db"
+        self.db_path = Path(self.tmp.name).resolve() / "library.db"
         migrate_conn = sqlite3.connect(self.db_path)
         migrate_conn.row_factory = sqlite3.Row
         try:
@@ -42,7 +42,7 @@ class GameSessionTests(unittest.IsolatedAsyncioTestCase):
             db.add(
                 FileRow(
                     resource_id=resource.id,
-                    path=str(Path(self.tmp.name) / "game.exe"),
+                    path=str(Path(self.tmp.name).resolve() / "game.exe"),
                     role="launch",
                     format="exe",
                     created_at="2026-01-01T00:00:00+00:00",

@@ -39,7 +39,7 @@ class ImportRulesE2ETests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.tmp = Path(tmp.name)
+        self.tmp = Path(tmp.name).resolve()
         db = self.tmp / "test.db"
         with sqlite3.connect(db) as conn:
             conn.row_factory = sqlite3.Row
@@ -269,7 +269,7 @@ class ImportRulesFileImportE2ETests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.tmp = Path(tmp.name)
+        self.tmp = Path(tmp.name).resolve()
         db = self.tmp / "test.db"
         with sqlite3.connect(db) as conn:
             conn.row_factory = sqlite3.Row

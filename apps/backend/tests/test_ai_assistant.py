@@ -19,7 +19,7 @@ from app.shared.db.migrations import migrate
 class AssistantTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
-        self.db_path = Path(self.tmp.name) / "library.db"
+        self.db_path = Path(self.tmp.name).resolve() / "library.db"
         connection = sqlite3.connect(self.db_path)
         connection.row_factory = sqlite3.Row
         try:

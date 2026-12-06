@@ -20,7 +20,7 @@ class CoverTests(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name).resolve()
         self.video = self.root / "v.mkv"
         self.video.write_bytes(b"video")
         self.output = self.root / "covers" / "ep.jpg"
@@ -53,7 +53,7 @@ class SubtitleRepositoryTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        path = Path(tmp.name) / "t.db"
+        path = Path(tmp.name).resolve() / "t.db"
         conn = sqlite3.connect(path)
         conn.row_factory = sqlite3.Row
         migrate(conn)

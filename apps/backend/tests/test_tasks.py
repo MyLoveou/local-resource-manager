@@ -24,7 +24,7 @@ from app.tasks_api import router as task_api
 class TasksTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        root = Path(self._tmp.name)
+        root = Path(self._tmp.name).resolve()
         self.db_path = root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -183,7 +183,7 @@ class RecoveryDedupeTests(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        root = Path(self._tmp.name)
+        root = Path(self._tmp.name).resolve()
         self.db_path = root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row

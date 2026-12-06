@@ -40,7 +40,7 @@ class RealFolderPlanTests(unittest.TestCase):
     def _plan(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name) / "只有神知道的世界"
+        root = Path(tmp.name).resolve() / "只有神知道的世界"
         root.mkdir()
         names = []
         for number in range(1, 11):

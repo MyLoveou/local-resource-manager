@@ -51,3 +51,7 @@ snapshots-restic/
 
 # 跨项目经验总结（本地 junction，不跟踪）
 temp/
+
+# Prompt library seed data ships with the app
+!apps/backend/app/prompts/data/
+!apps/backend/app/prompts/data/*.json

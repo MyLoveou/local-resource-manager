@@ -18,7 +18,7 @@ class ExtraTitleTests(unittest.TestCase):
     def _plan(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name) / ROOT
+        root = Path(tmp.name).resolve() / ROOT
         root.mkdir()
         for name in (PV, TOKUTEN, EPISODE):
             (root / name).write_bytes(b"")
