@@ -14,6 +14,7 @@ from app.library.api import (
     episode_files,
     following,
     franchises,
+    game_saves,
     game_sessions,
     health,
     home,
@@ -83,3 +84,4 @@ router.include_router(novels.router)
 router.include_router(novel_rules.router)
 router.include_router(novel_progress.router)
 router.include_router(game_sessions.router)
+router.include_router(game_saves.router)

@@ -64,6 +64,19 @@ export {
 } from './resources'
 export { createImport, getImportJob } from './imports'
 export {
+  getGameConfig,
+  putGameConfig,
+  listGameSaves,
+  backupGameSaves,
+  launchGame,
+  type GameConfig,
+  type GameConfigInput,
+  type GameLaunch,
+  type GameSaveBackup,
+  type GameSaveBackupList,
+  type GameLaunchResult,
+} from './gameSaves'
+export {
   getPlaybackProgress,
   putPlaybackProgress,
   clearPlaybackProgress,

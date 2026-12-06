@@ -22,6 +22,10 @@
       </n-button>
     </div>
     <GameStats v-if="resource.type === 'game' && resource.id != null" :resource-id="resource.id" />
+    <GameSavePanel
+      v-if="resource.type === 'game' && resource.id != null"
+      :resource-id="resource.id"
+    />
     <div v-if="resource.storageKind === 'indexed'" class="info-panel-meta">
       {{ t('sourcePath' /* i18n: 源路径 */) }} {{ launchPathLabel }}
     </div>
@@ -319,6 +323,7 @@
           @keydown.enter.exact.prevent="emit('add-note')"
         />
       </div>
+      <WorkProjectPanel v-if="resource.id != null" :resource-id="resource.id" />
       <WorkDirectoryTree v-if="resource.id != null" :resource-id="resource.id" />
     </template>
   </section>
@@ -333,7 +338,9 @@ import { useRouter } from 'vue-router'
 import { NButton, NCheckbox, NInput } from 'naive-ui'
 import SeasonPanel from '@/components/SeasonPanel/index.vue'
 import GameStats from '@/components/InfoPanel/GameStats.vue'
+import GameSavePanel from '@/components/InfoPanel/GameSavePanel.vue'
 import WorkDirectoryTree from '@/components/WorkDirectoryTree/index.vue'
+import WorkProjectPanel from '@/components/InfoPanel/WorkProjectPanel.vue'
 import { resolveCardImageUrl } from '@/infrastructure/http'
 import { revealablePath } from '@/infrastructure/shell/openLibraryFile'
 import { catalogInfoboxRows, formatBytes, shown } from '@/domain/infoPanelFormat'

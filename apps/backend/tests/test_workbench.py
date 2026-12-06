@@ -9,7 +9,12 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.library.api.workbench import work_directory_tree
+from app.library.api.workbench import (
+    WorkConfigIn,
+    get_work_config,
+    put_work_config,
+    work_directory_tree,
+)
 from app.library.application.use_cases import LibraryQueryService
 from app.library.application.workbench import add_work_directory, add_work_note, record_consumption
 from app.library.infrastructure.repositories import ResourceRepository, TaskSummaryRepository
@@ -154,3 +159,25 @@ class WorkbenchTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(src.is_dir)
         self.assertEqual(src.children[0].name, "main.py")
         self.assertFalse(tree.truncated)
+
+    async def test_work_config_roundtrip(self) -> None:
+        folder = self.root / "project"
+        folder.mkdir()
+        async with self.factory() as session:
+            created = await add_work_directory(session, str(folder))
+            assert created.id is not None
+            saved = await put_work_config(
+                created.id,
+                WorkConfigIn(
+                    status="paused",
+                    priority="high",
+                    notes="等待评审",
+                    last_path=str(folder / "README.md"),
+                ),
+                session,
+            )
+            self.assertEqual(saved.status, "paused")
+            self.assertEqual(saved.priority, "high")
+            loaded = await get_work_config(created.id, session)
+            self.assertEqual(loaded.notes, "等待评审")
+            self.assertEqual(loaded.last_path, str(folder / "README.md"))

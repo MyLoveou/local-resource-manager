@@ -132,6 +132,83 @@ async def work_directory_tree(
     return await asyncio.to_thread(_scan_tree, root)
 
 
+class WorkConfigOut(ApiModel):
+    resource_id: int
+    status: str = "active"
+    priority: str = "medium"
+    notes: str = ""
+    last_path: str = ""
+
+
+class WorkConfigIn(StrictApiModel):
+    status: str = "active"
+    priority: str = "medium"
+    notes: str = ""
+    last_path: str = ""
+
+
+_WORK_STATUSES = {"active", "paused", "done", "archived"}
+_WORK_PRIORITIES = {"low", "medium", "high"}
+
+
+def _work_config(resource: Resource) -> WorkConfigOut:
+    assert resource.id is not None
+    raw = (resource.extra or {}).get("workProject")
+    data = dict(raw) if isinstance(raw, dict) else {}
+    return WorkConfigOut(
+        resource_id=resource.id,
+        status=str(data.get("status") or "active"),
+        priority=str(data.get("priority") or "medium"),
+        notes=str(data.get("notes") or ""),
+        last_path=str(data.get("lastPath") or ""),
+    )
+
+
+@router.get('/resources/{resource_id}/work-config', response_model=WorkConfigOut)
+async def get_work_config(
+    resource_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> WorkConfigOut:
+    resource = await ResourceRepository(session).get(resource_id)
+    if resource is None:
+        raise HTTPException(status_code=404, detail='resource not found')
+    if resource.type is not ResourceType.WORK_DIRECTORY:
+        raise HTTPException(status_code=422, detail='resource is not a work directory')
+    return _work_config(resource)
+
+
+@router.put('/resources/{resource_id}/work-config', response_model=WorkConfigOut)
+async def put_work_config(
+    resource_id: int,
+    body: WorkConfigIn,
+    session: AsyncSession = Depends(get_session),
+) -> WorkConfigOut:
+    if body.status not in _WORK_STATUSES:
+        raise HTTPException(status_code=422, detail='invalid work status')
+    if body.priority not in _WORK_PRIORITIES:
+        raise HTTPException(status_code=422, detail='invalid work priority')
+    if len(body.notes) > 4000:
+        raise HTTPException(status_code=422, detail='notes too long')
+    resources = ResourceRepository(session)
+    resource = await resources.get(resource_id)
+    if resource is None:
+        raise HTTPException(status_code=404, detail='resource not found')
+    if resource.type is not ResourceType.WORK_DIRECTORY:
+        raise HTTPException(status_code=422, detail='resource is not a work directory')
+    extra = dict(resource.extra or {})
+    extra['workProject'] = {
+        'status': body.status,
+        'priority': body.priority,
+        'notes': body.notes.strip(),
+        'lastPath': body.last_path.strip(),
+    }
+    resource.extra = extra
+    updated = await resources.update(resource_id, resource)
+    if updated is None:
+        raise HTTPException(status_code=404, detail='resource not found')
+    return _work_config(updated)
+
+
 @router.post("/work-directories", response_model=Resource, status_code=201)
 async def create_work_directory(
     body: WorkDirectoryCreate,

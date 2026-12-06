@@ -1005,6 +1005,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{resource_id}/work-config': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Work Config */
+    get: operations['get_work_config_library_resources__resource_id__work_config_get']
+    /** Put Work Config */
+    put: operations['put_work_config_library_resources__resource_id__work_config_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/work-directories': {
     parameters: {
       query?: never
@@ -2239,6 +2257,75 @@ export interface paths {
     put?: never
     /** Stop Game */
     post: operations['stop_game_library_resources__rid__game_sessions_stop_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-config': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Game Config */
+    get: operations['get_game_config_library_resources__resource_id__game_config_get']
+    /** Put Game Config */
+    put: operations['put_game_config_library_resources__resource_id__game_config_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-config/launch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Launch Game */
+    post: operations['launch_game_library_resources__resource_id__game_config_launch_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-saves': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Game Saves */
+    get: operations['list_game_saves_library_resources__resource_id__game_saves_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-saves/backup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Backup Game Saves */
+    post: operations['backup_game_saves_library_resources__resource_id__game_saves_backup_post']
     delete?: never
     options?: never
     head?: never
@@ -4918,6 +5005,64 @@ export interface components {
       /** Resourceids */
       resourceIds?: number[]
     }
+    /** GameConfigIn */
+    GameConfigIn: {
+      /** Savepaths */
+      savePaths?: string[]
+      /**
+       * Launchargs
+       * @default
+       */
+      launchArgs: string
+      /**
+       * Workingdirectory
+       * @default
+       */
+      workingDirectory: string
+      /** Launches */
+      launches?: components['schemas']['GameLaunch'][]
+    }
+    /** GameConfigOut */
+    GameConfigOut: {
+      /** Resourceid */
+      resourceId: number
+      /** Savepaths */
+      savePaths?: string[]
+      /**
+       * Launchargs
+       * @default
+       */
+      launchArgs: string
+      /**
+       * Workingdirectory
+       * @default
+       */
+      workingDirectory: string
+      /** Launches */
+      launches?: components['schemas']['GameLaunch'][]
+    }
+    /** GameLaunch */
+    GameLaunch: {
+      /**
+       * Label
+       * @default
+       */
+      label: string
+      /** Path */
+      path: string
+      /**
+       * Args
+       * @default
+       */
+      args: string
+    }
+    /** GameLaunchResult */
+    GameLaunchResult: {
+      /** Pid */
+      pid: number
+      /** Path */
+      path: string
+    }
     /** GameLaunchSummary */
     GameLaunchSummary: {
       /** Id */
@@ -4928,6 +5073,24 @@ export interface components {
       lastLaunch: string
       /** Launchcount */
       launchCount: number
+    }
+    /** GameSaveBackupList */
+    GameSaveBackupList: {
+      /** Directory */
+      directory: string
+      /** Items */
+      items?: components['schemas']['GameSaveBackupOut'][]
+    }
+    /** GameSaveBackupOut */
+    GameSaveBackupOut: {
+      /** Name */
+      name: string
+      /** Path */
+      path: string
+      /** Size */
+      size: number
+      /** Createdat */
+      createdAt: string
     }
     /** GameSessionOut */
     GameSessionOut: {
@@ -7206,6 +7369,54 @@ export interface components {
       /** Sourceid */
       sourceId?: string | null
     }
+    /** WorkConfigIn */
+    WorkConfigIn: {
+      /**
+       * Status
+       * @default active
+       */
+      status: string
+      /**
+       * Priority
+       * @default medium
+       */
+      priority: string
+      /**
+       * Notes
+       * @default
+       */
+      notes: string
+      /**
+       * Lastpath
+       * @default
+       */
+      lastPath: string
+    }
+    /** WorkConfigOut */
+    WorkConfigOut: {
+      /** Resourceid */
+      resourceId: number
+      /**
+       * Status
+       * @default active
+       */
+      status: string
+      /**
+       * Priority
+       * @default medium
+       */
+      priority: string
+      /**
+       * Notes
+       * @default
+       */
+      notes: string
+      /**
+       * Lastpath
+       * @default
+       */
+      lastPath: string
+    }
     /** WorkDirectoryCreate */
     WorkDirectoryCreate: {
       /** Path */
@@ -9419,6 +9630,72 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['WorkTreeOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_work_config_library_resources__resource_id__work_config_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkConfigOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_work_config_library_resources__resource_id__work_config_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkConfigIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkConfigOut']
         }
       }
       /** @description Validation Error */
@@ -12530,6 +12807,165 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['GameSessionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_game_config_library_resources__resource_id__game_config_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameConfigOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_game_config_library_resources__resource_id__game_config_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GameConfigIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameConfigOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  launch_game_library_resources__resource_id__game_config_launch_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameLaunchResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_game_saves_library_resources__resource_id__game_saves_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameSaveBackupList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  backup_game_saves_library_resources__resource_id__game_saves_backup_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameSaveBackupOut']
         }
       }
       /** @description Validation Error */

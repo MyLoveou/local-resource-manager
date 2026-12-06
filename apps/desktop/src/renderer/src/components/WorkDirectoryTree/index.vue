@@ -81,6 +81,7 @@ async function onSelect(keys: Array<string | number>): Promise<void> {
   if (typeof key !== 'string') return
   const entry = lookup.value.get(key)
   if (!entry || entry.isDir) return
+  localStorage.setItem(`work:last:${props.resourceId}`, entry.path)
   const result = await window.electron?.openPath(entry.path)
   if (result && !result.ok) notify.toast.error(result.message)
 }
