@@ -1,9 +1,10 @@
+import { t } from '@/i18n'
 /**
  * 类型能力目录（与后端 type_profile 字段同名；扩展名去点）。
  */
 import type { ResourceType } from './resource'
+import type { components } from './api-schema'
 import { SourceKind } from './constants'
-
 export type IngestKind = 'file' | 'series' | 'package' | 'directory'
 export type ConsumeKind =
   | 'overlay-image'
@@ -13,7 +14,6 @@ export type ConsumeKind =
   | 'overlay-model'
   | 'shell-open'
 export type StorageKind = 'owned' | 'indexed'
-
 export const IMAGE_EXTENSIONS = [
   'jpg',
   'jpeg',
@@ -23,16 +23,24 @@ export const IMAGE_EXTENSIONS = [
   'bmp',
   'heic',
   'avif',
+  'nef',
+  'cr2',
+  'cr3',
+  'arw',
+  'dng',
+  'raf',
+  'orf',
+  'rw2',
+  'pef',
+  'srw',
 ] as const
-
 export const VIDEO_EXTENSIONS = ['mp4', 'mkv', 'avi', 'mov', 'webm', 'flv', 'ts', 'm4v'] as const
 export const AUDIO_EXTENSIONS = ['mp3', 'flac', 'wav', 'aac', 'ogg', 'm4a', 'wma', 'opus'] as const
 export const NOVEL_EXTENSIONS = ['epub', 'pdf', 'txt', 'html', 'htm', 'mobi', 'azw3'] as const
 export const GAME_LAUNCH_EXTENSIONS = ['exe', 'bat', 'cmd', 'lnk'] as const
 export const MODEL_EXTENSIONS = ['gltf', 'glb', 'obj', 'fbx', 'stl'] as const
-export const MODEL_PREVIEW_EXTENSIONS = ['gltf', 'glb'] as const
+export const MODEL_PREVIEW_EXTENSIONS = ['gltf', 'glb', 'obj', 'fbx', 'stl'] as const
 export const COMIC_ARCHIVE_EXTENSIONS = ['cbz', 'cbr'] as const
-
 export interface TypeProfile {
   type: ResourceType
   label: string
@@ -49,14 +57,13 @@ export interface TypeProfile {
   allowsFileSource: boolean
   allowsUserCover: boolean
   searchKeys?: readonly string[]
-  sortKeys?: readonly string[]
+  sortKeys?: readonly ResourceSortKey[]
 }
-
 export const TYPE_PROFILES: readonly TypeProfile[] = [
   {
     type: 'image',
-    label: '图片',
-    emptyHint: '暂无图片，请先在顶栏导入',
+    label: t('images' /* i18n: 图片 */),
+    emptyHint: t('noImagesYetImportSomeFrom' /* i18n: 暂无图片，请先在顶栏导入 */),
     routePath: '/image',
     routeIcon: 'image',
     ingestKind: 'file',
@@ -73,8 +80,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
   },
   {
     type: 'video',
-    label: '视频',
-    emptyHint: '暂无视频，请先在顶栏导入',
+    label: t('videos' /* i18n: 视频 */),
+    emptyHint: t('noVideosYetImportSomeFrom' /* i18n: 暂无视频，请先在顶栏导入 */),
     routePath: '/video',
     routeIcon: 'video',
     ingestKind: 'file',
@@ -90,11 +97,29 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     sortKeys: ['duration', 'resolution', 'bitrate'],
   },
   {
+    type: 'movie',
+    label: t('movies' /* i18n: 电影 */),
+    emptyHint: t('noMoviesYetImportSomeFrom' /* i18n: 暂无电影，请先在顶栏导入 */),
+    routePath: '/movie',
+    routeIcon: 'movie-open',
+    ingestKind: 'file',
+    consumeKind: 'overlay-video',
+    defaultSource: SourceKind.FILE,
+    defaultStorage: 'owned',
+    allowedStorage: ['owned'],
+    extensions: VIDEO_EXTENSIONS,
+    coverFallback: false,
+    allowsFileSource: true,
+    allowsUserCover: true,
+    searchKeys: ['format'],
+    sortKeys: ['duration', 'resolution', 'bitrate'],
+  },
+  {
     type: 'anime',
-    label: '番剧',
-    emptyHint: '暂无番剧，请先在顶栏导入文件夹',
+    label: t('anime' /* i18n: 番剧 */),
+    emptyHint: t('noAnimeYetImportAFolder' /* i18n: 暂无番剧，请先在顶栏导入文件夹 */),
     routePath: '/anime',
-    routeIcon: 'anime',
+    routeIcon: 'television-classic',
     ingestKind: 'series',
     consumeKind: 'overlay-series',
     defaultSource: SourceKind.DIRECTORY,
@@ -109,9 +134,9 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
   {
     type: 'av',
     label: 'AV',
-    emptyHint: '暂无 AV，请先在顶栏导入文件夹',
+    emptyHint: t('noAvYetImportAFolder' /* i18n: 暂无 AV，请先在顶栏导入文件夹 */),
     routePath: '/av',
-    routeIcon: 'av',
+    routeIcon: 'movie-open',
     ingestKind: 'series',
     consumeKind: 'overlay-series',
     defaultSource: SourceKind.DIRECTORY,
@@ -125,8 +150,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
   },
   {
     type: 'audio',
-    label: '音频',
-    emptyHint: '暂无音频，请先在顶栏导入',
+    label: t('audio' /* i18n: 音频 */),
+    emptyHint: t('noAudioYetImportSomeFrom' /* i18n: 暂无音频，请先在顶栏导入 */),
     routePath: '/audio',
     routeIcon: 'music',
     ingestKind: 'file',
@@ -143,8 +168,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
   },
   {
     type: 'novel',
-    label: '小说',
-    emptyHint: '暂无小说，请先在顶栏导入',
+    label: t('novels' /* i18n: 小说 */),
+    emptyHint: t('noNovelsYetImportSomeFrom' /* i18n: 暂无小说，请先在顶栏导入 */),
     routePath: '/novel',
     routeIcon: 'book-open-page-variant',
     ingestKind: 'file',
@@ -159,8 +184,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
   },
   {
     type: 'game',
-    label: '游戏',
-    emptyHint: '暂无游戏，请先在顶栏导入文件夹',
+    label: t('games' /* i18n: 游戏 */),
+    emptyHint: t('noGamesYetImportAFolder' /* i18n: 暂无游戏，请先在顶栏导入文件夹 */),
     routePath: '/game',
     routeIcon: 'controller-classic',
     ingestKind: 'package',
@@ -176,8 +201,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
   },
   {
     type: 'model',
-    label: '模型',
-    emptyHint: '暂无模型，请先在顶栏导入',
+    label: t('models' /* i18n: 模型 */),
+    emptyHint: t('noModelsYetImportSomeFrom' /* i18n: 暂无模型，请先在顶栏导入 */),
     routePath: '/model',
     routeIcon: 'cube-outline',
     ingestKind: 'file',
@@ -193,8 +218,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
   },
   {
     type: 'comic',
-    label: '漫画',
-    emptyHint: '暂无漫画，请先在顶栏导入文件夹',
+    label: t('manga' /* i18n: 漫画 */),
+    emptyHint: t('noMangaYetImportAFolder' /* i18n: 暂无漫画，请先在顶栏导入文件夹 */),
     routePath: '/comic',
     routeIcon: 'book-open-blank-variant',
     ingestKind: 'package',
@@ -210,8 +235,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
   },
   {
     type: 'work_directory',
-    label: '工作目录',
-    emptyHint: '暂无工作目录，点上方添加本地文件夹',
+    label: t('workingDirectory' /* i18n: 工作目录 */),
+    emptyHint: t('noWorkingDirectoryYetClickAbove' /* i18n: 暂无工作目录，点上方添加本地文件夹 */),
     routePath: '/work',
     routeIcon: 'folder-outline',
     ingestKind: 'directory',
@@ -225,60 +250,44 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     allowsUserCover: false,
   },
 ]
-
 const BY_TYPE = Object.fromEntries(TYPE_PROFILES.map((p) => [p.type, p])) as Record<
   ResourceType,
   TypeProfile
 >
-
 export function profileFor(type: ResourceType): TypeProfile | undefined {
   return BY_TYPE[type]
 }
-
 export function consumeKindOf(type: ResourceType): ConsumeKind | undefined {
   return BY_TYPE[type]?.consumeKind
 }
-
 export const RESOURCE_TYPE_LABEL: Record<ResourceType, string> = Object.fromEntries(
-  TYPE_PROFILES.map((p) => [p.type, p.label])
+  TYPE_PROFILES.map((p) => [p.type, p.label]),
 ) as Record<ResourceType, string>
-
 export const DEFAULT_IMPORT_SOURCE_KIND: Record<ResourceType, SourceKind> = Object.fromEntries(
-  TYPE_PROFILES.map((p) => [p.type, p.defaultSource])
+  TYPE_PROFILES.map((p) => [p.type, p.defaultSource]),
 ) as Record<ResourceType, SourceKind>
-
 export const SHARED_SORT_KEYS = ['createdAt', 'updatedAt', 'title', 'rating', 'size'] as const
-
-export type ResourceSortKey =
-  | (typeof SHARED_SORT_KEYS)[number]
-  | 'width'
-  | 'height'
-  | 'pixelArea'
-  | 'takenAt'
-  | 'duration'
-  | 'resolution'
-  | 'bitrate'
-  | 'pageCount'
-  | 'episodeCount'
-
-export const SORT_LABELS: Record<string, string> = {
-  createdAt: '创建时间',
-  updatedAt: '更新时间',
-  title: '标题',
-  rating: '评分',
-  size: '体积',
-  width: '宽度',
-  height: '高度',
-  pixelArea: '像素面积',
-  takenAt: '拍摄时间',
-  duration: '时长',
-  resolution: '分辨率',
-  bitrate: '码率',
-  pageCount: '页数',
-  episodeCount: '集数',
+export type ResourceSortKey = components['schemas']['ResourceSortField']
+export const SORT_LABELS: Record<ResourceSortKey, string> = {
+  createdAt: t('created' /* i18n: 创建时间 */),
+  updatedAt: t('updated' /* i18n: 更新时间 */),
+  title: t('title' /* i18n: 标题 */),
+  rating: t('rating' /* i18n: 评分 */),
+  size: t('size' /* i18n: 体积 */),
+  width: t('width' /* i18n: 宽度 */),
+  height: t('height' /* i18n: 高度 */),
+  pixelArea: t('pixelArea' /* i18n: 像素面积 */),
+  takenAt: t('dateTaken' /* i18n: 拍摄时间 */),
+  duration: t('duration' /* i18n: 时长 */),
+  resolution: t('resolution' /* i18n: 分辨率 */),
+  bitrate: t('bitrate' /* i18n: 码率 */),
+  pageCount: t('pages' /* i18n: 页数 */),
+  episodeCount: t('episodes' /* i18n: 集数 */),
 }
-
-export function allowedSortKeys(type?: ResourceType | null): string[] {
+export function isResourceSortKey(value: unknown): value is ResourceSortKey {
+  return typeof value === 'string' && Object.hasOwn(SORT_LABELS, value)
+}
+export function allowedSortKeys(type?: ResourceType | null): ResourceSortKey[] {
   if (!type) return [...SHARED_SORT_KEYS]
   return [...SHARED_SORT_KEYS, ...(profileFor(type)?.sortKeys ?? [])]
 }

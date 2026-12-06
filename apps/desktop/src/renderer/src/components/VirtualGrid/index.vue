@@ -1,15 +1,21 @@
 <template>
   <div ref="scrollRef" class="virtual-grid">
     <div class="virtual-grid__spacer" :style="{ height: `${totalSize}px` }">
-      <div v-for="vItem in virtualItems" :key="vItem.index" class="virtual-grid__cell" :data-index="vItem.index"
-        :style="cellStyle(vItem)">
+      <div
+        v-for="vItem in virtualItems"
+        :key="vItem.index"
+        class="virtual-grid__cell"
+        :data-index="vItem.index"
+        :style="cellStyle(vItem)"
+      >
         <Card
           v-if="items[vItem.index]"
           :title="items[vItem.index].title"
           :cover-url="items[vItem.index].coverUrl"
           :badge="items[vItem.index].badge"
-          :selected="isSelected(items[vItem.index].id)"
+          :selected="items[vItem.index].selectable !== false && isSelected(items[vItem.index].id)"
           @click="handleCardClick($event, items[vItem.index].id)"
+          @dblclick="handleCardDblClick(items[vItem.index].id)"
         />
       </div>
     </div>
@@ -31,6 +37,8 @@ export interface VirtualGridItem {
   title: string
   coverUrl: string
   badge?: string
+  /** 合集卡等不可选中项传 false */
+  selectable?: boolean
 }
 
 const PADDING = 8
@@ -49,15 +57,21 @@ const props = withDefaults(
     selectedIds: () => [],
     minItemWidth: 160,
     gap: 8,
-  }
+    maxColumns: 8,
+  },
 )
 
 const emit = defineEmits<{
   nearEnd: []
   cardClick: [MouseEvent, number]
+  cardDblClick: [number]
 }>()
 function handleCardClick(event: MouseEvent, itemId: number): void {
   emit('cardClick', event, itemId)
+}
+
+function handleCardDblClick(itemId: number): void {
+  emit('cardDblClick', itemId)
 }
 
 function isSelected(itemId: number): boolean {
@@ -80,7 +94,7 @@ watch(
     }
     applyLayoutWidth(next)
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 const items = computed(() => props.items ?? [])
@@ -102,7 +116,7 @@ const columnWidth = computed(() => {
 function estimateCardHeight(colWidth: number): number {
   if (colWidth <= 0) return 220
   const coverH = colWidth * (4 / 3)
-  const titleBlock = 8 + 13 * 1.4 + 8
+  const titleBlock = 9 + 13 * 1.35 + 10
   const border = 2
   return Math.ceil(coverH + titleBlock + border)
 }
@@ -117,7 +131,7 @@ const virtualizer = useVirtualizer(
     gap: props.gap,
     paddingStart: PADDING,
     paddingEnd: PADDING,
-  }))
+  })),
 )
 
 const virtualItems = computed(() => virtualizer.value.getVirtualItems())

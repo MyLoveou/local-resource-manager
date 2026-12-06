@@ -1,0 +1,123 @@
+/* 编目台结构基元：只放跨页面复用的壳层/工具行/信息行，不放具体业务样式。 */
+.sm-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-2);
+  height: 48px;
+  padding: 0 var(--sm-space-4);
+  border-bottom: 1px solid var(--sm-color-border);
+  background: var(--sm-color-bg-surface);
+}
+
+.sm-toolbar__search {
+  flex: 1 1 320px;
+  min-width: 180px;
+  max-width: 420px;
+}
+
+.sm-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm-space-2);
+  min-height: 44px;
+  padding: 6px var(--sm-space-5);
+  border-bottom: 1px solid var(--sm-color-border);
+  background: var(--sm-color-bg-page);
+}
+
+.sm-eyebrow {
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.sm-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.sm-index {
+  color: var(--sm-color-text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.sm-inspector {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--sm-color-bg-surface);
+  color: var(--sm-color-text);
+}
+
+.sm-inspector__section {
+  padding: var(--sm-space-3) 0;
+  border-bottom: 1px solid var(--sm-color-border);
+}
+
+.sm-inspector__section:last-child {
+  border-bottom: 0;
+}
+
+.sm-inspector__title {
+  margin-bottom: var(--sm-space-2);
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sm-inspector__row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--sm-space-2);
+  align-items: baseline;
+  min-height: 30px;
+  padding: 4px 0;
+}
+
+.sm-inspector__label {
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-sm);
+}
+
+.sm-inspector__value {
+  overflow-wrap: anywhere;
+  color: var(--sm-color-text);
+  font-size: var(--sm-font-sm);
+  line-height: var(--sm-line-tight);
+}
+
+.sm-button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sm-space-2);
+}
+
+/* 细滚动条，避免默认滚动条破坏纸面观感。 */
+* {
+  scrollbar-color: var(--sm-color-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--sm-color-border-strong);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--sm-color-text-muted);
+  background-clip: padding-box;
+}

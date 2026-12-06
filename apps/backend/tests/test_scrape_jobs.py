@@ -16,7 +16,12 @@ from app.scrape.application.jobs import ScrapeError, create_or_reuse_job, run_se
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
 from app.scrape.infrastructure.repo import ScrapeRepository
 from app.shared.db.migrations import migrate
-from app.shared.models import Resource, ResourceStatus, ResourceType, WorkCatalog
+from app.library.domain.models import (
+    Resource,
+    ResourceStatus,
+    ResourceType,
+    WorkCatalog,
+)
 
 
 class FakeProvider(MetadataProvider):
@@ -45,7 +50,7 @@ class FakeProvider(MetadataProvider):
 class ScrapeJobsTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -159,7 +164,7 @@ class ScrapeJobsTests(unittest.IsolatedAsyncioTestCase):
         async with self.factory() as session:
             repo = ResourceRepository(session)
             img = await repo.create(
-                Resource(type=ResourceType.AV, title="clip", status=ResourceStatus.ACTIVE)
+                Resource(type=ResourceType.IMAGE, title="clip", status=ResourceStatus.ACTIVE)
             )
             with self.assertRaises(ScrapeError) as ctx:
                 await create_or_reuse_job(session, img.id)

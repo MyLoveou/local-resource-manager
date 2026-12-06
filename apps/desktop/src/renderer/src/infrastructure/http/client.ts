@@ -32,6 +32,9 @@ function isEnvelope(payload: unknown): payload is ApiEnvelope {
 const client = axios.create({
   baseURL: window.electron?.backend?.baseUrl ?? DEFAULT_BASE_URL,
   timeout: 10000,
+  // 数组参数序列化为重复键（tagIds=1&tagIds=2），FastAPI 的 list[int] Query 才能解析；
+  // 默认的 tagIds[]=1 形式会被静默丢弃，导致标签筛选不生效
+  paramsSerializer: { indexes: null },
 })
 
 /** 请求拦截：注入 token 鉴权头 */
@@ -50,7 +53,12 @@ client.interceptors.response.use(
     if (responseType === 'blob' || responseType === 'arraybuffer') {
       return response
     }
-    logger.debug('Response: %s %s -> %s', response.config.method, response.config.url, response.status)
+    logger.debug(
+      'Response: %s %s -> %s',
+      response.config.method,
+      response.config.url,
+      response.status,
+    )
     const payload = response.data
     if (isEnvelope(payload)) {
       if (payload.status !== API_STATUS_SUCCESS || payload.code !== API_CODE_OK) {
@@ -60,8 +68,8 @@ client.interceptors.response.use(
             AxiosError.ERR_BAD_RESPONSE,
             response.config,
             response.request,
-            response
-          )
+            response,
+          ),
         )
       }
       response.data = payload.data
@@ -78,7 +86,7 @@ client.interceptors.response.use(
       error.message = payload.message
     }
     return Promise.reject(error)
-  }
+  },
 )
 
 export default client

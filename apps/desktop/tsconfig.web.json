@@ -10,6 +10,7 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "useDefineForClassFields": true,
     "noEmit": true,
     "baseUrl": ".",
@@ -22,10 +23,6 @@
     },
     "types": ["vite/client"]
   },
-  "include": [
-    "src/renderer/src/**/*",
-    "src/renderer/src/**/*.vue",
-    "src/preload/*.d.ts"
-  ],
+  "include": ["src/renderer/src/**/*", "src/renderer/src/**/*.vue", "src/preload/*.d.ts"],
   "exclude": ["src/renderer/src/**/*.test.ts"]
 }

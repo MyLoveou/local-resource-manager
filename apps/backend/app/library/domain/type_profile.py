@@ -8,7 +8,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from app.shared.models import ResourceType, StorageKind
+from app.library.domain.models import (
+    ResourceType,
+    StorageKind,
+)
 
 IngestKind = Literal["file", "series", "package", "directory"]
 ConsumeKind = Literal[
@@ -22,7 +25,26 @@ ConsumeKind = Literal[
 PackageContents = Literal["launch_tree", "image_pages"]
 
 IMAGE_EXTENSIONS: frozenset[str] = frozenset(
-    {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".avif"}
+    {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp",
+        ".gif",
+        ".bmp",
+        ".heic",
+        ".avif",
+        ".nef",
+        ".cr2",
+        ".cr3",
+        ".arw",
+        ".dng",
+        ".raf",
+        ".orf",
+        ".rw2",
+        ".pef",
+        ".srw",
+    }
 )
 VIDEO_EXTENSIONS: frozenset[str] = frozenset(
     {".mp4", ".mkv", ".avi", ".mov", ".webm", ".flv", ".ts", ".m4v"}
@@ -35,7 +57,7 @@ NOVEL_EXTENSIONS: frozenset[str] = frozenset(
 )
 GAME_LAUNCH_EXTENSIONS: frozenset[str] = frozenset({".exe", ".bat", ".cmd", ".lnk"})
 MODEL_EXTENSIONS: frozenset[str] = frozenset({".gltf", ".glb", ".obj", ".fbx", ".stl"})
-MODEL_PREVIEW_EXTENSIONS: frozenset[str] = frozenset({".gltf", ".glb"})
+MODEL_PREVIEW_EXTENSIONS: frozenset[str] = frozenset({".gltf", ".glb", ".obj", ".fbx", ".stl"})
 COMIC_ARCHIVE_EXTENSIONS: frozenset[str] = frozenset({".cbz", ".cbr"})
 COMIC_EXTENSIONS: frozenset[str] = IMAGE_EXTENSIONS | COMIC_ARCHIVE_EXTENSIONS
 
@@ -62,6 +84,7 @@ class TypeProfile:
     search_keys: frozenset[str] = frozenset()
     sort_keys: frozenset[str] = frozenset()
     allows_user_cover: bool = True
+    supports_photo_views: bool = False
 
 
 _OWNED = frozenset({StorageKind.OWNED})
@@ -85,6 +108,7 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
         search_keys=frozenset({"format"}),
         sort_keys=frozenset({"width", "height", "pixelArea", "takenAt"}),
         allows_user_cover=False,
+        supports_photo_views=True,
     ),
     TypeProfile(
         ResourceType.VIDEO,
@@ -92,6 +116,24 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
         "暂无视频，请先在顶栏导入",
         "/video",
         "video",
+        "file",
+        "overlay-video",
+        "file",
+        StorageKind.OWNED,
+        _OWNED,
+        VIDEO_EXTENSIONS,
+        False,
+        True,
+        search_keys=frozenset({"format"}),
+        sort_keys=frozenset({"duration", "resolution", "bitrate"}),
+        supports_photo_views=True,
+    ),
+    TypeProfile(
+        ResourceType.MOVIE,
+        "电影",
+        "暂无电影，请先在顶栏导入",
+        "/movie",
+        "movie-open",
         "file",
         "overlay-video",
         "file",
@@ -243,8 +285,12 @@ IMPORT_EXTENSIONS: dict[ResourceType, frozenset[str]] = {
 SERIES_TYPES: frozenset[ResourceType] = frozenset(
     p.type for p in TYPE_PROFILES if p.ingest_kind == "series"
 )
+PHOTO_VIEW_TYPES = tuple(p.type for p in TYPE_PROFILES if p.enabled and p.supports_photo_views)
 VIDEO_PROBE_TYPES: frozenset[ResourceType] = frozenset(
-    {ResourceType.VIDEO, ResourceType.ANIME, ResourceType.AV}
+    {ResourceType.VIDEO, ResourceType.MOVIE, ResourceType.ANIME, ResourceType.AV}
+)
+SINGLE_VIDEO_TYPES: frozenset[ResourceType] = frozenset(
+    {ResourceType.VIDEO, ResourceType.MOVIE}
 )
 AUDIO_PROBE_TYPES: frozenset[ResourceType] = frozenset({ResourceType.AUDIO})
 

@@ -1,0 +1,805 @@
+{
+ "NEG_RULES": [
+  [
+   [
+    "1girl"
+   ],
+   [
+    "1boy",
+    "male"
+   ]
+  ],
+  [
+   [
+    "1boy"
+   ],
+   [
+    "1girl",
+    "female"
+   ]
+  ],
+  [
+   [
+    "solo"
+   ],
+   [
+    "multiple girls",
+    "multiple boys",
+    "2girls",
+    "2boys"
+   ]
+  ],
+  [
+   [
+    "multiple girls",
+    "2girls",
+    "2boys",
+    "multiple boys"
+   ],
+   [
+    "solo"
+   ]
+  ],
+  [
+   [
+    "day"
+   ],
+   [
+    "night"
+   ]
+  ],
+  [
+   [
+    "night"
+   ],
+   [
+    "day"
+   ]
+  ],
+  [
+   [
+    "indoors"
+   ],
+   [
+    "outdoors"
+   ]
+  ],
+  [
+   [
+    "outdoors"
+   ],
+   [
+    "indoors"
+   ]
+  ],
+  [
+   [
+    "summer"
+   ],
+   [
+    "winter"
+   ]
+  ],
+  [
+   [
+    "winter"
+   ],
+   [
+    "summer"
+   ]
+  ],
+  [
+   [
+    "full body"
+   ],
+   [
+    "close-up"
+   ]
+  ],
+  [
+   [
+    "close-up"
+   ],
+   [
+    "full body"
+   ]
+  ],
+  [
+   [
+    "from above"
+   ],
+   [
+    "from below"
+   ]
+  ],
+  [
+   [
+    "from below"
+   ],
+   [
+    "from above"
+   ]
+  ],
+  [
+   [
+    "looking at viewer"
+   ],
+   [
+    "looking away"
+   ]
+  ],
+  [
+   [
+    "looking away"
+   ],
+   [
+    "looking at viewer"
+   ]
+  ],
+  [
+   [
+    "closed eyes"
+   ],
+   [
+    "open eyes"
+   ]
+  ],
+  [
+   [
+    "open eyes"
+   ],
+   [
+    "closed eyes"
+   ]
+  ],
+  [
+   [
+    "long hair"
+   ],
+   [
+    "short hair"
+   ]
+  ],
+  [
+   [
+    "short hair"
+   ],
+   [
+    "long hair"
+   ]
+  ],
+  [
+   [
+    "open mouth"
+   ],
+   [
+    "closed mouth"
+   ]
+  ],
+  [
+   [
+    "closed mouth"
+   ],
+   [
+    "open mouth"
+   ]
+  ],
+  [
+   [
+    "smile"
+   ],
+   [
+    "crying",
+    "sad"
+   ]
+  ],
+  [
+   [
+    "standing"
+   ],
+   [
+    "sitting",
+    "lying"
+   ]
+  ],
+  [
+   [
+    "sitting"
+   ],
+   [
+    "standing"
+   ]
+  ],
+  [
+   [
+    "lying"
+   ],
+   [
+    "standing"
+   ]
+  ],
+  [
+   [
+    "front view"
+   ],
+   [
+    "from behind"
+   ]
+  ],
+  [
+   [
+    "from behind"
+   ],
+   [
+    "front view"
+   ]
+  ],
+  [
+   [
+    "portrait"
+   ],
+   [
+    "full body"
+   ]
+  ],
+  [
+   [
+    "upper body"
+   ],
+   [
+    "full body"
+   ]
+  ]
+ ],
+ "NEG_HUMAN": [
+  "bad anatomy",
+  "bad hands",
+  "poorly drawn hands",
+  "missing fingers",
+  "extra fingers",
+  "fused fingers",
+  "too many fingers",
+  "mutated hands",
+  "deformed hands",
+  "bad feet",
+  "extra toes",
+  "missing toes",
+  "fused toes",
+  "bad teeth",
+  "poorly drawn face",
+  "bad face",
+  "deformed face",
+  "asymmetric eyes",
+  "cross-eyed",
+  "bad eyes",
+  "extra eyes",
+  "missing eyes",
+  "extra ears",
+  "missing ears",
+  "long neck",
+  "twisted body",
+  "disfigured",
+  "floating limbs",
+  "disconnected limbs",
+  "malformed limbs",
+  "missing arms",
+  "missing legs",
+  "extra arms",
+  "extra legs",
+  "extra heads",
+  "two heads",
+  "missing head",
+  "wrong anatomy",
+  "bad proportions"
+ ],
+ "NEG_CORE": [
+  "lowres",
+  "worst quality",
+  "low quality",
+  "blurry",
+  "jpeg artifacts",
+  "bad anatomy",
+  "bad hands",
+  "missing fingers",
+  "extra fingers",
+  "mutated hands",
+  "poorly drawn face",
+  "watermark",
+  "signature",
+  "logo",
+  "username",
+  "cropped",
+  "out of frame",
+  "bad proportions",
+  "extra limbs"
+ ],
+ "NEG_COMPOSE": [
+  "bad composition",
+  "bad perspective",
+  "multiple views",
+  "multiple panels",
+  "border",
+  "frame",
+  "white border",
+  "letterboxed",
+  "cluttered",
+  "messy"
+ ],
+ "NEG_TEXT": [
+  "text",
+  "subtitles",
+  "caption",
+  "text box",
+  "ui",
+  "watermark",
+  "signature",
+  "username",
+  "logo",
+  "web address",
+  "timestamp",
+  "dated",
+  "patreon"
+ ],
+ "NEG_LIGHT": [
+  "overexposed",
+  "underexposed",
+  "harsh lighting",
+  "harsh shadow",
+  "bad shadow",
+  "bloom",
+  "vignetting",
+  "lens flare"
+ ],
+ "NEG_QUALITY": [
+  "lowres",
+  "worst quality",
+  "low quality",
+  "less detailed",
+  "unfinished",
+  "sketch",
+  "rough sketch",
+  "washed out",
+  "oversaturated",
+  "undersaturated",
+  "noise",
+  "grain",
+  "pixelated",
+  "compression artifacts",
+  "chromatic aberration",
+  "motion blur",
+  "smudged",
+  "low contrast"
+ ],
+ "NEG_BY_CAT": {
+  "base": [
+   "bad anatomy",
+   "bad hands",
+   "poorly drawn hands",
+   "missing fingers",
+   "extra fingers",
+   "fused fingers",
+   "too many fingers",
+   "mutated hands",
+   "deformed hands",
+   "bad feet",
+   "extra toes",
+   "missing toes",
+   "fused toes",
+   "bad teeth",
+   "poorly drawn face",
+   "bad face",
+   "deformed face",
+   "asymmetric eyes",
+   "cross-eyed",
+   "bad eyes",
+   "extra eyes",
+   "missing eyes",
+   "extra ears",
+   "missing ears",
+   "long neck",
+   "twisted body",
+   "disfigured",
+   "floating limbs",
+   "disconnected limbs",
+   "malformed limbs",
+   "missing arms",
+   "missing legs",
+   "extra arms",
+   "extra legs",
+   "extra heads",
+   "two heads",
+   "missing head",
+   "wrong anatomy",
+   "bad proportions"
+  ],
+  "body": [
+   "bad anatomy",
+   "bad hands",
+   "poorly drawn hands",
+   "missing fingers",
+   "extra fingers",
+   "fused fingers",
+   "too many fingers",
+   "mutated hands",
+   "deformed hands",
+   "bad feet",
+   "extra toes",
+   "missing toes",
+   "fused toes",
+   "bad teeth",
+   "poorly drawn face",
+   "bad face",
+   "deformed face",
+   "asymmetric eyes",
+   "cross-eyed",
+   "bad eyes",
+   "extra eyes",
+   "missing eyes",
+   "extra ears",
+   "missing ears",
+   "long neck",
+   "twisted body",
+   "disfigured",
+   "floating limbs",
+   "disconnected limbs",
+   "malformed limbs",
+   "missing arms",
+   "missing legs",
+   "extra arms",
+   "extra legs",
+   "extra heads",
+   "two heads",
+   "missing head",
+   "wrong anatomy",
+   "bad proportions"
+  ],
+  "hair": [
+   "bad anatomy",
+   "bad hands",
+   "poorly drawn hands",
+   "missing fingers",
+   "extra fingers",
+   "fused fingers",
+   "too many fingers",
+   "mutated hands",
+   "deformed hands",
+   "bad feet",
+   "extra toes",
+   "missing toes",
+   "fused toes",
+   "bad teeth",
+   "poorly drawn face",
+   "bad face",
+   "deformed face",
+   "asymmetric eyes",
+   "cross-eyed",
+   "bad eyes",
+   "extra eyes",
+   "missing eyes",
+   "extra ears",
+   "missing ears",
+   "long neck",
+   "twisted body",
+   "disfigured",
+   "floating limbs",
+   "disconnected limbs",
+   "malformed limbs",
+   "missing arms",
+   "missing legs",
+   "extra arms",
+   "extra legs",
+   "extra heads",
+   "two heads",
+   "missing head",
+   "wrong anatomy",
+   "bad proportions"
+  ],
+  "face": [
+   "bad anatomy",
+   "bad hands",
+   "poorly drawn hands",
+   "missing fingers",
+   "extra fingers",
+   "fused fingers",
+   "too many fingers",
+   "mutated hands",
+   "deformed hands",
+   "bad feet",
+   "extra toes",
+   "missing toes",
+   "fused toes",
+   "bad teeth",
+   "poorly drawn face",
+   "bad face",
+   "deformed face",
+   "asymmetric eyes",
+   "cross-eyed",
+   "bad eyes",
+   "extra eyes",
+   "missing eyes",
+   "extra ears",
+   "missing ears",
+   "long neck",
+   "twisted body",
+   "disfigured",
+   "floating limbs",
+   "disconnected limbs",
+   "malformed limbs",
+   "missing arms",
+   "missing legs",
+   "extra arms",
+   "extra legs",
+   "extra heads",
+   "two heads",
+   "missing head",
+   "wrong anatomy",
+   "bad proportions"
+  ],
+  "expression": [
+   "poorly drawn face",
+   "bad face",
+   "deformed face",
+   "bad eyes",
+   "asymmetric eyes",
+   "cross-eyed"
+  ],
+  "pose": [
+   "bad anatomy",
+   "bad hands",
+   "poorly drawn hands",
+   "missing fingers",
+   "extra fingers",
+   "fused fingers",
+   "too many fingers",
+   "mutated hands",
+   "deformed hands",
+   "bad feet",
+   "extra toes",
+   "missing toes",
+   "fused toes",
+   "bad teeth",
+   "poorly drawn face",
+   "bad face",
+   "deformed face",
+   "asymmetric eyes",
+   "cross-eyed",
+   "bad eyes",
+   "extra eyes",
+   "missing eyes",
+   "extra ears",
+   "missing ears",
+   "long neck",
+   "twisted body",
+   "disfigured",
+   "floating limbs",
+   "disconnected limbs",
+   "malformed limbs",
+   "missing arms",
+   "missing legs",
+   "extra arms",
+   "extra legs",
+   "extra heads",
+   "two heads",
+   "missing head",
+   "wrong anatomy",
+   "bad proportions"
+  ],
+  "props": [
+   "bad hands",
+   "poorly drawn hands",
+   "extra fingers",
+   "missing fingers"
+  ],
+  "environment": [
+   "bad composition",
+   "bad perspective",
+   "out of frame",
+   "cropped"
+  ],
+  "weather": [
+   "bad composition",
+   "bad perspective"
+  ],
+  "lighting": [
+   "overexposed",
+   "underexposed",
+   "harsh lighting",
+   "harsh shadow",
+   "bad shadow",
+   "bloom",
+   "vignetting",
+   "lens flare"
+  ],
+  "camera": [
+   "bad composition",
+   "bad perspective",
+   "multiple views",
+   "multiple panels",
+   "border",
+   "frame",
+   "white border",
+   "letterboxed",
+   "cluttered",
+   "messy"
+  ],
+  "composition": [
+   "bad composition",
+   "bad perspective",
+   "multiple views",
+   "multiple panels",
+   "border",
+   "frame",
+   "white border",
+   "letterboxed",
+   "cluttered",
+   "messy"
+  ],
+  "style": [
+   "lowres",
+   "worst quality",
+   "low quality",
+   "less detailed",
+   "unfinished",
+   "sketch",
+   "rough sketch",
+   "washed out",
+   "oversaturated",
+   "undersaturated",
+   "noise",
+   "grain",
+   "pixelated",
+   "compression artifacts",
+   "chromatic aberration",
+   "motion blur",
+   "smudged",
+   "low contrast"
+  ],
+  "text": [
+   "text",
+   "subtitles",
+   "caption",
+   "text box",
+   "ui",
+   "watermark",
+   "signature",
+   "username",
+   "logo",
+   "web address",
+   "timestamp",
+   "dated",
+   "patreon"
+  ],
+  "clothing": [
+   "bad hands"
+  ],
+  "accessory": [
+   "bad hands"
+  ],
+  "monster": [
+   "bad anatomy",
+   "wrong anatomy",
+   "alien anatomy",
+   "body horror"
+  ],
+  "moss": [
+   "bad anatomy",
+   "bad hands",
+   "poorly drawn face"
+  ]
+ },
+ "NEG_EXTRA": [
+  "lowres",
+  "less detailed",
+  "unfinished",
+  "sketch",
+  "rough sketch",
+  "washed out",
+  "oversaturated",
+  "undersaturated",
+  "noise",
+  "grain",
+  "pixelated",
+  "compression artifacts",
+  "chromatic aberration",
+  "motion blur",
+  "smudged",
+  "low contrast",
+  "oversaturated",
+  "bad composition",
+  "bad perspective",
+  "multiple views",
+  "multiple panels",
+  "border",
+  "frame",
+  "white border",
+  "letterboxed",
+  "cluttered",
+  "messy",
+  "subtitles",
+  "caption",
+  "text box",
+  "ui",
+  "web address",
+  "timestamp",
+  "dated",
+  "patreon",
+  "overexposed",
+  "underexposed",
+  "harsh lighting",
+  "harsh shadow",
+  "bad shadow",
+  "bloom",
+  "vignetting",
+  "lens flare",
+  "extra arms",
+  "extra legs",
+  "missing arms",
+  "missing legs",
+  "malformed limbs",
+  "floating limbs",
+  "disconnected limbs",
+  "extra heads",
+  "two heads",
+  "missing head",
+  "bad feet",
+  "extra toes",
+  "missing toes",
+  "fused toes",
+  "bad teeth",
+  "extra eyes",
+  "missing eyes",
+  "extra ears",
+  "missing ears",
+  "twisted body",
+  "disfigured",
+  "wrong anatomy",
+  "aliasing",
+  "color banding",
+  "sharpening artifacts",
+  "double image",
+  "distorted",
+  "scan artifacts"
+ ],
+ "CONFLICTS": [
+  [
+   "1girl",
+   "1boy",
+   "同时选了 1girl 与 1boy"
+  ],
+  [
+   "1girl",
+   "2boys",
+   "同时选了 1girl 与 2boys"
+  ],
+  [
+   "solo",
+   "multiple girls",
+   "solo 与 multiple girls 冲突"
+  ],
+  [
+   "closed eyes",
+   "looking at viewer",
+   "闭眼与看向观者通常矛盾"
+  ],
+  [
+   "day",
+   "night",
+   "白天与夜晚冲突"
+  ],
+  [
+   "indoors",
+   "outdoors",
+   "室内与室外冲突"
+  ],
+  [
+   "summer",
+   "winter",
+   "夏天与冬天冲突"
+  ],
+  [
+   "full body",
+   "close-up",
+   "全身与特写冲突"
+  ]
+ ]
+}

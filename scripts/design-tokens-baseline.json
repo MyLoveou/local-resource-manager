@@ -1,0 +1,246 @@
+{
+  "components/AI/ai-shared.less": {
+    "hex": 1,
+    "px": 0
+  },
+  "components/AI/DuplicateScan.vue": {
+    "hex": 1,
+    "px": 0
+  },
+  "components/AIInsightPanel/index.vue": {
+    "hex": 0,
+    "px": 7
+  },
+  "components/AISuggestionsPanel/index.vue": {
+    "hex": 0,
+    "px": 7
+  },
+  "components/AudioPlayerOverlay/index.vue": {
+    "hex": 3,
+    "px": 0
+  },
+  "components/Card/index.vue": {
+    "hex": 3,
+    "px": 3
+  },
+  "components/CategoryTreePanel/index.vue": {
+    "hex": 0,
+    "px": 6
+  },
+  "components/CollectionCard/index.vue": {
+    "hex": 3,
+    "px": 2
+  },
+  "components/EditResourceModal/index.vue": {
+    "hex": 2,
+    "px": 3
+  },
+  "components/EntityDetailHeader/index.vue": {
+    "hex": 0,
+    "px": 3
+  },
+  "components/EntityDetailMergeModal/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "components/EntityEditorModal/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "components/EpisodeList/index.vue": {
+    "hex": 12,
+    "px": 13
+  },
+  "components/HomeTasks/index.vue": {
+    "hex": 1,
+    "px": 1
+  },
+  "components/ImageViewerHost/index.vue": {
+    "hex": 4,
+    "px": 0
+  },
+  "components/ImageViewerOverlay/index.vue": {
+    "hex": 7,
+    "px": 2
+  },
+  "components/ImportWizard/ImportPlanPreview.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "components/InfoPanel/InfoPanelDetailTab.vue": {
+    "hex": 0,
+    "px": 5
+  },
+  "components/JustifiedMediaGrid/index.vue": {
+    "hex": 5,
+    "px": 2
+  },
+  "components/ModelPreviewOverlay/index.vue": {
+    "hex": 1,
+    "px": 0
+  },
+  "components/PhotoMap/index.vue": {
+    "hex": 8,
+    "px": 14
+  },
+  "components/PhotoTimeline/index.vue": {
+    "hex": 1,
+    "px": 6
+  },
+  "components/PhotoTimeline/PhotoRow.vue": {
+    "hex": 2,
+    "px": 3
+  },
+  "components/ResourceBrowser/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "components/SavedViewGrid/index.vue": {
+    "hex": 1,
+    "px": 5
+  },
+  "components/ScrapeConfirmQueue/ScrapeApplyFields.vue": {
+    "hex": 0,
+    "px": 4
+  },
+  "components/ScrapeConfirmQueue/ScrapeCandidateList.vue": {
+    "hex": 0,
+    "px": 3
+  },
+  "components/SeasonPanel/index.vue": {
+    "hex": 7,
+    "px": 8
+  },
+  "components/SettingsModal/AppRootPanel.vue": {
+    "hex": 0,
+    "px": 3
+  },
+  "components/SettingsModal/ConsumeSettingsPanel.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "components/SettingsModal/index.vue": {
+    "hex": 0,
+    "px": 10
+  },
+  "components/SettingsModal/SystemPathsPanel.vue": {
+    "hex": 0,
+    "px": 5
+  },
+  "components/SettingsModal/WatchSettingsPanel.vue": {
+    "hex": 0,
+    "px": 2
+  },
+  "components/SuggestionBadge/index.vue": {
+    "hex": 1,
+    "px": 1
+  },
+  "components/SuggestionReview/index.vue": {
+    "hex": 0,
+    "px": 3
+  },
+  "components/TaskProgress.vue": {
+    "hex": 1,
+    "px": 0
+  },
+  "components/TimelineEditorModal/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "components/TimelineNoteModal/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "components/ToolBar/BatchBar.vue": {
+    "hex": 1,
+    "px": 2
+  },
+  "components/ToolBar/BatchModals.vue": {
+    "hex": 1,
+    "px": 1
+  },
+  "components/UpdateBanner/index.vue": {
+    "hex": 1,
+    "px": 3
+  },
+  "components/VideoPlayer/index.vue": {
+    "hex": 6,
+    "px": 1
+  },
+  "components/VideoPlayerOverlay/index.vue": {
+    "hex": 2,
+    "px": 1
+  },
+  "components/VirtualGrid/index.vue": {
+    "hex": 1,
+    "px": 1
+  },
+  "components/WorkDirectoryModal/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "ui/layouts/InfoPanel/index.vue": {
+    "hex": 1,
+    "px": 3
+  },
+  "ui/layouts/InfoPanel/InfoPanelAITab.vue": {
+    "hex": 4,
+    "px": 0
+  },
+  "ui/layouts/InfoPanel/InfoPanelCollectionsModal.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "ui/layouts/InfoPanel/InfoPanelFooter.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "ui/layouts/InfoPanel/InfoPanelRelationTab.vue": {
+    "hex": 0,
+    "px": 2
+  },
+  "ui/layouts/ToolBar/index.vue": {
+    "hex": 0,
+    "px": 5
+  },
+  "views/CharacterDetail/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "views/Characters/index.vue": {
+    "hex": 0,
+    "px": 6
+  },
+  "views/CollectionDetail/index.vue": {
+    "hex": 0,
+    "px": 4
+  },
+  "views/Collections/index.vue": {
+    "hex": 0,
+    "px": 2
+  },
+  "views/MapDetail/index.vue": {
+    "hex": 0,
+    "px": 3
+  },
+  "views/PersonDetail/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "views/Persons/index.vue": {
+    "hex": 0,
+    "px": 6
+  },
+  "views/PhotoDay/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "views/Photos/index.vue": {
+    "hex": 0,
+    "px": 1
+  },
+  "views/SeriesDetail/index.vue": {
+    "hex": 4,
+    "px": 5
+  }
+}

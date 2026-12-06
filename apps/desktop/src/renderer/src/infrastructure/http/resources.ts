@@ -2,10 +2,30 @@
  * 资源列表端点（infrastructure/http · 后端 /library/resources）
  */
 import client from './client'
+import { invalidateTags } from './vocab'
 import type { ResourcePage, ResourcePageQuery, Resource } from '@/domain'
+import type { components, paths } from '@/domain/api-schema'
+import {
+  resourceFromApi,
+  resourcePageFromApi,
+  type ApiResource,
+  type ApiResourcePage,
+} from './resourceWire'
 
 const DETAIL_CACHE_LIMIT = 50
 const detailCache = new Map<number, Resource>()
+
+/** 监视导入修订号（后端 /library/watch-revision） */
+export interface WatchRevision {
+  revision: number
+  type: string | null
+}
+
+/** 获取监视导入修订号：前端轮询，变化时刷新对应类型列表 */
+export async function getWatchRevision(): Promise<WatchRevision> {
+  const { data } = await client.get<WatchRevision>('/library/watch-revision')
+  return data
+}
 
 export function invalidateResourceCache(resourceId?: number): void {
   if (resourceId === undefined) {
@@ -26,47 +46,31 @@ export function rememberDetail(row: Resource): Resource {
 }
 
 /** 资源部分更新（与后端 ResourcePatch 对齐） */
-export interface ResourcePatch {
-  title?: string | null
-  description?: string | null
-  synopsis?: string | null
-  author?: string | null
-  rating?: number | null
-  categoryName?: string | null
-  tagNames?: string[]
-  exifTakenAt?: string | null
-}
+export type ResourcePatch =
+  paths['/library/resources/{resource_id}']['patch']['requestBody']['content']['application/json']
 
 /** 分页获取资源 */
 export async function getResources(query: ResourcePageQuery = {}): Promise<ResourcePage> {
-  const { data } = await client.get<ResourcePage>('/library/resources', {
-    params: {
-      type: query.type,
-      status: query.status,
-      limit: query.limit,
-      offset: query.offset,
-      afterCreatedAt: query.afterCreatedAt,
-      afterId: query.afterId,
-      afterKey: query.afterKey,
-      q: query.q,
-      tagIds: query.tagIds,
-      sort: query.sort,
-      order: query.order,
-    },
-  })
-  return data
+  const { data } = await client.get<ApiResourcePage>('/library/resources', { params: query })
+  return resourcePageFromApi(data)
 }
 
 export async function getResource(resourceId: number): Promise<Resource> {
   const cached = detailCache.get(resourceId)
   if (cached) return cached
-  const { data } = await client.get<Resource>(`/library/resources/${resourceId}`)
-  return rememberDetail(data)
+  const { data } = await client.get<ApiResource>(`/library/resources/${resourceId}`)
+  return rememberDetail(resourceFromApi(data))
 }
 
 export async function patchResource(resourceId: number, patch: ResourcePatch): Promise<Resource> {
-  const { data } = await client.patch<Resource>(`/library/resources/${resourceId}`, patch)
-  return rememberDetail(data)
+  const { data } = await client.patch<ApiResource>(`/library/resources/${resourceId}`, patch)
+  if (patch.tagNames !== undefined) invalidateTags()
+  return rememberDetail(resourceFromApi(data))
+}
+
+export async function parseAvResource(resourceId: number): Promise<Resource> {
+  const { data } = await client.post<ApiResource>(`/library/resources/${resourceId}/av-metadata`)
+  return rememberDetail(resourceFromApi(data))
 }
 
 export async function postResourceCover(resourceId: number, path: string): Promise<Resource> {
@@ -75,12 +79,16 @@ export async function postResourceCover(resourceId: number, path: string): Promi
 }
 
 export async function postResourceSubtitle(resourceId: number, path: string): Promise<Resource> {
-  const { data } = await client.post<Resource>(`/library/resources/${resourceId}/subtitles`, { path })
+  const { data } = await client.post<Resource>(`/library/resources/${resourceId}/subtitles`, {
+    path,
+  })
   return rememberDetail(data)
 }
 
 export async function postResourceTodo(resourceId: number, content: string): Promise<Resource> {
-  const { data } = await client.post<Resource>(`/library/resources/${resourceId}/todos`, { content })
+  const { data } = await client.post<Resource>(`/library/resources/${resourceId}/todos`, {
+    content,
+  })
   return rememberDetail(data)
 }
 
@@ -92,11 +100,11 @@ export interface TodoPatch {
 export async function patchResourceTodo(
   resourceId: number,
   todoId: number,
-  patch: TodoPatch
+  patch: TodoPatch,
 ): Promise<Resource> {
   const { data } = await client.patch<Resource>(
     `/library/resources/${resourceId}/todos/${todoId}`,
-    patch
+    patch,
   )
   return rememberDetail(data)
 }
@@ -122,23 +130,32 @@ export async function purgeResource(resourceId: number): Promise<{ ok: boolean }
   return data
 }
 
-export type ResourceBatchAction = 'trash' | 'restore' | 'purge'
-
-export interface ResourceBatchFailedItem {
-  id: number
-  message: string
-}
-
-export interface ResourceBatchResult {
-  ok: number[]
-  failed: ResourceBatchFailedItem[]
-}
+type ResourceBatchRequest = components['schemas']['ResourceBatchRequest']
+export type ResourceBatchAction = ResourceBatchRequest['action']
+export type ResourceBatchFailedItem = components['schemas']['ResourceBatchFailedItem']
+export type ResourceBatchResult = Required<components['schemas']['ResourceBatchResult']>
 
 export async function batchResources(
   action: ResourceBatchAction,
-  ids: number[]
+  ids: number[],
+  tagNames?: string[],
+  categoryIds?: number[],
+  characterIds?: number[],
+  personIds?: number[],
 ): Promise<ResourceBatchResult> {
-  const { data } = await client.post<ResourceBatchResult>('/library/resources/batch', { action, ids })
+  const body: ResourceBatchRequest = {
+    action,
+    ids,
+    ...(tagNames ? { tagNames } : {}),
+    ...(categoryIds ? { categoryIds } : {}),
+    ...(characterIds ? { characterIds } : {}),
+    ...(personIds ? { personIds } : {}),
+  }
+  const { data } = await client.post<components['schemas']['ResourceBatchResult']>(
+    '/library/resources/batch',
+    body,
+  )
   for (const id of ids) invalidateResourceCache(id)
-  return data
+  if (action === 'add_tags') invalidateTags()
+  return { ok: data.ok ?? [], failed: data.failed ?? [] }
 }

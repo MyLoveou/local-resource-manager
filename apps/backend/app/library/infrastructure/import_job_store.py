@@ -16,6 +16,9 @@ class ImportJobState:
     phase: str = "queued"
     total: int = 0
     done: int = 0
+    percent: float = 0.0
+    eta_seconds: int | None = None
+    speed_mbps: float | None = None
     imported: int = 0
     skipped_duplicate: int = 0
     skipped_error: int = 0
@@ -23,6 +26,9 @@ class ImportJobState:
     message: str | None = None
     code: str | None = None
     details: list[str] = field(default_factory=list)
+    task_id: str | None = None
+    cancel_supported: bool = False
+    cancel_requested: bool = False
 
 
 class ImportJobStore:
@@ -53,10 +59,16 @@ class ImportJobStore:
         job.status = "running"
         job.phase = "hash"
 
-    async def finish(self, job: ImportJobState, *, failed: str | None = None) -> None:
+    def active_for_task(self, task_id: str) -> ImportJobState | None:
+        job = self._jobs.get(self._running_id) if self._running_id else None
+        return job if job is not None and job.task_id == task_id else None
+
+    async def finish(
+        self, job: ImportJobState, *, failed: str | None = None, cancelled: bool = False,
+    ) -> None:
         async with self._lock:
-            job.status = "failed" if failed else "done"
-            job.phase = "done" if not failed else "failed"
+            job.status = "cancelled" if cancelled else ("failed" if failed else "done")
+            job.phase = job.status
             job.error = failed
             if self._running_id == job.id:
                 self._running_id = None

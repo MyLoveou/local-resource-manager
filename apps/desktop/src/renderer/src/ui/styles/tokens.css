@@ -1,13 +1,93 @@
 /* 壳层主题契约。内置主题与用户 css 只应覆盖这些变量。 */
 :root {
-  --sm-color-bg-page: #f9fafb;
-  --sm-color-bg-surface: #ffffff;
-  --sm-color-text: #1f2937;
-  --sm-color-text-muted: #6b7280;
-  --sm-color-border: #e5e7eb;
-  --sm-color-primary: #4f46e5;
+  /* 颜色：编目台，暖中性纸底 + 墨色文字 + 钴蓝索引 */
+  --sm-color-bg-page: #f3f1eb;
+  --sm-color-bg-surface: #fbfaf6;
+  --sm-color-bg-raised: #ffffff;
+  --sm-color-bg-muted: #ece9e1;
+  --sm-color-text: #1d1c19;
+  --sm-color-text-muted: #6e6a61;
+  --sm-color-border: #ded9cd;
+  --sm-color-border-strong: #c9c2b2;
+  --sm-color-primary: #3155d8;
+  --sm-color-primary-hover: #2848c4;
+  --sm-color-primary-pressed: #213fa6;
+  --sm-color-primary-soft: #e7eafb;
+  --sm-color-accent: #a66a1e;
+  --sm-color-danger: #b23a2a;
+  --sm-color-warning: #a66a1e;
+  --sm-color-success: #2f6f5e;
+  --sm-color-focus-ring: rgba(49, 85, 216, 0.28);
+  --sm-shadow-card: 0 1px 0 rgba(29, 28, 25, 0.04);
+  --sm-shadow-popover: 0 10px 30px rgba(29, 28, 25, 0.14);
+  --sm-shadow-modal: 0 24px 64px rgba(29, 28, 25, 0.24);
+  --sm-color-on-media: #fff;
+  --sm-color-overlay-strong: rgba(0, 0, 0, 0.58);
+  --sm-color-overlay-badge: rgba(0, 0, 0, 0.62);
+  --sm-shadow-on-media: 0 1px 4px rgba(0, 0, 0, 0.45);
+
+  /* 圆角 */
+  --sm-radius-sm: 4px;
   --sm-radius-control: 6px;
+  --sm-radius-lg: 10px;
+
+  /* 字号与行高 */
+  --sm-font-xs: 11px;
+  --sm-font-sm: 12px;
+  --sm-font-base: 13px;
+  --sm-font-md: 14px;
+  --sm-font-lg: 16px;
+  --sm-font-xl: 20px;
+  --sm-font-2xl: 22px;
+  --sm-line-tight: 1.35;
+  --sm-line-base: 1.5;
+
+  /* 间距 */
   --sm-space-1: 4px;
   --sm-space-2: 8px;
   --sm-space-3: 12px;
+  --sm-space-4: 16px;
+  --sm-space-5: 20px;
+  --sm-space-6: 24px;
+
+  /* 层级：内容 < 顶栏 < 角标 < 覆盖层 < 浮层 < 弹窗 < 提示 */
+  --sm-z-sticky: 100;
+  --sm-z-badge: 400;
+  --sm-z-overlay: 500;
+  --sm-z-popover: 600;
+  --sm-z-modal: 1000;
+  --sm-z-toast: 3000;
+
+  /* 阅读器主题 */
+  --sm-reader-sepia-bg: #f7f0df;
+  --sm-reader-sepia-text: #4b3a24;
+  --sm-reader-sepia-border: #dfd2b8;
+  --sm-reader-sepia-panel: #efe4cc;
+  --sm-reader-dark-bg: #111827;
+  --sm-reader-dark-text: #e5e7eb;
+  --sm-reader-dark-border: #374151;
+  --sm-reader-dark-panel: #1f2937;
+}
+
+:root[data-theme='dark'] {
+  --sm-color-bg-page: #121310;
+  --sm-color-bg-surface: #181915;
+  --sm-color-bg-raised: #1f201b;
+  --sm-color-bg-muted: #23241e;
+  --sm-color-text: #f0eee7;
+  --sm-color-text-muted: #a7a397;
+  --sm-color-border: #303129;
+  --sm-color-border-strong: #45453b;
+  --sm-color-primary: #8ea0ff;
+  --sm-color-primary-hover: #a6b4ff;
+  --sm-color-primary-pressed: #bcc7ff;
+  --sm-color-primary-soft: #242849;
+  --sm-color-accent: #d8a252;
+  --sm-color-danger: #e0715d;
+  --sm-color-warning: #d8a252;
+  --sm-color-success: #6fb39b;
+  --sm-color-focus-ring: rgba(142, 160, 255, 0.32);
+  --sm-shadow-card: 0 1px 0 rgba(0, 0, 0, 0.24);
+  --sm-shadow-popover: 0 12px 34px rgba(0, 0, 0, 0.48);
+  --sm-shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.56);
 }

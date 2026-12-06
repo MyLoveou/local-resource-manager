@@ -4,20 +4,27 @@
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { ref } from 'vue'
 import { useSelectionStore } from './selection'
-import logger from '@/infrastructure/logging/logger'
 
 export const useVideoPlayerStore = defineStore('videoPlayer', () => {
   const visible = ref(false)
   const playlistIds = ref<number[]>([])
   const currentId = ref<number | null>(null)
   const currentFileId = ref<number | null>(null)
+  const seekRequest = ref<{ fileId: number; position: number; trackId?: number } | null>(null)
+  const seekSequence = ref(0)
   const selection = useSelectionStore()
 
-  function open(id: number, ids: number[], fileId?: number | null): void {
-    logger.info('视频播放器打开2', id, ids)
+  function open(
+    id: number,
+    ids: number[],
+    fileId?: number | null,
+    seek?: { position: number; trackId?: number },
+  ): void {
     playlistIds.value = ids
     currentId.value = id
     currentFileId.value = fileId ?? null
+    seekRequest.value = fileId != null && seek ? { fileId, ...seek } : null
+    if (seekRequest.value) seekSequence.value++
     visible.value = true
     selection.select(id)
   }
@@ -26,16 +33,11 @@ export const useVideoPlayerStore = defineStore('videoPlayer', () => {
     visible.value = false
     currentId.value = null
     currentFileId.value = null
+    seekRequest.value = null
     playlistIds.value = []
   }
 
-  function show(id: number): void {
-    currentId.value = id
-    selection.select(id)
-  }
-
-
-  return { visible, playlistIds, currentId, currentFileId, open, close }
+  return { visible, playlistIds, currentId, currentFileId, seekRequest, seekSequence, open, close }
 })
 
 if (import.meta.hot) {

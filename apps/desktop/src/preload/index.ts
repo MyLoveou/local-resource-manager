@@ -21,6 +21,26 @@ type AppNotifyPayload = {
   duration?: number
 }
 
+type UpdateStatus = {
+  phase:
+    | 'idle'
+    | 'checking'
+    | 'available'
+    | 'downloading'
+    | 'downloaded'
+    | 'up-to-date'
+    | 'error'
+    | 'unsupported'
+  currentVersion: string
+  version?: string
+  releaseNotes?: string
+  percent?: number
+  transferred?: number
+  total?: number
+  bytesPerSecond?: number
+  message?: string
+}
+
 let pendingNotify: AppNotifyPayload | null = null
 let handlerRef: ((payload: AppNotifyPayload) => void) | null = null
 
@@ -29,34 +49,77 @@ ipcRenderer.on('app:notify', (_event, payload: AppNotifyPayload) => {
   handlerRef?.(payload)
 })
 
+type DesktopSettings = {
+  trayAvailable: boolean
+  closeToTray: boolean
+  loginAvailable: boolean
+  openAtLogin: boolean
+}
 const api = {
+  desktop: {
+    state: (): Promise<DesktopSettings> => ipcRenderer.invoke('desktop:state'),
+    set: (option: 'closeToTray' | 'openAtLogin', enabled: boolean): Promise<DesktopSettings> =>
+      ipcRenderer.invoke('desktop:set', option, enabled),
+  },
   platform: process.platform,
   versions: {
     electron: process.versions.electron,
     chrome: process.versions.chrome,
-    node: process.versions.node
+    node: process.versions.node,
   },
   backend: {
     baseUrl: readArg('backend-url') ?? process.env.BACKEND_URL ?? 'http://127.0.0.1:8000',
-    token: readArg('backend-token') ?? process.env.BACKEND_TOKEN ?? ''
+    token: readArg('backend-token') ?? process.env.BACKEND_TOKEN ?? '',
   },
   selectFiles: (filters?: { name: string; extensions: string[] }[]): Promise<string[]> =>
     ipcRenderer.invoke('dialog:selectFiles', filters),
+  selectImageFile: (): Promise<{ name: string; dataBase64: string } | null> =>
+    ipcRenderer.invoke('dialog:selectImage'),
   selectDirectory: (): Promise<string | null> => ipcRenderer.invoke('dialog:selectDirectory'),
-  showItemInFolder: (path: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+  openReaderWindow: (id: number): Promise<void> => ipcRenderer.invoke('app:open-reader', id),
+  relaunch: (): Promise<void> => ipcRenderer.invoke('app:relaunch'),
+  setDataRoot: (root: string): Promise<{ ok: true } | { ok: false; message: string }> =>
+    ipcRenderer.invoke('app:set-data-root', root),
+  getAppRoot: (): Promise<{
+    root: string | null
+    dataRoot: string | null
+    bootstrapFile: string
+  }> => ipcRenderer.invoke('app:get-app-root'),
+  enableAppRoot: (root: string): Promise<{ ok: true } | { ok: false; message: string }> =>
+    ipcRenderer.invoke('app:enable-app-root', root),
+  disableAppRoot: (): Promise<{ ok: true } | { ok: false; message: string }> =>
+    ipcRenderer.invoke('app:disable-app-root'),
+  restartBackend: (): Promise<{ url: string; token: string; changed: boolean }> =>
+    ipcRenderer.invoke('app:restart-backend'),
+  showItemInFolder: (
+    path: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
     ipcRenderer.invoke('shell:showItemInFolder', { path }),
-  openPath: (path: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+  openPath: (
+    path: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
     ipcRenderer.invoke('shell:openPath', { path }),
-  openWith: (path: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+  openWith: (
+    path: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
     ipcRenderer.invoke('shell:openWith', { path }),
-  openAny: (path: string): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+  openAny: (
+    path: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
     ipcRenderer.invoke('shell:openAny', { path }),
+  openExternal: (
+    url: string,
+  ): Promise<{ ok: true; canceled?: boolean } | { ok: false; message: string }> =>
+    ipcRenderer.invoke('shell:openExternal', { url }),
   runCommand: (payload: {
     template: string
     path: string
-  }): Promise<{ ok: true } | { ok: false; message: string }> => ipcRenderer.invoke('shell:runCommand', payload),
+  }): Promise<{ ok: true } | { ok: false; message: string }> =>
+    ipcRenderer.invoke('shell:runCommand', payload),
   selectThemeCss: (): Promise<string | null> => ipcRenderer.invoke('dialog:selectThemeCss'),
-  readThemeCss: (path: string): Promise<{ ok: true; css: string } | { ok: false; message: string }> =>
+  readThemeCss: (
+    path: string,
+  ): Promise<{ ok: true; css: string } | { ok: false; message: string }> =>
     ipcRenderer.invoke('theme:readCss', path),
   onAppNotify: (
     handler: (payload: {
@@ -64,10 +127,23 @@ const api = {
       title: string
       description?: string
       duration?: number
-    }) => void
+    }) => void,
   ): void => {
     handlerRef = handler
     if (pendingNotify) handler(pendingNotify)
+  },
+  update: {
+    getState: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:get-state'),
+    check: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:check'),
+    download: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:download'),
+    install: (): void => {
+      void ipcRenderer.invoke('update:install')
+    },
+    onStatus: (handler: (status: UpdateStatus) => void): (() => void) => {
+      const listener = (_event: unknown, status: UpdateStatus): void => handler(status)
+      ipcRenderer.on('update:status', listener)
+      return () => ipcRenderer.removeListener('update:status', listener)
+    },
   },
 }
 

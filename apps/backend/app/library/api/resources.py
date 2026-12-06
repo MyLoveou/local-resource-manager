@@ -18,10 +18,16 @@ from app.library.application.schemas import (
 )
 from app.library.application.use_cases import LibraryQueryService
 from app.library.application.covers import CoverNotAllowedError
+from app.library.domain.av_metadata import merge_catalog, parse_av_name
+from app.library.domain.media_filters import MediaFilters
 from app.library.infrastructure.repositories import ResourceRepository, TaskSummaryRepository
 from app.shared.config import settings
 from app.shared.errors import InvalidStateError
-from app.shared.models import Resource, ResourceStatus, ResourceType
+from app.library.domain.models import (
+    Resource,
+    ResourceStatus,
+    ResourceType,
+)
 
 router = APIRouter(prefix="/resources", tags=["library-resources"])
 
@@ -64,12 +70,63 @@ async def list_resources(
     after_key: str | None = Query(default=None, alias="afterKey"),
     q: str | None = Query(default=None, max_length=200),
     tag_ids: list[int] | None = Query(default=None, alias="tagIds"),
+    category_id: int | None = Query(default=None, alias="categoryId"),
+    category_ids: list[int] | None = Query(default=None, alias="categoryIds"),
+    uncategorized: bool = Query(default=False),
+    include_collected: bool = Query(default=False, alias="includeCollected"),
+    taken_date: str | None = Query(default=None, alias="takenDate"),
+    untimed: bool = Query(default=False),
+    timeline_visible: bool | None = Query(default=None, alias="timelineVisible"),
+    timeline_media: bool = Query(default=False, alias="timelineMedia"),
+    map_visible: bool | None = Query(default=None, alias="mapVisible"),
+    map_only: bool = Query(default=False, alias="mapOnly"),
+    character_ids: list[int] | None = Query(default=None, alias="characterIds"),
+    person_ids: list[int] | None = Query(default=None, alias="personIds"),
     sort: ResourceSortField = Query(default=ResourceSortField.CREATED_AT),
     order: Literal["asc", "desc"] = Query(default="desc"),
+    private: bool = Query(default=False),
+    codec: str | None = Query(default=None, max_length=32),
+    audio_codec: str | None = Query(default=None, alias="audioCodec", max_length=32),
+    audio_language: str | None = Query(default=None, alias="audioLanguage", max_length=16),
+    min_width: int | None = Query(default=None, alias="minWidth", ge=0),
+    max_width: int | None = Query(default=None, alias="maxWidth", ge=0),
+    min_height: int | None = Query(default=None, alias="minHeight", ge=0),
+    max_height: int | None = Query(default=None, alias="maxHeight", ge=0),
+    min_duration: float | None = Query(default=None, alias="minDuration", ge=0),
+    max_duration: float | None = Query(default=None, alias="maxDuration", ge=0),
+    min_bitrate: int | None = Query(default=None, alias="minBitrate", ge=0),
+    max_bitrate: int | None = Query(default=None, alias="maxBitrate", ge=0),
+    min_fps: float | None = Query(default=None, alias="minFps", ge=0),
+    max_fps: float | None = Query(default=None, alias="maxFps", ge=0),
     repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
 ) -> ResourcePage:
-    """资源分页列表（可按类型/状态/关键词/标签过滤）。"""
+    """资源分页列表（可按类型/状态/关键词/标签/分类过滤；默认不含合集成员）。
+
+    private=True 只返回隐私库中的资源，且必须处于解锁态。
+    """
     resources, tasks = repos
+    if private:
+        from app.library.application import privacy as privacy_service
+        await privacy_service.require_unlocked(resources.session)
+    media = MediaFilters(
+        codec=codec,
+        audio_codec=audio_codec,
+        audio_language=audio_language,
+        min_width=min_width,
+        max_width=max_width,
+        min_height=min_height,
+        max_height=max_height,
+        min_duration=min_duration,
+        max_duration=max_duration,
+        min_bitrate=min_bitrate,
+        max_bitrate=max_bitrate,
+        min_fps=min_fps,
+        max_fps=max_fps,
+    )
+    try:
+        media.validate()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return await LibraryQueryService(resources, tasks).list_page(
         type_, status, limit, offset, sort, order,
         after_created_at=after_created_at,
@@ -77,6 +134,20 @@ async def list_resources(
         after_key=after_key,
         q=q,
         tag_ids=tag_ids,
+        category_id=category_id,
+        category_ids=category_ids,
+        uncategorized=uncategorized,
+        include_collected=include_collected,
+        taken_date=taken_date,
+        untimed=untimed,
+        timeline_visible=timeline_visible,
+        timeline_media=timeline_media,
+        map_visible=map_visible,
+        map_only=map_only,
+        character_ids=character_ids,
+        person_ids=person_ids,
+        private=private,
+        media=media,
     )
 
 
@@ -85,9 +156,11 @@ async def batch_resources(
     body: ResourceBatchRequest,
     repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
 ) -> ResourceBatchResult:
-    """批量 trash / restore / purge；部分失败仍返回 200。"""
+    """批量 trash / restore / purge / add_tags；逐条处理，失败项返回明细。"""
     resources, tasks = repos
-    return await LibraryQueryService(resources, tasks).batch(body.action, body.ids)
+    return await LibraryQueryService(resources, tasks).batch(
+        body.action, body.ids, body.tag_names, body.category_ids, body.character_ids, body.person_ids
+    )
 
 
 @router.get("/{resource_id}/content")
@@ -194,6 +267,30 @@ async def patch_resource(
     return resource
 
 
+@router.post("/{resource_id}/av-metadata", response_model=Resource)
+async def parse_av_metadata(
+    resource_id: int,
+    repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
+) -> Resource:
+    """从标题/文件名识别 AV 番号，补齐发行日期与片商（本地兜底）。"""
+    resources, _ = repos
+    resource = await resources.get(resource_id)
+    if resource is None:
+        raise HTTPException(status_code=404, detail="resource not found")
+    if resource.type is not ResourceType.AV:
+        raise HTTPException(status_code=422, detail="该资源不是 AV")
+    metadata = parse_av_name(resource.source_name or resource.title)
+    if not metadata.code:
+        raise HTTPException(status_code=422, detail="未从标题中识别出番号")
+    resource.catalog = merge_catalog(resource.catalog, metadata)
+    if metadata.title:
+        resource.title = metadata.title
+    updated = await resources.update(resource_id, resource)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="resource not found")
+    return updated
+
+
 @router.delete("/{resource_id}", response_model=Resource)
 async def delete_resource(
     resource_id: int,
@@ -232,7 +329,9 @@ async def purge_resource(
     resources, tasks = repos
     try:
         ok = await LibraryQueryService(resources, tasks).purge(resource_id)
-    except RuntimeError as exc:
+    except InvalidStateError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except OSError as exc:
         raise HTTPException(status_code=500, detail="failed to delete package") from exc
     if not ok:
         raise HTTPException(status_code=404, detail="resource not found")

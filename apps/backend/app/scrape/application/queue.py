@@ -5,9 +5,18 @@ from __future__ import annotations
 import asyncio
 
 from app.scrape.application.jobs import run_search
+from app.scrape.application.task_recovery import claim_task
+from app.scrape.infrastructure.repo import ScrapeRepository
+from app.scrape.domain.models import ScrapeJobStatus
 from app.shared.db.db import get_session_factory
+from app.shared import tasks
 from app.shared.log import logger
+from app.shared.maintenance import background_write
 
+import os
+
+# 0 = 不超时（默认）。需要时设 SCRAPE_JOB_TIMEOUT=90 恢复
+JOB_TIMEOUT_SEC = int(os.getenv("SCRAPE_JOB_TIMEOUT", "0"))
 _queue: asyncio.Queue[int] | None = None
 _worker: asyncio.Task[None] | None = None
 
@@ -23,19 +32,61 @@ async def enqueue_job(job_id: int) -> None:
     await scrape_queue().put(job_id)
 
 
+async def _mark_failed(job_id: int, reason: str) -> None:
+    """把任务落成 failed，避免卡在 running 挡住后续任务。"""
+    try:
+        factory = get_session_factory()
+        async with factory() as session:
+            repo = ScrapeRepository(session)
+            job = await repo.get_job(job_id)
+            if job is not None and job.status != ScrapeJobStatus.DONE:
+                job.fail(reason)
+                await repo.save_job(job)
+    except Exception:  # noqa: BLE001 - 兜底失败不应该再抛
+        logger.exception("标记刮削失败时出错 job=%s", job_id)
+async def _close_task(task_id: str | None, reason: str) -> None:
+    """失败时把对应的 tasks 行标失败。"""
+    if task_id is None:
+        return
+    try:
+        factory = get_session_factory()
+        async with factory() as session:
+            await tasks.fail(session, task_id, reason)
+    except Exception:  # noqa: BLE001
+        logger.exception("关闭刮削任务记录失败 task=%s", task_id)
 async def _worker_loop() -> None:
     queue = scrape_queue()
     while True:
         job_id = await queue.get()
+        task_id = None
         try:
-            factory = get_session_factory()
-            async with factory() as session:
-                await run_search(session, job_id)
+            async with background_write():
+                factory = get_session_factory()
+                async with factory() as session:
+                    job = await ScrapeRepository(session).get_job(job_id)
+                    if job is None or job.is_terminal:
+                        continue
+                    task_id = await claim_task(session, job)
+                    if JOB_TIMEOUT_SEC > 0:
+                        result = await asyncio.wait_for(run_search(session, job_id), timeout=JOB_TIMEOUT_SEC)
+                    else:
+                        result = await run_search(session, job_id)
+                    if task_id is not None:
+                        if result.status == ScrapeJobStatus.FAILED:
+                            await tasks.fail(session, task_id, result.error or "刮削失败")
+                        else:
+                            await tasks.finish(session, task_id)
                 await asyncio.sleep(0.25)
+        except asyncio.TimeoutError:
+            logger.warning("刮削任务超时，已标记失败 job=%s", job_id)
+            await _mark_failed(job_id, "搜索超时")
+            await _close_task(task_id, "搜索超时")
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
             logger.exception("刮削任务失败 job=%s", job_id)
+            await _mark_failed(job_id, str(exc)[:200])
+            await _close_task(task_id, str(exc)[:200])
         finally:
             queue.task_done()
 
@@ -51,7 +102,7 @@ def start_scrape_worker() -> None:
 
 
 async def stop_scrape_worker() -> None:
-    global _worker
+    global _worker, _queue
     task = _worker
     _worker = None
     if task is None:
@@ -61,6 +112,7 @@ async def stop_scrape_worker() -> None:
         await task
     except asyncio.CancelledError:
         pass
+    _queue = None
 
 
 async def recover_unfinished() -> None:

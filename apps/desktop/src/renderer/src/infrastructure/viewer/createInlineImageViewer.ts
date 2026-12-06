@@ -18,7 +18,7 @@ type ViewerWithRender = Viewer & {
 
 export function createInlineImageViewer(
   host: HTMLElement,
-  hooks?: { onError?: () => void; onLoad?: () => void }
+  hooks?: { onError?: () => void; onLoad?: () => void },
 ): InlineImageViewer {
   host.replaceChildren()
   const img = document.createElement('img')

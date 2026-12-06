@@ -1,0 +1,359 @@
+{
+  "model": "chinese-clip-vit-base-patch16",
+  "samples": 17,
+  "top1": 10,
+  "top3": 16,
+  "results": [
+    {
+      "file": "img100.jpg",
+      "rank": 2,
+      "tags": [
+        "蓝色",
+        "紫色",
+        "卧室",
+        "手机",
+        "书",
+        "拥抱",
+        "二次元",
+        "泳装",
+        "和服"
+      ],
+      "missingTags": [],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img101.jpg",
+      "rank": 1,
+      "tags": [
+        "紫色",
+        "蓝色",
+        "紫色帽子",
+        "赛博朋克",
+        "跳舞",
+        "卧室",
+        "手机",
+        "泳装"
+      ],
+      "missingTags": [],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img102.jpg",
+      "rank": 1,
+      "tags": [
+        "水",
+        "二次元",
+        "雪景",
+        "银色",
+        "红色",
+        "树",
+        "跑步",
+        "泳装",
+        "外套"
+      ],
+      "missingTags": [
+        "室外"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img103.jpg",
+      "rank": 1,
+      "tags": [
+        "紫色",
+        "银色",
+        "书",
+        "手机",
+        "跳舞",
+        "室内",
+        "和服",
+        "二次元",
+        "西装"
+      ],
+      "missingTags": [
+        "黑色"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "import-preview.png",
+      "rank": 1,
+      "tags": [
+        "紫色",
+        "手机",
+        "紫色帽子",
+        "粉色",
+        "制服",
+        "跑步",
+        "赛博朋克",
+        "西装",
+        "雪景"
+      ],
+      "missingTags": [],
+      "missingText": [
+        "确认导入",
+        "调整文件归属"
+      ],
+      "ocrLines": 20,
+      "unexpectedText": false
+    },
+    {
+      "file": "img1.jpg",
+      "rank": 4,
+      "tags": [
+        "紫色",
+        "赛博朋克",
+        "黑色",
+        "紫色帽子",
+        "夜景",
+        "手机",
+        "跳舞",
+        "外套",
+        "和服"
+      ],
+      "missingTags": [
+        "粉色"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img2.jpg",
+      "rank": 2,
+      "tags": [
+        "紫色",
+        "蓝色",
+        "紫色帽子",
+        "赛博朋克",
+        "跳舞",
+        "卧室",
+        "手机",
+        "泳装"
+      ],
+      "missingTags": [],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img3.jpg",
+      "rank": 1,
+      "tags": [
+        "紫色",
+        "赛博朋克",
+        "黑色",
+        "紫色帽子",
+        "夜景",
+        "手机",
+        "拥抱",
+        "泳装",
+        "和服"
+      ],
+      "missingTags": [
+        "粉色",
+        "红色"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img4.jpg",
+      "rank": 1,
+      "tags": [
+        "黑色",
+        "紫色",
+        "跳舞",
+        "帽子",
+        "手机",
+        "二次元",
+        "和服",
+        "卧室",
+        "泳装"
+      ],
+      "missingTags": [
+        "红色"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img5.jpg",
+      "rank": 1,
+      "tags": [
+        "紫色",
+        "跳舞",
+        "黑色",
+        "紫色帽子",
+        "手机",
+        "室内",
+        "赛博朋克",
+        "和服",
+        "外套"
+      ],
+      "missingTags": [
+        "红色"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img6.jpg",
+      "rank": 2,
+      "tags": [
+        "二次元",
+        "水",
+        "绿色",
+        "蓝色",
+        "跑步",
+        "雪景",
+        "泳装",
+        "树",
+        "外套"
+      ],
+      "missingTags": [
+        "室外"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img7.jpg",
+      "rank": 1,
+      "tags": [
+        "水",
+        "二次元",
+        "雪景",
+        "蓝色",
+        "银色",
+        "树",
+        "跑步",
+        "外套",
+        "西装"
+      ],
+      "missingTags": [
+        "室外"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img8.jpg",
+      "rank": 2,
+      "tags": [
+        "二次元",
+        "水",
+        "金色",
+        "黄色",
+        "跑步",
+        "海边",
+        "手机",
+        "泳装",
+        "外套"
+      ],
+      "missingTags": [
+        "室外"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img9.jpg",
+      "rank": 2,
+      "tags": [
+        "绿色",
+        "蓝色",
+        "绿色帽子",
+        "卧室",
+        "帽子",
+        "拥抱",
+        "和服",
+        "二次元",
+        "外套"
+      ],
+      "missingTags": [
+        "白色",
+        "银色"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img10.jpg",
+      "rank": 1,
+      "tags": [
+        "蓝色",
+        "黑色",
+        "手机",
+        "跳舞",
+        "口罩",
+        "卧室",
+        "二次元",
+        "和服",
+        "制服"
+      ],
+      "missingTags": [],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img11.jpg",
+      "rank": 1,
+      "tags": [
+        "花",
+        "树",
+        "紫色",
+        "粉色",
+        "古风",
+        "海边",
+        "和服",
+        "拥抱",
+        "泳装"
+      ],
+      "missingTags": [
+        "室外",
+        "水"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    },
+    {
+      "file": "img12.jpg",
+      "rank": 2,
+      "tags": [
+        "蓝色",
+        "紫色",
+        "手机",
+        "跳舞",
+        "口罩",
+        "卧室",
+        "二次元",
+        "外套",
+        "和服"
+      ],
+      "missingTags": [
+        "白色"
+      ],
+      "missingText": [],
+      "ocrLines": 0,
+      "unexpectedText": false
+    }
+  ]
+}

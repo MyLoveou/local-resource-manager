@@ -1,0 +1,146 @@
+[
+ {
+  "id": "sheet",
+  "icon": "📋",
+  "name": "角色设定卡",
+  "desc": "全身立绘 + 多视图 + 白底，适合做角色卡",
+  "tags": "1girl|一个女孩;solo|单人;character sheet|角色设定表;full body|全身;multiple views|多视图;white background|白色背景;clean lineart|干净线条;best quality|最佳质量;looking at viewer|看向观者",
+  "layout": {
+   "tpl": "single",
+   "size": "1024x1024"
+  }
+ },
+ {
+  "id": "quad",
+  "icon": "🗯️",
+  "name": "四格漫画页",
+  "desc": "2×2 分格，每格一句台词的位置",
+  "tags": "1girl|一个女孩;four-panel layout|四格版面;comic page layout|漫画分页;manga style|漫画风;speech bubble|对话气泡;monochrome|单色",
+  "layout": {
+   "tpl": "quad",
+   "size": "1024x1024"
+  }
+ },
+ {
+  "id": "strip",
+  "icon": "📱",
+  "name": "竖排四格",
+  "desc": "适合手机看的长条四格",
+  "tags": "1girl|一个女孩;comic page layout|漫画分页;manga style|漫画风;speech bubble|对话气泡;anime coloring|动画上色",
+  "layout": {
+   "tpl": "strip",
+   "size": "1024x1536"
+  }
+ },
+ {
+  "id": "poster",
+  "icon": "🪧",
+  "name": "活动海报（中文）",
+  "desc": "主标题 + 主视觉 + 时间地点 + CTA",
+  "tags": "1girl|一个女孩;poster illustration|海报插画;bold typography|粗体排版;text on poster|海报上的文字;flat vector illustration|扁平矢量插画;clean composition|干净构图",
+  "layout": {
+   "tpl": "poster",
+   "size": "1024x1536",
+   "title": "校园二手集市",
+   "sub": "11月15日 周六 \n 10:00-17:00 \n 大学生活动中心前广场",
+   "info": "扫码进群 免费摊位预约"
+  }
+ },
+ {
+  "id": "magazine",
+  "icon": "📰",
+  "name": "杂志封面",
+  "desc": "刊头 + 封面人物 + 封面条",
+  "tags": "1girl|一个女孩;magazine cover|杂志封面;magazine masthead|杂志刊头;editorial photo|杂志大片;negative space|留白",
+  "layout": {
+   "tpl": "magazine",
+   "size": "1024x1536",
+   "title": "MOSS",
+   "sub": "ISSUE 01",
+   "info": "WINTER 2026"
+  }
+ },
+ {
+  "id": "film",
+  "icon": "🎬",
+  "name": "电影剧照",
+  "desc": "35mm 胶片质感 + 浅景深",
+  "tags": "1girl|一个女孩;cinematic film still|电影感剧照;film still|电影剧照;35mm film photo|35mm 胶片照片;depth of field|景深;moody atmosphere|氛围感",
+  "layout": {
+   "tpl": "single",
+   "size": "1536x1024"
+  }
+ },
+ {
+  "id": "info",
+  "icon": "📊",
+  "name": "信息图",
+  "desc": "标题 + 三个要点栏 + 图标",
+  "tags": "infographic layout|信息图版式;data visualization|数据可视化;headline text|主标题文字;body copy block|正文文字块;flat vector illustration|扁平矢量插画;clean composition|干净构图",
+  "layout": {
+   "tpl": "poster",
+   "size": "1024x1536",
+   "title": "三步处理旧物",
+   "sub": "1 拍照上传 \n 2 定价挂牌 \n 3 线下自提",
+   "info": "校园二手交易平台"
+  }
+ },
+ {
+  "id": "album",
+  "icon": "💿",
+  "name": "专辑封面",
+  "desc": "方形构图 + 极简标题",
+  "tags": "album cover|专辑封面;square format|方形构图;minimalist|极简;bold typography|粗体排版;high contrast|高对比",
+  "layout": {
+   "tpl": "single",
+   "size": "1024x1024"
+  }
+ },
+ {
+  "id": "keyvisual",
+  "icon": "🎮",
+  "name": "游戏主视觉",
+  "desc": "角色居中 + 特效 + LOGO 位",
+  "tags": "1girl|一个女孩;promotional key art|宣传主视觉;anime key visual|动画主视觉;dynamic pose|动态姿势;glowing|发光;logo mark|标识图形",
+  "layout": {
+   "tpl": "single",
+   "size": "1536x1024"
+  }
+ },
+ {
+  "id": "picturebook",
+  "icon": "📖",
+  "name": "绘本跨页",
+  "desc": "左右满版插画 + 底部一行叙述",
+  "tags": "storybook illustration|绘本插画;watercolor|水彩;paper texture|纸张质感;handwritten notes|手写笔记;soft lighting|柔光",
+  "layout": {
+   "tpl": "single",
+   "size": "1536x1024"
+  }
+ },
+ {
+  "id": "product",
+  "icon": "📦",
+  "name": "商品广告图",
+  "desc": "棚拍产品 + 卖点文案",
+  "tags": "product photography|产品摄影;studio photo|棚拍照片;softbox lighting|柔光箱布光;product label|产品标签;advertising copy|广告文案",
+  "layout": {
+   "tpl": "poster",
+   "size": "1024x1024",
+   "title": "九成新 机械键盘",
+   "sub": "原价 399 \n 现价 150",
+   "info": "校内自提 · 可小刀"
+  }
+ },
+ {
+  "id": "turnaround",
+  "icon": "🔁",
+  "name": "角色三视图",
+  "desc": "正面 / 侧面 / 背面 + 设定注释",
+  "tags": "1girl|一个女孩;character turnaround|角色三视图;reference sheet layout|设定集版式;full body|全身;white background|白色背景;multiple views|多视图",
+  "layout": {
+   "tpl": "single",
+   "size": "1024x1024"
+  }
+ }
+]

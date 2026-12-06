@@ -19,7 +19,10 @@ from app.library.infrastructure.repositories import ResourceRepository, TaskSumm
 from app.main import app
 from app.shared.db.migrations import migrate
 from app.shared.fs.file_ops import FileOps
-from app.shared.models import ResourceType, StorageKind
+from app.library.domain.models import (
+    ResourceType,
+    StorageKind,
+)
 
 _PNG = bytes.fromhex(
     "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
@@ -30,7 +33,7 @@ _PNG = bytes.fromhex(
 class LibraryTypePlatformTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -45,6 +48,17 @@ class LibraryTypePlatformTests(unittest.IsolatedAsyncioTestCase):
         await self.engine.dispose()
         self._tmp.cleanup()
 
+    def test_movie_is_single_file_video_profile(self) -> None:
+        from app.library.domain.type_profile import VIDEO_PROBE_TYPES, profile_for
+
+        profile = profile_for(ResourceType.MOVIE)
+        self.assertIsNotNone(profile)
+        assert profile is not None
+        self.assertEqual(profile.ingest_kind, "file")
+        self.assertEqual(profile.consume_kind, "overlay-video")
+        self.assertIn(ResourceType.MOVIE, VIDEO_PROBE_TYPES)
+        self.assertIn(".mkv", profile.extensions)
+
     def test_unknown_type_rejected(self) -> None:
         client = TestClient(app)
         response = client.post(
@@ -52,6 +66,23 @@ class LibraryTypePlatformTests(unittest.IsolatedAsyncioTestCase):
             json={"type": "unknown", "sourceKind": "file", "paths": ["a.mp3"]},
         )
         self.assertIn(response.status_code, (400, 422))
+
+    async def test_movie_import_single_file(self) -> None:
+        src = self.root / "Movie.mkv"
+        src.write_bytes(b"fake-mkv")
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            service = ImportService(repo, store_root=self.store, file_ops=self.ops)
+            job = ImportJobState(id="m1")
+            await service.run(job, ResourceType.MOVIE, "file", [str(src)])
+            self.assertEqual(
+                job.imported,
+                1,
+                (job.total, job.done, job.skipped_error, job.skipped_duplicate, job.details),
+            )
+            items = await repo.list(ResourceType.MOVIE, None, 10, 0, "desc")
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0].type, ResourceType.MOVIE)
 
     async def test_audio_import_and_dedupe(self) -> None:
         src = self.root / "a.mp3"
@@ -105,9 +136,11 @@ class LibraryTypePlatformTests(unittest.IsolatedAsyncioTestCase):
             )
             rid = (await repo.list(ResourceType.GAME, None, 10, 0, "desc"))[0].id
             assert rid is not None
-            ok = await LibraryQueryService(
+            svc = LibraryQueryService(
                 repo, TaskSummaryRepository(session), file_ops=self.ops, store_root=self.store
-            ).purge(rid)
+            )
+            await svc.trash(rid)
+            ok = await svc.purge(rid)
             self.assertTrue(ok)
             self.assertIsNone(await repo.get(rid))
             self.assertTrue(exe.is_file())

@@ -3,26 +3,44 @@
 from __future__ import annotations
 
 import os
+import json
 import sqlite3
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.settings.application.errors import SettingsError
-from app.settings.application.schemas import ScrapeSettingsPatch
+from app.settings.application.schemas import (
+    NetworkSettingsPatch,
+    ScrapeSettingsPatch,
+    SettingsImport,
+    SystemSettingPatch,
+)
 from app.settings.application.secrets import invalidate_secret_cache, tmdb_api_key
-from app.settings.application.service import backup_database, get_view, patch_scrape
+from app.settings.application.service import (
+    backup_database,
+    backup_library,
+    get_view,
+    patch_network,
+    patch_scrape,
+    pathc_system_settings,
+)
+from app.settings.application.transfer import export_settings, import_settings
+from app.settings.application.restore import prepare_restore
+from app.settings.application import restore as restore_module
 from app.shared.db.migrations import migrate
 from app.shared import config
+from app.shared.runtime_paths import set_library_root
 
 
 class SettingsTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -35,13 +53,22 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
         self._db_patch.start()
         self._env = patch.dict(
             os.environ,
-            {"TMDB_API_KEY": "", "BANGUMI_ACCESS_TOKEN": "", "MIKAN_BASE_URL": ""},
+            {
+                "TMDB_API_KEY": "",
+                "BANGUMI_ACCESS_TOKEN": "",
+                "MIKAN_BASE_URL": "",
+                "HTTP_PROXY": "",
+                "HTTPS_PROXY": "",
+                "http_proxy": "",
+                "https_proxy": "",
+            },
         )
         self._env.start()
 
     async def asyncTearDown(self) -> None:
         self._env.stop()
         self._db_patch.stop()
+        set_library_root(None)
         invalidate_secret_cache()
         await self.engine.dispose()
         self._tmp.cleanup()
@@ -60,6 +87,77 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(view.scrape.tmdb.hint, "••••9999")
         self.assertEqual(tmdb_api_key(), "secretkey9999")
 
+    async def test_secret_is_encrypted_at_rest(self) -> None:
+        async with self.factory() as session:
+            await patch_scrape(
+                session,
+                ScrapeSettingsPatch(tmdb_api_key="plaintext-should-not-appear"),
+                self.db_path,
+                "0.0.0",
+            )
+        conn = sqlite3.connect(self.db_path)
+        try:
+            raw = conn.execute("SELECT value FROM settings WHERE key = 'scrape.tmdb'").fetchone()[0]
+        finally:
+            conn.close()
+        self.assertNotIn("plaintext-should-not-appear", raw)
+        self.assertTrue(json.loads(raw)["apiKey"].startswith("v1:"))
+        invalidate_secret_cache()
+        self.assertEqual(tmdb_api_key(), "plaintext-should-not-appear")
+
+    async def test_export_import_roundtrip(self) -> None:
+        async with self.factory() as session:
+            await patch_scrape(
+                session,
+                ScrapeSettingsPatch(tmdb_api_key="exported-key-1234"),
+                self.db_path,
+                "0.0.0",
+            )
+            exported = await export_settings(session, self.db_path, "0.0.0")
+            self.assertEqual(exported.secrets.get("tmdb"), "exported-key-1234")
+            await patch_scrape(
+                session, ScrapeSettingsPatch(tmdb_api_key=""), self.db_path, "0.0.0"
+            )
+            self.assertEqual(tmdb_api_key(), "")
+            await import_settings(
+                session,
+                SettingsImport(version=1, secrets={"tmdb": "imported-key-5678"}),
+                self.db_path,
+                "0.0.0",
+            )
+            self.assertEqual(tmdb_api_key(), "imported-key-5678")
+
+    async def test_network_roundtrip(self) -> None:
+        async with self.factory() as session:
+            view = await patch_network(
+                session,
+                NetworkSettingsPatch(
+                    mode="manual", proxy_url="http://127.0.0.1:7890", no_proxy="localhost"
+                ),
+                self.db_path,
+                "0.0.0",
+            )
+            self.assertEqual(view.network.mode, "manual")
+            self.assertEqual(view.network.proxy_url, "http://127.0.0.1:7890")
+            self.assertEqual(os.environ.get("HTTP_PROXY"), "http://127.0.0.1:7890")
+            await patch_network(
+                session,
+                NetworkSettingsPatch(mode="off", proxy_url="", no_proxy=""),
+                self.db_path,
+                "0.0.0",
+            )
+            self.assertIsNone(os.environ.get("HTTP_PROXY"))
+
+    async def test_network_rejects_invalid_proxy(self) -> None:
+        async with self.factory() as session:
+            with self.assertRaises(SettingsError):
+                await patch_network(
+                    session,
+                    NetworkSettingsPatch(mode="manual", proxy_url="not a url"),
+                    self.db_path,
+                    "0.0.0",
+                )
+
     async def test_env_blocks_patch(self) -> None:
         os.environ["TMDB_API_KEY"] = "fromenv1234"
         invalidate_secret_cache()
@@ -76,6 +174,30 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(view.scrape.tmdb.env_locked)
         self.assertEqual(tmdb_api_key(), "fromenv1234")
 
+    async def test_system_paths_roundtrip(self) -> None:
+        library = self.root / "media"
+        extra = self.root / "logs-custom"
+        library.mkdir()
+        extra.mkdir()
+        async with self.factory() as session:
+            view = await pathc_system_settings(
+                session,
+                SystemSettingPatch(library_path=str(library), log_dir=str(extra)),
+                self.db_path,
+                "0.0.0",
+            )
+            self.assertEqual(Path(view.system.library_path), library.resolve())
+            self.assertEqual(Path(view.system.log_dir), extra.resolve())
+            self.assertEqual(Path(view.system.db_path), self.db_path.resolve())
+            again = await pathc_system_settings(
+                session,
+                SystemSettingPatch(backup_dir=str(self.root / "bak")),
+                self.db_path,
+                "0.0.0",
+            )
+            self.assertEqual(Path(again.system.library_path), library.resolve())
+            self.assertTrue(again.system.backup_dir.endswith("bak"))
+
     def test_backup_readable(self) -> None:
         result = backup_database(self.db_path)
         dest = Path(result.path)
@@ -86,3 +208,63 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
             self.assertGreaterEqual(count, 0)
         finally:
             conn.close()
+
+    def test_full_backup_contains_database_and_library(self) -> None:
+        thumb = self.root / "library" / "image" / "1" / "thumbs" / "grid.webp"
+        thumb.parent.mkdir(parents=True)
+        thumb.write_bytes(b"thumb")
+        result = backup_library(self.db_path)
+        dest = Path(result.path)
+        self.assertTrue(dest.is_file())
+        with zipfile.ZipFile(dest) as archive:
+            names = set(archive.namelist())
+        self.assertIn("library.db", names)
+        self.assertIn("library/image/1/thumbs/grid.webp", names)
+
+    def test_restore_updates_library_setting_key(self) -> None:
+        """恢复后 library_path 要写进 system.settings（曾写成 'system' 而静默失效）。"""
+        from app.settings.application.restore import _update_library_setting
+
+        library = self.root / "restored-library"
+        _update_library_setting(self.db_path, library)
+        conn = sqlite3.connect(self.db_path)
+        try:
+            raw = conn.execute(
+                "SELECT value FROM settings WHERE key = 'system.settings'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(json.loads(raw)["library_path"], str(library))
+
+    def test_prepare_restore_rejects_unsafe_member(self) -> None:
+        archive = self.root / "unsafe.zip"
+        with zipfile.ZipFile(archive, "w") as zipped:
+            zipped.write(self.db_path, "library.db")
+            zipped.writestr("../outside.txt", "x")
+        with self.assertRaises(SettingsError):
+            prepare_restore(self.db_path, archive)
+
+    def test_prepare_restore_rejects_missing_database(self) -> None:
+        archive = self.root / "missing-db.zip"
+        with zipfile.ZipFile(archive, "w") as zipped:
+            zipped.writestr("library/image/1/primary.jpg", "x")
+        with self.assertRaises(SettingsError):
+            prepare_restore(self.db_path, archive)
+
+    def test_prepare_restore_rejects_member_limit(self) -> None:
+        archive = self.root / "many-members.zip"
+        with zipfile.ZipFile(archive, "w") as zipped:
+            zipped.write(self.db_path, "library.db")
+            zipped.writestr("library/a.jpg", "x")
+        with patch.object(restore_module, "_MAX_MEMBERS", 1):
+            with self.assertRaises(SettingsError):
+                prepare_restore(self.db_path, archive)
+
+    def test_prepare_restore_rejects_uncompressed_limit(self) -> None:
+        archive = self.root / "large-uncompressed.zip"
+        with zipfile.ZipFile(archive, "w") as zipped:
+            zipped.write(self.db_path, "library.db")
+            zipped.writestr("library/a.jpg", "x" * 1024)
+        with patch.object(restore_module, "_MAX_UNCOMPRESSED_BYTES", 512):
+            with self.assertRaises(SettingsError):
+                prepare_restore(self.db_path, archive)

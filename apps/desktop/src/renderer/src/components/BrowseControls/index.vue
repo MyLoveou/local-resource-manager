@@ -4,7 +4,7 @@
       size="small"
       clearable
       :placeholder="placeholder"
-      :value="localQ"
+      :value="draftQ"
       @update:value="onQ"
       @keydown.enter.prevent="flushQ"
     />
@@ -16,7 +16,11 @@
       @update:value="(value: string) => patch({ sort: value })"
     />
     <n-button size="small" @click="toggleOrder">
-      {{ session.order === 'desc' ? '降序' : '升序' }}
+      {{
+        session.order === 'desc'
+          ? t('descending' /* i18n: 降序 */)
+          : t('ascending' /* i18n: 升序 */)
+      }}
     </n-button>
     <n-select
       size="small"
@@ -24,20 +28,66 @@
       multiple
       filterable
       clearable
-      placeholder="标签"
+      :placeholder="t('tags' /* i18n: 标签 */)"
       :options="tagOptions"
       :value="session.tagIds"
       @update:value="(value: number[]) => patch({ tagIds: value ?? [] })"
     />
+    <n-select
+      size="small"
+      class="browse-controls__characters"
+      multiple
+      filterable
+      clearable
+      :placeholder="t('characters' /* i18n: 角色 */)"
+      :options="characterOptions"
+      :value="session.characterIds"
+      @update:value="(value: number[]) => patch({ characterIds: value ?? [] })"
+    />
+    <n-select
+      size="small"
+      class="browse-controls__characters"
+      multiple
+      filterable
+      clearable
+      :placeholder="t('actors' /* i18n: 扮演者 */)"
+      :options="personOptions"
+      :value="session.personIds"
+      @update:value="(value: number[]) => patch({ personIds: value ?? [] })"
+    />
+    <MediaFiltersPopover
+      v-if="showMediaFilters"
+      :media="session.media"
+      @update:media="(value: MediaFilter) => patch({ media: value })"
+    />
+    <n-checkbox
+      v-if="props.status !== 'trashed' && !session.q"
+      size="small"
+      :checked="viewOptions.includeCollected"
+      @update:checked="(checked: boolean) => viewOptions.setIncludeCollected(checked)"
+    >
+      {{ t('showResourcesInCollection' /* i18n: 显示合集内资源 */) }}
+    </n-checkbox>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { NButton, NInput, NSelect } from 'naive-ui'
-import { getTags } from '@/infrastructure/http'
-import { SORT_LABELS, allowedSortKeys, type ResourceStatus, type ResourceType } from '@/domain'
+import { NButton, NCheckbox, NInput, NSelect } from 'naive-ui'
+import {
+  SORT_LABELS,
+  allowedSortKeys,
+  type MediaFilter,
+  type ResourceStatus,
+  type ResourceType,
+} from '@/domain'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
+import { useViewOptionsStore } from '@/application/stores/viewOptions'
+import { useEntityOptions } from '@/hooks/useEntityOptions'
+import MediaFiltersPopover from '@/components/MediaFiltersPopover/index.vue'
 
 const props = defineProps<{
   type?: ResourceType
@@ -46,52 +96,65 @@ const props = defineProps<{
 }>()
 
 const browse = useBrowseQueryStore()
+const viewOptions = useViewOptionsStore()
 const session = computed(() => browse.ensure(props.type, props.status))
-const localQ = ref(session.value.q)
-const tagOptions = ref<{ label: string; value: number }[]>([])
+// 仅作为输入防抖草稿，真源是 session.q；无类型的浏览页与顶栏共用全局 store.q
+const draftQ = ref(session.value.q)
+const isGlobalSearch = computed(() => props.type === undefined && props.status !== 'trashed')
+const showMediaFilters = computed(() => props.type === 'video')
+const entityOptions = useEntityOptions(() => props.type)
+const { tagOptions, characterOptions, personOptions } = entityOptions
 let timer: ReturnType<typeof setTimeout> | undefined
 
 const sortOptions = computed(() =>
   allowedSortKeys(props.status === 'trashed' ? undefined : props.type).map((key) => ({
     label: SORT_LABELS[key] ?? key,
     value: key,
-  }))
+  })),
 )
 
 watch(
   () => session.value.q,
   (value) => {
-    localQ.value = value
-  }
+    draftQ.value = value
+  },
 )
 
-onMounted(() => {
-  void getTags().then((tags) => {
-    tagOptions.value = tags.flatMap((tag) =>
-      tag.id === undefined ? [] : [{ label: tag.name, value: tag.id }]
-    )
-  })
-})
+onMounted(() => void entityOptions.reload())
 
 onUnmounted(() => {
   if (timer) clearTimeout(timer)
 })
 
-function patch(partial: { q?: string; sort?: string; order?: 'asc' | 'desc'; tagIds?: number[] }): void {
+function patch(partial: {
+  q?: string
+  sort?: string
+  order?: 'asc' | 'desc'
+  tagIds?: number[]
+  characterIds?: number[]
+  personIds?: number[]
+  categoryIds?: number[]
+  uncategorized?: boolean
+  includeCollected?: boolean
+  media?: MediaFilter
+}): void {
   browse.patch(props.type, props.status, partial)
 }
 
+function commitQ(): void {
+  if (isGlobalSearch.value) browse.setQuery(draftQ.value)
+  else patch({ q: draftQ.value })
+}
+
 function onQ(value: string): void {
-  localQ.value = value
+  draftQ.value = value
   if (timer) clearTimeout(timer)
-  timer = setTimeout(() => {
-    patch({ q: localQ.value })
-  }, 300)
+  timer = setTimeout(commitQ, 300)
 }
 
 function flushQ(): void {
   if (timer) clearTimeout(timer)
-  patch({ q: localQ.value })
+  commitQ()
 }
 
 function toggleOrder(): void {
@@ -105,16 +168,28 @@ function toggleOrder(): void {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sm-space-2);
-  padding: var(--sm-space-2);
+  min-height: 44px;
+  padding: 6px 0;
   flex-shrink: 0;
 }
 
+.browse-controls :deep(.n-input) {
+  flex: 1 1 320px;
+  min-width: 180px;
+  max-width: 420px;
+}
+
 .browse-controls__sort {
-  width: 140px;
+  width: 132px;
 }
 
 .browse-controls__tags {
   min-width: 160px;
+  flex: 1;
+}
+
+.browse-controls__characters {
+  min-width: 150px;
   flex: 1;
 }
 </style>

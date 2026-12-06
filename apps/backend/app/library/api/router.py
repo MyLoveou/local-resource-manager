@@ -1,14 +1,95 @@
 """Library 路由聚合（由根应用 include，prefix=/library）。"""
 from fastapi import APIRouter
 
-from app.library.api import categories, health, imports, overview, resources, tags, todos, workbench
+from app.library.api import (
+    audio,
+    authors,
+    bookmarks,
+    categories,
+    characters,
+    collections,
+    comics,
+    episode_edit,
+    episode_extra,
+    episode_files,
+    following,
+    franchises,
+    game_saves,
+    game_sessions,
+    health,
+    health_deep,
+    home,
+    imports,
+    lyrics,
+    novel_annotations,
+    novel_ocr,
+    novel_progress,
+    novel_rules,
+    novel_annotations,
+    novels,
+    overview,
+    person_profiles,
+    persons,
+    photo_bursts,
+    photos,
+    privacy,
+    progress,
+    resource_persons,
+    resources,
+    saved_views,
+    season_maintenance,
+    series_assets,
+    suggestions,
+    tags,
+    timeline_notes,
+    todos,
+    watch,
+    workbench,
+)
 
 router = APIRouter()
 router.include_router(health.router)
+router.include_router(health_deep.router)
+router.include_router(bookmarks.router)
+router.include_router(comics.router)
+router.include_router(novel_annotations.router)
+router.include_router(novel_ocr.router)
 router.include_router(overview.router)
 router.include_router(imports.router)
 router.include_router(resources.router)
+router.include_router(progress.resource_router)
+router.include_router(progress.router)
+router.include_router(suggestions.router)
+router.include_router(photos.router)
+router.include_router(photo_bursts.router)
+router.include_router(collections.router)
+router.include_router(collections.resource_collections_router)
+router.include_router(watch.router)
 router.include_router(workbench.router)
 router.include_router(todos.router)
 router.include_router(categories.router)
+router.include_router(saved_views.router)
+router.include_router(home.router)
 router.include_router(tags.router)
+router.include_router(timeline_notes.router)
+router.include_router(characters.router)
+router.include_router(persons.router)
+router.include_router(person_profiles.router)
+router.include_router(privacy.router)
+router.include_router(series_assets.router)
+router.include_router(audio.router)
+router.include_router(episode_edit.router)
+router.include_router(episode_extra.router)
+router.include_router(episode_files.router)
+router.include_router(season_maintenance.router)
+router.include_router(resource_persons.router)
+router.include_router(authors.router)
+router.include_router(following.router)
+router.include_router(franchises.router)
+router.include_router(lyrics.router)
+router.include_router(novels.router)
+router.include_router(novel_annotations.router)
+router.include_router(novel_rules.router)
+router.include_router(novel_progress.router)
+router.include_router(game_sessions.router)
+router.include_router(game_saves.router)
