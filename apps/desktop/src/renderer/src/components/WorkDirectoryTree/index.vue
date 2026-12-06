@@ -82,6 +82,25 @@ async function onSelect(keys: Array<string | number>): Promise<void> {
   const entry = lookup.value.get(key)
   if (!entry || entry.isDir) return
   localStorage.setItem(`work:last:${props.resourceId}`, entry.path)
+  const historyKey = `work:recent:${props.resourceId}`
+  let history: Array<{ name: string; path: string }> = []
+  try {
+    const raw = JSON.parse(localStorage.getItem(historyKey) ?? '[]')
+    if (Array.isArray(raw)) {
+      history = raw.filter(
+        (item): item is { name: string; path: string } =>
+          typeof item?.name === 'string' && typeof item?.path === 'string',
+      )
+    }
+  } catch {
+    history = []
+  }
+  history = [
+    { name: entry.name, path: entry.path },
+    ...history.filter((item) => item.path !== entry.path),
+  ]
+  localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 10)))
+  window.dispatchEvent(new CustomEvent('work:recent', { detail: props.resourceId }))
   const result = await window.electron?.openPath(entry.path)
   if (result && !result.ok) notify.toast.error(result.message)
 }

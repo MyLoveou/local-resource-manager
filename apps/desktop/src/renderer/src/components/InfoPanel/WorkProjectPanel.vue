@@ -40,12 +40,30 @@
         {{ t('workContinueLast' /* i18n: 继续上次位置 */) }}
       </NButton>
     </div>
+    <div class="work-project__recent">
+      <span class="work-project__recent-title">{{
+        t('workRecentFiles' /* i18n: 最近文件 */)
+      }}</span>
+      <p v-if="!recentFiles.length" class="work-project__recent-empty">
+        {{ t('workNoRecentFiles' /* i18n: 还没有打开过文件 */) }}
+      </p>
+      <button
+        v-for="item in recentFiles"
+        :key="item.path"
+        type="button"
+        class="work-project__recent-item"
+        :title="item.path"
+        @click="openRecent(item.path)"
+      >
+        {{ item.name }}
+      </button>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { NAlert, NButton, NInput, NSelect } from 'naive-ui'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useWorkProject } from '@/hooks/useWorkProject'
@@ -58,6 +76,39 @@ const status = ref<'active' | 'paused' | 'done' | 'archived'>('active')
 const priority = ref<'low' | 'medium' | 'high'>('medium')
 const notes = ref('')
 const lastPath = ref('')
+const recentFiles = ref<Array<{ name: string; path: string }>>([])
+
+function loadRecent(): void {
+  try {
+    const raw = JSON.parse(localStorage.getItem(`work:recent:${props.resourceId}`) ?? '[]')
+    recentFiles.value = Array.isArray(raw)
+      ? raw.filter(
+          (item): item is { name: string; path: string } =>
+            typeof item?.name === 'string' && typeof item?.path === 'string',
+        )
+      : []
+  } catch {
+    recentFiles.value = []
+  }
+}
+
+function onRecentChanged(event: Event): void {
+  const detail = (event as CustomEvent<number>).detail
+  if (detail === props.resourceId) loadRecent()
+}
+
+function openRecent(path: string): void {
+  lastPath.value = path
+  window.electron?.openPath(path)
+}
+
+watch(() => props.resourceId, loadRecent)
+
+onMounted(() => {
+  loadRecent()
+  window.addEventListener('work:recent', onRecentChanged)
+})
+onUnmounted(() => window.removeEventListener('work:recent', onRecentChanged))
 
 const statusOptions = computed(() => [
   { label: t('workStatusActive' /* i18n: 进行中 */), value: 'active' },
@@ -146,5 +197,35 @@ function continueLast(): void {
 
 .work-project__alert {
   font-size: var(--sm-font-xs);
+}
+
+.work-project__recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-1);
+}
+
+.work-project__recent-title {
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
+}
+
+.work-project__recent-empty {
+  margin: 0;
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
+}
+
+.work-project__recent-item {
+  overflow: hidden;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--sm-color-primary);
+  font-size: var(--sm-font-xs);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
 }
 </style>

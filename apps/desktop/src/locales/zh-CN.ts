@@ -1,4 +1,6 @@
 export default {
+  workRecentFiles: '最近文件',
+  workNoRecentFiles: '还没有打开过文件',
   privateVault: '隐私库',
   privacySetTitle: '设置隐私密码',
   privacySetHint: '隐私库用来隐藏已导入的内容：锁定后它们从各库中消失，解锁后回到原库原位置。',

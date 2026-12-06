@@ -1,4 +1,6 @@
 export default {
+  workRecentFiles: 'Recent files',
+  workNoRecentFiles: 'No files opened yet',
   privateVault: 'Private vault',
   privacySetTitle: 'Set a privacy password',
   privacySetHint:
