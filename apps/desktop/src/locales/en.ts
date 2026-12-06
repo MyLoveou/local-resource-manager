@@ -1502,6 +1502,7 @@ export default {
   loopAll: 'Loop playlist',
   loopOne: 'Loop one',
   lyricOffset: 'Lyrics offset',
+  embeddedLyrics: 'Embedded lyrics',
   lyricOffsetReset: 'Reset',
   toc: 'Contents',
   shufflePlayback: 'Shuffle',

@@ -38,6 +38,9 @@
         <n-button size="tiny" quaternary :disabled="!lyricOffset" @click="resetOffset">
           {{ t('lyricOffsetReset' /* i18n: 重置 */) }}
         </n-button>
+        <span v-if="lyricSource === 'embedded'" class="audio-player-overlay__source">{{
+          t('embeddedLyrics' /* i18n: 内嵌歌词 */)
+        }}</span>
       </div>
       <input
         class="audio-player-overlay__progress"
@@ -165,7 +168,11 @@ const { src, current } = usePlayerResource(
   () => player.currentId,
   () => player.visible,
 )
-const { lines: lyricLines, plainText: lyricPlainText } = useLyrics(
+const {
+  lines: lyricLines,
+  plainText: lyricPlainText,
+  source: lyricSource,
+} = useLyrics(
   () => player.currentId,
   () => player.visible,
 )
@@ -391,6 +398,13 @@ onUnmounted(() => {
   margin-bottom: 6px;
   color: var(--sm-color-text-muted);
   font-size: var(--sm-font-xs);
+}
+
+.audio-player-overlay__source {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sm-color-bg-muted);
 }
 
 .audio-player-overlay__offset-value {

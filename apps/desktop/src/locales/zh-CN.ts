@@ -1405,6 +1405,7 @@ export default {
   loopAll: '列表循环',
   loopOne: '单曲循环',
   lyricOffset: '歌词偏移',
+  embeddedLyrics: '内嵌歌词',
   lyricOffsetReset: '重置',
   toc: '目录',
   shufflePlayback: '随机播放',
