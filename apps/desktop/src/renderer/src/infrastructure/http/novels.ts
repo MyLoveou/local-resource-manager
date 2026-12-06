@@ -147,3 +147,58 @@ export async function saveNovelProgress(
   )
   return data
 }
+
+export interface NovelAnnotation {
+  id: number
+  chapterIndex: number
+  paragraphIndex: number
+  startOffset: number
+  endOffset: number
+  text: string
+  note: string
+  color: string
+  createdAt: string
+}
+
+export async function listNovelAnnotations(resourceId: number): Promise<NovelAnnotation[]> {
+  const { data } = await client.get<NovelAnnotation[]>(
+    `/library/resources/${resourceId}/novel/annotations`,
+  )
+  return data
+}
+
+export async function createNovelAnnotation(
+  resourceId: number,
+  body: {
+    chapter_index: number
+    paragraph_index: number
+    start_offset: number
+    end_offset: number
+    text: string
+    note?: string
+    color?: string
+  },
+): Promise<NovelAnnotation> {
+  const { data } = await client.post<NovelAnnotation>(
+    `/library/resources/${resourceId}/novel/annotations`,
+    body,
+  )
+  return data
+}
+
+export async function deleteNovelAnnotation(resourceId: number, id: number): Promise<void> {
+  await client.delete(`/library/resources/${resourceId}/novel/annotations/${id}`)
+}
+
+export interface OcrEngine {
+  installed: boolean
+  version: string | null
+  path: string | null
+  languages: string[]
+  downloadUrl: string
+}
+
+export async function getOcrEngine(): Promise<OcrEngine> {
+  const { data } = await client.get<OcrEngine>('/library/novel/ocr/engine')
+  return data
+}

@@ -19,6 +19,8 @@ from app.library.api import (
     home,
     imports,
     lyrics,
+    novel_annotations,
+    novel_ocr,
     novel_progress,
     novel_rules,
     novels,
@@ -46,6 +48,8 @@ router = APIRouter()
 router.include_router(health.router)
 router.include_router(bookmarks.router)
 router.include_router(comics.router)
+router.include_router(novel_annotations.router)
+router.include_router(novel_ocr.router)
 router.include_router(overview.router)
 router.include_router(imports.router)
 router.include_router(resources.router)

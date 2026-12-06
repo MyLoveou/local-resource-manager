@@ -205,6 +205,59 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{rid}/novel/annotations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Annotations */
+    get: operations['list_annotations_library_resources__rid__novel_annotations_get']
+    put?: never
+    /** Create Annotation */
+    post: operations['create_annotation_library_resources__rid__novel_annotations_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/novel/annotations/{aid}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Annotation */
+    delete: operations['delete_annotation_library_resources__rid__novel_annotations__aid__delete']
+    options?: never
+    head?: never
+    /** Update Annotation */
+    patch: operations['update_annotation_library_resources__rid__novel_annotations__aid__patch']
+    trace?: never
+  }
+  '/library/library/novel/ocr/engine': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Ocr Engine */
+    get: operations['get_ocr_engine_library_library_novel_ocr_engine_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/overview': {
     parameters: {
       query?: never
@@ -4015,6 +4068,69 @@ export interface components {
       /** Label */
       label?: string | null
     }
+    /** AnnotationIn */
+    AnnotationIn: {
+      /**
+       * Chapterindex
+       * @default 0
+       */
+      chapterIndex: number
+      /**
+       * Paragraphindex
+       * @default 0
+       */
+      paragraphIndex: number
+      /**
+       * Startoffset
+       * @default 0
+       */
+      startOffset: number
+      /**
+       * Endoffset
+       * @default 0
+       */
+      endOffset: number
+      /** Text */
+      text: string
+      /**
+       * Note
+       * @default
+       */
+      note: string
+      /**
+       * Color
+       * @default yellow
+       */
+      color: string
+    }
+    /** AnnotationOut */
+    AnnotationOut: {
+      /** Id */
+      id: number
+      /** Chapterindex */
+      chapterIndex: number
+      /** Paragraphindex */
+      paragraphIndex: number
+      /** Startoffset */
+      startOffset: number
+      /** Endoffset */
+      endOffset: number
+      /** Text */
+      text: string
+      /** Note */
+      note: string
+      /** Color */
+      color: string
+      /** Createdat */
+      createdAt: string
+    }
+    /** AnnotationPatch */
+    AnnotationPatch: {
+      /** Note */
+      note?: string | null
+      /** Color */
+      color?: string | null
+    }
     /** AssistantChatRequest */
     AssistantChatRequest: {
       /** Messages */
@@ -5341,6 +5457,25 @@ export interface components {
       confidence: number
       /** Box */
       box: [number, number][]
+    }
+    /** OcrEngine */
+    OcrEngine: {
+      /** Installed */
+      installed: boolean
+      /** Version */
+      version?: string | null
+      /** Path */
+      path?: string | null
+      /**
+       * Languages
+       * @default []
+       */
+      languages: string[]
+      /**
+       * Downloadurl
+       * @default https://github.com/UB-Mannheim/tesseract/wiki
+       */
+      downloadUrl: string
     }
     /** ParseRulesPatch */
     ParseRulesPatch: {
@@ -7369,6 +7504,158 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_annotations_library_resources__rid__novel_annotations_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnnotationOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_annotation_library_resources__rid__novel_annotations_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnnotationIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnnotationOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_annotation_library_resources__rid__novel_annotations__aid__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        aid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_annotation_library_resources__rid__novel_annotations__aid__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        aid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnnotationPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnnotationOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_ocr_engine_library_library_novel_ocr_engine_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OcrEngine']
         }
       }
     }
