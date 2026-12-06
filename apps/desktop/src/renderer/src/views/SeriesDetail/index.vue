@@ -13,6 +13,8 @@
       </button>
     </header>
 
+    <DetailStats :items="stats" />
+
     <p v-if="error" class="series-detail__error">
       {{ error }}
       <button type="button" @click="load">
@@ -93,11 +95,13 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { computed } from 'vue'
 import { NButton, NInput, NModal } from 'naive-ui'
 import { useSeriesEdit } from '@/hooks/useSeriesEdit'
 const { t } = useI18n()
 import { RESOURCE_TYPE_LABEL } from '@/domain'
 import EpisodeList from '@/components/EpisodeList/index.vue'
+import DetailStats from '@/components/DetailStats/index.vue'
 import SeasonScrape from '@/components/SeasonScrape/index.vue'
 import { useSeriesDetail } from '@/hooks/useSeriesDetail'
 
@@ -119,6 +123,15 @@ const {
   openSeasonPanel,
   openSeasonScrape,
 } = useSeriesDetail()
+const stats = computed(() => {
+  const seasons = resource.value?.seasons ?? []
+  const episodes = seasons.reduce((total, season) => total + (season.episodes ?? []).length, 0)
+  return [
+    { label: t('seasons' /* i18n: 季 */), value: seasons.length },
+    { label: t('episodes' /* i18n: 集数 */), value: episodes },
+    { label: t('extras' /* i18n: 特典 */), value: (resource.value?.extras ?? []).length },
+  ]
+})
 
 const { editOpen, editTitle, editSynopsis, saving, openEdit, saveEdit } = useSeriesEdit(
   resource,

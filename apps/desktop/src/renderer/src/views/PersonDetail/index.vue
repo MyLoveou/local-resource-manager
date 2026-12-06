@@ -15,6 +15,8 @@
       @delete="remove"
     />
 
+    <DetailStats :items="stats" />
+
     <section class="sm-panel person-detail__profile">
       <div class="person-detail__profile-head">
         <img
@@ -126,9 +128,10 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { useRouter } from 'vue-router'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { NButton } from 'naive-ui'
 import EntityDetailHeader from '@/components/EntityDetailHeader/index.vue'
+import DetailStats from '@/components/DetailStats/index.vue'
 import EntityDetailMergeModal from '@/components/EntityDetailMergeModal/index.vue'
 import PersonEditorModal from '@/components/PersonEditorModal/index.vue'
 import PersonProfileModal from '@/components/PersonProfileModal/index.vue'
@@ -154,6 +157,14 @@ const {
   remove,
   merge,
 } = usePersonDetail()
+const stats = computed(() => {
+  const workNames = new Set(characters.value.map((item) => item.workName).filter(Boolean))
+  return [
+    { label: t('roles' /* i18n: 角色 */), value: characters.value.length },
+    { label: t('works' /* i18n: 作品 */), value: workNames.size },
+    { label: t('resources' /* i18n: 项资源 */), value: person.value?.resourceCount ?? 0 },
+  ]
+})
 const { credits, error: creditsError, load: loadCredits } = usePersonCredits()
 const { profile, load: loadProfile } = usePersonProfile()
 const profileOpen = ref(false)

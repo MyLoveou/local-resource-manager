@@ -14,6 +14,8 @@
       @delete="remove"
     />
 
+    <DetailStats :items="stats" />
+
     <div class="character-detail__bar">
       <n-button-group size="small">
         <n-button :type="layout === 'stream' ? 'primary' : 'default'" @click="layout = 'stream'">
@@ -71,8 +73,10 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { useRouter } from 'vue-router'
+import { computed } from 'vue'
 import { NButton, NButtonGroup } from 'naive-ui'
 import CharacterEditorModal from '@/components/CharacterEditorModal/index.vue'
+import DetailStats from '@/components/DetailStats/index.vue'
 import CollectionCard from '@/components/CollectionCard/index.vue'
 import EntityDetailHeader from '@/components/EntityDetailHeader/index.vue'
 import EntityDetailMergeModal from '@/components/EntityDetailMergeModal/index.vue'
@@ -93,6 +97,12 @@ const {
   remove,
   merge,
 } = useCharacterDetail()
+
+const stats = computed(() => [
+  { label: t('works' /* i18n: 作品 */), value: character.value?.workName ? 1 : 0 },
+  { label: t('collections' /* i18n: 合集 */), value: collections.value.length },
+  { label: t('resources' /* i18n: 项资源 */), value: character.value?.resourceCount ?? 0 },
+])
 </script>
 
 <style scoped lang="less">

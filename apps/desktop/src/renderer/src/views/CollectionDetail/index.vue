@@ -61,6 +61,7 @@
         {{ t('back2' /* i18n: 返回 */) }}
       </n-button>
     </div>
+    <DetailStats :items="stats" />
     <div v-if="types.length > 1" class="collection-detail__types">
       <button
         v-for="item in typeTabs"
@@ -161,6 +162,7 @@ const { t } = useI18n()
 import { computed } from 'vue'
 import { NButton, NInput, NModal, NPopconfirm, NSelect } from 'naive-ui'
 import VirtualGrid from '@/components/VirtualGrid/index.vue'
+import DetailStats from '@/components/DetailStats/index.vue'
 import { useCollectionDetail } from '@/hooks/useCollectionDetail'
 
 const {
@@ -193,6 +195,11 @@ const {
 } = useCollectionDetail()
 
 const isSmart = computed(() => !!collection.value?.rule)
+const stats = computed(() => [
+  { label: t('members' /* i18n: 成员 */), value: members.value.length },
+  { label: t('types' /* i18n: 类型 */), value: types.value.length },
+  { label: t('selected' /* i18n: · 已选 */), value: filteredMembers.value.length },
+])
 </script>
 
 <style scoped lang="less">
