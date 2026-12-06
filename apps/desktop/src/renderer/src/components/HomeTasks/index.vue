@@ -86,7 +86,7 @@ const { active, failed, load, cancel, retry, cancellingId, retryingId, taskKindL
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--sm-font-sm);
 }
 
 .home-tasks__kind {

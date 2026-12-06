@@ -46,7 +46,7 @@
       <n-button
         v-else
         :loading="indexJobActive"
-        :disabled="ai.jobActive"
+        :disabled="indexJobActive"
         @click="buildIndex(false)"
       >
         {{ t('incrementalIndex' /* i18n: 增量索引 */) }}
@@ -54,7 +54,7 @@
       <n-button
         v-if="ai.modelInstalled"
         size="small"
-        :disabled="ai.jobActive"
+        :disabled="indexJobActive"
         @click="rebuildIndex"
       >
         {{ t('rebuildAll' /* i18n: 重建全部 */) }}
@@ -425,11 +425,11 @@ async function install(): Promise<void> {
   await ai.installModel()
 }
 async function buildIndex(full = false): Promise<void> {
-  if (ai.jobActive) return
+  if (indexJobActive.value) return
   await ai.buildIndex(full)
 }
 async function rebuildIndex(): Promise<void> {
-  if (ai.jobActive) return
+  if (indexJobActive.value) return
   if (
     !(await notify.confirm({
       title: t('rebuildIndex' /* i18n: 重建索引 */),

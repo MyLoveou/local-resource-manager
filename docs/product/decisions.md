@@ -7,6 +7,19 @@
 
 ## 有效决策
 
+### D-20261206-07 · AI 助手增加 search_library / resource_detail 两个只读工具
+
+- `assistant_tools.py` 新增 `search_library(query,type?,limit?)` 与 `resource_detail(resource_id)`；两者只读 SQLite，失败返回 JSON 错误体交给模型继续组织回答。
+- 搜索只查 active 资源，标题 LIKE，类型可选，上限 20；详情返回标题/类型/简介/标签/文件数，已删除或不存在统一「资源不存在」。
+- 测试 `apps/backend/tests/test_assistant_tools.py` 4 passed；破坏性工具（如批量删除）仍不做，后续需要确认协议再开。
+- `find_similar` 暂不做：相似度依赖向量索引，当前 AI 未配置时无结果，留给 AI 工具独立批次。
+
+### D-20261206-06 · MOBI/AZW3 通过 Calibre ebook-convert 转换后解析
+
+- 不新增 Python 依赖：`parse_novel` 检测 `.mobi/.azw3`，用 `shutil.which('ebook-convert')` 找 Calibre，转成临时 EPUB 后复用现有 EPUB 解析。
+- 未安装 Calibre 时抛 `ValueError`（提示安装并加入 PATH），接口层返回 422；转换超时 120 秒，超过或非零退出返回带 stderr 末行的 422。
+- 测试 `test_novels.py::test_mobi_requires_calibre` 覆盖缺少转换器场景；真实 MOBI 转换依赖本机 Calibre，不写入自动化测试。
+
 ### D-20261206-05 · 界面视觉方向定为「编目台」
 
 - 日期：2026-12-06

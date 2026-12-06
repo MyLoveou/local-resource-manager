@@ -1,6 +1,24 @@
 <template>
   <main class="workspace-page">
     <h1>{{ t('webBookmarks' /* i18n: 书签管理 */) }}</h1>
+    <div class="bookmarks-folders">
+      <n-button
+        size="small"
+        :type="folder === null ? 'primary' : 'default'"
+        @click="toggleFolder(null)"
+      >
+        {{ t('allGroups' /* i18n: 全部 */) }}
+      </n-button>
+      <n-button
+        v-for="item in folders"
+        :key="item.value"
+        size="small"
+        :type="folder === item.value ? 'primary' : 'default'"
+        @click="toggleFolder(item.value)"
+      >
+        {{ item.label }}
+      </n-button>
+    </div>
     <n-space>
       <n-input
         v-model:value="query"
@@ -78,7 +96,10 @@
           :checked="selected.includes(item.id)"
           @update:checked="(checked) => toggle(item.id, checked)"
         />
-        <strong>{{ item.title }}</strong>
+        <strong class="bookmarks-row__title">
+          <BookmarkIcon :url="item.url" :title="item.title" />
+          {{ item.title }}
+        </strong>
         <p class="workspace-excerpt">{{ item.url }}</p>
         <n-tag v-if="item.folder" size="small">{{ item.folder }}</n-tag>
         <template #suffix>
@@ -183,6 +204,7 @@ import {
 } from 'naive-ui'
 import { useBookmarks, type Bookmark } from '@/hooks/useBookmarks'
 import { parseBookmarkFile, toBookmarkJson, toNetscapeHtml } from '@/domain/bookmarks'
+import BookmarkIcon from '@/components/Bookmarks/BookmarkIcon.vue'
 const { t } = useI18n(),
   message = useMessage()
 const {
@@ -242,6 +264,9 @@ const exportOptions = [
   { label: t('bookmarkExportHtml' /* i18n: 导出 HTML（浏览器通用） */), key: 'html' },
   { label: t('bookmarkExportJson' /* i18n: 导出 JSON */), key: 'json' },
 ]
+function toggleFolder(value: string | null): void {
+  folder.value = folder.value === value ? null : value
+}
 function edit(item?: Bookmark) {
   id.value = item?.id ?? null
   title.value = item?.title ?? ''
@@ -362,13 +387,22 @@ async function runBrowserImport(sourceId: string): Promise<void> {
 onMounted(() => run(refresh))
 </script>
 <style src="../../assets/workspace-page.css"></style>
-<style scoped>
-.bookmark-groups {
+<style scoped lang="less">
+.bookmark-groups,
+.bookmarks-folders {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-bottom: 12px;
 }
+
 .bookmark-select {
   margin-right: 8px;
+}
+
+.bookmarks-row__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 </style>

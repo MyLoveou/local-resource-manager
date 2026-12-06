@@ -66,6 +66,31 @@ export interface NovelEditLog {
   createdAt: string
 }
 
+export interface NovelOcrPage {
+  index: number
+  text: string
+}
+
+export interface NovelOcrResult {
+  pages: NovelOcrPage[]
+  totalPages: number
+  truncated: boolean
+  text: string
+}
+
+export async function runNovelOcr(
+  resourceId: number,
+  body: { language?: string; maxPages?: number; psm?: number } = {},
+): Promise<NovelOcrResult> {
+  const { data } = await client.post<NovelOcrResult>('/library/novel/ocr', {
+    resource_id: resourceId,
+    language: body.language ?? 'chi_sim',
+    max_pages: body.maxPages ?? 10,
+    psm: body.psm ?? 3,
+  })
+  return data
+}
+
 export async function getNovel(resourceId: number): Promise<NovelBook> {
   const { data } = await client.get<NovelBook>(`/library/resources/${resourceId}/novel`)
   return data
@@ -145,5 +170,60 @@ export async function saveNovelProgress(
     `/library/resources/${resourceId}/novel/progress`,
     body,
   )
+  return data
+}
+
+export interface NovelAnnotation {
+  id: number
+  chapterIndex: number
+  paragraphIndex: number
+  startOffset: number
+  endOffset: number
+  text: string
+  note: string
+  color: string
+  createdAt: string
+}
+
+export async function listNovelAnnotations(resourceId: number): Promise<NovelAnnotation[]> {
+  const { data } = await client.get<NovelAnnotation[]>(
+    `/library/resources/${resourceId}/novel/annotations`,
+  )
+  return data
+}
+
+export async function createNovelAnnotation(
+  resourceId: number,
+  body: {
+    chapter_index: number
+    paragraph_index: number
+    start_offset: number
+    end_offset: number
+    text: string
+    note?: string
+    color?: string
+  },
+): Promise<NovelAnnotation> {
+  const { data } = await client.post<NovelAnnotation>(
+    `/library/resources/${resourceId}/novel/annotations`,
+    body,
+  )
+  return data
+}
+
+export async function deleteNovelAnnotation(resourceId: number, id: number): Promise<void> {
+  await client.delete(`/library/resources/${resourceId}/novel/annotations/${id}`)
+}
+
+export interface OcrEngine {
+  installed: boolean
+  version: string | null
+  path: string | null
+  languages: string[]
+  downloadUrl: string
+}
+
+export async function getOcrEngine(): Promise<OcrEngine> {
+  const { data } = await client.get<OcrEngine>('/library/novel/ocr/engine')
   return data
 }

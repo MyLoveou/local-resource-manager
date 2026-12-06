@@ -74,3 +74,35 @@ export async function getHealthIssues(key: string, limit = 100): Promise<HealthI
   })
   return data
 }
+
+export interface ReprocessResult {
+  processed: number
+  metadata: number
+  missing: number
+}
+
+export async function reprocessHealth(limit = 50): Promise<ReprocessResult> {
+  const { data } = await client.post<ReprocessResult>('/library/health/reprocess', null, {
+    params: { limit },
+  })
+  return data
+}
+
+export interface DuplicateTitleGroup {
+  type: string
+  key: string
+  count: number
+  titles: string[]
+}
+
+export async function listDuplicateTitles(): Promise<DuplicateTitleGroup[]> {
+  const { data } = await client.get<DuplicateTitleGroup[]>('/library/health/duplicates')
+  return data
+}
+
+export async function openHealthFolder(resourceId: number): Promise<boolean> {
+  const { data } = await client.post<{ opened: boolean }>('/library/health/open-folder', {
+    resource_id: resourceId,
+  })
+  return data.opened
+}

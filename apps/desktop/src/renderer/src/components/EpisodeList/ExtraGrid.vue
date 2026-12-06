@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { t } from '@/i18n'
+import { NInput } from 'naive-ui'
 import { formatDuration } from '@/domain/format'
 import { notify } from '@/application/notify'
 import { appendExtra } from '@/hooks/useEpisodeMaintenance'
 import type { SeriesExtra } from '@/domain'
+import ExtraEditModal from './ExtraEditModal.vue'
 
 const props = defineProps<{
   resourceId?: number
@@ -17,6 +19,19 @@ const emit = defineEmits<{
 }>()
 
 const busy = ref(false)
+const query = ref('')
+const filtered = computed(() => {
+  const value = query.value.trim().toLowerCase()
+  if (!value) return props.extras
+  return props.extras.filter((extra) => (extra.title || '').toLowerCase().includes(value))
+})
+const editOpen = ref(false)
+const editing = ref<SeriesExtra | null>(null)
+
+function openEdit(extra: SeriesExtra): void {
+  editing.value = extra
+  editOpen.value = true
+}
 
 async function addFile(): Promise<void> {
   if (busy.value || props.resourceId == null) return
@@ -40,9 +55,16 @@ async function addFile(): Promise<void> {
     <button type="button" class="episode-list__action" :disabled="busy" @click="addFile">
       {{ t('addExtra' /* i18n: 添加特典 */) }}
     </button>
+    <n-input
+      v-model:value="query"
+      size="tiny"
+      class="episode-list__extra-filter"
+      clearable
+      :placeholder="t('filterExtras' /* i18n: 筛选特典 */)"
+    />
   </div>
-  <div v-if="extras.length" class="episode-list__grid">
-    <div v-for="extra in extras" :key="extra.fileId" class="episode-card-wrap">
+  <div v-if="filtered.length" class="episode-list__grid">
+    <div v-for="extra in filtered" :key="extra.fileId" class="episode-card-wrap">
       <button type="button" class="episode-card" @click="emit('play', extra.fileId)">
         <img
           v-if="extra.coverUrl"
@@ -60,6 +82,27 @@ async function addFile(): Promise<void> {
         </div>
         <span class="episode-card__duration">{{ formatDuration(extra.duration) }}</span>
       </button>
+      <button
+        type="button"
+        class="episode-card__more"
+        :title="t('editExtra' /* i18n: 编辑特典 */)"
+        @click="openEdit(extra)"
+      >
+        ✎
+      </button>
     </div>
   </div>
+  <ExtraEditModal
+    v-if="resourceId != null"
+    v-model:show="editOpen"
+    :resource-id="resourceId"
+    :extra="editing"
+    @changed="emit('refresh')"
+  />
 </template>
+<style scoped>
+.episode-list__extra-filter {
+  width: 160px;
+  margin-left: auto;
+}
+</style>

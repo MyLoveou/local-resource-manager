@@ -13,8 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 LIBRARY_STATS = "library_stats"
 RECENT_RESOURCES = "recent_resources"
+SEARCH_LIBRARY = "search_library"
+RESOURCE_DETAIL = "resource_detail"
 RECENT_DEFAULT_LIMIT = 5
 RECENT_MAX_LIMIT = 50
+SEARCH_DEFAULT_LIMIT = 10
+SEARCH_MAX_LIMIT = 20
 
 TOOL_SCHEMAS: list[dict] = [
     {
@@ -40,6 +44,43 @@ TOOL_SCHEMAS: list[dict] = [
                         "maximum": RECENT_MAX_LIMIT,
                     }
                 },
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": SEARCH_LIBRARY,
+            "description": "按标题搜索 active 资源，可选按资源类型过滤。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "标题包含的关键词。"},
+                    "type": {"type": "string", "description": "资源类型，如 image/video/anime。"},
+                    "limit": {
+                        "type": "integer",
+                        "description": "返回条数，默认 10，最大 20。",
+                        "minimum": 1,
+                        "maximum": SEARCH_MAX_LIMIT,
+                    },
+                },
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": RESOURCE_DETAIL,
+            "description": "按资源 id 返回标题、类型、年份、简介、标签与文件数。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "resource_id": {"type": "integer", "description": "资源 id。"}
+                },
+                "required": ["resource_id"],
                 "additionalProperties": False,
             },
         },
@@ -87,6 +128,76 @@ async def recent_resources(session: AsyncSession, limit: int = RECENT_DEFAULT_LI
     return {"items": [{"title": str(row[0]), "type": str(row[1])} for row in rows]}
 
 
+async def search_library(
+    session: AsyncSession, query: str, resource_type: str | None = None, limit: int = SEARCH_DEFAULT_LIMIT
+) -> dict:
+    keyword = str(query or "").strip()
+    if not keyword:
+        return {"items": [], "error": "query 不能为空"}
+    safe_limit = max(1, min(int(limit), SEARCH_MAX_LIMIT))
+    conditions = ["status = 'active'", "title LIKE :keyword"]
+    params: dict[str, object] = {"keyword": f"%{keyword}%", "limit": safe_limit}
+    if resource_type:
+        conditions.append("type = :type")
+        params["type"] = str(resource_type)
+    rows = (
+        await session.execute(
+            text(
+                "SELECT id, title, type FROM resources WHERE "
+                + " AND ".join(conditions)
+                + " ORDER BY updated_at DESC, id DESC LIMIT :limit"
+            ),
+            params,
+        )
+    ).all()
+    return {
+        "items": [
+            {"id": int(row[0]), "title": str(row[1]), "type": str(row[2])} for row in rows
+        ]
+    }
+
+
+async def resource_detail(session: AsyncSession, resource_id: int) -> dict:
+    try:
+        rid = int(resource_id)
+    except (TypeError, ValueError):
+        return {"error": "resource_id 必须是整数"}
+    row = (
+        await session.execute(
+            text(
+                "SELECT id, title, type, synopsis, updated_at FROM resources "
+                "WHERE id = :id AND status = 'active'"
+            ),
+            {"id": rid},
+        )
+    ).first()
+    if row is None:
+        return {"error": f"资源不存在: {rid}"}
+    tags = (
+        await session.execute(
+            text(
+                "SELECT t.name FROM resource_tags rt JOIN tags t ON t.id = rt.tag_id "
+                "WHERE rt.resource_id = :id ORDER BY t.name"
+            ),
+            {"id": rid},
+        )
+    ).scalars().all()
+    file_count = (
+        await session.execute(
+            text("SELECT COUNT(*) FROM files WHERE resource_id = :id"), {"id": rid}
+        )
+    ).scalar_one()
+    return {
+        "id": int(row[0]),
+        "title": str(row[1]),
+        "type": str(row[2]),
+        "synopsis": row[3],
+        "tags": [str(name) for name in tags],
+        "file_count": int(file_count),
+        "updated_at": row[4],
+    }
+
+
 async def execute_tool(session: AsyncSession, name: str, arguments: object = None) -> str:
     """执行本地工具并返回 JSON 字符串；未知工具/参数错误都返回错误体。"""
     try:
@@ -99,6 +210,16 @@ async def execute_tool(session: AsyncSession, name: str, arguments: object = Non
             except (TypeError, ValueError):
                 limit = RECENT_DEFAULT_LIMIT
             payload = await recent_resources(session, limit)
+        elif name == SEARCH_LIBRARY:
+            args = _as_arguments(arguments)
+            payload = await search_library(
+                session,
+                str(args.get("query", "")),
+                str(args.get("type") or "") or None,
+                int(args.get("limit", SEARCH_DEFAULT_LIMIT) or SEARCH_DEFAULT_LIMIT),
+            )
+        elif name == RESOURCE_DETAIL:
+            payload = await resource_detail(session, _as_arguments(arguments).get("resource_id", 0))
         else:
             payload = {"error": f"未知工具: {name}"}
     except Exception as exc:  # noqa: BLE001 - 工具失败要作为结果回给模型

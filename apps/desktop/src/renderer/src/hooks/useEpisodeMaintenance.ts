@@ -68,6 +68,20 @@ export async function removeExtra(id: number, extraId: number) {
   await client.delete('/library/resources/' + id + '/extras/' + extraId)
   invalidateResourceCache(id)
 }
+/** 修改特典标题/排序 */
+export async function updateExtra(
+  id: number,
+  extraId: number,
+  patch: { title?: string; sort_index?: number },
+) {
+  await client.patch('/library/resources/' + id + '/extras/' + extraId, patch)
+  invalidateResourceCache(id)
+}
+/** 批量把剧集转为特典 */
+export async function moveEpisodesToExtra(id: number, episodeIds: number[]) {
+  await client.post('/library/resources/' + id + '/episodes/to-extra', { ids: episodeIds })
+  invalidateResourceCache(id)
+}
 /** 合并两季：只移动剧集归属，不动文件 */
 export async function mergeSeasons(id: number, source: number, target: number) {
   await client.post('/library/resources/' + id + '/seasons/merge', { source, target })

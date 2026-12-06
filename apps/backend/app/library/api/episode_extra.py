@@ -23,6 +23,42 @@ class ExtraIds(StrictApiModel):
     ids: list[int] = Field(min_length=1, max_length=200)
 
 
+class ExtraUpdate(StrictApiModel):
+    title: str | None = Field(default=None, max_length=200)
+    sort_index: int | None = Field(default=None, ge=0)
+    cover_file_id: int | None = Field(default=None, ge=1)
+
+
+@router.patch('/resources/{rid}/extras/{eid}')
+async def update_extra(
+    rid: int, eid: int, body: ExtraUpdate, session: AsyncSession = Depends(get_session)
+) -> dict:
+    row = (
+        await session.execute(
+            text('SELECT id, title, sort_index, cover_file_id FROM extras WHERE id=:id AND resource_id=:rid'),
+            {'id': eid, 'rid': rid},
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(404, '特典不存在')
+    title = row[1] if body.title is None else body.title.strip()
+    sort_index = row[2] if body.sort_index is None else body.sort_index
+    cover_file_id = row[3] if body.cover_file_id is None else body.cover_file_id
+    if body.cover_file_id is not None:
+        owns = await session.scalar(
+            text('SELECT 1 FROM files WHERE id=:fid AND resource_id=:rid'),
+            {'fid': body.cover_file_id, 'rid': rid},
+        )
+        if owns is None:
+            raise HTTPException(422, '封面文件不属于该作品')
+    await session.execute(
+        text('UPDATE extras SET title=:title, sort_index=:sort, cover_file_id=:cover WHERE id=:id'),
+        {'title': title, 'sort': sort_index, 'cover': cover_file_id, 'id': eid},
+    )
+    await session.commit()
+    return {'id': eid, 'title': title, 'sortIndex': sort_index, 'coverFileId': cover_file_id}
+
+
 @router.post('/resources/{rid}/episodes/to-extra')
 async def move_episodes_to_extras(
     rid: int, body: ExtraIds, session: AsyncSession = Depends(get_session)

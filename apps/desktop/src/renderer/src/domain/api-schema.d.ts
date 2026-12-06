@@ -83,6 +83,57 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/health/reprocess': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Reprocess */
+    post: operations['reprocess_library_health_reprocess_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/health/duplicates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Duplicates */
+    get: operations['duplicates_library_health_duplicates_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/health/open-folder': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Open Folder */
+    post: operations['open_folder_library_health_open_folder_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/bookmarks': {
     parameters: {
       query?: never
@@ -217,6 +268,76 @@ export interface paths {
     post?: never
     /** Delete Comic Progress */
     delete: operations['delete_comic_progress_library_resources__rid__comic_progress_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/novel/annotations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Annotations */
+    get: operations['list_annotations_library_resources__rid__novel_annotations_get']
+    put?: never
+    /** Create Annotation */
+    post: operations['create_annotation_library_resources__rid__novel_annotations_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/novel/annotations/{aid}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Annotation */
+    delete: operations['delete_annotation_library_resources__rid__novel_annotations__aid__delete']
+    options?: never
+    head?: never
+    /** Update Annotation */
+    patch: operations['update_annotation_library_resources__rid__novel_annotations__aid__patch']
+    trace?: never
+  }
+  '/library/library/novel/ocr/engine': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Ocr Engine */
+    get: operations['get_ocr_engine_library_library_novel_ocr_engine_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/library/novel/ocr': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Ocr Novel */
+    post: operations['ocr_novel_library_library_novel_ocr_post']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -1699,7 +1820,8 @@ export interface paths {
     delete: operations['remove_extra_library_resources__rid__extras__eid__delete']
     options?: never
     head?: never
-    patch?: never
+    /** Update Extra */
+    patch: operations['update_extra_library_resources__rid__extras__eid__patch']
     trace?: never
   }
   '/library/resources/{rid}/episodes/to-extra': {
@@ -4031,6 +4153,69 @@ export interface components {
       /** Label */
       label?: string | null
     }
+    /** AnnotationIn */
+    AnnotationIn: {
+      /**
+       * Chapterindex
+       * @default 0
+       */
+      chapterIndex: number
+      /**
+       * Paragraphindex
+       * @default 0
+       */
+      paragraphIndex: number
+      /**
+       * Startoffset
+       * @default 0
+       */
+      startOffset: number
+      /**
+       * Endoffset
+       * @default 0
+       */
+      endOffset: number
+      /** Text */
+      text: string
+      /**
+       * Note
+       * @default
+       */
+      note: string
+      /**
+       * Color
+       * @default yellow
+       */
+      color: string
+    }
+    /** AnnotationOut */
+    AnnotationOut: {
+      /** Id */
+      id: number
+      /** Chapterindex */
+      chapterIndex: number
+      /** Paragraphindex */
+      paragraphIndex: number
+      /** Startoffset */
+      startOffset: number
+      /** Endoffset */
+      endOffset: number
+      /** Text */
+      text: string
+      /** Note */
+      note: string
+      /** Color */
+      color: string
+      /** Createdat */
+      createdAt: string
+    }
+    /** AnnotationPatch */
+    AnnotationPatch: {
+      /** Note */
+      note?: string | null
+      /** Color */
+      color?: string | null
+    }
     /** AssistantChatRequest */
     AssistantChatRequest: {
       /** Messages */
@@ -4636,6 +4821,17 @@ export interface components {
        */
       category: string
     }
+    /** DuplicateTitleGroup */
+    DuplicateTitleGroup: {
+      /** Type */
+      type: string
+      /** Key */
+      key: string
+      /** Count */
+      count: number
+      /** Titles */
+      titles: string[]
+    }
     /**
      * EpisodeCoverUpdate
      * @description 手动换封面：给图片路径，或 clear=true 回退作品封面。
@@ -4687,6 +4883,15 @@ export interface components {
     ExtraIds: {
       /** Ids */
       ids: number[]
+    }
+    /** ExtraUpdate */
+    ExtraUpdate: {
+      /** Title */
+      title?: string | null
+      /** Sortindex */
+      sortIndex?: number | null
+      /** Coverfileid */
+      coverFileId?: number | null
     }
     /** FileAssignment */
     FileAssignment: {
@@ -5359,6 +5564,73 @@ export interface components {
       /** Box */
       box: [number, number][]
     }
+    /** OcrEngine */
+    OcrEngine: {
+      /** Installed */
+      installed: boolean
+      /** Version */
+      version?: string | null
+      /** Path */
+      path?: string | null
+      /**
+       * Languages
+       * @default []
+       */
+      languages: string[]
+      /**
+       * Downloadurl
+       * @default https://github.com/UB-Mannheim/tesseract/wiki
+       */
+      downloadUrl: string
+    }
+    /** OcrPage */
+    OcrPage: {
+      /** Index */
+      index: number
+      /** Text */
+      text: string
+    }
+    /** OcrRequest */
+    OcrRequest: {
+      /** Resourceid */
+      resourceId: number
+      /**
+       * Language
+       * @default chi_sim
+       */
+      language: string
+      /**
+       * Psm
+       * @default 3
+       */
+      psm: number
+      /**
+       * Maxpages
+       * @default 50
+       */
+      maxPages: number
+    }
+    /** OcrResult */
+    OcrResult: {
+      /** Pages */
+      pages: components['schemas']['OcrPage'][]
+      /** Totalpages */
+      totalPages: number
+      /** Truncated */
+      truncated: boolean
+      /** Text */
+      text: string
+    }
+    /** OpenFolderRequest */
+    OpenFolderRequest: {
+      /** Resourceid */
+      resourceId: number
+    }
+    /** OpenFolderResult */
+    OpenFolderResult: {
+      /** Opened */
+      opened: boolean
+    }
     /** ParseRulesPatch */
     ParseRulesPatch: {
       /** Rules */
@@ -5761,6 +6033,15 @@ export interface components {
     ReplaceFile: {
       /** Path */
       path: string
+    }
+    /** ReprocessResult */
+    ReprocessResult: {
+      /** Processed */
+      processed: number
+      /** Metadata */
+      metadata: number
+      /** Missing */
+      missing: number
     }
     /**
      * Resource
@@ -7097,6 +7378,90 @@ export interface operations {
       }
     }
   }
+  reprocess_library_health_reprocess_post: {
+    parameters: {
+      query?: {
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReprocessResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  duplicates_library_health_duplicates_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DuplicateTitleGroup'][]
+        }
+      }
+    }
+  }
+  open_folder_library_health_open_folder_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OpenFolderRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OpenFolderResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_items_library_bookmarks_get: {
     parameters: {
       query?: never
@@ -7416,6 +7781,191 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_annotations_library_resources__rid__novel_annotations_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnnotationOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_annotation_library_resources__rid__novel_annotations_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnnotationIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnnotationOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_annotation_library_resources__rid__novel_annotations__aid__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        aid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_annotation_library_resources__rid__novel_annotations__aid__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        aid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnnotationPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnnotationOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_ocr_engine_library_library_novel_ocr_engine_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OcrEngine']
+        }
+      }
+    }
+  }
+  ocr_novel_library_library_novel_ocr_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OcrRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OcrResult']
+        }
       }
       /** @description Validation Error */
       422: {
@@ -10875,6 +11425,44 @@ export interface operations {
       cookie?: never
     }
     requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_extra_library_resources__rid__extras__eid__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtraUpdate']
+      }
+    }
     responses: {
       /** @description Successful Response */
       200: {

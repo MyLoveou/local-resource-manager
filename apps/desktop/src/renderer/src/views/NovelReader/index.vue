@@ -51,6 +51,18 @@
           <n-button size="small" quaternary @click="rulesOpen = !rulesOpen">
             {{ t('parseRules' /* i18n: 解析规则 */) }}
           </n-button>
+          <n-button size="small" quaternary :disabled="!selection" @click="annotationOpen = true">
+            {{ t('addAnnotation' /* i18n: 添加批注 */) }}
+          </n-button>
+          <n-button size="small" quaternary @click="annotationsOpen = true">
+            {{ t('annotations' /* i18n: 批注 */) }}
+          </n-button>
+          <n-button size="small" quaternary @click="openOcrEngine">
+            {{ t('ocrEngine' /* i18n: OCR 引擎 */) }}
+          </n-button>
+          <n-button size="small" quaternary @click="openOcrExtract">
+            {{ t('extractText' /* i18n: 提取文本 */) }}
+          </n-button>
           <n-button v-if="!readerOnly" size="small" quaternary @click="openWindow">{{
             t('openInWindow' /* i18n: 独立窗口 */)
           }}</n-button>
@@ -122,6 +134,7 @@
             :class="`reader__body--${width}`"
             :style="bodyStyle"
             @scroll="onBodyScroll"
+            @mouseup="onSelectText"
           >
             <section v-for="item in scrollChapters" :key="item.index" class="reader__chapter-block">
               <h2 class="reader__title">{{ item.title }}</h2>
@@ -129,6 +142,8 @@
                 v-for="(paragraph, index) in paragraphsOf(item.index)"
                 :key="index"
                 class="reader__paragraph"
+                :data-chapter="item.index"
+                :data-paragraph="index"
               >
                 {{ paragraph }}
               </p>
@@ -170,6 +185,103 @@
       </template>
     </n-modal>
 
+    <n-modal
+      v-model:show="annotationOpen"
+      preset="card"
+      :title="t('addAnnotation' /* i18n: 添加批注 */)"
+      style="width: 420px"
+    >
+      <p v-if="selection" class="sm-hint">「{{ selection.text }}」</p>
+      <n-input
+        v-model:value="annotationNote"
+        type="textarea"
+        :rows="3"
+        :placeholder="t('annotationNote' /* i18n: 批注备注 */)"
+      />
+      <template #footer>
+        <div class="reader__pager">
+          <n-button size="small" @click="annotationOpen = false">{{
+            t('cancel' /* i18n: 取消 */)
+          }}</n-button>
+          <n-button size="small" type="primary" :loading="annotationBusy" @click="saveAnnotation">
+            {{ t('save' /* i18n: 保存 */) }}
+          </n-button>
+        </div>
+      </template>
+    </n-modal>
+
+    <n-modal
+      v-model:show="annotationsOpen"
+      preset="card"
+      :title="t('annotations' /* i18n: 批注 */)"
+      style="width: 520px"
+    >
+      <p v-if="!annotations.length" class="sm-hint">
+        {{ t('annotationsEmpty' /* i18n: 还没有批注 */) }}
+      </p>
+      <ul v-else class="reader__annotation-list">
+        <li v-for="item in annotations" :key="item.id">
+          <strong>第 {{ item.chapterIndex + 1 }} 章</strong>
+          <span>{{ item.text }}</span>
+          <small v-if="item.note">{{ item.note }}</small>
+          <n-button size="tiny" quaternary @click="removeAnnotation(item.id)">{{
+            t('delete' /* i18n: 删除 */)
+          }}</n-button>
+        </li>
+      </ul>
+    </n-modal>
+
+    <n-modal
+      v-model:show="ocrOpen"
+      preset="card"
+      :title="t('ocrEngine' /* i18n: OCR 引擎 */)"
+      style="width: 420px"
+    >
+      <p v-if="ocrLoading" class="sm-hint">{{ t('loading' /* i18n: 加载中… */) }}</p>
+      <template v-else-if="ocr">
+        <p>
+          {{
+            ocr.installed
+              ? t('ocrInstalled' /* i18n: 已检测到 Tesseract */)
+              : t('ocrNotInstalled' /* i18n: 未检测到 Tesseract */)
+          }}
+        </p>
+        <p v-if="ocr.version" class="sm-hint">{{ ocr.version }}</p>
+        <p v-if="ocr.path" class="sm-hint">{{ ocr.path }}</p>
+        <p v-if="ocr.languages.length" class="sm-hint">{{ ocr.languages.join(', ') }}</p>
+        <n-button v-if="!ocr.installed" size="small" type="primary" @click="downloadOcr">
+          {{ t('ocrDownload' /* i18n: 下载 Tesseract */) }}
+        </n-button>
+        <n-button size="small" @click="loadOcr">{{ t('refresh' /* i18n: 刷新 */) }}</n-button>
+      </template>
+    </n-modal>
+
+    <n-modal
+      v-model:show="ocrExtractOpen"
+      preset="card"
+      :title="t('extractText' /* i18n: 提取文本 */)"
+      style="width: 760px"
+    >
+      <p class="sm-hint">
+        {{ t('ocrExtractHint' /* i18n: 仅扫描版 PDF/图片需要；本机需安装 Tesseract 与语言包 */) }}
+      </p>
+      <div class="reader__ocr-row">
+        <n-input v-model:value="ocrLanguage" placeholder="chi_sim" style="width: 160px" />
+        <n-button size="small" type="primary" :loading="ocrExtracting" @click="extractOcrText">
+          {{ t('ocrStart' /* i18n: 开始提取 */) }}
+        </n-button>
+      </div>
+      <p v-if="ocrError" class="sm-hint">{{ ocrError }}</p>
+      <template v-if="ocrResult">
+        <p class="sm-hint">
+          {{ t('ocrPagesDone' /* i18n: 已识别页数 */) }} {{ ocrResult.pages.length }} /
+          {{ ocrResult.totalPages }}
+          <span v-if="ocrResult.truncated">({{ t('ocrTruncated' /* i18n: 已截断 */) }})</span>
+        </p>
+        <n-input :value="ocrResult.text" type="textarea" :rows="14" readonly />
+      </template>
+    </n-modal>
+
     <NovelRulesDrawer
       v-if="book?.resourceId != null"
       v-model:show="cleanRulesOpen"
@@ -180,7 +292,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NInput, NModal, NSpin } from 'naive-ui'
 import { t } from '@/i18n'
@@ -190,6 +302,7 @@ import NovelReaderSearch from '@/components/NovelReaderSearch/index.vue'
 import NovelReaderSettings from '@/components/NovelReaderSettings/index.vue'
 import NovelRulesDrawer from '@/components/NovelRulesDrawer/index.vue'
 import { useNovelReader } from '@/hooks/useNovelReader'
+import { useNovelAnnotations } from '@/hooks/useNovelAnnotations'
 
 const route = useRoute()
 const router = useRouter()
@@ -252,12 +365,48 @@ const {
   () => readerOnly.value,
 )
 
+const {
+  annotationOpen,
+  annotationsOpen,
+  annotations,
+  annotationNote,
+  annotationBusy,
+  selection,
+  ocrOpen,
+  ocrLoading,
+  ocr,
+  ocrExtractOpen,
+  ocrExtracting,
+  ocrLanguage,
+  ocrResult,
+  ocrError,
+  onSelectText,
+  loadAnnotations,
+  saveAnnotation,
+  removeAnnotation,
+  loadOcr,
+  openOcrEngine,
+  downloadOcr,
+  openOcrExtract,
+  extractOcrText,
+} = useNovelAnnotations(() => resourceId.value)
+
+onMounted(() => {
+  void loadAnnotations()
+})
+
 function back(): void {
   void router.push('/library/novel')
 }
 </script>
 
 <style scoped>
+.reader__ocr-row {
+  display: flex;
+  gap: var(--sm-space-2);
+  align-items: center;
+  margin: var(--sm-space-2) 0;
+}
 .reader {
   display: flex;
   height: 100%;
@@ -397,5 +546,24 @@ function back(): void {
 }
 .reader--dark .reader__panel {
   background: var(--sm-reader-dark-panel);
+}
+.reader__annotation-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.reader__annotation-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--sm-color-border);
+  border-radius: var(--sm-radius-control);
+}
+.reader__annotation-list small {
+  color: var(--sm-color-text-muted);
 }
 </style>

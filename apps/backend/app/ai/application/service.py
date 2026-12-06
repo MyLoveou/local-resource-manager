@@ -483,9 +483,9 @@ class AIService(SearchMixin):
             raise AIServiceError("请先安装 AI 模型")
         if not runtime.dependency_ready():
             raise AIServiceError("缺少 AI 运行依赖，请重新安装后端依赖")
-        if jobs.has_active():
-            raise AIServiceError("已有 AI 任务在运行")
-        job = jobs.create("index")
+        if jobs.has_active_group("index"):
+            raise AIServiceError("已有索引任务在运行")
+        job = jobs.create("index", group="index")
         jobs.start(job, lambda current: self._run_index(current, full))
         return job_schema(job)
 

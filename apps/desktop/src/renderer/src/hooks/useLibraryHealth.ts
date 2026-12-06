@@ -3,10 +3,15 @@ import {
   fixLibraryHealth,
   getHealthIssues,
   getLibraryHealth,
+  listDuplicateTitles,
+  openHealthFolder,
+  reprocessHealth,
+  type DuplicateTitleGroup,
   type HealthCheck,
   type HealthFixResult,
   type HealthIssue,
   type HealthReport,
+  type ReprocessResult,
 } from '@/infrastructure/http/health'
 import { mapHttpError } from '@/application/notify/mapHttpError'
 import { t } from '@/i18n'
@@ -64,6 +69,36 @@ export function useLibraryHealth() {
     }
   }
 
+  async function reprocess(limit = 50): Promise<ReprocessResult | null> {
+    try {
+      const result = await reprocessHealth(limit)
+      await load()
+      return result
+    } catch (err) {
+      const mapped = mapHttpError(err, t('libraryHealth' /* i18n: 库健康 */))
+      error.value = mapped.description ?? mapped.title
+      return null
+    }
+  }
+
+  async function duplicates(): Promise<DuplicateTitleGroup[]> {
+    try {
+      return await listDuplicateTitles()
+    } catch (err) {
+      const mapped = mapHttpError(err, t('libraryHealth' /* i18n: 库健康 */))
+      error.value = mapped.description ?? mapped.title
+      return []
+    }
+  }
+
+  async function openFolder(resourceId: number): Promise<boolean> {
+    try {
+      return await openHealthFolder(resourceId)
+    } catch {
+      return false
+    }
+  }
+
   onMounted(load)
   return {
     loading,
@@ -78,6 +113,9 @@ export function useLibraryHealth() {
     issues,
     fix,
     loadIssues,
+    reprocess,
+    duplicates,
+    openFolder,
     load,
   }
 }
