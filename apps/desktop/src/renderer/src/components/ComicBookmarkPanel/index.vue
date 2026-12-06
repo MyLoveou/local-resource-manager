@@ -11,6 +11,13 @@
         <span>{{ t('comicChapters' /* i18n: 章节 */) }}</span>
       </div>
       <div class="comic-chapters__form">
+        <n-input-number
+          v-model:value="chapterVolume"
+          size="tiny"
+          :min="1"
+          :placeholder="t('comicVolume' /* i18n: 卷 */)"
+          style="width: 54px"
+        />
         <n-input
           v-model:value="chapterTitle"
           size="tiny"
@@ -45,6 +52,9 @@
         @click="emit('select', chapter.startPage)"
       >
         <span>
+          <em v-if="chapter.volume" class="comic-bookmarks__range">
+            {{ t('comicVolumeShort' /* i18n: 第 {volume} 卷 ·  */, { volume: chapter.volume }) }}
+          </em>
           {{ chapter.title }}
           <em class="comic-bookmarks__range"
             >{{ chapter.startPage + 1 }}–{{ chapter.endPage + 1 }}</em
@@ -109,12 +119,13 @@ const emit = defineEmits<{
   toggle: []
   remove: [bookmarkId: number]
   select: [page: number]
-  'add-chapter': [title: string, startPage: number, endPage: number]
+  'add-chapter': [title: string, startPage: number, endPage: number, volume: number | null]
   'remove-chapter': [chapterId: number]
 }>()
 const { t } = useI18n()
 const current = computed(() => props.bookmarks.find((item) => item.page === props.currentPage))
 const chapterTitle = ref('')
+const chapterVolume = ref<number | null>(null)
 const chapterStart = ref(1)
 const chapterEnd = ref(1)
 
@@ -123,7 +134,7 @@ function addChapter(): void {
   if (!title) return
   const start = Math.min(chapterStart.value, chapterEnd.value) - 1
   const end = Math.max(chapterStart.value, chapterEnd.value) - 1
-  emit('add-chapter', title, start, end)
+  emit('add-chapter', title, start, end, chapterVolume.value)
   chapterTitle.value = ''
 }
 </script>

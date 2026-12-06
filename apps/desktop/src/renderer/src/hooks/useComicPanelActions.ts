@@ -14,6 +14,7 @@ interface Deps {
     title: string,
     startPage: number,
     endPage: number,
+    volume?: number | null,
   ) => Promise<void>
   removeChapter: (resourceId: number, chapterId: number) => Promise<void>
   failureMessage: string
@@ -48,8 +49,13 @@ export function useComicPanelActions(deps: Deps) {
     await run(() => deps.removeBookmark(deps.resourceId.value, bookmarkId))
   }
 
-  async function addChapterItem(title: string, startPage: number, endPage: number): Promise<void> {
-    await run(() => deps.addChapter(deps.resourceId.value, title, startPage, endPage))
+  async function addChapterItem(
+    title: string,
+    startPage: number,
+    endPage: number,
+    volume?: number | null,
+  ): Promise<void> {
+    await run(() => deps.addChapter(deps.resourceId.value, title, startPage, endPage, volume))
   }
 
   async function removeChapterItem(chapterId: number): Promise<void> {

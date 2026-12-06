@@ -2175,6 +2175,41 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{rid}/pdf-annotations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Pdf Annotations */
+    get: operations['list_pdf_annotations_library_resources__rid__pdf_annotations_get']
+    put?: never
+    /** Create Pdf Annotation */
+    post: operations['create_pdf_annotation_library_resources__rid__pdf_annotations_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/pdf-annotations/{annotation_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Pdf Annotation */
+    delete: operations['delete_pdf_annotation_library_resources__rid__pdf_annotations__annotation_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/novel-rules': {
     parameters: {
       query?: never
@@ -4836,6 +4871,8 @@ export interface components {
       startPage: number
       /** Endpage */
       endPage: number
+      /** Volume */
+      volume?: number | null
     }
     /** ComicChapterOut */
     ComicChapterOut: {
@@ -4847,6 +4884,8 @@ export interface components {
       startPage: number
       /** Endpage */
       endPage: number
+      /** Volume */
+      volume?: number | null
     }
     /** ComicProgressIn */
     ComicProgressIn: {
@@ -5790,6 +5829,24 @@ export interface components {
       titleWithEp?: boolean | null
       /** Autocollection */
       autoCollection?: boolean | null
+    }
+    /** PdfAnnotationIn */
+    PdfAnnotationIn: {
+      /** Page */
+      page: number
+      /** Note */
+      note: string
+    }
+    /** PdfAnnotationOut */
+    PdfAnnotationOut: {
+      /** Id */
+      id: number
+      /** Page */
+      page: number
+      /** Note */
+      note: string
+      /** Createdat */
+      createdAt?: string | null
     }
     /** Person */
     Person: {
@@ -12642,6 +12699,102 @@ export interface operations {
         content: {
           'application/json': components['schemas']['NovelEditLogOut'][]
         }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_pdf_annotations_library_resources__rid__pdf_annotations_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PdfAnnotationOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_pdf_annotation_library_resources__rid__pdf_annotations_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PdfAnnotationIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PdfAnnotationOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_pdf_annotation_library_resources__rid__pdf_annotations__annotation_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        annotation_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Validation Error */
       422: {

@@ -55,6 +55,8 @@ _SCRAPE_ROUTES = {
     ResourceType.ANIME: ScrapeRoute(("bangumi", "mikan"), enqueue_after_import=True),
     ResourceType.AV: ScrapeRoute(("avcode",), enqueue_after_import=False),
     ResourceType.NOVEL: ScrapeRoute(("googlebooks", "openlibrary"), enqueue_after_import=False),
+    ResourceType.COMIC: ScrapeRoute(("bangumi",), enqueue_after_import=False),
+    ResourceType.GAME: ScrapeRoute(("bangumi",), enqueue_after_import=False),
 }
 
 

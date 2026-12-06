@@ -27,6 +27,7 @@ export interface ComicChapter {
   title: string
   startPage: number
   endPage: number
+  volume?: number | null
 }
 
 export interface ComicBook {
@@ -76,10 +77,11 @@ export async function createComicChapter(
   title: string,
   startPage: number,
   endPage: number,
+  volume?: number | null,
 ): Promise<ComicChapter> {
   const { data } = await client.post<ComicChapter>(
     `/library/resources/${resourceId}/comic/chapters`,
-    { title, startPage, endPage },
+    { title, startPage, endPage, volume },
   )
   return data
 }

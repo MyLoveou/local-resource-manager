@@ -295,8 +295,15 @@ def _read_txt(path: Path) -> NovelBook:
     return NovelBook(title=title, author=None, format='txt', chapters=chapters)
 
 
+def _clean_pdf_text(raw: str) -> str:
+    raw = raw.replace('\r\n', '\n').replace('\r', '\n')
+    raw = re.sub(r'[ \t\u3000]+', ' ', raw)
+    raw = re.sub(r' *\n *', '\n', raw)
+    return re.sub(r'\n{3,}', '\n\n', raw).strip()
+
+
 def _read_pdf(path: Path) -> NovelBook:
-    """按页提取 PDF 文本；扫描版（无文字层）会明确报错。"""
+    """按页提取 PDF 文本；扫描版会退回本地 OCR。"""
     try:
         from pypdf import PdfReader
     except ImportError as exc:  # pragma: no cover - 依赖缺失时给出可读错误
@@ -311,14 +318,18 @@ def _read_pdf(path: Path) -> NovelBook:
             raw = page.extract_text() or ''
         except Exception:  # noqa: BLE001 - 单页失败不阻断整本
             raw = ''
-        raw = raw.replace('\r\n', '\n').replace('\r', '\n')
-        raw = re.sub(r'[ \t\u3000]+', ' ', raw)
-        raw = re.sub(r' *\n *', '\n', raw)
-        raw = re.sub(r'\n{3,}', '\n\n', raw).strip()
-        if raw:
-            chapters.append(NovelChapter(title=f'第 {number} 页', content=raw))
+        cleaned = _clean_pdf_text(raw)
+        if cleaned:
+            chapters.append(NovelChapter(title=f'第 {number} 页', content=cleaned))
     if not chapters:
-        raise ValueError('PDF 中没有可提取的文字（可能是扫描版）')
+        from app.library.application.pdf_ocr import ocr_pdf_pages
+
+        for number, raw in enumerate(ocr_pdf_pages(path), start=1):
+            cleaned = _clean_pdf_text(raw)
+            if cleaned:
+                chapters.append(NovelChapter(title=f'第 {number} 页', content=cleaned))
+    if not chapters:
+        raise ValueError('PDF 中没有可提取的文字（OCR 也未识别出内容）')
     return NovelBook(title=path.stem, author=None, format='pdf', chapters=chapters)
 
 

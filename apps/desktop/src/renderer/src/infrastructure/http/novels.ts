@@ -147,3 +147,33 @@ export async function saveNovelProgress(
   )
   return data
 }
+
+export interface PdfAnnotation {
+  id: number
+  page: number
+  note: string
+  createdAt?: string | null
+}
+
+export async function listPdfAnnotations(resourceId: number): Promise<PdfAnnotation[]> {
+  const { data } = await client.get<PdfAnnotation[]>(
+    `/library/resources/${resourceId}/pdf-annotations`,
+  )
+  return data
+}
+
+export async function createPdfAnnotation(
+  resourceId: number,
+  page: number,
+  note: string,
+): Promise<PdfAnnotation> {
+  const { data } = await client.post<PdfAnnotation>(
+    `/library/resources/${resourceId}/pdf-annotations`,
+    { page, note },
+  )
+  return data
+}
+
+export async function deletePdfAnnotation(resourceId: number, annotationId: number): Promise<void> {
+  await client.delete(`/library/resources/${resourceId}/pdf-annotations/${annotationId}`)
+}

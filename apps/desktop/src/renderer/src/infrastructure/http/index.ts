@@ -83,6 +83,12 @@ export {
   getResumeList,
 } from './progress'
 export {
+  listPdfAnnotations,
+  createPdfAnnotation,
+  deletePdfAnnotation,
+  type PdfAnnotation,
+} from './novels'
+export {
   getSuggestionGroups,
   getSuggestionSummary,
   applySuggestions,

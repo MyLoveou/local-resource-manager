@@ -154,11 +154,17 @@ class ComicApiTests(unittest.IsolatedAsyncioTestCase):
         rid = await self._comic(pages=5)
         async with self.factory() as session:
             created = await create_comic_chapter(
-                rid, ComicChapterIn(title=' 第一话 ', start_page=0, end_page=2), session
+                rid,
+                ComicChapterIn(title=' 第一话 ', start_page=0, end_page=2, volume=2),
+                session,
             )
             self.assertEqual(created.title, '第一话')
+            self.assertEqual(created.volume, 2)
             book = await read_comic(rid, session)
-            self.assertEqual([(c.start_page, c.end_page) for c in book.chapters], [(0, 2)])
+            self.assertEqual(
+                [(c.start_page, c.end_page, c.volume) for c in book.chapters],
+                [(0, 2, 2)],
+            )
             listed = await list_comic_chapters(rid, session)
             self.assertEqual(listed[0].id, created.id)
             await delete_comic_chapter(rid, created.id, session)

@@ -91,6 +91,7 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
     nav: [],
     relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
+    scrape: { query: 'work' },
   },
   model: {
     status: 'ready',
@@ -103,6 +104,7 @@ export const TYPE_CAPABILITIES: Record<LibraryType, TypeCapability> = {
     nav: [],
     relations: ['category', 'tag', 'collection', 'character', 'person'],
     ai: false,
+    scrape: { query: 'work' },
   },
 }
 

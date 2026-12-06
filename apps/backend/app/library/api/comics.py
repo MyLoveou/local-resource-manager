@@ -43,6 +43,7 @@ class ComicChapterOut(ApiModel):
     title: str
     start_page: int
     end_page: int
+    volume: int | None = None
 
 
 class ComicBookOut(ApiModel):
@@ -67,6 +68,7 @@ class ComicChapterIn(StrictApiModel):
     title: str = Field(min_length=1, max_length=120)
     start_page: int = Field(ge=0)
     end_page: int = Field(ge=0)
+    volume: int | None = Field(default=None, ge=1)
 
 
 async def _comic_row(rid: int, session: AsyncSession):
@@ -144,8 +146,8 @@ async def _chapters(rid: int, session: AsyncSession) -> list[ComicChapterOut]:
     rows = (
         await session.execute(
             text(
-                'SELECT id, title, start_page, end_page FROM comic_chapters '
-                'WHERE resource_id = :rid ORDER BY start_page'
+                'SELECT id, title, start_page, end_page, volume FROM comic_chapters '
+                'WHERE resource_id = :rid ORDER BY COALESCE(volume, 0), start_page'
             ),
             {'rid': rid},
         )
@@ -156,6 +158,7 @@ async def _chapters(rid: int, session: AsyncSession) -> list[ComicChapterOut]:
             title=row.title,
             start_page=int(row.start_page),
             end_page=int(row.end_page),
+            volume=int(row.volume) if row.volume is not None else None,
         )
         for row in rows
     ]
@@ -312,10 +315,16 @@ async def create_comic_chapter(
         raise HTTPException(422, '章节范围重叠')
     result = await session.execute(
         text(
-            'INSERT INTO comic_chapters (resource_id, title, start_page, end_page) '
-            'VALUES (:rid, :title, :start, :end)'
+            'INSERT INTO comic_chapters (resource_id, title, start_page, end_page, volume) '
+            'VALUES (:rid, :title, :start, :end, :volume)'
         ),
-        {'rid': rid, 'title': title, 'start': body.start_page, 'end': body.end_page},
+        {
+            'rid': rid,
+            'title': title,
+            'start': body.start_page,
+            'end': body.end_page,
+            'volume': body.volume,
+        },
     )
     chapter_id = int(result.lastrowid)
     await session.commit()
@@ -324,6 +333,7 @@ async def create_comic_chapter(
         title=title,
         start_page=body.start_page,
         end_page=body.end_page,
+        volume=body.volume,
     )
 
 

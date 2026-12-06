@@ -103,11 +103,12 @@ export function useComic() {
     title: string,
     startPage: number,
     endPage: number,
+    volume?: number | null,
   ): Promise<void> {
-    const chapter = await createComicChapter(resourceId, title, startPage, endPage)
+    const chapter = await createComicChapter(resourceId, title, startPage, endPage, volume)
     if (book.value?.resourceId !== resourceId) return
     book.value.chapters = [...book.value.chapters, chapter].sort(
-      (a, b) => a.startPage - b.startPage,
+      (a, b) => (a.volume ?? 0) - (b.volume ?? 0) || a.startPage - b.startPage,
     )
   }
 
