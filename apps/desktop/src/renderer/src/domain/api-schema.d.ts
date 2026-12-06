@@ -5479,10 +5479,20 @@ export interface components {
        */
       durationSeconds: number
       /**
+       * Currentseconds
+       * @default 0
+       */
+      currentSeconds: number
+      /**
        * Active
        * @default false
        */
       active: boolean
+      /**
+       * Source
+       * @default manual
+       */
+      source: string
     }
     /** GameStatsOut */
     GameStatsOut: {
@@ -5492,6 +5502,13 @@ export interface components {
       sessionCount: number
       /** Lastplayedat */
       lastPlayedAt?: string | null
+      /** Lastendedat */
+      lastEndedAt?: string | null
+      /**
+       * Currentseconds
+       * @default 0
+       */
+      currentSeconds: number
       /**
        * Active
        * @default false
@@ -13766,7 +13783,9 @@ export interface operations {
   }
   start_game_library_resources__rid__game_sessions_post: {
     parameters: {
-      query?: never
+      query?: {
+        source?: string
+      }
       header?: never
       path: {
         rid: number

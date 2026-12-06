@@ -1,8 +1,6 @@
 import { t } from '@/i18n'
 /**
- * 资源打开命令：页面只传资源与播放上下文，渠道/类型/播放器在这里统一分发。
- * 这不是数据失效广播；打开是有调用方的命令，不能全局广播。
- */
+ * 璧勬簮鎵撳紑鍛戒护锛氶〉闈㈠彧浼犺祫婧愪笌鎾斁涓婁笅鏂囷紝娓犻亾/绫诲瀷/鎾斁鍣ㄥ湪杩欓噷缁熶竴鍒嗗彂銆? * 杩欎笉鏄暟鎹け鏁堝箍鎾紱鎵撳紑鏄湁璋冪敤鏂圭殑鍛戒护锛屼笉鑳藉叏灞€骞挎挱銆? */
 import { notify } from '@/application/notify'
 import type { AudioPlayerPager } from '@/application/stores/audioPlayer'
 import type { ImageViewerPager } from '@/application/stores/imageViewer'
@@ -38,11 +36,11 @@ const DEFAULT_MODE: Record<ResourceType, ChannelMode> = {
 }
 export type OpenableResource = Pick<Resource, 'id' | 'type'>
 export type ResourceOpenOptions = {
-  /** 查看器/播放器可前后切换的 ID 列表；不传则只打开当前项 */
+  /** 鏌ョ湅鍣?鎾斁鍣ㄥ彲鍓嶅悗鍒囨崲鐨?ID 鍒楄〃锛涗笉浼犲垯鍙墦寮€褰撳墠椤?*/
   playlist?: number[]
-  /** 视频分集：打开指定文件 */
+  /** 瑙嗛鍒嗛泦锛氭墦寮€鎸囧畾鏂囦欢 */
   fileId?: number | null
-  /** 图片查看器/音频播放器的翻页器 */
+  /** 鍥剧墖鏌ョ湅鍣?闊抽鎾斁鍣ㄧ殑缈婚〉鍣?*/
   pager?: ImageViewerPager | AudioPlayerPager | null
 }
 function fail(description: string, offerSettings = false): void {
@@ -87,9 +85,9 @@ async function dispatchResource(
   const command = configured?.command ?? ''
   const kind = consumeKindOf(row.type)
   const playlist = options.playlist?.length ? options.playlist : [row.id]
-  // 系列必须带具体集；只拿到作品卡时给出可执行提示，而不是静默失败
+  // 系列必须带具体集；只拿到作品卡时给出可执行提示，而不是静默失败。
   const seriesNeedsFile = kind === 'overlay-series' && options.fileId == null
-  // 小说/漫画走内置阅读器：不依赖 PlayByConsume 映射，先于 kinds 判空处理
+  // 灏忚/婕敾璧板唴缃槄璇诲櫒锛氫笉渚濊禆 PlayByConsume 鏄犲皠锛屽厛浜?kinds 鍒ょ┖澶勭悊
   if (mode === 'embedded' && (row.type === 'novel' || row.type === 'comic') && row.id != null) {
     window.location.hash = row.type === 'novel' ? `#/read/${row.id}` : `#/read/comic/${row.id}`
     return true
@@ -100,7 +98,7 @@ async function dispatchResource(
   }
   if (row.type !== 'game') void postConsumption(row.id, mode).catch(() => undefined)
   if (mode === 'workbench') {
-    // 工作目录：交给系统文件管理器打开，失败时给出错误并保留设置入口
+    // 工作目录：交给系统文件管理器打开，失败时给出错误并保留设置入口。
     const message = await openAny(row)
     if (message) fail(message || t('failedToOpenWorkDirectory' /* i18n: 打开工作目录失败 */), true)
     return !message
@@ -129,13 +127,16 @@ async function dispatchResource(
   }
   if (mode === 'system') {
     const message = await openAny(row)
+    if (!message && row.type === 'game')
+      void startGameSession(row.id, 'launch').catch(() => undefined)
     if (message) fail(message)
     return !message
   }
   if (kind == null || seriesNeedsFile) return false
   if (kind === 'shell-open') {
     const message = await openAny(row)
-    if (!message && row.type === 'game') void startGameSession(row.id).catch(() => undefined)
+    if (!message && row.type === 'game')
+      void startGameSession(row.id, 'launch').catch(() => undefined)
     if (message) fail(message)
     return !message
   }

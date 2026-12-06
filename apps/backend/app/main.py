@@ -19,6 +19,7 @@ from app.ai.application.index_versions import clear_stage
 from app.ai.application.service import AIService
 from app.ai.infrastructure.model_store import is_installed
 from app.ai.infrastructure import ollama_runtime
+from app.library.api import game_sessions as game_session_worker
 from app.library.api.router import router as library_router
 from app.library.application.packages.purge import recover_pending_purges
 from app.library.application.packages.resource_package import default_library_store
@@ -161,6 +162,7 @@ async def lifespan(_: FastAPI):
     """启动：已有库则连接；无库则创建。演示封面仅在需要时处理。"""
     db_path = settings.db_path.resolve()
     ollama_task: asyncio.Task[None] | None = None
+    game_monitor_task: asyncio.Task[None] | None = None
     apply_system_proxy()
     try:
         # A new lifespan may restore a database or start with a different data root.
@@ -229,6 +231,7 @@ async def lifespan(_: FastAPI):
             else None
         )
         ollama_task = asyncio.create_task(_auto_start_ollama(factory))
+        game_monitor_task = asyncio.create_task(game_session_worker.monitor_loop(factory))
 
         # 监视目录：环境变量优先（锁定 UI），否则读数据库设置
         env_dirs = parse_watch_dirs(settings.watch_dirs)
@@ -255,7 +258,9 @@ async def lifespan(_: FastAPI):
         raise
     yield
     logger.info("数据库关闭连接")
-    background = [task for task in (auto_index_task, ollama_task) if task is not None]
+    background = [
+        task for task in (auto_index_task, ollama_task, game_monitor_task) if task is not None
+    ]
     for task in background:
         task.cancel()
     await asyncio.gather(*background, return_exceptions=True)

@@ -65,7 +65,7 @@ class GameSessionTests(unittest.IsolatedAsyncioTestCase):
     async def test_heartbeat_closes_after_grace_when_process_gone(self) -> None:
         rid = await self._game()
         async with self.factory() as db:
-            started = await game_sessions.start_game(rid, db)
+            started = await game_sessions.start_game(rid, db, source="launch")
             row = await db.get(GameSessionRow, started.id)
             assert row is not None
             row.started_at = (datetime.now(UTC) - timedelta(minutes=6)).isoformat(
@@ -81,6 +81,64 @@ class GameSessionTests(unittest.IsolatedAsyncioTestCase):
                 closed = await game_sessions.heartbeat(rid, db)
             self.assertFalse(closed.active)
             self.assertGreaterEqual(closed.duration_seconds, 170)
+
+
+    async def test_stats_expose_live_current_session_seconds(self) -> None:
+        rid = await self._game()
+        async with self.factory() as db:
+            started = await game_sessions.start_game(rid, db, source="launch")
+            self.assertEqual(started.source, "launch")
+            row = await db.get(GameSessionRow, started.id)
+            assert row is not None
+            row.started_at = (datetime.now(UTC) - timedelta(seconds=125)).isoformat(
+                timespec="seconds"
+            )
+            row.last_seen_at = datetime.now(UTC).isoformat(timespec="seconds")
+            await db.commit()
+        async with self.factory() as db:
+            stats = await game_sessions.game_stats(rid, db)
+        self.assertTrue(stats.active)
+        self.assertGreaterEqual(stats.current_seconds, 120)
+        self.assertEqual(stats.sessions[0].current_seconds, stats.current_seconds)
+
+    async def test_poll_once_keeps_running_session_and_closes_stale_one(self) -> None:
+        rid = await self._game()
+        async with self.factory() as db:
+            started = await game_sessions.start_game(rid, db, source="launch")
+            row = await db.get(GameSessionRow, started.id)
+            assert row is not None
+            row.started_at = (datetime.now(UTC) - timedelta(minutes=6)).isoformat(
+                timespec="seconds"
+            )
+            row.last_seen_at = (datetime.now(UTC) - timedelta(minutes=3)).isoformat(
+                timespec="seconds"
+            )
+            await db.commit()
+        async with self.factory() as db:
+            with patch.object(game_sessions, "_process_running", return_value=False):
+                closed = await game_sessions.poll_once(db)
+            self.assertEqual(closed, 1)
+            stats = await game_sessions.game_stats(rid, db)
+            self.assertFalse(stats.active)
+            self.assertGreaterEqual(stats.total_seconds, 170)
+
+    async def test_poll_once_heartbeats_running_session(self) -> None:
+        rid = await self._game()
+        async with self.factory() as db:
+            started = await game_sessions.start_game(rid, db, source="launch")
+            row = await db.get(GameSessionRow, started.id)
+            assert row is not None
+            old = (datetime.now(UTC) - timedelta(minutes=5)).isoformat(timespec="seconds")
+            row.started_at = old
+            row.last_seen_at = old
+            await db.commit()
+        async with self.factory() as db:
+            with patch.object(game_sessions, "_process_running", return_value=True):
+                closed = await game_sessions.poll_once(db)
+            self.assertEqual(closed, 0)
+            stats = await game_sessions.game_stats(rid, db)
+            self.assertTrue(stats.active)
+            self.assertGreaterEqual(stats.current_seconds, 290)
 
     async def test_rejects_non_game(self) -> None:
         async with self.factory() as db:

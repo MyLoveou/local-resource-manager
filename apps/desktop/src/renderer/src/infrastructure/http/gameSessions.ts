@@ -6,13 +6,17 @@ export type GameSession = {
   startedAt: string
   endedAt: string | null
   durationSeconds: number
+  currentSeconds: number
   active: boolean
+  source: string
 }
 
 export type GameStats = {
   totalSeconds: number
   sessionCount: number
   lastPlayedAt: string | null
+  lastEndedAt: string | null
+  currentSeconds: number
   active: boolean
   sessions: GameSession[]
 }
@@ -22,8 +26,13 @@ export async function getGameStats(resourceId: number): Promise<GameStats> {
   return data
 }
 
-export async function startGameSession(resourceId: number): Promise<GameSession> {
-  const { data } = await client.post<GameSession>(`/library/resources/${resourceId}/game-sessions`)
+export async function startGameSession(
+  resourceId: number,
+  source: 'manual' | 'launch' = 'manual',
+): Promise<GameSession> {
+  const { data } = await client.post<GameSession>(
+    `/library/resources/${resourceId}/game-sessions?source=${source}`,
+  )
   return data
 }
 

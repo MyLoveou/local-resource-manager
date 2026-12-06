@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.library.api.game_sessions import start_game
 from app.library.domain.models import Resource, ResourceType
 from app.library.infrastructure.repositories import ResourceRepository
 from app.shared.config import settings
@@ -214,6 +215,7 @@ async def launch_game(
         )
     except OSError as exc:
         raise HTTPException(status_code=422, detail=f"启动失败：{exc}") from exc
+    await start_game(resource_id, session, source="launch")
     return GameLaunchResult(pid=process.pid, path=str(path))
 
 

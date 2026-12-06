@@ -7,6 +7,16 @@
 
 ## 有效决策
 
+### D-20261206-08 · 游戏时长由后端轮询自动记录，不依赖详情面板常开
+
+- 日期：2026-12-06
+- 场景：游戏启动后只有打开信息栏才会心跳，关闭面板后会话停在 `last_seen_at`，统计时长偏短或为 0。
+- 决定：`game_sessions` 表沿用 0057；启动游戏时由 `/game-config/launch` 或 `consumeResource` 创建 `source=launch` 会话；后端 lifespan 启动 `monitor_loop`，每 20 秒检查未结束会话：进程在运行则刷新 `last_seen_at`，进程消失超过 90 秒则按最后心跳关闭；`source=manual` 只由用户手动结束，不参与自动关闭。
+- 统计：`GET /library/resources/{id}/game-sessions` 返回 `totalSeconds/currentSeconds/lastEndedAt/sessions`；进行中时长由前端每秒本地累加，避免频繁请求。
+- 前端：信息栏游戏卡片显示总时长、本次时长、游玩次数、最近开始/结束、最近 5 次记录，并提供「开始本次游玩 / 结束本次游玩」。
+- 证据：`test_game_sessions.py` 7 passed（含轮询关闭/心跳保持/实时 currentSeconds）；`test_game_saves.py` 5 passed；`pnpm check:desktop` 全绿。
+- 落点：`apps/backend/app/library/api/game_sessions.py`、`apps/backend/app/library/api/game_saves.py`、`apps/backend/app/main.py`、`apps/desktop/src/renderer/src/hooks/useGameStats.ts`、`apps/desktop/src/renderer/src/components/InfoPanel/GameStats.vue`。
+
 ### D-20261206-07 · AI 助手增加 search_library / resource_detail 两个只读工具
 
 - `assistant_tools.py` 新增 `search_library(query,type?,limit?)` 与 `resource_detail(resource_id)`；两者只读 SQLite，失败返回 JSON 错误体交给模型继续组织回答。
