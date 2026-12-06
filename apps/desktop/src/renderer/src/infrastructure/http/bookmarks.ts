@@ -10,6 +10,10 @@ export function saveBookmark(id: number | null, body: BookmarkInput) {
 export function deleteBookmark(id: number) {
   return client.delete(path + '/' + id)
 }
+
+export async function deleteBookmarks(ids: number[]): Promise<number> {
+  return (await client.post<{ removed: number }>(path + '/batch-delete', { ids })).data.removed
+}
 export interface BookmarkImportResult {
   added: number
   skipped: number

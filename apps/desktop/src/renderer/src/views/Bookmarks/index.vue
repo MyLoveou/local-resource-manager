@@ -28,6 +28,26 @@
           {{ t('bookmarkExport' /* i18n: 导出 */) }}
         </n-button>
       </n-dropdown>
+      <n-checkbox
+        v-if="filtered.length"
+        :checked="allSelected"
+        :indeterminate="someSelected && !allSelected"
+        @update:checked="toggleAll"
+      >
+        {{ t('selectAll' /* i18n: 全选 */) }}
+      </n-checkbox>
+      <n-popconfirm @positive-click="removeSelected">
+        <template #trigger>
+          <n-button :disabled="!selected.length" type="error" ghost>
+            {{ t('deleteSelected' /* i18n: 删除选中 */) }} ({{ selected.length }})
+          </n-button>
+        </template>
+        {{
+          t('bookmarkBatchRemove' /* i18n: 删除选中的 {count} 个书签？ */, {
+            count: selected.length,
+          })
+        }}
+      </n-popconfirm>
       <input
         ref="fileInput"
         type="file"
@@ -36,8 +56,28 @@
         @change="onFileChange"
       />
     </n-space>
+    <div v-if="folders.length" class="bookmark-groups">
+      <n-tag :checked="folder === null" checkable size="small" @click="folder = null">
+        {{ t('all' /* i18n: 全部 */) }}
+      </n-tag>
+      <n-tag
+        v-for="item in folders"
+        :key="item.value"
+        :checked="folder === item.value"
+        checkable
+        size="small"
+        @click="folder = item.value"
+      >
+        {{ item.label }} · {{ item.count }}
+      </n-tag>
+    </div>
     <n-list v-if="filtered.length" bordered>
       <n-list-item v-for="item in filtered" :key="item.id">
+        <n-checkbox
+          class="bookmark-select"
+          :checked="selected.includes(item.id)"
+          @update:checked="(checked) => toggle(item.id, checked)"
+        />
         <strong>{{ item.title }}</strong>
         <p class="workspace-excerpt">{{ item.url }}</p>
         <n-tag v-if="item.folder" size="small">{{ item.folder }}</n-tag>
@@ -124,10 +164,11 @@
   </main>
 </template>
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   NButton,
+  NCheckbox,
   NInput,
   NList,
   NListItem,
@@ -152,6 +193,7 @@ const {
   refresh,
   save,
   remove,
+  removeMany,
   importMany,
   browserSources: loadBrowserSources,
   importFromBrowser,
@@ -163,6 +205,35 @@ const show = ref(false),
   url = ref(''),
   group = ref(''),
   fileInput = ref<HTMLInputElement | null>(null)
+const selected = ref<number[]>([])
+const allSelected = computed(
+  () =>
+    filtered.value.length > 0 && filtered.value.every((item) => selected.value.includes(item.id)),
+)
+const someSelected = computed(() => selected.value.length > 0)
+function toggleAll(checked: boolean) {
+  selected.value = checked ? filtered.value.map((item) => item.id) : []
+}
+function toggle(id: number, checked: boolean) {
+  if (checked) {
+    if (!selected.value.includes(id)) selected.value = [...selected.value, id]
+  } else {
+    selected.value = selected.value.filter((item) => item !== id)
+  }
+}
+watch(filtered, () => {
+  const visible = new Set(filtered.value.map((item) => item.id))
+  selected.value = selected.value.filter((item) => visible.has(item))
+})
+async function removeSelected() {
+  const ids = [...selected.value]
+  if (!ids.length) return
+  await run(async () => {
+    const removed = await removeMany(ids)
+    selected.value = []
+    message.success(t('bookmarkDeleted' /* i18n: 已删除 {count} 个书签 */, { count: removed }))
+  })
+}
 const browserOpen = ref(false)
 const browserSources = ref<{ id: string; browser: string; profile: string; count: number }[]>([])
 const sourceBusy = ref(false)
@@ -291,3 +362,13 @@ async function runBrowserImport(sourceId: string): Promise<void> {
 onMounted(() => run(refresh))
 </script>
 <style src="../../assets/workspace-page.css"></style>
+<style scoped>
+.bookmark-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bookmark-select {
+  margin-right: 8px;
+}
+</style>

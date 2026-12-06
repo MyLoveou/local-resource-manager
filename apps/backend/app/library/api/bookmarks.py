@@ -35,6 +35,14 @@ class BookmarkImportResult(StrictApiModel):
     skipped: int
 
 
+class BookmarkIds(StrictApiModel):
+    ids: list[int] = Field(min_length=1, max_length=5000)
+
+
+class BookmarkDeleteResult(StrictApiModel):
+    removed: int
+
+
 class BrowserBookmarkSource(StrictApiModel):
     id: str
     browser: str
@@ -115,6 +123,14 @@ async def create_item(body: BookmarkInput, session: AsyncSession = Depends(get_s
 @router.put("/{bookmark_id}", response_model=Bookmark)
 async def update_item(bookmark_id: int, body: BookmarkInput, session: AsyncSession = Depends(get_session)):
     return await _save(session, body, bookmark_id)
+
+
+@router.post("/batch-delete", response_model=BookmarkDeleteResult)
+async def delete_items(
+    body: BookmarkIds, session: AsyncSession = Depends(get_session)
+) -> BookmarkDeleteResult:
+    removed = await repo.remove_bookmarks(session, body.ids)
+    return BookmarkDeleteResult(removed=removed)
 
 
 @router.delete("/{bookmark_id}", status_code=204)

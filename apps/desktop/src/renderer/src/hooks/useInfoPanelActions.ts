@@ -10,6 +10,7 @@ import { useLibraryStore } from '@/application/stores/library'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useVideoPlayerStore } from '@/application/stores/videoPlayer'
 import { useResourceHandle } from '@/hooks/useResourceHandle'
+import { useResourcePrivacy } from '@/hooks/useResourcePrivacy'
 import { openResource } from '@/infrastructure/consume/consumeResource'
 import { getResource, invalidateResourceCache, rebuildThumbnail } from '@/infrastructure/http'
 import {
@@ -47,6 +48,7 @@ export function useInfoPanelActions(deps: {
   const selection = useSelectionStore()
   const imageViewer = useImageViewerStore()
   const videoPlayer = useVideoPlayerStore()
+  const { privateBusy, togglePrivate } = useResourcePrivacy(deps.resource, deps.captureSelection)
   const { deleteResource, restoreResource, purgeResource, patchResource, addSubtitle } =
     useResourceHandle()
 
@@ -151,6 +153,19 @@ export function useInfoPanelActions(deps: {
       label: t('addToCollection' /* i18n: 加入合集 */),
       key: 'collections',
     })
+    if (
+      deps.resource.value &&
+      deps.resource.value.type !== 'work_directory' &&
+      deps.resource.value.status !== 'trashed'
+    ) {
+      items.push({
+        label: deps.resource.value.private
+          ? t('unhide' /* i18n: 取消隐藏 */)
+          : t('privacyHideAction' /* i18n: 移入隐私库 */),
+        key: 'privacy',
+        disabled: privateBusy.value,
+      })
+    }
     if (isVideo.value)
       items.push({
         label: t('addSubtitle' /* i18n: 添加字幕 */),
@@ -321,6 +336,10 @@ export function useInfoPanelActions(deps: {
   function onMoreSelect(key: string | number): void {
     if (key === 'cover') {
       void deps.pickCoverImmediate()
+      return
+    }
+    if (key === 'privacy') {
+      void togglePrivate()
       return
     }
     if (key === 'scrape') {

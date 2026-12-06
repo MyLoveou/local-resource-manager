@@ -65,6 +65,7 @@ def _orm_to_resource(row: ResourceRow) -> Resource:
         rating=row.rating,
         cover_path=_media_path(row.cover_path),
         status=ResourceStatus(row.status),
+        private=bool(row.private),
         deleted_at=row.deleted_at,
         last_scraped_at=row.last_scraped_at,
         scraped_source=row.scraped_source,

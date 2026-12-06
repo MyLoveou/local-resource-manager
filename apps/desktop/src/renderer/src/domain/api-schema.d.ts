@@ -170,6 +170,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/bookmarks/batch-delete': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Delete Items */
+    post: operations['delete_items_library_bookmarks_batch_delete_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/resources/{rid}/comic': {
     parameters: {
       query?: never
@@ -4190,6 +4207,16 @@ export interface components {
       /** Id */
       id: number
     }
+    /** BookmarkDeleteResult */
+    BookmarkDeleteResult: {
+      /** Removed */
+      removed: number
+    }
+    /** BookmarkIds */
+    BookmarkIds: {
+      /** Ids */
+      ids: number[]
+    }
     /** BookmarkImportResult */
     BookmarkImportResult: {
       /** Added */
@@ -5765,6 +5792,11 @@ export interface components {
       thumbnailPath?: string | null
       /** @default active */
       status: components['schemas']['ResourceStatus']
+      /**
+       * Private
+       * @default false
+       */
+      private: boolean
       /** Deletedat */
       deletedAt?: string | null
       /** Lastscrapedat */
@@ -7256,6 +7288,39 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_items_library_bookmarks_batch_delete_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkIds']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookmarkDeleteResult']
+        }
       }
       /** @description Validation Error */
       422: {

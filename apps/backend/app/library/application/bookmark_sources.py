@@ -31,8 +31,13 @@ def _walk(node: dict[str, Any], folder: str = '') -> Iterator[dict[str, Any]]:
     if node.get('type') == 'url' and node.get('url'):
         yield {'url': str(node['url']), 'title': str(node.get('name') or ''), 'folder': folder}
     for child in node.get('children') or []:
-        if isinstance(child, dict):
-            yield from _walk(child, folder)
+        if not isinstance(child, dict):
+            continue
+        child_folder = folder
+        if child.get('type') == 'folder':
+            name = str(child.get('name') or '').strip()
+            child_folder = f'{folder}/{name}' if folder and name else name or folder
+        yield from _walk(child, child_folder)
 
 
 def _chrome_entries(path: Path) -> list[dict[str, Any]]:
@@ -82,13 +87,32 @@ def _firefox_entries(path: Path) -> list[dict[str, Any]]:
         shutil.copy2(path, copy)
         connection = sqlite3.connect(str(copy))
         try:
+            folders = {
+                int(row[0]): (int(row[1]) if row[1] is not None else None, str(row[2] or ''))
+                for row in connection.execute('SELECT id, parent, title FROM moz_bookmarks WHERE type = 2')
+            }
             rows = connection.execute(
-                'SELECT b.title, p.url FROM moz_bookmarks b '
+                'SELECT b.title, p.url, b.parent FROM moz_bookmarks b '
                 'JOIN moz_places p ON p.id = b.fk WHERE b.type = 1 AND p.url IS NOT NULL'
             ).fetchall()
         finally:
             connection.close()
-    return [{'url': str(url), 'title': str(title or ''), 'folder': ''} for title, url in rows]
+
+    def folder_path(parent: int | None) -> str:
+        parts: list[str] = []
+        seen: set[int] = set()
+        while parent is not None and parent in folders and parent not in seen:
+            seen.add(parent)
+            parent_id, title = folders[parent]
+            if title:
+                parts.append(title)
+            parent = parent_id
+        return '/'.join(reversed(parts))
+
+    return [
+        {'url': str(url), 'title': str(title or ''), 'folder': folder_path(parent)}
+        for title, url, parent in rows
+    ]
 
 
 def _firefox_sources() -> list[dict[str, Any]]:

@@ -3,6 +3,7 @@ import {
   listBookmarks,
   saveBookmark,
   deleteBookmark,
+  deleteBookmarks,
   importBookmarks,
   listBrowserSources,
   importBrowserSource,
@@ -13,11 +14,16 @@ export function useBookmarks() {
   const rows = ref<Bookmark[]>([]),
     query = ref(''),
     folder = ref<string | null>(null)
-  const folders = computed(() =>
-    [...new Set(rows.value.map((x) => x.folder).filter((x): x is string => !!x))]
-      .sort()
-      .map((value) => ({ label: value, value })),
-  )
+  const folders = computed(() => {
+    const counts = new Map<string, number>()
+    for (const row of rows.value) {
+      if (!row.folder) continue
+      counts.set(row.folder, (counts.get(row.folder) ?? 0) + 1)
+    }
+    return [...counts.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([value, count]) => ({ label: value, value, count }))
+  })
   const filtered = computed(() =>
     rows.value.filter(
       (x) =>
@@ -40,6 +46,11 @@ export function useBookmarks() {
     await deleteBookmark(id)
     await refresh()
   }
+  async function removeMany(ids: number[]) {
+    const removed = await deleteBookmarks(ids)
+    await refresh()
+    return removed
+  }
   async function importMany(items: BookmarkInput[]) {
     const result = await importBookmarks(items)
     await refresh()
@@ -61,6 +72,7 @@ export function useBookmarks() {
     refresh,
     save,
     remove,
+    removeMany,
     importMany,
     browserSources,
     importFromBrowser,

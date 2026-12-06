@@ -56,6 +56,20 @@ class BookmarkImportTests(unittest.TestCase):
         body = [{"title": "x", "url": "https://user:pass@example.com/x", "folder": ""}]
         response = self.client.post("/library/bookmarks/import", json=body)
         self.assertEqual(response.status_code, 422)
+
+    def test_batch_delete_removes_selected_only(self) -> None:
+        body = [
+            {"title": "a", "url": "https://example.com/a", "folder": ""},
+            {"title": "b", "url": "https://example.com/b", "folder": ""},
+        ]
+        self.client.post("/library/bookmarks/import", json=body)
+        listed = self.client.get("/library/bookmarks").json()["data"]
+        target = listed[0]["id"]
+        response = self.client.post("/library/bookmarks/batch-delete", json={"ids": [target]})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["data"], {"removed": 1})
+        remaining = self.client.get("/library/bookmarks").json()["data"]
+        self.assertEqual([item["id"] for item in remaining], [item["id"] for item in listed[1:]])
     def test_browser_sources_endpoint_returns_list(self) -> None:
         response = self.client.get('/library/bookmarks/browser-sources')
         self.assertEqual(response.status_code, 200, response.text)
@@ -95,3 +109,6 @@ class BrowserBookmarkSourceTests(unittest.TestCase):
                 self.assertEqual(sources[0]['count'], 2)
                 rows = bookmark_sources.read_source('chrome:Default')
                 self.assertEqual({row['url'] for row in rows}, {'https://example.com/', 'https://example.com/n'})
+                folders = {row['url']: row['folder'] for row in rows}
+                self.assertEqual(folders['https://example.com/'], '')
+                self.assertEqual(folders['https://example.com/n'], 'F')

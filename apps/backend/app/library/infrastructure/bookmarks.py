@@ -26,6 +26,19 @@ async def remove_bookmark(session: AsyncSession, bookmark_id: int) -> bool:
     return found
 
 
+async def remove_bookmarks(session: AsyncSession, ids: list[int]) -> int:
+    if not ids:
+        return 0
+    result = await session.execute(
+        text("DELETE FROM bookmarks WHERE id IN :ids").bindparams(
+            bindparam("ids", expanding=True)
+        ),
+        {"ids": ids},
+    )
+    await session.commit()
+    return int(result.rowcount or 0)
+
+
 async def import_bookmarks(session: AsyncSession, rows: list[dict]) -> int:
     """按 URL 去重后批量插入，返回新增数量。"""
     if not rows:

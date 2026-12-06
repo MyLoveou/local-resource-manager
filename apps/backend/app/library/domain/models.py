@@ -170,6 +170,7 @@ class Resource(ApiModel):
     cover_path: str | None = None  # 封面本地缓存路径（原图，信息栏用）
     thumbnail_path: str | None = None  # 网格缩略图 content URL，不是 cover_path
     status: ResourceStatus = ResourceStatus.ACTIVE
+    private: bool = False  # 是否在隐私库
     deleted_at: datetime | None = None  # 回收站删除时间
     last_scraped_at: datetime | None = None  # 上次元数据抓取时间
     scraped_source: str | None = None  # 抓取来源站点（审计）
