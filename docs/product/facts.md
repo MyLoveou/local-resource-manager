@@ -137,4 +137,4 @@
 - 库健康：`POST /library/health/fix`（missing_cover/unscraped，支持 dry_run 与 resource_ids）与 `GET /library/health/issues/{key}`；健康页可批量修复并查看条目跳转。
 - 人物资料：`person_profiles` + `GET/PUT /library/persons/{id}/profile`；人物详情可编辑头像/简介/链接。
 - 合集：重命名弹窗可同时编辑描述。
-- RAW：应用内不内联预览 ARW/CR2/CR3/NEF/DNG/RAF/ORF/RW2/PEF/SRW，提示用系统看图打开。
+- RAW：应用内用相机内嵌 JPEG 生成预览/网格缩略图（ARW/CR2/CR3/NEF/DNG/RAF/ORF/RW2/PEF/SRW）；无内嵌预览时提示用系统看图打开。

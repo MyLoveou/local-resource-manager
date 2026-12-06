@@ -1052,6 +1052,16 @@
 - **落点**：`0023_character_dimension.sql`、`characters.py`、`CharacterEditorModal`、`Characters`、`CharacterDetail`、`InfoPanel`、`BrowseControls`、`PhotoTimeline`
 - 状态：有效（2026-10-22；后端 213 tests，前端 typecheck/build/lint 通过，UI 手验待跑）
 
+### D-20261206-02 · 图片方向判定收敛为共享实现
+
+- 日期：2026-12-06
+- 场景：生产包上传图片搜索报 500；`AIService.similar_file()` 调用了模块拆分后已不存在的 `self._orientation()`。索引侧和查询侧各自维护 1.05 阈值，拆分时只留在索引侧，测试也只覆盖索引侧。
+- **决定**：新增 `app/ai/application/orientation.py`，统一 `orientation_of(width,height)` 与 `orientation_label(value)`；索引写入与查询洞察都调用同一函数；用整数比较实现 1.05 边界（`width*100 >= height*105`），不再各写浮点判断。
+- **为何**：方向判定是跨索引/查询的领域规则，必须单一实现；只补一个私有方法会让两份逻辑继续漂移。上传搜索此前没有服务层用例，补 9 个用例锁住检测/无人/空文件/不可读/未安装/依赖缺失/labels/扩展名归一化/临时文件清理。
+- **不选**：只在 `AIService` 补 `_orientation()`；复制一份阈值判断；只加一个“检测到人物”的 happy path 测试。
+- **落点**：`apps/backend/app/ai/application/orientation.py`、`image_index.py`、`search.py`、`tests/test_ai_orientation.py`、`tests/test_ai_similar_file.py`
+- 状态：有效（2026-12-06；新增/相关 AI 测试 29 passed + 4 subtests；全量后端 774 passed，3 个 P1 遗留的 provider 断言已更新并通过）
+
 ---
 
 ## 已撤销 / 被取代
