@@ -5,6 +5,7 @@ import { formatDuration } from '@/domain/format'
 import { notify } from '@/application/notify'
 import { appendExtra } from '@/hooks/useEpisodeMaintenance'
 import type { SeriesExtra } from '@/domain'
+import ExtraEditModal from './ExtraEditModal.vue'
 
 const props = defineProps<{
   resourceId?: number
@@ -17,6 +18,13 @@ const emit = defineEmits<{
 }>()
 
 const busy = ref(false)
+const editOpen = ref(false)
+const editing = ref<SeriesExtra | null>(null)
+
+function openEdit(extra: SeriesExtra): void {
+  editing.value = extra
+  editOpen.value = true
+}
 
 async function addFile(): Promise<void> {
   if (busy.value || props.resourceId == null) return
@@ -60,6 +68,21 @@ async function addFile(): Promise<void> {
         </div>
         <span class="episode-card__duration">{{ formatDuration(extra.duration) }}</span>
       </button>
+      <button
+        type="button"
+        class="episode-card__more"
+        :title="t('editExtra' /* i18n: 编辑特典 */)"
+        @click="openEdit(extra)"
+      >
+        ✎
+      </button>
     </div>
   </div>
+  <ExtraEditModal
+    v-if="resourceId != null"
+    v-model:show="editOpen"
+    :resource-id="resourceId"
+    :extra="editing"
+    @changed="emit('refresh')"
+  />
 </template>

@@ -1682,7 +1682,8 @@ export interface paths {
     delete: operations['remove_extra_library_resources__rid__extras__eid__delete']
     options?: never
     head?: never
-    patch?: never
+    /** Update Extra */
+    patch: operations['update_extra_library_resources__rid__extras__eid__patch']
     trace?: never
   }
   '/library/resources/{rid}/episodes/to-extra': {
@@ -4660,6 +4661,13 @@ export interface components {
     ExtraIds: {
       /** Ids */
       ids: number[]
+    }
+    /** ExtraUpdate */
+    ExtraUpdate: {
+      /** Title */
+      title?: string | null
+      /** Sortindex */
+      sortIndex?: number | null
     }
     /** FileAssignment */
     FileAssignment: {
@@ -10810,6 +10818,44 @@ export interface operations {
       cookie?: never
     }
     requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: unknown
+          }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_extra_library_resources__rid__extras__eid__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        eid: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtraUpdate']
+      }
+    }
     responses: {
       /** @description Successful Response */
       200: {
