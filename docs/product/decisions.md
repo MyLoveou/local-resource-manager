@@ -17,6 +17,7 @@
 - 结论：测试统一对 `TemporaryDirectory` 根做 `Path(...).resolve()`；`.gitignore` 增加 `!apps/backend/app/prompts/data/` 与 `!apps/backend/app/prompts/data/*.json`，把 15 个 JSON 种子一起提交（约 2 MB），保证 CI 打包与本地一致。
 - 证据：本地复跑 6 个失败文件 77 passed；全量待复跑；CI 失败日志末尾 `13 failed, 692 passed ... 3250.45s`。
 - 预防：CI 失败先抓 job log 定位到具体测试/步骤；新增测试涉及临时路径时统一 resolve；运行时种子数据必须入库或由流水线显式生成。新增 `pnpm preflight:ci`（CRLF/index、提示词数据、backend.spec、SUBST 短路径 6 个测试）；发版前先在 GitHub Actions 手动触发 Release Windows 做 dry-run，再打 tag。
+- 结果：提交 `ba10c71`、tag v0.4.3 移至该提交后，Release Windows run 47616328543 成功（57m47s），产物 setup 267,071,017 B、zip 347,701,744 B 已上传 GitHub Release；提示词数据随 `backend.spec` 的 datas 进入冻结后端。
 ### D-20261206-03 · GitHub Actions 打包失败的固定根因：Windows checkout 的 CRLF
 
 - 日期：2026-12-06
