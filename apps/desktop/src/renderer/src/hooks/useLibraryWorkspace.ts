@@ -99,7 +99,7 @@ export function useLibraryWorkspace() {
     })
   }
   function syncQuery(): void {
-    if (hydrating) return
+    if (hydrating || route.name !== 'Library') return
     const current = session.value
     const query: Record<string, string> = {}
     if (current.categoryIds.length) query.categoryIds = current.categoryIds.join(',')
@@ -115,6 +115,7 @@ export function useLibraryWorkspace() {
   watch(
     () => route.params.type,
     async () => {
+      if (route.name !== 'Library') return
       applyQuery()
       await loadTree()
     },
@@ -122,7 +123,7 @@ export function useLibraryWorkspace() {
   watch(
     () => library.categoryRevision(type.value),
     () => {
-      void categoryStore.load(type.value, true)
+      if (route.name === 'Library') void categoryStore.load(type.value, true)
     },
   )
   watch(session, syncQuery, {

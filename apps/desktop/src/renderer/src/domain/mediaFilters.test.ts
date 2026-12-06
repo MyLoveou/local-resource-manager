@@ -63,5 +63,6 @@ test('normalizes partial persisted sessions', () => {
   const filter = normalizeMediaFilter({ codec: 'hevc', minWidth: 1080 as unknown as string })
   assert.equal(filter.codec, 'hevc')
   assert.equal(filter.minWidth, '')
+  assert.equal(normalizeMediaFilter(filter), filter)
   assert.equal(emptyMediaFilter().maxFps, '')
 })

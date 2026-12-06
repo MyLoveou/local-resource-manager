@@ -51,6 +51,9 @@ export function emptyMediaFilter(): MediaFilter {
 
 /** 持久化数据可能来自旧版本，补齐缺失字段。 */
 export function normalizeMediaFilter(value: Partial<MediaFilter> | undefined | null): MediaFilter {
+  if (value && [...TEXT_KEYS, ...NUMBER_KEYS].every((key) => typeof value[key] === 'string')) {
+    return value as MediaFilter
+  }
   const base = emptyMediaFilter()
   if (!value) return base
   for (const key of TEXT_KEYS) {

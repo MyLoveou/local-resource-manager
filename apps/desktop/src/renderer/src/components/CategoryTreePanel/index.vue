@@ -15,7 +15,12 @@
         {{ t('manage' /* i18n: 管理 */) }}
       </button>
     </div>
-    <div v-if="!collapsed" class="category-panel__body">
+    <div
+      v-if="!collapsed"
+      class="category-panel__body"
+      @click.capture="rememberSelectionMode"
+      @keydown.capture="rememberSelectionMode"
+    >
       <button
         type="button"
         class="category-panel__all"
@@ -39,7 +44,7 @@
         {{ t('categoryMultiHint' /* i18n: Ctrl / Cmd 点击可多选分类，结果为并集 */) }}
       </p>
       <n-tree
-        v-else
+        v-if="nodes.length"
         block-line
         selectable
         multiple
@@ -48,7 +53,7 @@
         :expanded-keys="expandedKeys"
         :render-label="renderLabel"
         @update:expanded-keys="(keys: Array<string | number>) => (expandedKeys = keys)"
-        @update:selected-keys="(keys: Array<string | number>) => onSelect(keys)"
+        @update:selected-keys="onSelect"
       />
     </div>
   </aside>
@@ -126,12 +131,16 @@ function findNode(nodes: CategoryNode[], id: number): CategoryNode | null {
   }
   return null
 }
-function onSelect(keys: Array<string | number>): void {
-  emit(
-    'select',
-    keys.map((key) => Number(key)),
-    false,
-  )
+let additiveSelection = false
+function rememberSelectionMode(event: MouseEvent | KeyboardEvent): void {
+  additiveSelection = event.ctrlKey || event.metaKey
+}
+function onSelect(
+  keys: Array<string | number>,
+  _options: unknown,
+  meta: { node: TreeOption | null },
+): void {
+  if (meta.node) select(additiveSelection ? keys.map(Number) : [Number(meta.node.key)], false)
 }
 function select(ids: number[], uncategorized: boolean): void {
   emit('select', ids, uncategorized)
