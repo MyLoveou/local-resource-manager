@@ -96,6 +96,45 @@ class BookmarkImportTests(unittest.TestCase):
         self.assertEqual(listed["https://example.com/b"], "")
         self.assertEqual(listed["https://example.com/c"], "B")
 
+    def test_folder_crud_move_and_import_upsert(self) -> None:
+        self.client.post(
+            "/library/bookmarks/import",
+            json=[
+                {"title": "a", "url": "https://example.com/a", "folder": "A"},
+                {"title": "b", "url": "https://example.com/b", "folder": "A/C"},
+            ],
+        )
+        folders = self.client.get("/library/bookmarks/folders").json()["data"]
+        self.assertEqual({item["path"] for item in folders}, {"A", "A/C"})
+        self.assertEqual(next(item for item in folders if item["path"] == "A")["count"], 1)
+
+        created = self.client.post("/library/bookmarks/folders", json={"path": "Empty"})
+        self.assertEqual(created.status_code, 201, created.text)
+        moved = self.client.post(
+            "/library/bookmarks/folders/move", json={"path": "Empty", "parentPath": "A"}
+        )
+        self.assertEqual(moved.status_code, 200, moved.text)
+        self.assertIn(
+            "A/Empty",
+            {item["path"] for item in self.client.get("/library/bookmarks/folders").json()["data"]},
+        )
+
+        listed = self.client.get("/library/bookmarks").json()["data"]
+        target = next(item for item in listed if item["url"].endswith("/a"))
+        moved = self.client.post(
+            "/library/bookmarks/move", json={"ids": [target["id"]], "folder": "A/Empty"}
+        )
+        self.assertEqual(moved.json()["data"], {"moved": 1})
+
+        again = self.client.post(
+            "/library/bookmarks/import",
+            json=[{"title": "a2", "url": "https://example.com/a", "folder": "B"}],
+        )
+        self.assertEqual(again.json()["data"]["added"], 0)
+        listed = {item["url"]: item for item in self.client.get("/library/bookmarks").json()["data"]}
+        self.assertEqual(listed["https://example.com/a"]["title"], "a2")
+        self.assertEqual(listed["https://example.com/a"]["folder"], "B")
+
     def test_icon_endpoint_serves_cached_icon(self) -> None:
         self.client.post(
             "/library/bookmarks/import",

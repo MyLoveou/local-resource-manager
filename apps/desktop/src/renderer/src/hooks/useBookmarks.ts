@@ -1,15 +1,20 @@
 import { computed, ref } from 'vue'
 import {
-  listBookmarks,
-  saveBookmark,
+  createBookmarkFolder,
   deleteBookmark,
+  deleteBookmarkFolder,
   deleteBookmarks,
   importBookmarks,
-  renameBookmarkFolder,
-  deleteBookmarkFolder,
-  listBrowserSources,
   importBrowserSource,
+  listBookmarkFolders,
+  listBookmarks,
+  listBrowserSources,
+  moveBookmarkFolder,
+  moveBookmarks,
+  renameBookmarkFolder,
+  saveBookmark,
   type Bookmark,
+  type BookmarkFolder,
   type BookmarkInput,
 } from '@/infrastructure/http/bookmarks'
 export interface BookmarkFolderNode extends Record<string, unknown> {
@@ -21,6 +26,7 @@ export interface BookmarkFolderNode extends Record<string, unknown> {
 
 export function useBookmarks() {
   const rows = ref<Bookmark[]>([]),
+    folderRows = ref<BookmarkFolder[]>([]),
     query = ref(''),
     folder = ref<string | null>(null)
   const folders = computed(() => {
@@ -29,19 +35,23 @@ export function useBookmarks() {
       if (!row.folder) continue
       counts.set(row.folder, (counts.get(row.folder) ?? 0) + 1)
     }
-    return [...counts.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([value, count]) => ({ label: value, value, count }))
+    return folderRows.value
+      .filter((item) => item.path)
+      .map((item) => ({
+        label: item.name,
+        value: item.path,
+        count: item.count ?? counts.get(item.path) ?? 0,
+      }))
   })
   const folderTree = computed<BookmarkFolderNode[]>(() => {
     const roots: BookmarkFolderNode[] = []
     const byPath = new Map<string, BookmarkFolderNode>()
-    for (const row of rows.value) {
-      if (!row.folder) continue
-      const parts = row.folder.split('/').filter(Boolean)
+    for (const item of folderRows.value) {
+      if (!item.path) continue
+      const parts = item.path.split('/').filter(Boolean)
       let parent: BookmarkFolderNode[] = roots
       let path = ''
-      for (const part of parts) {
+      for (const [index, part] of parts.entries()) {
         path = path ? `${path}/${part}` : part
         let node = byPath.get(path)
         if (!node) {
@@ -49,7 +59,7 @@ export function useBookmarks() {
           byPath.set(path, node)
           parent.push(node)
         }
-        node.count += 1
+        if (index === parts.length - 1) node.count = item.count
         parent = node.children
       }
     }
@@ -66,8 +76,10 @@ export function useBookmarks() {
     ),
   )
   async function refresh() {
-    rows.value = await listBookmarks()
-    if (!folders.value.some((x) => x.value === folder.value)) folder.value = null
+    const [items, folders] = await Promise.all([listBookmarks(), listBookmarkFolders()])
+    rows.value = items
+    folderRows.value = folders
+    if (folder.value && !folders.some((item) => item.path === folder.value)) folder.value = null
   }
   async function save(id: number | null, body: BookmarkInput) {
     await saveBookmark(id, body)
@@ -87,11 +99,27 @@ export function useBookmarks() {
     await refresh()
     return result
   }
+  async function createGroup(path: string) {
+    await createBookmarkFolder(path)
+    await refresh()
+    folder.value = path
+  }
   async function renameGroup(path: string, newName: string) {
     const affected = await renameBookmarkFolder(path, newName)
     await refresh()
-    folder.value =
-      folder.value === path ? newName : (folder.value?.replace(`${path}/`, `${newName}/`) ?? null)
+    const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
+    const next = parent ? `${parent}/${newName}` : newName
+    folder.value = next
+    return affected
+  }
+  async function moveGroup(path: string, parentPath: string) {
+    const affected = await moveBookmarkFolder(path, parentPath)
+    await refresh()
+    const name = path.split('/').pop() ?? path
+    const next = parentPath ? `${parentPath}/${name}` : name
+    if (folder.value === path || folder.value?.startsWith(`${path}/`)) {
+      folder.value = next + (folder.value?.slice(path.length) ?? '')
+    }
     return affected
   }
   async function removeGroup(path: string) {
@@ -99,6 +127,11 @@ export function useBookmarks() {
     await refresh()
     if (folder.value === path || folder.value?.startsWith(`${path}/`)) folder.value = null
     return affected
+  }
+  async function moveMany(ids: number[], target: string) {
+    const moved = await moveBookmarks(ids, target)
+    await refresh()
+    return moved
   }
   async function browserSources() {
     return listBrowserSources()
@@ -118,9 +151,12 @@ export function useBookmarks() {
     save,
     remove,
     removeMany,
-    renameGroup,
-    removeGroup,
     importMany,
+    createGroup,
+    renameGroup,
+    moveGroup,
+    removeGroup,
+    moveMany,
     browserSources,
     importFromBrowser,
   }

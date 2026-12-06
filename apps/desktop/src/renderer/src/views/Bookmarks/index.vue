@@ -10,9 +10,15 @@
         >
           {{ t('allGroups' /* i18n: 全部 */) }}
         </n-button>
+        <n-button size="tiny" dashed @click="openCreateGroup">
+          {{ t('newGroup' /* i18n: 新建分组 */) }}
+        </n-button>
         <n-space v-if="folder" vertical size="small">
           <n-button size="tiny" @click="startRenameGroup">
             {{ t('renameGroup' /* i18n: 重命名分组 */) }}
+          </n-button>
+          <n-button size="tiny" @click="openMoveGroup">
+            {{ t('moveGroup' /* i18n: 移动分组 */) }}
           </n-button>
           <n-popconfirm @positive-click="deleteGroup">
             <template #trigger>
@@ -46,7 +52,7 @@
           <n-button :loading="busy" @click="pickImport">
             {{ t('bookmarkImport' /* i18n: 导入 */) }}
           </n-button>
-          <n-button :loading="sourceBusy" @click="openBrowserImport">
+          <n-button @click="openBrowserImport">
             {{ t('browserImport' /* i18n: 从浏览器导入 */) }}
           </n-button>
           <n-dropdown :options="exportOptions" trigger="click" @select="exportAs">
@@ -74,6 +80,20 @@
               })
             }}
           </n-popconfirm>
+          <n-button :disabled="!selected.length" @click="openMoveSelected">
+            {{ t('moveToGroup' /* i18n: 移动到分组 */) }} ({{ selected.length }})
+          </n-button>
+          <n-button-group size="small">
+            <n-button
+              :type="viewMode === 'cards' ? 'primary' : 'default'"
+              @click="setView('cards')"
+            >
+              {{ t('viewCards' /* i18n: 卡片 */) }}
+            </n-button>
+            <n-button :type="viewMode === 'list' ? 'primary' : 'default'" @click="setView('list')">
+              {{ t('viewList' /* i18n: 列表 */) }}
+            </n-button>
+          </n-button-group>
           <input
             ref="fileInput"
             type="file"
@@ -82,7 +102,16 @@
             @change="onFileChange"
           />
         </n-space>
-        <n-list v-if="filtered.length" bordered>
+        <BookmarkGrid
+          v-if="filtered.length && viewMode === 'cards'"
+          :items="filtered"
+          :selected="selected"
+          @toggle="toggle"
+          @open="visit"
+          @edit="edit"
+          @remove="(id) => run(() => remove(id))"
+        />
+        <n-list v-else-if="filtered.length" bordered>
           <n-list-item v-for="item in filtered" :key="item.id">
             <n-checkbox
               class="bookmark-select"
@@ -165,43 +194,21 @@
         </n-space>
       </template>
     </n-modal>
-    <n-modal
-      v-model:show="browserOpen"
-      preset="card"
-      style="width: min(560px, 92vw)"
-      :title="t('browserImport' /* i18n: 从浏览器导入 */)"
-    >
-      <p class="workspace-excerpt">
-        {{
-          t(
-            'browserImportHint' /* i18n: 直接读取本机 Chrome、Edge、Firefox 的书签，不会修改浏览器数据。 */,
-          )
-        }}
-      </p>
-      <n-list v-if="browserSources.length" bordered>
-        <n-list-item v-for="source in browserSources" :key="source.id">
-          <strong>{{ source.browser }}</strong>
-          <span class="workspace-excerpt"> · {{ source.profile }}</span>
-          <template #suffix>
-            <n-space>
-              <span class="sm-hint">{{ source.count }}</span>
-              <n-button
-                size="small"
-                type="primary"
-                :loading="importingSource === source.id"
-                @click="runBrowserImport(source.id)"
-              >
-                {{ t('import' /* i18n: 导入 */) }}
-              </n-button>
-            </n-space>
-          </template>
-        </n-list-item>
-      </n-list>
-      <n-empty
-        v-else
-        :description="t('browserImportEmpty' /* i18n: 没有找到可读取的浏览器书签 */)"
-      />
-    </n-modal>
+    <BookmarkMoveDialogs
+      v-model:create-open="groupCreateOpen"
+      v-model:move-open="groupMoveOpen"
+      v-model:bookmark-open="bookmarkMoveOpen"
+      v-model:create-name="groupCreateName"
+      v-model:move-parent="groupMoveParent"
+      v-model:bookmark-target="bookmarkMoveTarget"
+      :parent-options="parentOptions"
+      :target-options="targetOptions"
+      :busy="busy"
+      @submit-create="submitCreateGroup"
+      @submit-move="submitMoveGroup"
+      @submit-bookmarks="submitMoveSelected"
+    />
+    <BookmarkBrowserImport v-model:show="browserOpen" @imported="refresh" />
   </main>
 </template>
 <script setup lang="ts">
@@ -209,6 +216,7 @@ import { computed, ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   NButton,
+  NButtonGroup,
   NCheckbox,
   NInput,
   NList,
@@ -225,22 +233,27 @@ import {
 import { useBookmarks, type Bookmark } from '@/hooks/useBookmarks'
 import { parseBookmarkFile, toBookmarkJson, toNetscapeHtml } from '@/domain/bookmarks'
 import BookmarkIcon from '@/components/Bookmarks/BookmarkIcon.vue'
+import BookmarkGrid from '@/components/Bookmarks/BookmarkGrid.vue'
+import BookmarkMoveDialogs from '@/components/Bookmarks/BookmarkMoveDialogs.vue'
+import BookmarkBrowserImport from '@/components/Bookmarks/BookmarkBrowserImport.vue'
 const { t } = useI18n(),
   message = useMessage()
 const {
   query,
   folder,
+  folders,
   folderTree,
   filtered,
   refresh,
   save,
   remove,
   removeMany,
+  createGroup,
   renameGroup,
+  moveGroup,
   removeGroup,
+  moveMany,
   importMany,
-  browserSources: loadBrowserSources,
-  importFromBrowser,
 } = useBookmarks()
 const show = ref(false),
   busy = ref(false),
@@ -250,6 +263,13 @@ const show = ref(false),
   group = ref(''),
   fileInput = ref<HTMLInputElement | null>(null)
 const selected = ref<number[]>([])
+const viewMode = ref<'cards' | 'list'>(
+  localStorage.getItem('bookmarks:view') === 'list' ? 'list' : 'cards',
+)
+function setView(mode: 'cards' | 'list'): void {
+  viewMode.value = mode
+  localStorage.setItem('bookmarks:view', mode)
+}
 const allSelected = computed(
   () =>
     filtered.value.length > 0 && filtered.value.every((item) => selected.value.includes(item.id)),
@@ -308,10 +328,67 @@ async function deleteGroup() {
     )
   })
 }
+const groupCreateOpen = ref(false)
+const groupCreateName = ref('')
+function openCreateGroup() {
+  groupCreateName.value = ''
+  groupCreateOpen.value = true
+}
+async function submitCreateGroup() {
+  const name = groupCreateName.value.trim()
+  if (!name || name.includes('/')) {
+    message.warning(t('invalidGroupName' /* i18n: 分组名不能为空且不能包含斜杠 */))
+    return
+  }
+  await run(async () => {
+    await createGroup(name)
+    groupCreateOpen.value = false
+    message.success(t('groupCreated' /* i18n: 分组已创建 */))
+  })
+}
+const groupMoveOpen = ref(false)
+const groupMoveParent = ref('')
+const parentOptions = computed(() =>
+  folders.value
+    .filter((item) => item.value !== folder.value && !item.value.startsWith(`${folder.value}/`))
+    .map((item) => ({ label: item.value, value: item.value })),
+)
+const targetOptions = computed(() => [
+  { label: t('ungrouped' /* i18n: 未分组 */), value: '' },
+  ...folders.value.map((item) => ({ label: item.value, value: item.value })),
+])
+function openMoveGroup() {
+  groupMoveParent.value = folder.value?.includes('/')
+    ? folder.value.slice(0, folder.value.lastIndexOf('/'))
+    : ''
+  groupMoveOpen.value = true
+}
+async function submitMoveGroup() {
+  const path = folder.value
+  if (!path) return
+  await run(async () => {
+    await moveGroup(path, groupMoveParent.value)
+    groupMoveOpen.value = false
+    message.success(t('groupMoved' /* i18n: 分组已移动 */))
+  })
+}
+const bookmarkMoveOpen = ref(false)
+const bookmarkMoveTarget = ref('')
+function openMoveSelected() {
+  bookmarkMoveTarget.value = folder.value ?? ''
+  bookmarkMoveOpen.value = true
+}
+async function submitMoveSelected() {
+  const ids = [...selected.value]
+  if (!ids.length) return
+  await run(async () => {
+    const moved = await moveMany(ids, bookmarkMoveTarget.value)
+    bookmarkMoveOpen.value = false
+    selected.value = []
+    message.success(t('bookmarkMoved' /* i18n: 已移动 {count} 个书签 */, { count: moved }))
+  })
+}
 const browserOpen = ref(false)
-const browserSources = ref<{ id: string; browser: string; profile: string; count: number }[]>([])
-const sourceBusy = ref(false)
-const importingSource = ref('')
 const exportOptions = [
   { label: t('bookmarkExportHtml' /* i18n: 导出 HTML（浏览器通用） */), key: 'html' },
   { label: t('bookmarkExportJson' /* i18n: 导出 JSON */), key: 'json' },
@@ -404,36 +481,6 @@ async function submit() {
 }
 async function openBrowserImport(): Promise<void> {
   browserOpen.value = true
-  sourceBusy.value = true
-  try {
-    browserSources.value = await loadBrowserSources()
-  } catch (error) {
-    message.error(
-      error instanceof Error ? error.message : t('operationFailed' /* i18n: 操作失败 */),
-    )
-  } finally {
-    sourceBusy.value = false
-  }
-}
-
-async function runBrowserImport(sourceId: string): Promise<void> {
-  if (importingSource.value) return
-  importingSource.value = sourceId
-  try {
-    const result = await importFromBrowser(sourceId)
-    message.success(
-      t('bookmarkImported' /* i18n: 导入完成：新增 {added}，跳过 {skipped} */, {
-        added: result.added,
-        skipped: result.skipped,
-      }),
-    )
-  } catch (error) {
-    message.error(
-      error instanceof Error ? error.message : t('operationFailed' /* i18n: 操作失败 */),
-    )
-  } finally {
-    importingSource.value = ''
-  }
 }
 
 onMounted(() => run(refresh))

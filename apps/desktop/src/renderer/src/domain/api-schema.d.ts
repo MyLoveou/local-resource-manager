@@ -152,6 +152,58 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/bookmarks/folders': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Folders */
+    get: operations['list_folders_library_bookmarks_folders_get']
+    put?: never
+    /** Create Folder */
+    post: operations['create_folder_library_bookmarks_folders_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/bookmarks/folders/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Move Folder */
+    post: operations['move_folder_library_bookmarks_folders_move_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/bookmarks/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Move Items */
+    post: operations['move_items_library_bookmarks_move_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/bookmarks/folders/rename': {
     parameters: {
       query?: never
@@ -4735,6 +4787,34 @@ export interface components {
       /** Removed */
       removed: number
     }
+    /** BookmarkFolderCreate */
+    BookmarkFolderCreate: {
+      /** Path */
+      path: string
+    }
+    /** BookmarkFolderMove */
+    BookmarkFolderMove: {
+      /** Path */
+      path: string
+      /**
+       * Parentpath
+       * @default
+       */
+      parentPath: string
+    }
+    /** BookmarkFolderOut */
+    BookmarkFolderOut: {
+      /** Path */
+      path: string
+      /** Name */
+      name: string
+      /** Parentpath */
+      parentPath: string
+      /** Position */
+      position: number
+      /** Count */
+      count: number
+    }
     /** BookmarkFolderPath */
     BookmarkFolderPath: {
       /** Path */
@@ -4778,6 +4858,21 @@ export interface components {
        * @default
        */
       folder: string
+    }
+    /** BookmarkMove */
+    BookmarkMove: {
+      /** Ids */
+      ids: number[]
+      /**
+       * Folder
+       * @default
+       */
+      folder: string
+    }
+    /** BookmarkMoveResult */
+    BookmarkMoveResult: {
+      /** Moved */
+      moved: number
     }
     /** BrowserBookmarkImport */
     BrowserBookmarkImport: {
@@ -8261,6 +8356,125 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Bookmark']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_folders_library_bookmarks_folders_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookmarkFolderOut'][]
+        }
+      }
+    }
+  }
+  create_folder_library_bookmarks_folders_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkFolderCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookmarkFolderOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  move_folder_library_bookmarks_folders_move_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkFolderMove']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookmarkFolderResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  move_items_library_bookmarks_move_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkMove']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookmarkMoveResult']
         }
       }
       /** @description Validation Error */

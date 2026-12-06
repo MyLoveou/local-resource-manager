@@ -14,6 +14,10 @@ CHROME_FAMILY: tuple[tuple[str, str, str], ...] = (
     ('chrome', 'Chrome', os.path.join('Google', 'Chrome', 'User Data')),
     ('edge', 'Edge', os.path.join('Microsoft', 'Edge', 'User Data')),
     ('brave', 'Brave', os.path.join('BraveSoftware', 'Brave-Browser', 'User Data')),
+    ('vivaldi', 'Vivaldi', os.path.join('Vivaldi', 'User Data')),
+    ('opera', 'Opera', os.path.join('Opera Software', 'Opera Stable')),
+    ('opera-gx', 'Opera GX', os.path.join('Opera Software', 'Opera GX Stable')),
+    ('chromium', 'Chromium', os.path.join('Chromium', 'User Data')),
 )
 
 
@@ -97,11 +101,13 @@ def _chrome_sources() -> list[dict[str, Any]]:
         if not user_data.is_dir():
             continue
         candidates = [user_data / 'Default', *sorted(user_data.glob('Profile *'))]
+        if (user_data / 'Bookmarks').is_file():
+            candidates.insert(0, user_data)
         for profile_dir in candidates:
             bookmarks = profile_dir / 'Bookmarks'
             if not bookmarks.is_file():
                 continue
-            profile = profile_dir.name
+            profile = 'Default' if profile_dir == user_data else profile_dir.name
             try:
                 count = len(_chrome_entries(bookmarks))
             except (OSError, ValueError, TypeError):

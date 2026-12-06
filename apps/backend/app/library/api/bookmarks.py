@@ -76,6 +76,46 @@ class BookmarkFolderResult(StrictApiModel):
     affected: int
 
 
+class BookmarkFolderOut(BookmarkFolderPath):
+    name: str
+    parent_path: str
+    position: int
+    count: int
+
+
+class BookmarkFolderCreate(BookmarkFolderPath):
+    pass
+
+
+class BookmarkFolderMove(BookmarkFolderPath):
+    parent_path: str = Field(default="", max_length=100)
+
+    @field_validator("parent_path")
+    @classmethod
+    def clean_parent(cls, value: str) -> str:
+        value = value.strip().strip("/")
+        if value and any(part in ("", ".", "..") for part in value.split("/")):
+            raise ValueError("invalid parent path")
+        return value
+
+
+class BookmarkMove(StrictApiModel):
+    ids: list[int] = Field(min_length=1, max_length=5000)
+    folder: str = Field(default="", max_length=100)
+
+    @field_validator("folder")
+    @classmethod
+    def clean_folder(cls, value: str) -> str:
+        value = value.strip().strip("/")
+        if value and any(part in ("", ".", "..") for part in value.split("/")):
+            raise ValueError("invalid folder")
+        return value
+
+
+class BookmarkMoveResult(StrictApiModel):
+    moved: int
+
+
 class BrowserBookmarkSource(StrictApiModel):
     id: str
     browser: str
@@ -95,13 +135,55 @@ async def list_items(session: AsyncSession = Depends(get_session)):
     return await repo.list_bookmarks(session)
 
 
+@router.get("/folders", response_model=list[BookmarkFolderOut])
+async def list_folders(session: AsyncSession = Depends(get_session)):
+    return await repo.list_folders(session)
+
+
+@router.post("/folders", response_model=BookmarkFolderOut, status_code=201)
+async def create_folder(
+    body: BookmarkFolderCreate, session: AsyncSession = Depends(get_session)
+) -> BookmarkFolderOut:
+    created = await repo.create_folder(session, body.path)
+    if not created:
+        raise HTTPException(409, detail="Folder already exists")
+    await repo.ensure_folders(session, [body.path])
+    rows = await repo.list_folders(session)
+    row = next((item for item in rows if item["path"] == body.path), None)
+    if row is None:
+        raise HTTPException(404, detail="Folder not found")
+    return BookmarkFolderOut(**dict(row))
+
+
+@router.post("/folders/move", response_model=BookmarkFolderResult)
+async def move_folder(
+    body: BookmarkFolderMove, session: AsyncSession = Depends(get_session)
+) -> BookmarkFolderResult:
+    try:
+        affected = await repo.move_folder(session, body.path, body.parent_path)
+    except ValueError as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
+    return BookmarkFolderResult(affected=affected)
+
+
+@router.post("/move", response_model=BookmarkMoveResult)
+async def move_items(
+    body: BookmarkMove, session: AsyncSession = Depends(get_session)
+) -> BookmarkMoveResult:
+    moved = await repo.move_bookmarks(session, body.ids, body.folder)
+    return BookmarkMoveResult(moved=moved)
+
+
 @router.post("/folders/rename", response_model=BookmarkFolderResult)
 async def rename_folder(
     body: BookmarkFolderRename, session: AsyncSession = Depends(get_session)
 ) -> BookmarkFolderResult:
-    affected = await repo.rename_folder(session, body.path, body.new_name)
-    if affected == 0:
+    if not await repo.folder_exists(session, body.path):
         raise HTTPException(404, detail="Folder not found")
+    try:
+        affected = await repo.rename_folder(session, body.path, body.new_name)
+    except ValueError as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
     return BookmarkFolderResult(affected=affected)
 
 
@@ -110,7 +192,7 @@ async def delete_folder(
     body: BookmarkFolderPath, session: AsyncSession = Depends(get_session)
 ) -> BookmarkFolderResult:
     affected = await repo.delete_folder(session, body.path)
-    if affected == 0:
+    if affected is None:
         raise HTTPException(404, detail="Folder not found")
     return BookmarkFolderResult(affected=affected)
 
