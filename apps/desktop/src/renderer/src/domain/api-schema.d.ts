@@ -6271,6 +6271,11 @@ export interface components {
       truncated: boolean
       /** Text */
       text: string
+      /**
+       * Cached
+       * @default false
+       */
+      cached: boolean
     }
     /** OpenFolderRequest */
     OpenFolderRequest: {

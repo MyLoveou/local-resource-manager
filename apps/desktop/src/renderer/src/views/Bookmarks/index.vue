@@ -36,6 +36,7 @@
           default-expand-all
           :data="folderTree"
           :selected-keys="folder ? [folder] : []"
+          :render-label="renderTreeLabel"
           @update:selected-keys="onFolderSelect"
         />
       </aside>
@@ -212,7 +213,7 @@
   </main>
 </template>
 <script setup lang="ts">
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, h, ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   NButton,
@@ -269,6 +270,14 @@ const viewMode = ref<'cards' | 'list'>(
 function setView(mode: 'cards' | 'list'): void {
   viewMode.value = mode
   localStorage.setItem('bookmarks:view', mode)
+}
+function renderTreeLabel({ option }: { option: { label?: unknown } }): ReturnType<typeof h> {
+  const label = String(option.label ?? '')
+  const icon = label === t('allGroups' /* i18n: 全部 */) ? '📚' : '📁'
+  return h('span', { class: 'bookmarks-tree-label' }, [
+    h('span', { class: 'bookmarks-tree-icon', 'aria-hidden': 'true' }, icon),
+    h('span', { class: 'bookmarks-tree-text' }, label),
+  ])
 }
 const allSelected = computed(
   () =>
@@ -515,5 +524,24 @@ onMounted(() => run(refresh))
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.bookmarks-tree-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bookmarks-tree-icon {
+  width: 16px;
+  text-align: center;
+  font-size: var(--sm-font-sm);
+  line-height: 1;
+}
+
+.bookmarks-tree-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>
