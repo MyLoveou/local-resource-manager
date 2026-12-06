@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import posixpath
 import re
+import shutil
+import subprocess
+import tempfile
 import zipfile
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
@@ -321,6 +324,32 @@ def _read_pdf(path: Path) -> NovelBook:
     return NovelBook(title=path.stem, author=None, format='pdf', chapters=chapters)
 
 
+def _read_ebook_convert(path: Path, source_format: str) -> NovelBook:
+    """MOBI/AZW3：借助 Calibre 的 ebook-convert 转 EPUB 后复用 EPUB 解析。"""
+    converter = shutil.which('ebook-convert') or shutil.which('ebook-convert.exe')
+    if not converter:
+        raise ValueError('MOBI/AZW3 需要 Calibre 的 ebook-convert；安装后把安装目录加入 PATH')
+    with tempfile.TemporaryDirectory(prefix='lrm-novel-') as tmp:
+        target = Path(tmp) / f'{path.stem}.epub'
+        try:
+            result = subprocess.run(
+                [converter, str(path), str(target)],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError('MOBI/AZW3 转换超时（120 秒）') from exc
+        if result.returncode != 0 or not target.is_file():
+            detail = (result.stderr or result.stdout or '').strip().splitlines()
+            hint = detail[-1] if detail else '未知错误'
+            raise ValueError(f'MOBI/AZW3 转换失败：{hint[:200]}')
+        book = _read_epub(target)
+        book.format = source_format
+        return book
+
+
 def parse_novel(path: Path) -> NovelBook:
     """按扩展名解析；不支持的格式抛 ValueError。"""
     suffix = path.suffix.lower()
@@ -330,5 +359,7 @@ def parse_novel(path: Path) -> NovelBook:
         return _read_txt(path)
     if suffix == '.pdf':
         return _read_pdf(path)
-    raise ValueError('暂不支持该小说格式，请使用 EPUB、TXT 或 PDF')
+    if suffix in {'.mobi', '.azw3'}:
+        return _read_ebook_convert(path, suffix.lstrip('.'))
+    raise ValueError('暂不支持该小说格式，请使用 EPUB、TXT、PDF、MOBI 或 AZW3')
 

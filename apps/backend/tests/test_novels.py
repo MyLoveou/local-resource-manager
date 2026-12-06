@@ -165,3 +165,14 @@ class NovelApiTests(unittest.IsolatedAsyncioTestCase):
             await reset_chapter(rid, 1, session)
             book = await read_novel(rid, session)
             self.assertIn('正文二', book.chapters[1].content)
+
+    def test_mobi_requires_calibre(self) -> None:
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'book.mobi'
+            path.write_bytes(b'fake')
+            with patch('app.library.application.novels.shutil.which', return_value=None):
+                with self.assertRaises(ValueError) as caught:
+                    parse_novel(path)
+        self.assertIn('ebook-convert', str(caught.exception))
