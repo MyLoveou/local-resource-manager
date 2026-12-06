@@ -18,6 +18,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  background: var(--sm-color-bg-page);
+  color: var(--sm-color-text);
 }
 
 .app-shell__body {
@@ -32,5 +34,6 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  background: var(--sm-color-bg-page);
 }
 </style>

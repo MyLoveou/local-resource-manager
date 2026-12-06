@@ -7,6 +7,16 @@
 
 ## 有效决策
 
+### D-20261206-05 · 界面视觉方向定为「编目台」
+
+- 日期：2026-12-06
+- 场景：Naive 默认控件与自绘壳层语言不一；现有浅色/深色令牌只有一套中性灰，缺少选中/焦点/抬升层级。
+- 决定：采用方向 A「编目台」；暖中性纸底、墨色文字、钴蓝索引、细线分层、5 列网格；保留三栏骨架与现有信息架构。
+- 落地：先 tokens（浅/深）与 Naive 组件 overrides，再改壳层、筛选条、资源卡片、信息栏；逐页迁移，不一次性重写。
+- 不做：新功能/新路由/在线字体/整套 UI kit/大动画；B、C 只保留对比稿。
+- 落点：`ui/styles/tokens.css`、`ui/themes/{default,dark}.css`、`ui/theme/applyTheme.ts`、`ui/styles/components.css`、`components/Card`、`ui/layouts/*`、`docs/requirements/features/ui-visual-refresh/`。
+- 状态：生效（2026-12-06，方向已确认，实施中）。
+
 ### D-20261206-04 · GitHub 打包第二层失败：CI 的 8.3 短路径与缺失的提示词种子数据
 
 - 日期：2026-12-06

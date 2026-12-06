@@ -429,9 +429,9 @@ onMounted(() => {
 
 <style scoped lang="less">
 .info-panel {
-  flex: 0 0 350px;
-  width: 350px;
-  max-width: 350px;
+  flex: 0 0 300px;
+  width: 300px;
+  max-width: 300px;
   min-width: 0;
   height: 100%;
   min-height: 0;
@@ -441,7 +441,7 @@ onMounted(() => {
   background: var(--sm-color-bg-surface);
   color: var(--sm-color-text);
   border-left: 1px solid var(--sm-color-border);
-  padding: var(--sm-space-3);
+  padding: var(--sm-space-4);
   overflow: hidden;
 }
 
@@ -457,30 +457,40 @@ onMounted(() => {
   display: flex;
   flex-shrink: 0;
   gap: 2px;
-  padding-bottom: var(--sm-space-2);
+  padding-bottom: 0;
   border-bottom: 1px solid var(--sm-color-border);
 }
 
 .info-panel-tab {
-  padding: 4px 10px;
+  position: relative;
+  height: 34px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 0;
   background: transparent;
   color: var(--sm-color-text-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--sm-font-sm);
   cursor: pointer;
 }
 
 .info-panel-tab:hover {
-  background: var(--sm-color-bg-muted);
   color: var(--sm-color-text);
 }
 
 .info-panel-tab--active {
-  background: var(--sm-color-bg-muted);
-  color: var(--sm-color-text);
+  color: var(--sm-color-primary);
   font-weight: 600;
+}
+
+.info-panel-tab--active::after {
+  position: absolute;
+  right: 8px;
+  bottom: -1px;
+  left: 8px;
+  height: 2px;
+  background: var(--sm-color-primary);
+  content: '';
 }
 
 .info-panel-body {
@@ -488,7 +498,7 @@ onMounted(() => {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding-top: var(--sm-space-1);
+  padding-top: var(--sm-space-2);
 }
 
 .info-panel-ai-empty {

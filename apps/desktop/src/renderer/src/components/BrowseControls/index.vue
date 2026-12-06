@@ -154,12 +154,19 @@ function toggleOrder(): void {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sm-space-2);
-  padding: var(--sm-space-2);
+  min-height: 44px;
+  padding: 6px 0;
   flex-shrink: 0;
 }
 
+.browse-controls :deep(.n-input) {
+  flex: 1 1 320px;
+  min-width: 180px;
+  max-width: 420px;
+}
+
 .browse-controls__sort {
-  width: 140px;
+  width: 132px;
 }
 
 .browse-controls__tags {
