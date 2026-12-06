@@ -1,7 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import 'pinia-plugin-persistedstate'
-import { allowedSortKeys, type ResourceStatus, type ResourceType, type ViewMode } from '@/domain'
+import {
+  allowedSortKeys,
+  emptyMediaFilter,
+  normalizeMediaFilter,
+  type MediaFilter,
+  type ResourceStatus,
+  type ResourceType,
+  type ViewMode,
+} from '@/domain'
 
 export type BrowseSession = {
   q: string
@@ -16,6 +24,8 @@ export type BrowseSession = {
   savedViewId: number | null
   /** 主库默认隐藏合集成员；true 时显示 */
   includeCollected: boolean
+  /** 视频等类型的高级媒资筛选 */
+  media: MediaFilter
 }
 
 export function defaultSession(): BrowseSession {
@@ -31,6 +41,7 @@ export function defaultSession(): BrowseSession {
     view: 'grid',
     savedViewId: null,
     includeCollected: false,
+    media: emptyMediaFilter(),
   }
 }
 
@@ -58,6 +69,7 @@ export const useBrowseQueryStore = defineStore(
       if (current.uncategorized === undefined) current.uncategorized = false
       if (!current.view) current.view = 'grid'
       if (current.savedViewId === undefined) current.savedViewId = null
+      current.media = normalizeMediaFilter(current.media)
       const allowed = allowedSortKeys(status === 'trashed' ? undefined : type)
       if (!allowed.some((key) => key === current.sort)) {
         current.sort = 'createdAt'

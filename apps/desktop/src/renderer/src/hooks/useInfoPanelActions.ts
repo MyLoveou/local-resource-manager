@@ -11,7 +11,12 @@ import { useSelectionStore } from '@/application/stores/selection'
 import { useVideoPlayerStore } from '@/application/stores/videoPlayer'
 import { useResourceHandle } from '@/hooks/useResourceHandle'
 import { openResource } from '@/infrastructure/consume/consumeResource'
-import { getResource, invalidateResourceCache, rebuildThumbnail } from '@/infrastructure/http'
+import {
+  getResource,
+  invalidateResourceCache,
+  parseAvResource,
+  rebuildThumbnail,
+} from '@/infrastructure/http'
 import {
   launchOrPrimaryPath,
   openAny,
@@ -84,6 +89,7 @@ export function useInfoPanelActions(deps: {
   const scrapeQueryEmptyHint = computed(() => queryEmptyHintFor(deps.resource.value?.type))
 
   const scrapeBusy = ref(false)
+  const avBusy = ref(false)
   const scrapeOpen = ref(false)
   const scrapeIds = ref<number[]>([])
   const scrapeForce = ref(false)
@@ -279,6 +285,25 @@ export function useInfoPanelActions(deps: {
     void openResource(row, { playlist: ids })
   }
 
+  async function recognizeAvMetadata(): Promise<void> {
+    const target = deps.captureSelection()
+    if (!target || target.resource.type !== 'av') return
+    avBusy.value = true
+    deps.errorMessage.value = ''
+    try {
+      await parseAvResource(target.id)
+      if (!target.isCurrent()) return
+      await reloadResource()
+      notify.toast.success(t('avMetadataApplied' /* i18n: 已识别番号并补齐元数据 */))
+    } catch (error) {
+      if (target.isCurrent())
+        deps.errorMessage.value = t('avMetadataFailed' /* i18n: 未识别出番号，可手动编辑标题 */)
+      console.error(error)
+    } finally {
+      avBusy.value = false
+    }
+  }
+
   async function reloadResource(): Promise<void> {
     const target = deps.captureSelection()
     if (!target) return
@@ -445,6 +470,8 @@ export function useInfoPanelActions(deps: {
     scrapePreferLatest,
     scrapeQueryHint,
     onScrapeApplied,
+    avBusy,
+    recognizeAvMetadata,
     timelineBusy,
     mapBusy,
     toggleTimeline,

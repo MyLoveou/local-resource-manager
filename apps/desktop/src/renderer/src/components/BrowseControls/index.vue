@@ -55,6 +55,11 @@
       :value="session.personIds"
       @update:value="(value: number[]) => patch({ personIds: value ?? [] })"
     />
+    <MediaFiltersPopover
+      v-if="showMediaFilters"
+      :media="session.media"
+      @update:media="(value: MediaFilter) => patch({ media: value })"
+    />
     <n-checkbox
       v-if="props.status !== 'trashed' && !session.q"
       size="small"
@@ -72,10 +77,17 @@ const { t } = useI18n()
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { NButton, NCheckbox, NInput, NSelect } from 'naive-ui'
-import { SORT_LABELS, allowedSortKeys, type ResourceStatus, type ResourceType } from '@/domain'
+import {
+  SORT_LABELS,
+  allowedSortKeys,
+  type MediaFilter,
+  type ResourceStatus,
+  type ResourceType,
+} from '@/domain'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useViewOptionsStore } from '@/application/stores/viewOptions'
 import { useEntityOptions } from '@/hooks/useEntityOptions'
+import MediaFiltersPopover from '@/components/MediaFiltersPopover/index.vue'
 
 const props = defineProps<{
   type?: ResourceType
@@ -89,6 +101,7 @@ const session = computed(() => browse.ensure(props.type, props.status))
 // 仅作为输入防抖草稿，真源是 session.q；无类型的浏览页与顶栏共用全局 store.q
 const draftQ = ref(session.value.q)
 const isGlobalSearch = computed(() => props.type === undefined && props.status !== 'trashed')
+const showMediaFilters = computed(() => props.type === 'video')
 const entityOptions = useEntityOptions(() => props.type)
 const { tagOptions, characterOptions, personOptions } = entityOptions
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -123,6 +136,7 @@ function patch(partial: {
   categoryIds?: number[]
   uncategorized?: boolean
   includeCollected?: boolean
+  media?: MediaFilter
 }): void {
   browse.patch(props.type, props.status, partial)
 }

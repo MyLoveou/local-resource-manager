@@ -240,6 +240,9 @@ class ResourceFile(ApiModel):
     codec: str | None = None  # 视频编码
     fps: float | None = None
     bitrate: int | None = None  # 比特/秒
+    audio_codec: str | None = None  # 首条音轨编码
+    audio_channels: int | None = None  # 首条音轨声道数
+    audio_language: str | None = None  # 首条音轨语言（ISO 639）
     exif_taken_at: str | None = None  # 图片拍摄时间 ISO 本地日历
     exif_lat: float | None = None  # WGS84 纬度
     exif_lng: float | None = None  # WGS84 经度

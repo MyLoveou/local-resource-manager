@@ -60,7 +60,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { destroyAssOverlay, mountAssOverlay } from '@/infrastructure/subtitles/assOverlay'
 import { srtToVtt, subtitleLabel, type SubtitleTrack } from '@/domain/subtitle'
 import type { AudioTrack } from '@/infrastructure/http/audio'
@@ -222,6 +222,70 @@ watch(
   },
   { flush: 'post' },
 )
+
+const SEEK_STEP_SECONDS = 5
+const VOLUME_STEP = 0.05
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  return Boolean(target.closest('input, textarea, select, button, [contenteditable="true"]'))
+}
+
+function toggleFullscreen(): void {
+  if (document.fullscreenElement) {
+    void document.exitFullscreen()
+    return
+  }
+  void el.value?.requestFullscreen()
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+  if (isTypingTarget(event.target)) return
+  const video = el.value
+  if (!video) return
+  switch (event.key) {
+    case ' ':
+      event.preventDefault()
+      if (video.paused) void video.play()
+      else video.pause()
+      break
+    case 'ArrowLeft':
+      event.preventDefault()
+      video.currentTime = Math.max(video.currentTime - SEEK_STEP_SECONDS, 0)
+      break
+    case 'ArrowRight':
+      event.preventDefault()
+      if (Number.isFinite(video.duration)) {
+        video.currentTime = Math.min(video.currentTime + SEEK_STEP_SECONDS, video.duration)
+      } else {
+        video.currentTime += SEEK_STEP_SECONDS
+      }
+      break
+    case 'ArrowUp':
+      event.preventDefault()
+      video.volume = Math.min(video.volume + VOLUME_STEP, 1)
+      break
+    case 'ArrowDown':
+      event.preventDefault()
+      video.volume = Math.max(video.volume - VOLUME_STEP, 0)
+      break
+    case 'f':
+    case 'F':
+      event.preventDefault()
+      toggleFullscreen()
+      break
+    default:
+      break
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
+
 onBeforeUnmount(() => {
   subtitleRevision += 1
   clearVtt()

@@ -1,6 +1,6 @@
 # 漫画（comic） · 需求
 
-> 类型配置：`package` 目录导入、`owned` 存储、内置阅读器；扩展名包含图片与 `cbz/cbr`。
+> 类型配置：`package` 目录导入、`owned` 存储、内置阅读器、默认显示；扩展名包含图片与 `cbz/cbr`。
 
 ## 1. 已实现
 
@@ -9,7 +9,7 @@
 - 内置阅读器：`#/read/comic/:id`，支持单页、双页、纵向连续；适应页面/宽度/高度；从左往右/从右往左；缩略图侧栏、全屏、页码滑杆、键盘翻页、预加载与单页加载失败重试。
 - 阅读进度：资源级 `comic_progress`，翻页防抖保存，进入时恢复并提示；可从头开始或清除进度。
 - 消费渠道 `comic` 默认 `embedded`；仍可在设置中改为系统程序或自定义命令。
-- 封面、`pageCount` 排序、分类、标签、合集、批量、回收站、搜索沿用通用能力。
+- 类型能力已标记 `ready`，默认出现在侧栏；封面、`pageCount` 排序、分类、标签、合集、批量、回收站、搜索沿用通用能力。
 
 ## 2. 未实现 / 待确认
 
@@ -34,7 +34,7 @@
 
 ## 5. 入口
 
-- 后端：`apps/backend/app/library/api/comics.py`、`apps/backend/app/shared/db/migrations/0061_comic_progress.sql`
+- 后端：`apps/backend/app/library/api/comics.py`、`apps/backend/app/shared/db/migrations/0063_comic_progress.sql`
 - 前端：`apps/desktop/src/renderer/src/views/ComicReader/`、`apps/desktop/src/renderer/src/hooks/useComic.ts`
 - 导入：`apps/backend/app/library/application/import_service.py` 的 `_ingest_comic`
 - `features/library-covers-complete/`

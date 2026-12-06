@@ -457,6 +457,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{resource_id}/av-metadata': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Parse Av Metadata
+     * @description 从标题/文件名识别 AV 番号，补齐发行日期与片商（本地兜底）。
+     */
+    post: operations['parse_av_metadata_library_resources__resource_id__av_metadata_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/resources/{resource_id}/restore': {
     parameters: {
       query?: never
@@ -5896,6 +5916,12 @@ export interface components {
       fps?: number | null
       /** Bitrate */
       bitrate?: number | null
+      /** Audiocodec */
+      audioCodec?: string | null
+      /** Audiochannels */
+      audioChannels?: number | null
+      /** Audiolanguage */
+      audioLanguage?: string | null
       /** Exiftakenat */
       exifTakenAt?: string | null
       /** Exiflat */
@@ -7542,6 +7568,19 @@ export interface operations {
         sort?: components['schemas']['ResourceSortField']
         order?: 'asc' | 'desc'
         private?: boolean
+        codec?: string | null
+        audioCodec?: string | null
+        audioLanguage?: string | null
+        minWidth?: number | null
+        maxWidth?: number | null
+        minHeight?: number | null
+        maxHeight?: number | null
+        minDuration?: number | null
+        maxDuration?: number | null
+        minBitrate?: number | null
+        maxBitrate?: number | null
+        minFps?: number | null
+        maxFps?: number | null
       }
       header?: never
       path?: never
@@ -7875,6 +7914,37 @@ export interface operations {
         'application/json': components['schemas']['SubtitleAdd']
       }
     }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Resource']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  parse_av_metadata_library_resources__resource_id__av_metadata_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
     responses: {
       /** @description Successful Response */
       200: {

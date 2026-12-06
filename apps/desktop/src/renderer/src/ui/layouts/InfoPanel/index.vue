@@ -31,7 +31,9 @@
           :timeline-busy="timelineBusy"
           :map-busy="mapBusy"
           :audio-track-count="audioTrackCount"
+          :av-busy="avBusy"
           @refresh="reloadResource"
+          @recognize-av="recognizeAvMetadata"
           @update:season="selection.selectSeason"
           @update:synopsis="draft.synopsis = $event"
           @update:description="draft.description = $event"
@@ -277,6 +279,8 @@ const {
   scrapePreferLatest,
   scrapeQueryHint,
   onScrapeApplied,
+  avBusy,
+  recognizeAvMetadata,
   timelineBusy,
   mapBusy,
   toggleTimeline,

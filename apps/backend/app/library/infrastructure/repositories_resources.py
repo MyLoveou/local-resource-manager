@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import and_, asc, delete, desc, exists, func, literal, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.library.domain.media_filters import MediaFilters
 from app.library.domain.media_types import (
     FILE_ROLE_PRIMARY,
     FILE_ROLE_THUMBNAIL,
@@ -44,6 +45,7 @@ from app.library.infrastructure.media_paths import (
     file_content_url as _file_content_url,
     media_path as _media_path,
 )
+from app.library.infrastructure.repositories_files import ResourceFileWriterMixin
 from app.library.infrastructure.repositories_series import attach_series_tree
 from app.library.infrastructure.resource_query import (
     PHOTO_VIEW_TYPE_VALUES, apply_privacy, filter_resources, resource_keyset_clause,
@@ -86,7 +88,7 @@ from app.scrape.infrastructure.orm import CandidateRow, ScrapeJobRow
 from app.shared.utils.time import db_now, db_ts
 
 
-class ResourceRepository(TimelineReadMixin):
+class ResourceRepository(TimelineReadMixin, ResourceFileWriterMixin):
     """资源仓储：创建/查询/统计。"""
 
     def __init__(self, session: AsyncSession):
@@ -177,6 +179,7 @@ class ResourceRepository(TimelineReadMixin):
             description=resource.description,
             synopsis=resource.synopsis,
             author=resource.author,
+            source_name=resource.source_name,
             rating=resource.rating,
             cover_path=unsigned_media_path(resource.cover_path),
             status=resource.status.value,
@@ -205,6 +208,7 @@ class ResourceRepository(TimelineReadMixin):
         row.description = resource.description
         row.synopsis = resource.synopsis
         row.author = resource.author
+        row.source_name = resource.source_name
         row.rating = resource.rating
         row.cover_path = unsigned_media_path(resource.cover_path)
         row.status = resource.status.value
@@ -396,6 +400,7 @@ class ResourceRepository(TimelineReadMixin):
         character_ids: list[int] | None = None,
         person_ids: list[int] | None = None,
         private: bool = False,
+        media: MediaFilters | None = None,
     ) -> int:
         """按 list 筛选条件统计资源数量；private=True 只统计隐私库内的资源。"""
         stmt = filter_resources(
@@ -418,6 +423,7 @@ class ResourceRepository(TimelineReadMixin):
             character_ids,
             person_ids,
             private=private,
+            media=media,
         )
         total = await self._session.scalar(stmt)
         return int(total or 0)
@@ -449,6 +455,7 @@ class ResourceRepository(TimelineReadMixin):
         character_ids: list[int] | None = None,
         person_ids: list[int] | None = None,
         private: bool = False,
+        media: MediaFilters | None = None,
     ) -> list[Resource]:
         resources, _keys = await self.list_with_sort_keys(
             type_,
@@ -475,6 +482,7 @@ class ResourceRepository(TimelineReadMixin):
             character_ids=character_ids,
             person_ids=person_ids,
             private=private,
+            media=media,
         )
         return resources
 
@@ -505,6 +513,7 @@ class ResourceRepository(TimelineReadMixin):
         character_ids: list[int] | None = None,
         person_ids: list[int] | None = None,
         private: bool = False,
+        media: MediaFilters | None = None,
     ) -> tuple[list[Resource], list[str]]:
         from app.library.application.list_query import serialize_sort_value
 
@@ -515,6 +524,7 @@ class ResourceRepository(TimelineReadMixin):
             taken_date, untimed, timeline_visible, timeline_media,
             category_ids, uncategorized, None, map_visible, map_only, character_ids, person_ids,
             private=private,
+            media=media,
         )
         cursor_key = after_key
         if cursor_key is None and after_created_at is not None and sort == "createdAt":
@@ -627,70 +637,6 @@ class ResourceRepository(TimelineReadMixin):
     async def list_extras(self, resource_id: int) -> list[ExtraRow]:
         stmt = select(ExtraRow).where(ExtraRow.resource_id == resource_id)
         return list((await self._session.execute(stmt)).scalars().all())
-
-    async def add_file(
-        self,
-        resource_id: int,
-        *,
-        path: str,
-        sha256: str | None,
-        size: int | None,
-        format_: str | None,
-        role: str,
-        duration: float | None = None,
-        width: int | None = None,
-        height: int | None = None,
-        codec: str | None = None,
-        fps: float | None = None,
-        bitrate: int | None = None,
-        exif_taken_at: str | None = None,
-        exif_lat: float | None = None,
-        exif_lng: float | None = None,
-        exif_camera: str | None = None,
-        exif_lens: str | None = None,
-        exif_iso: int | None = None,
-        exif_aperture: str | None = None,
-        exif_shutter: str | None = None,
-        icc_profile: str | None = None,
-        color_space: str | None = None,
-        dominant_color: str | None = None,
-        commit: bool = True,
-    ) -> FileRow:
-        """写入库内文件行。"""
-        ts = db_now()
-        row = FileRow(
-            resource_id=resource_id,
-            path=path,
-            sha256=sha256,
-            size=size,
-            format=format_,
-            role=role,
-            duration=duration,
-            width=width,
-            height=height,
-            codec=codec,
-            fps=fps,
-            bitrate=bitrate,
-            exif_taken_at=exif_taken_at,
-            exif_lat=exif_lat,
-            exif_lng=exif_lng,
-            exif_camera=exif_camera,
-            exif_lens=exif_lens,
-            exif_iso=exif_iso,
-            exif_aperture=exif_aperture,
-            exif_shutter=exif_shutter,
-            icc_profile=icc_profile,
-            color_space=color_space,
-            dominant_color=dominant_color,
-            created_at=ts,
-        )
-        self._session.add(row)
-        if commit:
-            await self._session.commit()
-        else:
-            await self._session.flush()
-        await self._session.refresh(row)
-        return row
 
     async def add_season(
         self,

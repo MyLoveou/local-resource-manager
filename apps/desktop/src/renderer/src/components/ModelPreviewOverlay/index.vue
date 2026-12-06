@@ -6,11 +6,10 @@
     role="dialog"
     aria-modal="true"
   >
-    <model-viewer
+    <ModelCanvas
       v-if="preview.visible && src"
-      class="model-preview-overlay__stage"
       :src="src"
-      camera-controls
+      :format="primaryFile?.format ?? undefined"
     />
     <n-button
       class="model-preview-overlay__close"
@@ -28,19 +27,20 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { NButton } from 'naive-ui'
-import '@google/model-viewer'
 import { useModelPreviewStore } from '@/application/stores/modelPreview'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { useOverlayEscape } from '@/hooks/useOverlayEscape'
 import { usePlayerResource } from '@/hooks/usePlayerResource'
 
+const ModelCanvas = defineAsyncComponent(() => import('@/components/ModelCanvas/index.vue'))
+
 const preview = useModelPreviewStore()
 const overlayRef = ref<HTMLElement | null>(null)
 const overlayVisible = computed(() => preview.visible)
 useFocusTrap(overlayRef, overlayVisible)
-const { src } = usePlayerResource(
+const { src, primaryFile } = usePlayerResource(
   () => preview.resourceId,
   () => preview.visible,
 )
@@ -53,11 +53,6 @@ useOverlayEscape(overlayVisible, () => preview.close(), { allowInTypingTarget: t
   inset: 0;
   z-index: var(--sm-z-overlay);
   background: #111;
-}
-
-.model-preview-overlay__stage {
-  width: 100%;
-  height: 100%;
 }
 
 .model-preview-overlay__close {

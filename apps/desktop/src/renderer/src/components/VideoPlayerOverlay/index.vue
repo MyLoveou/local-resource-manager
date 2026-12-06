@@ -22,6 +22,37 @@
     <div v-if="nowPlayingLabel" class="video-player-overlay__now">
       {{ nowPlayingLabel }}
     </div>
+    <div v-if="episodes.length > 1" class="video-player-overlay__nav">
+      <n-button
+        size="tiny"
+        circle
+        quaternary
+        :disabled="!previousEpisode"
+        :aria-label="t('previousEpisode' /* i18n: 上一集 */)"
+        @click="playEpisode(previousEpisode)"
+      >
+        ‹
+      </n-button>
+      <button
+        type="button"
+        class="video-player-overlay__auto"
+        :class="{ 'is-on': autoNext }"
+        :aria-pressed="autoNext"
+        @click="autoNext = !autoNext"
+      >
+        {{ t('autoNext' /* i18n: 自动连播 */) }}
+      </button>
+      <n-button
+        size="tiny"
+        circle
+        quaternary
+        :disabled="!nextEpisode"
+        :aria-label="t('nextEpisode' /* i18n: 下一集 */)"
+        @click="playEpisode(nextEpisode)"
+      >
+        ›
+      </n-button>
+    </div>
     <n-button
       class="video-player-overlay__close"
       size="small"
@@ -81,6 +112,52 @@ const activeFile = computed(() => {
   return picked ?? primaryFile.value
 })
 const videoSrc = computed(() => resolveLibraryMediaUrl(activeFile.value?.contentUrl ?? ''))
+
+interface EpisodeEntry {
+  fileId: number
+  seasonNumber: number
+  episodeNumber: number
+  title: string
+}
+
+/** 当前资源的正片顺序；特典不参与自动连播。 */
+const episodes = computed<EpisodeEntry[]>(() => {
+  const list: EpisodeEntry[] = []
+  for (const season of current.value?.seasons ?? []) {
+    for (const episode of season.episodes ?? []) {
+      list.push({
+        fileId: episode.fileId,
+        seasonNumber: season.seasonNumber,
+        episodeNumber: episode.episodeNumber,
+        title: episode.title ?? '',
+      })
+    }
+  }
+  return list.sort((a, b) => a.seasonNumber - b.seasonNumber || a.episodeNumber - b.episodeNumber)
+})
+
+const currentEpisodeIndex = computed(() => {
+  const fileId = player.currentFileId ?? activeFile.value?.id
+  if (fileId == null) return -1
+  return episodes.value.findIndex((item) => item.fileId === fileId)
+})
+const previousEpisode = computed(() =>
+  currentEpisodeIndex.value > 0 ? episodes.value[currentEpisodeIndex.value - 1] : undefined,
+)
+const nextEpisode = computed(() =>
+  currentEpisodeIndex.value >= 0 && currentEpisodeIndex.value < episodes.value.length - 1
+    ? episodes.value[currentEpisodeIndex.value + 1]
+    : undefined,
+)
+const AUTO_NEXT_KEY = 'sm.player.autoNext'
+const autoNext = ref(localStorage.getItem(AUTO_NEXT_KEY) !== '0')
+watch(autoNext, (value) => localStorage.setItem(AUTO_NEXT_KEY, value ? '1' : '0'))
+
+function playEpisode(entry: EpisodeEntry | undefined): void {
+  const id = player.currentId
+  if (!entry || id == null) return
+  player.open(id, player.playlistIds, entry.fileId, { position: 0 })
+}
 
 /** 正在播放哪一集：集号 + 标题 + 时长，或特典标题 */
 const nowPlayingLabel = computed(() => {
@@ -254,12 +331,16 @@ function onProgress(payload: { position: number; duration: number; ended: boolea
     duration: payload.duration,
   }
   if (payload.ended) {
-    void flush(true)
+    void handleEnded()
     return
   }
   if (payload.duration <= 0) return
   if (Math.abs(payload.position - lastReported) < PROGRESS_REPORT_INTERVAL_SECONDS) return
   void flush(false)
+}
+async function handleEnded(): Promise<void> {
+  await flush(true)
+  if (autoNext.value && nextEpisode.value) playEpisode(nextEpisode.value)
 }
 async function flush(ended: boolean): Promise<void> {
   const resourceId = player.currentId
@@ -322,5 +403,40 @@ onUnmounted(() => {
   z-index: 21;
   top: 12px;
   right: 12px;
+}
+
+.video-player-overlay__nav {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 21;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 60%);
+  color: var(--sm-color-on-media);
+  transform: translateX(-50%);
+}
+
+.video-player-overlay__nav :deep(.n-button) {
+  color: var(--sm-color-on-media);
+}
+
+.video-player-overlay__auto {
+  padding: 2px 8px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(255 255 255 / 70%);
+  font-size: var(--sm-font-sm);
+  cursor: pointer;
+}
+
+.video-player-overlay__auto.is-on {
+  border-color: var(--sm-color-primary);
+  background: var(--sm-color-primary);
+  color: var(--sm-color-on-media);
 }
 </style>

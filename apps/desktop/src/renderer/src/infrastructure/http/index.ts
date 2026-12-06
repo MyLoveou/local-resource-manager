@@ -51,6 +51,7 @@ export {
   getResource,
   invalidateResourceCache,
   patchResource,
+  parseAvResource,
   postResourceCover,
   postResourceSubtitle,
   postResourceTodo,

@@ -18,6 +18,8 @@ from app.library.application.schemas import (
 )
 from app.library.application.use_cases import LibraryQueryService
 from app.library.application.covers import CoverNotAllowedError
+from app.library.domain.av_metadata import merge_catalog, parse_av_name
+from app.library.domain.media_filters import MediaFilters
 from app.library.infrastructure.repositories import ResourceRepository, TaskSummaryRepository
 from app.shared.config import settings
 from app.shared.errors import InvalidStateError
@@ -83,6 +85,19 @@ async def list_resources(
     sort: ResourceSortField = Query(default=ResourceSortField.CREATED_AT),
     order: Literal["asc", "desc"] = Query(default="desc"),
     private: bool = Query(default=False),
+    codec: str | None = Query(default=None, max_length=32),
+    audio_codec: str | None = Query(default=None, alias="audioCodec", max_length=32),
+    audio_language: str | None = Query(default=None, alias="audioLanguage", max_length=16),
+    min_width: int | None = Query(default=None, alias="minWidth", ge=0),
+    max_width: int | None = Query(default=None, alias="maxWidth", ge=0),
+    min_height: int | None = Query(default=None, alias="minHeight", ge=0),
+    max_height: int | None = Query(default=None, alias="maxHeight", ge=0),
+    min_duration: float | None = Query(default=None, alias="minDuration", ge=0),
+    max_duration: float | None = Query(default=None, alias="maxDuration", ge=0),
+    min_bitrate: int | None = Query(default=None, alias="minBitrate", ge=0),
+    max_bitrate: int | None = Query(default=None, alias="maxBitrate", ge=0),
+    min_fps: float | None = Query(default=None, alias="minFps", ge=0),
+    max_fps: float | None = Query(default=None, alias="maxFps", ge=0),
     repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
 ) -> ResourcePage:
     """资源分页列表（可按类型/状态/关键词/标签/分类过滤；默认不含合集成员）。
@@ -93,6 +108,25 @@ async def list_resources(
     if private:
         from app.library.application import privacy as privacy_service
         await privacy_service.require_unlocked(resources.session)
+    media = MediaFilters(
+        codec=codec,
+        audio_codec=audio_codec,
+        audio_language=audio_language,
+        min_width=min_width,
+        max_width=max_width,
+        min_height=min_height,
+        max_height=max_height,
+        min_duration=min_duration,
+        max_duration=max_duration,
+        min_bitrate=min_bitrate,
+        max_bitrate=max_bitrate,
+        min_fps=min_fps,
+        max_fps=max_fps,
+    )
+    try:
+        media.validate()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return await LibraryQueryService(resources, tasks).list_page(
         type_, status, limit, offset, sort, order,
         after_created_at=after_created_at,
@@ -113,6 +147,7 @@ async def list_resources(
         character_ids=character_ids,
         person_ids=person_ids,
         private=private,
+        media=media,
     )
 
 
@@ -230,6 +265,30 @@ async def patch_resource(
     if resource is None:
         raise HTTPException(status_code=404, detail="resource not found")
     return resource
+
+
+@router.post("/{resource_id}/av-metadata", response_model=Resource)
+async def parse_av_metadata(
+    resource_id: int,
+    repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
+) -> Resource:
+    """从标题/文件名识别 AV 番号，补齐发行日期与片商（本地兜底）。"""
+    resources, _ = repos
+    resource = await resources.get(resource_id)
+    if resource is None:
+        raise HTTPException(status_code=404, detail="resource not found")
+    if resource.type is not ResourceType.AV:
+        raise HTTPException(status_code=422, detail="该资源不是 AV")
+    metadata = parse_av_name(resource.source_name or resource.title)
+    if not metadata.code:
+        raise HTTPException(status_code=422, detail="未从标题中识别出番号")
+    resource.catalog = merge_catalog(resource.catalog, metadata)
+    if metadata.title:
+        resource.title = metadata.title
+    updated = await resources.update(resource_id, resource)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="resource not found")
+    return updated
 
 
 @router.delete("/{resource_id}", response_model=Resource)

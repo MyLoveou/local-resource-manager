@@ -16,6 +16,11 @@
     <div v-if="resource.type === 'novel'" class="info-panel-meta">
       <n-button size="tiny" @click="openReader">{{ t('readNovel' /* i18n: 开始阅读 */) }}</n-button>
     </div>
+    <div v-if="resource.type === 'av'" class="info-panel-meta">
+      <n-button size="tiny" :loading="avBusy" @click="emit('recognize-av')">
+        {{ t('recognizeAvMetadata' /* i18n: 识别番号 */) }}
+      </n-button>
+    </div>
     <GameStats v-if="resource.type === 'game' && resource.id != null" :resource-id="resource.id" />
     <div v-if="resource.storageKind === 'indexed'" class="info-panel-meta">
       {{ t('sourcePath' /* i18n: 源路径 */) }} {{ launchPathLabel }}
@@ -88,6 +93,15 @@
       </div>
       <div v-if="shown(bitrateLabel)" class="info-panel-meta">
         {{ t('bitrate' /* i18n: 码率 */) }} {{ bitrateLabel }}
+      </div>
+      <div v-if="shown(audioCodecLabel)" class="info-panel-meta">
+        {{ t('audioCodec' /* i18n: 音频编码 */) }} {{ audioCodecLabel }}
+      </div>
+      <div v-if="shown(audioChannelsLabel)" class="info-panel-meta">
+        {{ t('audioChannels' /* i18n: 声道 */) }} {{ audioChannelsLabel }}
+      </div>
+      <div v-if="shown(audioLanguageLabel)" class="info-panel-meta">
+        {{ t('audioLanguage' /* i18n: 音轨语言 */) }} {{ audioLanguageLabel }}
       </div>
       <div v-if="audioTrackCount > 1" class="info-panel-meta">
         {{ t('hardcodedCAudioTrackCount' /* i18n: 音轨 {count} 条 */, { count: audioTrackCount }) }}
@@ -354,10 +368,12 @@ const props = defineProps<{
   timelineBusy: boolean
   mapBusy: boolean
   audioTrackCount: number
+  avBusy: boolean
 }>()
 
 const emit = defineEmits<{
   refresh: []
+  'recognize-av': []
   'update:season': [value: number]
   'update:synopsis': [value: string]
   'update:description': [value: string]
@@ -431,6 +447,12 @@ const shutterLabel = computed(() => primaryFile.value?.exifShutter || '—')
 const durationLabel = computed(() => formatDuration(primaryFile.value?.duration))
 const fpsLabel = computed(() => formatFps(primaryFile.value?.fps))
 const bitrateLabel = computed(() => formatBitrate(primaryFile.value?.bitrate))
+const audioCodecLabel = computed(() => primaryFile.value?.audioCodec || '—')
+const audioChannelsLabel = computed(() => {
+  const channels = primaryFile.value?.audioChannels
+  return channels != null && channels > 0 ? String(channels) : '—'
+})
+const audioLanguageLabel = computed(() => primaryFile.value?.audioLanguage?.toUpperCase() || '—')
 const clarityText = computed(() =>
   clarityLabel(primaryFile.value?.width, primaryFile.value?.height),
 )

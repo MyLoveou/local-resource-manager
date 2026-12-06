@@ -155,6 +155,7 @@ const { items, total, hasMore, loading, loadingMore, error, reset, loadMore } = 
   timelineVisible: () => (props.timelineVisible === true ? true : undefined),
   timelineMedia: () => props.timelineMedia ?? false,
   private: () => props.private === true,
+  media: () => session.value.media,
 })
 const { batchResources } = useResourceHandle()
 const imageViewer = useImageViewerStore()

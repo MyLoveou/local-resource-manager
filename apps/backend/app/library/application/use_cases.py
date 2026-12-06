@@ -52,6 +52,7 @@ from app.library.domain.media_types import (
     FILE_ROLE_PRIMARY,
     SUBTITLE_EXTENSIONS,
 )
+from app.library.domain.media_filters import MediaFilters
 from app.library.domain.models import (
     Category,
     Collection,
@@ -151,6 +152,7 @@ class LibraryQueryService:
         character_ids: list[int] | None = None,
         person_ids: list[int] | None = None,
         private: bool = False,
+        media: MediaFilters | None = None,
     ) -> ResourcePage:
         """分页列表。q/tagIds/categoryId/sort 服务端过滤；非法 sort 422。
 
@@ -172,23 +174,12 @@ class LibraryQueryService:
         mixed_ok = (
             type_ is None
             and (status is None or status == ResourceStatus.ACTIVE)
-            and not query
-            and not tags
-            and category_id is None
-            and not category_ids
-            and not uncategorized
-            and sort.value == "createdAt"
-            and order == "desc"
-            and after_key is None
-            and taken_date is None
-            and not untimed
-            and timeline_visible is None
-            and not timeline_media
-            and map_visible is None
-            and not map_only
-            and not character_ids
-            and not person_ids
-            and not private
+            and not query and not tags and category_id is None and not category_ids
+            and not uncategorized and sort.value == "createdAt" and order == "desc"
+            and after_key is None and taken_date is None and not untimed
+            and timeline_visible is None and not timeline_media and map_visible is None
+            and not map_only and not character_ids and not person_ids and not private
+            and (media is None or not media.active)
         )
         if mixed_ok:
             items, total = await self._resources.list_mixed(
@@ -230,6 +221,7 @@ class LibraryQueryService:
             character_ids=character_ids,
             person_ids=person_ids,
             private=private,
+            media=media,
         )
         has_more = len(items) > limit
         items = items[:limit]
@@ -252,6 +244,7 @@ class LibraryQueryService:
             character_ids=character_ids,
             person_ids=person_ids,
             private=private,
+            media=media,
         )
         last = items[-1] if items else None
         next_key = keys[-1] if has_more and keys else None

@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from app.library.domain.models import ResourceType
+from app.scrape.application.providers.avcode import AvCodeProvider
 from app.scrape.application.providers.bangumi import BangumiProvider
 from app.scrape.application.providers.base import MetadataProvider
 from app.scrape.application.providers.bilibili import BilibiliProvider
@@ -18,6 +19,7 @@ _PROVIDERS: dict[str, type[MetadataProvider]] = {
     "bilibili": BilibiliProvider,
     "googlebooks": GoogleBooksProvider,
     "openlibrary": OpenLibraryProvider,
+    "avcode": AvCodeProvider,
 }
 
 DEFAULT_ENABLED = {key: True for key in _PROVIDERS}
@@ -51,6 +53,7 @@ _SCRAPE_ROUTES = {
     ResourceType.VIDEO: ScrapeRoute(("tmdb", "bilibili"), enqueue_after_import=True),
     ResourceType.MOVIE: ScrapeRoute(("tmdb", "bilibili"), enqueue_after_import=True),
     ResourceType.ANIME: ScrapeRoute(("bangumi", "mikan"), enqueue_after_import=True),
+    ResourceType.AV: ScrapeRoute(("avcode",), enqueue_after_import=False),
     ResourceType.NOVEL: ScrapeRoute(("googlebooks", "openlibrary"), enqueue_after_import=False),
 }
 
