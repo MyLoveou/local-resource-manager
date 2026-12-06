@@ -262,8 +262,12 @@ class WatchBridge:
 
     def start(self) -> None:
         """在事件循环线程内调用，捕获 loop 并启动消费任务。"""
+        loop = asyncio.get_running_loop()
+        if self._loop is not loop:
+            # TestClient/多事件循环下全局队列会绑定到旧 loop；换 loop 时重建队列。
+            self._loop = loop
+            self._queue = asyncio.Queue()
         if self._task is None:
-            self._loop = asyncio.get_running_loop()
             self._task = asyncio.create_task(self._consume())
 
     async def catch_up(self, dirs: dict[ResourceType, list[str]]) -> None:
