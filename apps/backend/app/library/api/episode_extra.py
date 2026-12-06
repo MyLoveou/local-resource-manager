@@ -23,6 +23,33 @@ class ExtraIds(StrictApiModel):
     ids: list[int] = Field(min_length=1, max_length=200)
 
 
+class ExtraUpdate(StrictApiModel):
+    title: str | None = Field(default=None, max_length=200)
+    sort_index: int | None = Field(default=None, ge=0)
+
+
+@router.patch('/resources/{rid}/extras/{eid}')
+async def update_extra(
+    rid: int, eid: int, body: ExtraUpdate, session: AsyncSession = Depends(get_session)
+) -> dict:
+    row = (
+        await session.execute(
+            text('SELECT id, title, sort_index FROM extras WHERE id=:id AND resource_id=:rid'),
+            {'id': eid, 'rid': rid},
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(404, '特典不存在')
+    title = row[1] if body.title is None else body.title.strip()
+    sort_index = row[2] if body.sort_index is None else body.sort_index
+    await session.execute(
+        text('UPDATE extras SET title=:title, sort_index=:sort WHERE id=:id'),
+        {'title': title, 'sort': sort_index, 'id': eid},
+    )
+    await session.commit()
+    return {'id': eid, 'title': title, 'sortIndex': sort_index}
+
+
 @router.post('/resources/{rid}/episodes/to-extra')
 async def move_episodes_to_extras(
     rid: int, body: ExtraIds, session: AsyncSession = Depends(get_session)

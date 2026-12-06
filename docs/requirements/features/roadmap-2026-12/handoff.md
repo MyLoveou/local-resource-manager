@@ -14,10 +14,11 @@
 
 ## 下一步
 
-1. 在 `feat/roadmap-2026-12` 集成分支上跑 Wave 0 基线（`check:desktop` + 全量 pytest）。
-2. 电影/游戏手验写记录；失败另开 `fix/*`。
-3. 按 Wave 1 → 3 开功能分支，每个分支定向测试 + `check:desktop`，合并后统一跑全量。
-4. 最后 bump 0.4.4、`preflight:ci`、`release:win`、tag/push。
+1. `feat/roadmap-2026-12` 已建，文档提交 `631b716`；`pnpm check:desktop` 基线已绿（59 tests）。
+2. 全量后端基线运行中（`temp/pytest-wave0.log`）。
+3. 电影/游戏手验写记录；失败另开 `fix/*`。
+4. 按 Wave 1 → 3 开功能分支，每个分支定向测试 + `check:desktop`，合并后统一跑全量。
+5. 最后 bump 0.4.4、`preflight:ci`、`release:win`、tag/push。
 
 ## 不要做
 

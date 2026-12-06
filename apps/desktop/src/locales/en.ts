@@ -485,6 +485,11 @@ export default {
   moveToExtra: 'Move to extras',
   moveToExtraNotice:
     'Move this episode to extras and keep the file? Subtitle links are cleared; remove alternate versions first.',
+  batchToExtra: 'Move batch to extras',
+  editExtra: 'Edit extra',
+  extraTitle: 'Title',
+  extraSort: 'Sort order',
+  emptyEpisodes: 'No episodes in this season',
   movedToExtra: 'Moved to extras',
   scanCountAndFailures: 'Scanned / failed',
   scanImageLibrary: 'Scan image library',

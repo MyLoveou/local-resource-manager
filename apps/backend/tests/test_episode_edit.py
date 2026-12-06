@@ -17,6 +17,7 @@ from app.library.api.episode_edit import (
     remove_extra,
     rename_episode_files,
 )
+from app.library.api.episode_extra import ExtraUpdate, update_extra
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
 from app.library.infrastructure.repositories import ResourceRepository
 from tests.episode_edit_support import EpisodeEditTestBase
@@ -570,4 +571,20 @@ class EpisodeEditTests(EpisodeEditTestBase):
             remaining = await session.scalar(text("SELECT COUNT(*) FROM extras WHERE resource_id=:rid"), {"rid": rid})
         self.assertEqual(remaining, 0)
         self.assertFalse(Path(row[3]).exists())
+
+    async def test_update_extra_title_and_sort(self) -> None:
+        rid = await self._series()
+        source = self._video("extra-edit.mkv", b"extra-edit")
+        async with self.factory() as session:
+            created = await append_extra(rid, NewExtra(path=str(source), title="旧标题"), session)
+        async with self.factory() as session:
+            updated = await update_extra(
+                rid, created["id"], ExtraUpdate(title="新标题", sort_index=7), session
+            )
+        self.assertEqual(updated["title"], "新标题")
+        self.assertEqual(updated["sortIndex"], 7)
+        async with self.factory() as session:
+            with self.assertRaises(Exception) as missing:
+                await update_extra(rid, 999999, ExtraUpdate(title="x"), session)
+        self.assertEqual(getattr(missing.exception, "status_code", None), 404)
 

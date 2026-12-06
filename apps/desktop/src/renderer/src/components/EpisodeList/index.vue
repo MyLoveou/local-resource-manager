@@ -1,19 +1,11 @@
 <template>
   <div class="episode-list">
-    <details v-if="resourceId != null">
-      <summary>{{ t('appendSeriesEpisode' /* i18n: 追加剧集 */) }}</summary>
-      <form @submit.prevent="append">
-        <label
-          >{{ t('assignmentSeason' /* i18n: 季号 */) }}
-          <input v-model.number="newSeason" type="number" min="0" max="9999" required
-        /></label>
-        <label
-          >{{ t('assignmentEpisode' /* i18n: 集号 */) }}
-          <input v-model.number="newEpisode" type="number" min="0" max="9999" required
-        /></label>
-        <button :disabled="busy">{{ t('chooseEpisodeVideo' /* i18n: 选择视频并追加 */) }}</button>
-      </form>
-    </details>
+    <EpisodeAppendForm
+      v-if="resourceId != null"
+      :resource-id="resourceId"
+      :busy="busy"
+      @changed="$emit('refresh')"
+    />
     <div class="episode-list__bar">
       <span class="episode-list__hint">{{ summary }}</span>
       <button type="button" class="episode-list__action" :disabled="busy" @click="backfill">
@@ -55,6 +47,13 @@
           {{ t('renameEpisodeFiles' /* i18n: 规范命名 */) }}
         </button>
       </div>
+      <SeasonToExtraButton
+        v-if="(season.episodes?.length ?? 0) > 1"
+        :resource-id="resourceId ?? 0"
+        :seasons="seasons"
+        :season-number="season.seasonNumber"
+        @changed="$emit('refresh')"
+      />
       <div class="episode-list__grid">
         <div v-for="ep in season.episodes ?? []" :key="ep.fileId" class="episode-card-wrap">
           <button
@@ -180,7 +179,6 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref } from 'vue'
 import {
-  appendEpisode,
   moveEpisodeToExtra,
   removeEpisode,
   renameEpisodeFiles,
@@ -190,8 +188,10 @@ import {
 } from '@/hooks/useEpisodeMaintenance'
 import { NButton, NDropdown, NInput, NInputNumber, NModal } from 'naive-ui'
 import ExtraGrid from './ExtraGrid.vue'
+import EpisodeAppendForm from './EpisodeAppendForm.vue'
 import EpisodeVersionsModal from '@/components/EpisodeVersionsModal/index.vue'
 import EpisodeBatchModal from '@/components/EpisodeBatchModal/index.vue'
+import SeasonToExtraButton from './SeasonToExtraButton.vue'
 import {
   attachSubtitle,
   backfillCovers,
@@ -227,8 +227,6 @@ const SUBTITLE_FILTER = {
   name: t('subtitles' /* i18n: 字幕 */),
   extensions: ['srt', 'vtt', 'ass', 'ssa'],
 }
-const newSeason = ref(1)
-const newEpisode = ref(1)
 const renameOpen = ref(false)
 const renameTarget = ref<number | null>(null)
 const renameSeason = ref(1)
@@ -239,20 +237,6 @@ const groupValue = ref('')
 const versionsOpen = ref(false)
 const versionsTarget = ref<SeriesEpisode | null>(null)
 const batchOpen = ref(false)
-async function append() {
-  if (busy.value || props.resourceId == null) return
-  busy.value = true
-  try {
-    if (await appendEpisode(props.resourceId, newSeason.value, newEpisode.value)) {
-      newEpisode.value++
-      emit('refresh')
-    }
-  } catch (e) {
-    notify.toast.error(String(e))
-  } finally {
-    busy.value = false
-  }
-}
 async function submitRename(): Promise<void> {
   if (busy.value || props.resourceId == null || renameTarget.value == null) return
   busy.value = true
