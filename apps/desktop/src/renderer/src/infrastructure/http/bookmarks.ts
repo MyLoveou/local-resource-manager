@@ -14,6 +14,16 @@ export function deleteBookmark(id: number) {
 export async function deleteBookmarks(ids: number[]): Promise<number> {
   return (await client.post<{ removed: number }>(path + '/batch-delete', { ids })).data.removed
 }
+export async function renameBookmarkFolder(path: string, newName: string): Promise<number> {
+  return (
+    await client.post<{ affected: number }>(path + '/folders/rename', { path, new_name: newName })
+  ).data.affected
+}
+
+export async function deleteBookmarkFolder(path: string): Promise<number> {
+  return (await client.post<{ affected: number }>(path + '/folders/delete', { path })).data.affected
+}
+
 export interface BookmarkImportResult {
   added: number
   skipped: number

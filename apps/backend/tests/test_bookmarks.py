@@ -73,6 +73,29 @@ class BookmarkImportTests(unittest.TestCase):
         self.assertEqual(response.json()["data"], {"removed": 1})
         remaining = self.client.get("/library/bookmarks").json()["data"]
         self.assertEqual([item["id"] for item in remaining], [item["id"] for item in listed[1:]])
+    def test_rename_and_delete_folder(self) -> None:
+        body = [
+            {"title": "a", "url": "https://example.com/a", "folder": "A"},
+            {"title": "b", "url": "https://example.com/b", "folder": "A/C"},
+            {"title": "c", "url": "https://example.com/c", "folder": "B"},
+        ]
+        self.client.post("/library/bookmarks/import", json=body)
+        renamed = self.client.post(
+            "/library/bookmarks/folders/rename", json={"path": "A", "new_name": "X"}
+        )
+        self.assertEqual(renamed.status_code, 200, renamed.text)
+        self.assertEqual(renamed.json()["data"], {"affected": 2})
+        listed = {item["url"]: item["folder"] for item in self.client.get("/library/bookmarks").json()["data"]}
+        self.assertEqual(listed["https://example.com/a"], "X")
+        self.assertEqual(listed["https://example.com/b"], "X/C")
+        removed = self.client.post("/library/bookmarks/folders/delete", json={"path": "X"})
+        self.assertEqual(removed.status_code, 200, removed.text)
+        self.assertEqual(removed.json()["data"], {"affected": 2})
+        listed = {item["url"]: item["folder"] for item in self.client.get("/library/bookmarks").json()["data"]}
+        self.assertEqual(listed["https://example.com/a"], "")
+        self.assertEqual(listed["https://example.com/b"], "")
+        self.assertEqual(listed["https://example.com/c"], "B")
+
     def test_icon_endpoint_serves_cached_icon(self) -> None:
         self.client.post(
             "/library/bookmarks/import",

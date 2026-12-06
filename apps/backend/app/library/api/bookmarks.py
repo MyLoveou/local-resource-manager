@@ -48,6 +48,34 @@ class BookmarkDeleteResult(StrictApiModel):
     removed: int
 
 
+class BookmarkFolderPath(StrictApiModel):
+    path: str = Field(min_length=1, max_length=100)
+
+    @field_validator("path")
+    @classmethod
+    def clean_path(cls, value: str) -> str:
+        value = value.strip().strip("/")
+        if not value or any(part in ("", ".", "..") for part in value.split("/")):
+            raise ValueError("invalid folder path")
+        return value
+
+
+class BookmarkFolderRename(BookmarkFolderPath):
+    new_name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("new_name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value or "/" in value or value in (".", ".."):
+            raise ValueError("invalid folder name")
+        return value
+
+
+class BookmarkFolderResult(StrictApiModel):
+    affected: int
+
+
 class BrowserBookmarkSource(StrictApiModel):
     id: str
     browser: str
@@ -65,6 +93,26 @@ router = APIRouter(prefix="/bookmarks", tags=["bookmarks"])
 @router.get("", response_model=list[Bookmark])
 async def list_items(session: AsyncSession = Depends(get_session)):
     return await repo.list_bookmarks(session)
+
+
+@router.post("/folders/rename", response_model=BookmarkFolderResult)
+async def rename_folder(
+    body: BookmarkFolderRename, session: AsyncSession = Depends(get_session)
+) -> BookmarkFolderResult:
+    affected = await repo.rename_folder(session, body.path, body.new_name)
+    if affected == 0:
+        raise HTTPException(404, detail="Folder not found")
+    return BookmarkFolderResult(affected=affected)
+
+
+@router.post("/folders/delete", response_model=BookmarkFolderResult)
+async def delete_folder(
+    body: BookmarkFolderPath, session: AsyncSession = Depends(get_session)
+) -> BookmarkFolderResult:
+    affected = await repo.delete_folder(session, body.path)
+    if affected == 0:
+        raise HTTPException(404, detail="Folder not found")
+    return BookmarkFolderResult(affected=affected)
 
 
 @router.get("/{bookmark_id}/icon")

@@ -39,6 +39,34 @@ async def remove_bookmarks(session: AsyncSession, ids: list[int]) -> int:
     return int(result.rowcount or 0)
 
 
+async def rename_folder(session: AsyncSession, path: str, new_name: str) -> int:
+    """Rename a folder (and its descendants) in place. Returns affected rows."""
+    parent = path.rsplit("/", 1)[0] if "/" in path else ""
+    target = f"{parent}/{new_name}" if parent else new_name
+    result = await session.execute(
+        text(
+            "UPDATE bookmarks SET folder = :target || substr(folder, length(:path) + 1) "
+            "WHERE folder = :path OR folder LIKE :path || '/%'"
+        ),
+        {"path": path, "target": target},
+    )
+    await session.commit()
+    return int(result.rowcount or 0)
+
+
+async def delete_folder(session: AsyncSession, path: str) -> int:
+    """Delete a folder only: bookmarks move to the unfiled group."""
+    result = await session.execute(
+        text(
+            "UPDATE bookmarks SET folder = '' "
+            "WHERE folder = :path OR folder LIKE :path || '/%'"
+        ),
+        {"path": path},
+    )
+    await session.commit()
+    return int(result.rowcount or 0)
+
+
 async def import_bookmarks(session: AsyncSession, rows: list[dict]) -> int:
     """按 URL 去重后批量插入，返回新增数量。"""
     if not rows:

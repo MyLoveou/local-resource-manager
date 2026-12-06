@@ -152,6 +152,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/bookmarks/folders/rename': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Rename Folder */
+    post: operations['rename_folder_library_bookmarks_folders_rename_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/bookmarks/folders/delete': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Delete Folder */
+    post: operations['delete_folder_library_bookmarks_folders_delete_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/bookmarks/{bookmark_id}/icon': {
     parameters: {
       query?: never
@@ -4701,6 +4735,23 @@ export interface components {
       /** Removed */
       removed: number
     }
+    /** BookmarkFolderPath */
+    BookmarkFolderPath: {
+      /** Path */
+      path: string
+    }
+    /** BookmarkFolderRename */
+    BookmarkFolderRename: {
+      /** Path */
+      path: string
+      /** Newname */
+      newName: string
+    }
+    /** BookmarkFolderResult */
+    BookmarkFolderResult: {
+      /** Affected */
+      affected: number
+    }
     /** BookmarkIds */
     BookmarkIds: {
       /** Ids */
@@ -8210,6 +8261,72 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Bookmark']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  rename_folder_library_bookmarks_folders_rename_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkFolderRename']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookmarkFolderResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_folder_library_bookmarks_folders_delete_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookmarkFolderPath']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BookmarkFolderResult']
         }
       }
       /** @description Validation Error */

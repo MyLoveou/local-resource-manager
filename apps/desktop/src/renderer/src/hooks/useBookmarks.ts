@@ -5,6 +5,8 @@ import {
   deleteBookmark,
   deleteBookmarks,
   importBookmarks,
+  renameBookmarkFolder,
+  deleteBookmarkFolder,
   listBrowserSources,
   importBrowserSource,
   type Bookmark,
@@ -85,6 +87,19 @@ export function useBookmarks() {
     await refresh()
     return result
   }
+  async function renameGroup(path: string, newName: string) {
+    const affected = await renameBookmarkFolder(path, newName)
+    await refresh()
+    folder.value =
+      folder.value === path ? newName : (folder.value?.replace(`${path}/`, `${newName}/`) ?? null)
+    return affected
+  }
+  async function removeGroup(path: string) {
+    const affected = await deleteBookmarkFolder(path)
+    await refresh()
+    if (folder.value === path || folder.value?.startsWith(`${path}/`)) folder.value = null
+    return affected
+  }
   async function browserSources() {
     return listBrowserSources()
   }
@@ -103,6 +118,8 @@ export function useBookmarks() {
     save,
     remove,
     removeMany,
+    renameGroup,
+    removeGroup,
     importMany,
     browserSources,
     importFromBrowser,

@@ -10,6 +10,19 @@
         >
           {{ t('allGroups' /* i18n: 全部 */) }}
         </n-button>
+        <n-space v-if="folder" vertical size="small">
+          <n-button size="tiny" @click="startRenameGroup">
+            {{ t('renameGroup' /* i18n: 重命名分组 */) }}
+          </n-button>
+          <n-popconfirm @positive-click="deleteGroup">
+            <template #trigger>
+              <n-button size="tiny" type="error" ghost>
+                {{ t('deleteGroup' /* i18n: 删除分组 */) }}
+              </n-button>
+            </template>
+            {{ t('deleteGroupHint' /* i18n: 只删除分组，组内书签会移到未分组 */) }}
+          </n-popconfirm>
+        </n-space>
         <n-tree
           v-if="folderTree.length"
           block-line
@@ -128,6 +141,31 @@
       </form>
     </n-modal>
     <n-modal
+      v-model:show="groupRenameOpen"
+      preset="card"
+      style="width: min(420px, 90vw)"
+      :title="t('renameGroup' /* i18n: 重命名分组 */)"
+    >
+      <n-input
+        v-model:value="groupRenameName"
+        maxlength="100"
+        :placeholder="t('groupName' /* i18n: 分组名称 */)"
+      />
+      <template #footer>
+        <n-space justify="end">
+          <n-button @click="groupRenameOpen = false">{{ t('cancel' /* i18n: 取消 */) }}</n-button>
+          <n-button
+            type="primary"
+            :disabled="!groupRenameName.trim()"
+            :loading="busy"
+            @click="submitRenameGroup"
+          >
+            {{ t('save' /* i18n: 保存 */) }}
+          </n-button>
+        </n-space>
+      </template>
+    </n-modal>
+    <n-modal
       v-model:show="browserOpen"
       preset="card"
       style="width: min(560px, 92vw)"
@@ -198,6 +236,8 @@ const {
   save,
   remove,
   removeMany,
+  renameGroup,
+  removeGroup,
   importMany,
   browserSources: loadBrowserSources,
   importFromBrowser,
@@ -236,6 +276,36 @@ async function removeSelected() {
     const removed = await removeMany(ids)
     selected.value = []
     message.success(t('bookmarkDeleted' /* i18n: 已删除 {count} 个书签 */, { count: removed }))
+  })
+}
+const groupRenameOpen = ref(false)
+const groupRenameName = ref('')
+function startRenameGroup() {
+  if (!folder.value) return
+  groupRenameName.value = folder.value.split('/').pop() ?? folder.value
+  groupRenameOpen.value = true
+}
+async function submitRenameGroup() {
+  const path = folder.value
+  const name = groupRenameName.value.trim()
+  if (!path || !name || name.includes('/')) {
+    message.warning(t('invalidGroupName' /* i18n: 分组名不能为空且不能包含斜杠 */))
+    return
+  }
+  await run(async () => {
+    const affected = await renameGroup(path, name)
+    groupRenameOpen.value = false
+    message.success(t('groupRenamed' /* i18n: 已重命名 {count} 个书签 */, { count: affected }))
+  })
+}
+async function deleteGroup() {
+  const path = folder.value
+  if (!path) return
+  await run(async () => {
+    const affected = await removeGroup(path)
+    message.success(
+      t('groupDeleted' /* i18n: 已删除分组，{count} 个书签移到未分组 */, { count: affected }),
+    )
   })
 }
 const browserOpen = ref(false)
