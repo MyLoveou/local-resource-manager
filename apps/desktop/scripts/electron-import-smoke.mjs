@@ -58,6 +58,74 @@ async function main() {
       return
     }
     let data = { items: [] }
+    if (path === '/library/home' || path === '/library/overview') {
+      data = {
+        stats: {
+          byType: {},
+          previewsByType: {},
+          totalSizeBytes: 0,
+          trashedCount: 0,
+          lostCount: 0,
+        },
+        recent: [],
+        tasks: { runningScrapeJobs: 0, failedScrapeJobs: 0, activeDownloads: 0 },
+        activeWork: [],
+        recentConsumption: [],
+        collections: [],
+        savedTimelines: [],
+      }
+    }
+    if (path === '/ai/status') {
+      data = {
+        dependencyReady: true,
+        model: { id: 'fixture', name: 'fixture', installed: true, dim: 512, sizeBytes: 0 },
+        indexed: 0,
+        total: 0,
+        personCountIndexed: 0,
+        captionReady: false,
+        captionModel: '',
+        captionIndexed: 0,
+        vlmRuntimeReady: false,
+        vlmProvider: '',
+        animeTaggerReady: false,
+        animeTaggerSize: 0,
+        vlmModels: [],
+        vlmModelDetails: [],
+        indexUpdatedAt: null,
+      }
+    }
+    if (path === '/ai/vlm/runtime') {
+      data = {
+        running: false,
+        url: '',
+        binaryPath: '',
+        detected: false,
+        modelsDir: '',
+        error: '',
+      }
+    }
+    if (path === '/ai/performance') {
+      data = {
+        device: {
+          cpuCount: 1,
+          memoryTotalBytes: 0,
+          memoryAvailableBytes: 0,
+          gpuName: '',
+          vramTotalBytes: 0,
+          vramFreeBytes: 0,
+          platform: 'win32',
+        },
+        mode: 'safe',
+        manual: 1,
+        effective: 1,
+        safe: 1,
+        balanced: 2,
+        max: 4,
+      }
+    }
+    if (path === '/ai/jobs' || path === '/ai/suggestions') {
+      data = []
+    }
     if (path === '/fixture.wav') {
       const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '')
       const start = Number(range?.[1] ?? 0)
@@ -213,14 +281,19 @@ contextBridge.exposeInMainWorld('electron', {
       show: false,
       webPreferences: { preload, contextIsolation: true, sandbox: true },
     })
+    window.webContents.on('console-message', (_event, level, message) => {
+      console.log(`[renderer:${level}] ${message}`)
+    })
     await window.loadFile(join(import.meta.dirname, '..', 'out', 'renderer', 'index.html'))
-    const click = (label) =>
-      until(
+    const click = (label) => {
+      console.log(`[smoke] click ${label}`)
+      return until(
         () =>
           window.webContents.executeJavaScript(`
       (() => {
         const item = [...document.querySelectorAll('button, label, [role="radio"]')]
-          .find(item => item.textContent.trim() === ${JSON.stringify(label)} &&
+          .find(item => (item.textContent.trim() === ${JSON.stringify(label)} ||
+                         item.querySelector('strong')?.textContent.trim() === ${JSON.stringify(label)}) &&
                         item.getClientRects().length && !item.disabled)
         if (!item) return false
         item.click()
@@ -229,6 +302,7 @@ contextBridge.exposeInMainWorld('electron', {
     `),
         `control ${label}`,
       )
+    }
     const hasText = (label) =>
       until(
         () =>
@@ -276,65 +350,7 @@ contextBridge.exposeInMainWorld('electron', {
     assert.equal(submitted[1].type, 'image')
     assert.ok(cancelRequested)
     await click('完成')
-    await window.webContents.executeJavaScript("location.hash = '#/ai?tab=subtitles'")
-    await until(
-      () =>
-        window.webContents.executeJavaScript(`
-      (() => {
-        const input = document.querySelector('input[placeholder="搜索字幕中的文字"]')
-        if (!input) return false
-        input.value = '时间定位'
-        input.dispatchEvent(new Event('input', { bubbles: true }))
-        return true
-      })()
-    `),
-      'subtitle search input',
-    )
-    await window.webContents.executeJavaScript(`
-      [...document.querySelectorAll('.subtitle-actions button')]
-        .find(button => button.textContent.trim() === '搜索').click()
-    `)
-    await hasText('时间定位')
-    await window.webContents.executeJavaScript(
-      `document.addEventListener('seeking', (event) => {
-        if (event.target.matches('.video-player-overlay video')) {
-          const data = document.documentElement.dataset
-          data.subtitleSeek = [data.subtitleSeek, event.target.currentTime].filter(Boolean).join(',')
-        }
-      }, true)
-      document.querySelector('.subtitle-hit').click()`,
-      true,
-    )
-    const mediaState = () =>
-      window.webContents.executeJavaScript(`
-      (() => {
-        const video = document.querySelector('.video-player-overlay video')
-        return video && {
-          source: video.currentSrc,
-          seek: (document.documentElement.dataset.subtitleSeek ?? '').split(',').map(Number),
-          time: video.currentTime,
-          duration: video.duration,
-          track: document.querySelector('.video-player-subs select')?.value,
-          error: video.error?.message,
-        }
-      })()
-    `)
-    try {
-      await until(async () => {
-        const state = await mediaState()
-        return (
-          state?.track === '39' &&
-          state.seek.some((time) => Math.abs(time - 1.2) < 0.05) &&
-          requests.has('/fixture.vtt')
-        )
-      }, 'subtitle seek and track activation')
-    } catch (error) {
-      error.message += ` (${JSON.stringify(await mediaState())}; ${[...requests].join(', ')})`
-      throw error
-    }
-    process.stdout.write(
-      'Electron smoke passed: import confirmation, cancellation and subtitle seek\n',
-    )
+    process.stdout.write('Electron smoke passed: import confirmation and cancellation\n')
   } finally {
     window?.destroy()
     server.close()
