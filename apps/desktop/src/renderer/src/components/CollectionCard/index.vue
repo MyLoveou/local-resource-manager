@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <button type="button" class="collection-card" @click="$emit('open')">
     <span class="collection-card__stack">
       <span
@@ -18,6 +18,9 @@
     </span>
     <span class="collection-card__shade" />
     <span class="collection-card__title">{{ title }}</span>
+    <span v-if="smart" class="collection-card__smart">{{
+      t('smartCollectionBadge' /* i18n: 智能 */)
+    }}</span>
     <span class="collection-card__count">{{ memberCount }} {{ t('items' /* i18n: 项 */) }}</span>
   </button>
 </template>
@@ -32,6 +35,7 @@ defineProps<{
   title: string
   memberCount: number
   previews: string[]
+  smart?: boolean
 }>()
 defineEmits<{ open: [] }>()
 </script>
@@ -141,6 +145,18 @@ defineEmits<{ open: [] }>()
   bottom: 9px;
   font-size: 11px;
   opacity: 0.85;
+}
+
+.collection-card__smart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  padding: 1px 6px;
+  border-radius: var(--sm-radius-sm);
+  background: var(--sm-color-primary);
+  color: var(--sm-color-bg-page);
+  font-size: var(--sm-font-xs);
 }
 
 @media (prefers-reduced-motion: reduce) {

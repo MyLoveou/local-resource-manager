@@ -352,6 +352,7 @@ class Collection(ApiModel):
     id: int | None = None
     title: str
     description: str | None = None
+    rule: dict[str, Any] | None = None
     member_count: int = 0  # active 成员数，列表展示用
     preview_thumbnails: list[str] = Field(default_factory=list)
     created_at: str | None = None

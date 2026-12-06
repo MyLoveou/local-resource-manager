@@ -4625,6 +4625,10 @@ export interface components {
       title: string
       /** Description */
       description?: string | null
+      /** Rule */
+      rule?: {
+        [key: string]: unknown
+      } | null
       /**
        * Membercount
        * @default 0
@@ -4690,6 +4694,7 @@ export interface components {
       title: string
       /** Description */
       description?: string | null
+      rule?: components['schemas']['CollectionRule'] | null
     }
     /** CollectionExportRequest */
     CollectionExportRequest: {
@@ -4726,6 +4731,7 @@ export interface components {
       title: string
       /** Description */
       description?: string | null
+      rule?: components['schemas']['CollectionRule'] | null
       /**
        * Membercount
        * @default 0
@@ -4749,6 +4755,25 @@ export interface components {
     CollectionRemoveItemsResult: {
       /** Removed */
       removed: number
+    }
+    /**
+     * CollectionRule
+     * @description 智能合集的保存查询；空规则表示普通手动合集。
+     */
+    CollectionRule: {
+      /** Q */
+      q?: string | null
+      type?: components['schemas']['ResourceType'] | null
+      /** Tagids */
+      tagIds?: number[]
+      /** Categoryids */
+      categoryIds?: number[]
+      /**
+       * Sort
+       * @default createdAt
+       * @enum {string}
+       */
+      sort: 'createdAt' | 'title' | 'updatedAt'
     }
     /** ComicBookmarkIn */
     ComicBookmarkIn: {

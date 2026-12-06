@@ -7,6 +7,11 @@ from fastapi import HTTPException
 
 import shutil
 
+from app.library.application.collection_export import export_collection
+from app.library.application.collection_smart import (
+    normalize_collection_rule,
+    smart_collection_members,
+)
 from app.library.application.covers import CoverNotAllowedError, attach_cover_image
 from app.library.application.export_naming import export_name
 from app.library.application.list_query import allowed_sorts, normalize_q
@@ -771,12 +776,21 @@ class CollectionService:
         self._resources = resources
 
     async def list(self) -> list[Collection]:
-        return await self._collections.list()
+        items = await self._collections.list()
+        for item in items:
+            if item.rule:
+                item.member_count = len(
+                    await smart_collection_members(self._resources, item.rule)
+                )
+        return items
 
-    async def create(self, title: str, description: str | None) -> Collection:
+    async def create(
+        self, title: str, description: str | None, rule: dict | None = None
+    ) -> Collection:
         if not (title or "").strip():
             raise HTTPException(status_code=422, detail="title required")
-        return await self._collections.create(title, description)
+        rule = normalize_collection_rule(rule)
+        return await self._collections.create(title, description, rule)
 
     async def get(self, collection_id: int) -> Collection:
         collection = await self._collections.get(collection_id)
@@ -801,64 +815,45 @@ class CollectionService:
             raise HTTPException(status_code=404, detail="collection not found")
 
     async def members(self, collection_id: int) -> list[Resource]:
-        await self.get(collection_id)
+        collection = await self.get(collection_id)
+        if collection.rule:
+            return await smart_collection_members(self._resources, collection.rule)
         return await self._collections.members(collection_id)
 
+    async def _manual(self, collection_id: int) -> Collection:
+        collection = await self.get(collection_id)
+        if collection.rule:
+            raise HTTPException(status_code=422, detail="smart collection is read-only")
+        return collection
+
     async def add_item(self, collection_id: int, resource_id: int) -> None:
-        await self.get(collection_id)
+        await self._manual(collection_id)
         if await self._resources.get(resource_id) is None:
             raise HTTPException(status_code=422, detail="resource not found")
         await self._collections.add_item(collection_id, resource_id)
 
     async def add_items(self, collection_id: int, resource_ids: list[int]) -> tuple[int, int, int]:
         """批量加入；返回 (added, skipped, missing)。"""
-        await self.get(collection_id)
+        await self._manual(collection_id)
         return await self._collections.add_items(collection_id, resource_ids)
 
     async def remove_item(self, collection_id: int, resource_id: int) -> None:
-        await self.get(collection_id)
+        await self._manual(collection_id)
         await self._collections.remove_item(collection_id, resource_id)
 
     async def remove_items(self, collection_id: int, resource_ids: list[int]) -> int:
-        await self.get(collection_id)
+        await self._manual(collection_id)
         return await self._collections.remove_items(collection_id, resource_ids)
 
     async def move_item(self, collection_id: int, resource_id: int, direction: str) -> None:
-        await self.get(collection_id)
+        await self._manual(collection_id)
         await self._collections.move_item(collection_id, resource_id, direction)
 
     async def collections_of(self, resource_id: int) -> list[Collection]:
         return await self._collections.collections_of(resource_id)
 
     async def export(self, collection_id: int, target_dir: str) -> CollectionExportResult:
-        """导出合集成员主文件到目标目录（按合集顺序编号命名；缺失文件跳过）。"""
         await self.get(collection_id)
-        members = await self._collections.members(collection_id)
-        if not members:
-            raise HTTPException(status_code=422, detail="collection has no members")
-        target = Path(target_dir).resolve()
-        if not target.is_dir():
-            raise HTTPException(status_code=400, detail="target directory not found")
-        exported = 0
-        skipped = 0
-        for index, resource in enumerate(members, start=1):
-            file_row = await self._resources.get_file_by_role(
-                resource.id, FILE_ROLE_PRIMARY
-            ) if resource.id is not None else None
-            if file_row is None or not file_row.path:
-                skipped += 1
-                continue
-            source = Path(file_row.path)
-            if not source.is_file():
-                skipped += 1
-                continue
-            name = export_name(index, resource.title, source.suffix)
-            try:
-                await asyncio.to_thread(shutil.copy2, source, target / name)
-                exported += 1
-            except OSError:
-                skipped += 1
-        return CollectionExportResult(
-            exported=exported, skipped=skipped, target_dir=str(target)
-        )
+        members = await self.members(collection_id)
+        return await export_collection(self._resources, members, target_dir)
 

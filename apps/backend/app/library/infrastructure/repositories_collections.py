@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,13 +28,35 @@ class CollectionRepository:
     def __init__(self, session: AsyncSession):
         self._session = session
 
-    async def create(self, title: str, description: str | None = None) -> Collection:
-        row = CollectionRow(title=title.strip(), description=description)
+    @staticmethod
+    def _rule(row: CollectionRow) -> dict | None:
+        if not row.rule_json:
+            return None
+        try:
+            parsed = json.loads(row.rule_json)
+        except ValueError:
+            return None
+        return parsed if isinstance(parsed, dict) else None
+
+    async def create(
+        self, title: str, description: str | None = None, rule: dict | None = None
+    ) -> Collection:
+        row = CollectionRow(
+            title=title.strip(),
+            description=description,
+            rule_json=json.dumps(rule, ensure_ascii=False) if rule else None,
+        )
         self._session.add(row)
         await self._session.commit()
         await self._session.refresh(row)
-        return Collection(id=row.id, title=row.title, description=row.description,
-                          created_at=row.created_at, updated_at=row.updated_at)
+        return Collection(
+            id=row.id,
+            title=row.title,
+            description=row.description,
+            rule=self._rule(row),
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+        )
 
     async def list(self) -> list[Collection]:
         rows = (await self._session.execute(
@@ -46,6 +70,7 @@ class CollectionRepository:
                 id=row.id,
                 title=row.title,
                 description=row.description,
+                rule=self._rule(row),
                 member_count=counts.get(row.id, 0),
                 preview_thumbnails=previews.get(row.id, []),
                 created_at=row.created_at,
@@ -64,6 +89,7 @@ class CollectionRepository:
             id=row.id,
             title=row.title,
             description=row.description,
+            rule=self._rule(row),
             member_count=counts.get(collection_id, 0),
             preview_thumbnails=previews.get(collection_id, []),
             created_at=row.created_at,
@@ -259,6 +285,7 @@ class CollectionRepository:
                 id=row.id,
                 title=row.title,
                 description=row.description,
+                rule=self._rule(row),
                 member_count=counts.get(row.id, 0),
                 preview_thumbnails=previews.get(row.id, []),
                 created_at=row.created_at,

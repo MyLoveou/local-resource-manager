@@ -44,7 +44,7 @@ async def create_collection(
     body: CollectionCreate,
     service: CollectionService = Depends(_service),
 ) -> CollectionOut:
-    return _out(await service.create(body.title, body.description))
+    return _out(await service.create(body.title, body.description, body.rule.model_dump() if body.rule else None))
 
 
 @router.get("/{collection_id}", response_model=CollectionOut)

@@ -2,7 +2,7 @@
  * 合集端点（infrastructure/http · 后端 /library/collections）
  */
 import client from './client'
-import type { Collection, Resource } from '@/domain'
+import type { Collection, CollectionRule, Resource } from '@/domain'
 
 export async function listCollections(): Promise<Collection[]> {
   const { data } = await client.get<{ items: Collection[] }>('/library/collections')
@@ -17,6 +17,7 @@ export async function getCollection(id: number): Promise<Collection> {
 export async function createCollection(body: {
   title: string
   description?: string
+  rule?: CollectionRule
 }): Promise<Collection> {
   const { data } = await client.post<Collection>('/library/collections', body)
   return data

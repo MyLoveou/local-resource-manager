@@ -123,9 +123,20 @@ class HomeSummary(Overview):
     saved_timelines: list[SavedView] = Field(default_factory=list)
 
 
+class CollectionRule(StrictApiModel):
+    """智能合集的保存查询；空规则表示普通手动合集。"""
+
+    q: str | None = Field(default=None, max_length=200)
+    type: ResourceType | None = None
+    tag_ids: list[int] = Field(default_factory=list, max_length=20)
+    category_ids: list[int] = Field(default_factory=list, max_length=20)
+    sort: Literal["createdAt", "title", "updatedAt"] = "createdAt"
+
+
 class CollectionCreate(StrictApiModel):
     title: str
     description: str | None = None
+    rule: CollectionRule | None = None
 
 
 class CollectionPatch(StrictApiModel):
@@ -137,6 +148,7 @@ class CollectionOut(ApiModel):
     id: int
     title: str
     description: str | None = None
+    rule: CollectionRule | None = None
     member_count: int = 0
     preview_thumbnails: list[str] = Field(default_factory=list)
     created_at: str | None = None

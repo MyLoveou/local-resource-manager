@@ -7,13 +7,24 @@
       <n-button size="small" :disabled="!collection" @click="openRename">
         {{ t('rename' /* i18n: 重命名 */) }}
       </n-button>
-      <n-button size="small" :disabled="selectedId === null" @click="moveSelected('up')">
+      <n-button
+        v-if="!isSmart"
+        size="small"
+        :disabled="selectedId === null"
+        @click="moveSelected('up')"
+      >
         {{ t('moveUp' /* i18n: 上移 */) }}
       </n-button>
-      <n-button size="small" :disabled="selectedId === null" @click="moveSelected('down')">
+      <n-button
+        v-if="!isSmart"
+        size="small"
+        :disabled="selectedId === null"
+        @click="moveSelected('down')"
+      >
         {{ t('moveDown' /* i18n: 下移 */) }}
       </n-button>
       <n-button
+        v-if="!isSmart"
         size="small"
         type="error"
         ghost
@@ -147,6 +158,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
+import { computed } from 'vue'
 import { NButton, NInput, NModal, NPopconfirm, NSelect } from 'naive-ui'
 import VirtualGrid from '@/components/VirtualGrid/index.vue'
 import { useCollectionDetail } from '@/hooks/useCollectionDetail'
@@ -179,6 +191,8 @@ const {
   onCardClick,
   submitRename,
 } = useCollectionDetail()
+
+const isSmart = computed(() => !!collection.value?.rule)
 </script>
 
 <style scoped lang="less">
