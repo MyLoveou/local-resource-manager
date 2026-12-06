@@ -91,9 +91,9 @@ export function useLibraryWorkspace() {
     manageParentId.value = id
     manageOpen.value = true
   }
-  function selectCategory(id: number | null, uncategorized: boolean): void {
+  function selectCategory(ids: number[], uncategorized: boolean): void {
     browse.patch(type.value, undefined, {
-      categoryIds: id === null ? [] : [id],
+      categoryIds: ids,
       uncategorized,
       savedViewId: null,
     })

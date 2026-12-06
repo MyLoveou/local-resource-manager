@@ -10,10 +10,14 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.api.comics import (
+    ComicBookmarkIn,
     ComicProgressIn,
+    delete_comic_bookmark,
     delete_comic_progress,
+    list_comic_bookmarks,
     put_comic_progress,
     read_comic,
+    upsert_comic_bookmark,
 )
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
 from app.library.infrastructure.repositories import ResourceRepository
@@ -100,4 +104,44 @@ class ComicApiTests(unittest.IsolatedAsyncioTestCase):
         async with self.factory() as session:
             with self.assertRaises(Exception) as caught:
                 await read_comic(rid, session)
+        self.assertEqual(getattr(caught.exception, 'status_code', None), 422)
+
+    async def test_bookmark_roundtrip_and_upsert(self) -> None:
+        rid = await self._comic()
+        async with self.factory() as session:
+            created = await upsert_comic_bookmark(
+                rid,
+                ComicBookmarkIn(page=1, note='  转折点  '),
+                session,
+            )
+            self.assertEqual(created.page, 1)
+            self.assertEqual(created.note, '转折点')
+            updated = await upsert_comic_bookmark(
+                rid,
+                ComicBookmarkIn(page=1, note='重看'),
+                session,
+            )
+            self.assertEqual(updated.id, created.id)
+            self.assertEqual(updated.note, '重看')
+            book = await read_comic(rid, session)
+            self.assertEqual([item.page for item in book.bookmarks], [1])
+            listed = await list_comic_bookmarks(rid, session)
+            self.assertEqual(listed[0].note, '重看')
+
+    async def test_removes_bookmark(self) -> None:
+        rid = await self._comic()
+        async with self.factory() as session:
+            created = await upsert_comic_bookmark(
+                rid,
+                ComicBookmarkIn(page=2),
+                session,
+            )
+            await delete_comic_bookmark(rid, created.id, session)
+            self.assertEqual(await list_comic_bookmarks(rid, session), [])
+
+    async def test_bookmark_page_is_bounded(self) -> None:
+        rid = await self._comic()
+        async with self.factory() as session:
+            with self.assertRaises(Exception) as caught:
+                await upsert_comic_bookmark(rid, ComicBookmarkIn(page=9), session)
         self.assertEqual(getattr(caught.exception, 'status_code', None), 422)

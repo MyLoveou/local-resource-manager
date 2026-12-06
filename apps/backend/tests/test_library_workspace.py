@@ -323,6 +323,21 @@ class LibraryWorkspaceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(home.collections[0].member_count, 2)
             self.assertEqual(len(home.collections[0].preview_thumbnails), 2)
 
+    async def test_remove_items_from_collection(self) -> None:
+        async with self.factory() as session:
+            a = await self._import_image(session, "a.png", 1)
+            b = await self._import_image(session, "b.png", 2)
+            collections = CollectionService(
+                CollectionRepository(session), ResourceRepository(session)
+            )
+            created = await collections.create("返图", None)
+            assert created.id is not None
+            await collections.add_items(created.id, [a, b])
+            removed = await collections.remove_items(created.id, [a])
+            self.assertEqual(removed, 1)
+            self.assertEqual([item.id for item in await collections.members(created.id)], [b])
+            self.assertEqual(await collections.remove_items(created.id, [a]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

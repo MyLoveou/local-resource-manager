@@ -22,7 +22,7 @@
     <div class="library-workspace__body">
       <CategoryTreePanel
         :nodes="tree"
-        :selected-id="session.categoryIds[0] ?? null"
+        :selected-ids="session.categoryIds"
         :uncategorized="session.uncategorized"
         @select="selectCategory"
         @manage="openManage"

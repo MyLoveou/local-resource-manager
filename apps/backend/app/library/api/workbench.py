@@ -1,13 +1,27 @@
 """工作目录与消费记录。"""
 
+from __future__ import annotations
+
+import asyncio
+import os
+from datetime import datetime
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.library.application.workbench import add_work_directory, add_work_note, delete_work_note, recent_game_launches, record_consumption
+from app.library.application.workbench import (
+    add_work_directory,
+    add_work_note,
+    delete_work_note,
+    recent_game_launches,
+    record_consumption,
+)
+from app.library.domain.models import Resource, ResourceType
+from app.library.infrastructure.repositories import ResourceRepository
 from app.shared.db.db import get_session
 from app.shared.models import ApiModel, StrictApiModel
-from app.library.domain.models import Resource
 
 router = APIRouter(tags=["library-workbench"])
 
@@ -36,6 +50,86 @@ class WorkNoteCreate(StrictApiModel):
 class ConsumptionCreate(StrictApiModel):
     resource_id: int
     action: str = "open"
+
+
+class WorkTreeEntry(ApiModel):
+    name: str
+    path: str
+    is_dir: bool
+    size: int | None = None
+    modified: str | None = None
+    children: list['WorkTreeEntry'] = Field(default_factory=list)
+
+
+class WorkTreeOut(ApiModel):
+    root: str
+    entries: list[WorkTreeEntry] = Field(default_factory=list)
+    truncated: bool = False
+
+
+def _scan_tree(root: Path, max_entries: int = 400, max_depth: int = 3) -> WorkTreeOut:
+    count = 0
+    truncated = False
+
+    def walk(folder: Path, depth: int) -> list[WorkTreeEntry]:
+        nonlocal count, truncated
+        if depth > max_depth or count >= max_entries:
+            truncated = truncated or count >= max_entries
+            return []
+        try:
+            with os.scandir(folder) as scan:
+                items = sorted(
+                    scan,
+                    key=lambda item: (not item.is_dir(follow_symlinks=False), item.name.lower()),
+                )
+        except OSError:
+            return []
+        result: list[WorkTreeEntry] = []
+        for item in items:
+            if count >= max_entries:
+                truncated = True
+                break
+            count += 1
+            try:
+                stat = item.stat(follow_symlinks=False)
+                size = None if item.is_dir(follow_symlinks=False) else int(stat.st_size)
+                modified = datetime.fromtimestamp(stat.st_mtime).isoformat(timespec='seconds')
+            except OSError:
+                size = None
+                modified = None
+            is_dir = item.is_dir(follow_symlinks=False)
+            result.append(
+                WorkTreeEntry(
+                    name=item.name,
+                    path=item.path,
+                    is_dir=is_dir,
+                    size=size,
+                    modified=modified,
+                    children=walk(Path(item.path), depth + 1) if is_dir else [],
+                )
+            )
+        return result
+
+    return WorkTreeOut(root=str(root), entries=walk(root, 1), truncated=truncated)
+
+
+@router.get('/resources/{resource_id}/tree', response_model=WorkTreeOut)
+async def work_directory_tree(
+    resource_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> WorkTreeOut:
+    resource = await ResourceRepository(session).get(resource_id)
+    if resource is None:
+        raise HTTPException(status_code=404, detail='resource not found')
+    if resource.type is not ResourceType.WORK_DIRECTORY:
+        raise HTTPException(status_code=422, detail='resource is not a work directory')
+    raw = (resource.extra or {}).get('importSourcePath')
+    if not isinstance(raw, str) or not raw:
+        raise HTTPException(status_code=404, detail='directory not found')
+    root = Path(raw)
+    if not root.is_dir():
+        raise HTTPException(status_code=404, detail='directory not found')
+    return await asyncio.to_thread(_scan_tree, root)
 
 
 @router.post("/work-directories", response_model=Resource, status_code=201)

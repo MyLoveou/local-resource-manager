@@ -127,6 +127,7 @@
       <n-button size="small" :loading="restoring" :disabled="relocating" @click="doRestore">
         {{ t('restoreBackup' /* i18n: 恢复备份 */) }}
       </n-button>
+      <SettingsTransferPanel :disabled="relocating" @imported="emit('update:view', $event)" />
     </div>
     <p class="set-modal__hint">
       {{
@@ -147,6 +148,7 @@ import { NButton } from 'naive-ui'
 import { notify } from '@/application/notify'
 import AppRootPanel from './AppRootPanel.vue'
 import DesktopSettings from './DesktopSettings.vue'
+import SettingsTransferPanel from './SettingsTransferPanel.vue'
 import {
   backupLibrary,
   getRelocateStatus,
@@ -458,6 +460,10 @@ async function doRestore(): Promise<void> {
 </script>
 
 <style scoped lang="less">
+.sys-paths__file {
+  display: none;
+}
+
 .set-modal__hint {
   font-size: 12px;
   color: var(--sm-color-text-muted);

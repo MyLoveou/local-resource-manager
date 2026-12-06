@@ -6,6 +6,7 @@ import os
 import re
 from pathlib import Path
 
+from app.library.application.ingest.excludes import is_excluded
 from app.library.domain.type_profile import GAME_LAUNCH_EXTENSIONS, IMAGE_EXTENSIONS
 from app.library.domain.models import is_hidden_fs_name
 from app.shared.fs.file_ops import FileOps
@@ -38,14 +39,21 @@ def _natural_key(path: Path) -> list[int | str]:
 
 
 def iter_files(root: Path) -> list[Path]:
-    """深度遍历，跳过 skip_entry。"""
+    """深度遍历，跳过 skip_entry 与用户排除规则。"""
     found: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if not skip_entry(d)]
+        dirnames[:] = [
+            d
+            for d in dirnames
+            if not skip_entry(d) and not is_excluded(Path(dirpath) / d, root)
+        ]
         for name in filenames:
             if skip_entry(name):
                 continue
-            found.append(Path(dirpath) / name)
+            path = Path(dirpath) / name
+            if is_excluded(path, root):
+                continue
+            found.append(path)
     return found
 
 

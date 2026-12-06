@@ -169,6 +169,25 @@ class CollectionRepository:
         await self._session.commit()
         return True
 
+    async def remove_items(self, collection_id: int, resource_ids: list[int]) -> int:
+        """批量移除；返回实际移除数量。"""
+        rows = (
+            await self._session.execute(
+                select(CollectionItemRow).where(
+                    CollectionItemRow.collection_id == collection_id,
+                    CollectionItemRow.resource_id.in_(resource_ids),
+                )
+            )
+        ).scalars().all()
+        for row in rows:
+            await self._session.delete(row)
+        if rows:
+            await self._session.flush()
+            await self._compact_positions(collection_id)
+            await self._touch_collection(collection_id)
+            await self._session.commit()
+        return len(rows)
+
     async def members(self, collection_id: int) -> list[Resource]:
         rows = (await self._session.execute(
             apply_privacy(

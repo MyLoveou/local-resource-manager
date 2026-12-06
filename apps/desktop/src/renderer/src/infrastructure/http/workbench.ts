@@ -32,3 +32,23 @@ export async function deleteWorkNote(resourceId: number, noteId: string): Promis
 export async function postConsumption(resourceId: number, action: string): Promise<void> {
   await client.post('/library/consumptions', { resourceId, action })
 }
+
+export interface WorkTreeEntry {
+  name: string
+  path: string
+  isDir: boolean
+  size?: number | null
+  modified?: string | null
+  children: WorkTreeEntry[]
+}
+
+export interface WorkTree {
+  root: string
+  entries: WorkTreeEntry[]
+  truncated: boolean
+}
+
+export async function getWorkTree(resourceId: number): Promise<WorkTree> {
+  const { data } = await client.get<WorkTree>(`/library/resources/${resourceId}/tree`)
+  return data
+}

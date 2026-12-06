@@ -14,9 +14,22 @@ from unittest.mock import patch
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.settings.application.errors import SettingsError
-from app.settings.application.schemas import ScrapeSettingsPatch, SystemSettingPatch
+from app.settings.application.schemas import (
+    NetworkSettingsPatch,
+    ScrapeSettingsPatch,
+    SettingsImport,
+    SystemSettingPatch,
+)
 from app.settings.application.secrets import invalidate_secret_cache, tmdb_api_key
-from app.settings.application.service import backup_database, backup_library, get_view, patch_scrape, pathc_system_settings
+from app.settings.application.service import (
+    backup_database,
+    backup_library,
+    get_view,
+    patch_network,
+    patch_scrape,
+    pathc_system_settings,
+)
+from app.settings.application.transfer import export_settings, import_settings
 from app.settings.application.restore import prepare_restore
 from app.settings.application import restore as restore_module
 from app.shared.db.migrations import migrate
@@ -40,7 +53,15 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
         self._db_patch.start()
         self._env = patch.dict(
             os.environ,
-            {"TMDB_API_KEY": "", "BANGUMI_ACCESS_TOKEN": "", "MIKAN_BASE_URL": ""},
+            {
+                "TMDB_API_KEY": "",
+                "BANGUMI_ACCESS_TOKEN": "",
+                "MIKAN_BASE_URL": "",
+                "HTTP_PROXY": "",
+                "HTTPS_PROXY": "",
+                "http_proxy": "",
+                "https_proxy": "",
+            },
         )
         self._env.start()
 
@@ -65,6 +86,77 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(view.scrape.tmdb.configured)
             self.assertEqual(view.scrape.tmdb.hint, "••••9999")
         self.assertEqual(tmdb_api_key(), "secretkey9999")
+
+    async def test_secret_is_encrypted_at_rest(self) -> None:
+        async with self.factory() as session:
+            await patch_scrape(
+                session,
+                ScrapeSettingsPatch(tmdb_api_key="plaintext-should-not-appear"),
+                self.db_path,
+                "0.0.0",
+            )
+        conn = sqlite3.connect(self.db_path)
+        try:
+            raw = conn.execute("SELECT value FROM settings WHERE key = 'scrape.tmdb'").fetchone()[0]
+        finally:
+            conn.close()
+        self.assertNotIn("plaintext-should-not-appear", raw)
+        self.assertTrue(json.loads(raw)["apiKey"].startswith("v1:"))
+        invalidate_secret_cache()
+        self.assertEqual(tmdb_api_key(), "plaintext-should-not-appear")
+
+    async def test_export_import_roundtrip(self) -> None:
+        async with self.factory() as session:
+            await patch_scrape(
+                session,
+                ScrapeSettingsPatch(tmdb_api_key="exported-key-1234"),
+                self.db_path,
+                "0.0.0",
+            )
+            exported = await export_settings(session, self.db_path, "0.0.0")
+            self.assertEqual(exported.secrets.get("tmdb"), "exported-key-1234")
+            await patch_scrape(
+                session, ScrapeSettingsPatch(tmdb_api_key=""), self.db_path, "0.0.0"
+            )
+            self.assertEqual(tmdb_api_key(), "")
+            await import_settings(
+                session,
+                SettingsImport(version=1, secrets={"tmdb": "imported-key-5678"}),
+                self.db_path,
+                "0.0.0",
+            )
+            self.assertEqual(tmdb_api_key(), "imported-key-5678")
+
+    async def test_network_roundtrip(self) -> None:
+        async with self.factory() as session:
+            view = await patch_network(
+                session,
+                NetworkSettingsPatch(
+                    mode="manual", proxy_url="http://127.0.0.1:7890", no_proxy="localhost"
+                ),
+                self.db_path,
+                "0.0.0",
+            )
+            self.assertEqual(view.network.mode, "manual")
+            self.assertEqual(view.network.proxy_url, "http://127.0.0.1:7890")
+            self.assertEqual(os.environ.get("HTTP_PROXY"), "http://127.0.0.1:7890")
+            await patch_network(
+                session,
+                NetworkSettingsPatch(mode="off", proxy_url="", no_proxy=""),
+                self.db_path,
+                "0.0.0",
+            )
+            self.assertIsNone(os.environ.get("HTTP_PROXY"))
+
+    async def test_network_rejects_invalid_proxy(self) -> None:
+        async with self.factory() as session:
+            with self.assertRaises(SettingsError):
+                await patch_network(
+                    session,
+                    NetworkSettingsPatch(mode="manual", proxy_url="not a url"),
+                    self.db_path,
+                    "0.0.0",
+                )
 
     async def test_env_blocks_patch(self) -> None:
         os.environ["TMDB_API_KEY"] = "fromenv1234"

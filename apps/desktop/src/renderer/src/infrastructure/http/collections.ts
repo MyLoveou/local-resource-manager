@@ -93,6 +93,19 @@ export async function removeCollectionItem(id: number, resourceId: number): Prom
   await client.delete(`/library/collections/${id}/items/${resourceId}`)
 }
 
+/** 批量从合集移除（资源本身保留），按 200 分片，返回移除数量。 */
+export async function removeResourceIds(collectionId: number, ids: number[]): Promise<number> {
+  let removed = 0
+  for (let start = 0; start < ids.length; start += COLLECTION_ITEMS_BATCH_SIZE) {
+    const { data } = await client.delete<{ removed: number }>(
+      `/library/collections/${collectionId}/items/batch`,
+      { data: { resourceIds: ids.slice(start, start + COLLECTION_ITEMS_BATCH_SIZE) } },
+    )
+    removed += data.removed
+  }
+  return removed
+}
+
 export async function moveCollectionItem(
   id: number,
   resourceId: number,

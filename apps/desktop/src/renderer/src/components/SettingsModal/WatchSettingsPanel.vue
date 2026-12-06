@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <p v-if="envLocked" class="sm-hint">
     {{ t('watchedFoldersAreProvidedByAn' /* i18n: 监视目录由环境变量提供，不能在此修改 */) }}
   </p>
@@ -32,6 +32,23 @@
       </span>
     </div>
   </div>
+  <div class="settings-watch">
+    <div class="settings-watch__label">{{ t('watchExcludes' /* i18n: 排除规则 */) }}</div>
+    <p class="sm-hint">
+      {{
+        t(
+          'watchExcludesHint' /* i18n: 每行一条相对路径 glob，如 **\/node_modules/**、*.tmp；匹配的文件和目录不会自动入库。 */,
+        )
+      }}
+    </p>
+    <n-input
+      v-model:value="excludesText"
+      type="textarea"
+      :autosize="{ minRows: 3, maxRows: 8 }"
+      :disabled="busy || envLocked"
+      :placeholder="'**/node_modules/**\n*.tmp'"
+    />
+  </div>
   <n-button size="small" type="primary" :loading="busy" :disabled="envLocked" @click="save">
     {{ t('save' /* i18n: 保存 */) }}
   </n-button>
@@ -40,7 +57,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NTag } from 'naive-ui'
+import { NButton, NInput, NTag } from 'naive-ui'
 import { notify } from '@/application/notify'
 import { saveWatchSettings, type SettingsView } from '@/hooks/useSettingsSave'
 import { TYPE_PROFILES } from '@/domain'
@@ -50,6 +67,7 @@ const emit = defineEmits<{ 'update:view': [value: SettingsView] }>()
 const { t } = useI18n()
 
 const watchDirs = ref<Record<string, string[]>>({})
+const excludesText = ref('')
 const saving = ref(false)
 const busy = computed(() => props.busy || saving.value)
 const envLocked = computed(() => props.view?.watch.envLocked ?? false)
@@ -63,6 +81,7 @@ watch(
   () => props.view,
   (view) => {
     watchDirs.value = { ...(view?.watch?.dirs ?? {}) }
+    excludesText.value = (view?.watch?.excludes ?? []).join('\n')
   },
   { immediate: true },
 )
@@ -90,7 +109,11 @@ function removeDir(type: string, dir: string): void {
 async function save(): Promise<void> {
   saving.value = true
   try {
-    emit('update:view', await saveWatchSettings(watchDirs.value))
+    const excludes = excludesText.value
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+    emit('update:view', await saveWatchSettings(watchDirs.value, excludes))
     notify.toast.success(t('savedWatchingIsNowActive' /* i18n: 已保存，监视已生效 */))
   } catch (error) {
     notify.fromError(error, {
@@ -115,7 +138,7 @@ async function save(): Promise<void> {
 }
 
 .settings-watch__label {
-  font-size: 13px;
+  font-size: var(--sm-font-sm);
   color: var(--sm-color-text);
 }
 
@@ -127,7 +150,7 @@ async function save(): Promise<void> {
 }
 
 .settings-watch__empty {
-  font-size: 12px;
+  font-size: var(--sm-font-xs);
   color: var(--sm-color-text-muted);
 }
 </style>

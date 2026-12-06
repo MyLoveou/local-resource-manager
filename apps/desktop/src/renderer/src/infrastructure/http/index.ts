@@ -98,7 +98,15 @@ export type {
   ResourceBatchResult,
 } from './resources'
 export type { ImportCreate, ImportJob, ImportJobCreated, ImportSourceKind } from './imports'
-export { getSettings, patchScrapeSettings, backupLibrary, prepareRestore } from './settings'
+export {
+  getSettings,
+  patchScrapeSettings,
+  backupLibrary,
+  prepareRestore,
+  patchNetworkSettings,
+  exportSettings,
+  importSettings,
+} from './settings'
 export {
   getPrivacyState,
   setPrivacyPassword,

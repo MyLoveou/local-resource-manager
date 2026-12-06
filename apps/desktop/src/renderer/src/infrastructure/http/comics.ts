@@ -15,11 +15,19 @@ export interface ComicProgress {
   completed: boolean
 }
 
+export interface ComicBookmark {
+  id: number
+  page: number
+  note?: string | null
+  createdAt?: string | null
+}
+
 export interface ComicBook {
   resourceId: number
   title: string
   pages: ComicPage[]
   progress: ComicProgress
+  bookmarks: ComicBookmark[]
 }
 
 export async function getComic(resourceId: number): Promise<ComicBook> {
@@ -37,4 +45,20 @@ export async function putComicProgress(resourceId: number, page: number): Promis
 
 export async function resetComicProgress(resourceId: number): Promise<void> {
   await client.delete(`/library/resources/${resourceId}/comic/progress`)
+}
+
+export async function upsertComicBookmark(
+  resourceId: number,
+  page: number,
+  note?: string,
+): Promise<ComicBookmark> {
+  const { data } = await client.post<ComicBookmark>(
+    `/library/resources/${resourceId}/comic/bookmarks`,
+    { page, note },
+  )
+  return data
+}
+
+export async function deleteComicBookmark(resourceId: number, bookmarkId: number): Promise<void> {
+  await client.delete(`/library/resources/${resourceId}/comic/bookmarks/${bookmarkId}`)
 }

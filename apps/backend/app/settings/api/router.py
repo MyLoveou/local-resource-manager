@@ -11,9 +11,34 @@ from app.library.infrastructure.import_job_store import job_store as import_jobs
 
 from app.settings.application.errors import SettingsError
 from app.settings.application.relocate import release_relocation, run_reserved_relocation, relocation_status
-from app.settings.application.schemas import ConsumeSettingsPatch, ParseRulesPatch, RelocateRequest, RelocateResult, RelocateStatusOut, RestorePrepareRequest, RestorePrepareResult, ScrapeSettingsPatch, SystemSettingPatch, WatchSettingsPatch
+from app.settings.application.schemas import (
+    ConsumeSettingsPatch,
+    NetworkSettingsPatch,
+    ParseRulesPatch,
+    RelocateRequest,
+    RelocateResult,
+    RelocateStatusOut,
+    RestorePrepareRequest,
+    RestorePrepareResult,
+    ScrapeSettingsPatch,
+    SettingsExport,
+    SettingsImport,
+    SystemSettingPatch,
+    WatchSettingsPatch,
+)
 from app.settings.application.schemas import ReleaseRelocationRequest
-from app.settings.application.service import backup_database, backup_library, get_view, patch_consume, patch_parse, patch_scrape, patch_watch, pathc_system_settings
+from app.settings.application.service import (
+    backup_database,
+    backup_library,
+    get_view,
+    patch_consume,
+    patch_network,
+    patch_parse,
+    patch_scrape,
+    patch_watch,
+    pathc_system_settings,
+)
+from app.settings.application.transfer import export_settings, import_settings
 from app.settings.application.restore import prepare_restore
 from app.shared.config import settings
 from app.shared.db.db import get_session
@@ -119,6 +144,37 @@ async def post_release_relocation(body: ReleaseRelocationRequest):
         release_relocation(body.release_token)
     except SettingsError as exc:
         raise _err(exc) from exc
+
+@router.patch("/network")
+async def patch_network_settings(
+    body: NetworkSettingsPatch,
+    session: AsyncSession = Depends(get_session),
+):
+    try:
+        return await patch_network(session, body, settings.db_path, _VERSION)
+    except SettingsError as exc:
+        raise _err(exc) from exc
+
+
+@router.get("/export", response_model=SettingsExport)
+async def export_settings_file(session: AsyncSession = Depends(get_session)):
+    try:
+        return await export_settings(session, settings.db_path, _VERSION)
+    except SettingsError as exc:
+        raise _err(exc) from exc
+
+
+@router.post("/import", response_model=dict)
+async def import_settings_file(
+    body: SettingsImport,
+    session: AsyncSession = Depends(get_session),
+):
+    try:
+        view = await import_settings(session, body, settings.db_path, _VERSION)
+        return view.model_dump()
+    except SettingsError as exc:
+        raise _err(exc) from exc
+
 
 # 更新监视目录
 @router.patch("/watch")

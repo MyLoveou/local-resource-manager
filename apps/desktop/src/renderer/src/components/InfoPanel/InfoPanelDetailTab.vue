@@ -319,6 +319,7 @@
           @keydown.enter.exact.prevent="emit('add-note')"
         />
       </div>
+      <WorkDirectoryTree v-if="resource.id != null" :resource-id="resource.id" />
     </template>
   </section>
 </template>
@@ -332,6 +333,7 @@ import { useRouter } from 'vue-router'
 import { NButton, NCheckbox, NInput } from 'naive-ui'
 import SeasonPanel from '@/components/SeasonPanel/index.vue'
 import GameStats from '@/components/InfoPanel/GameStats.vue'
+import WorkDirectoryTree from '@/components/WorkDirectoryTree/index.vue'
 import { resolveCardImageUrl } from '@/infrastructure/http'
 import { revealablePath } from '@/infrastructure/shell/openLibraryFile'
 import { catalogInfoboxRows, formatBytes, shown } from '@/domain/infoPanelFormat'

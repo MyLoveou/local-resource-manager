@@ -819,6 +819,10 @@ class CollectionService:
         await self.get(collection_id)
         await self._collections.remove_item(collection_id, resource_id)
 
+    async def remove_items(self, collection_id: int, resource_ids: list[int]) -> int:
+        await self.get(collection_id)
+        return await self._collections.remove_items(collection_id, resource_ids)
+
     async def move_item(self, collection_id: int, resource_id: int, direction: str) -> None:
         await self.get(collection_id)
         await self._collections.move_item(collection_id, resource_id, direction)

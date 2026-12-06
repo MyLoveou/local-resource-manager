@@ -54,6 +54,9 @@
           <section v-show="activeTab === 'interface'" class="set-pane">
             <InterfaceSettingsPanel />
           </section>
+          <section v-show="activeTab === 'network'" class="set-pane">
+            <NetworkSettingsPanel :view="view" :busy="busy" @update:view="view = $event" />
+          </section>
           <section v-show="activeTab === 'system'" class="set-pane">
             <SystemPathsPanel :view="view" @update:view="view = $event" />
           </section>
@@ -180,10 +183,19 @@ import AssistantSettingsPanel from './AssistantSettingsPanel.vue'
 import ScrapeSettingsPanel from './ScrapeSettingsPanel.vue'
 import ConsumeSettingsPanel from './ConsumeSettingsPanel.vue'
 import WatchSettingsPanel from './WatchSettingsPanel.vue'
+import NetworkSettingsPanel from './NetworkSettingsPanel.vue'
 import InterfaceSettingsPanel from './InterfaceSettingsPanel.vue'
 
 type Tab =
-  'scrape' | 'assistant' | 'interface' | 'system' | 'consume' | 'watch' | 'parse' | 'update'
+  | 'scrape'
+  | 'assistant'
+  | 'interface'
+  | 'system'
+  | 'consume'
+  | 'watch'
+  | 'parse'
+  | 'network'
+  | 'update'
 type GroupId = 'library' | 'playback' | 'assistant' | 'app'
 
 const props = defineProps<{
@@ -326,6 +338,12 @@ const sections = computed<Section[]>(() => [
     keywords: 'system path backup restore data directory 系统 路径 备份 恢复 数据库',
   },
   {
+    id: 'network',
+    label: t('network' /* i18n: 网络 */),
+    desc: t('settingsNetworkDesc' /* i18n: 代理与刮削网络 */),
+    keywords: 'network proxy http socks 网络 代理 直连 例外',
+  },
+  {
     id: 'update',
     label: t('update' /* i18n: 更新 */),
     desc: t('settingsUpdateDesc' /* i18n: 版本检查与安装 */),
@@ -351,7 +369,7 @@ const groups = computed<{ id: GroupId; label: string; items: Section[] }[]>(() =
   {
     id: 'app',
     label: t('settingsGroupApp' /* i18n: 应用与系统 */),
-    items: sections.value.filter((item) => ['system', 'update'].includes(item.id)),
+    items: sections.value.filter((item) => ['system', 'network', 'update'].includes(item.id)),
   },
 ])
 const visibleGroups = computed(() => {
@@ -380,6 +398,7 @@ function isTab(value: string | null | undefined): value is Tab {
     value === 'consume' ||
     value === 'watch' ||
     value === 'parse' ||
+    value === 'network' ||
     value === 'update'
   )
 }
