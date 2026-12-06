@@ -152,6 +152,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/bookmarks/{bookmark_id}/icon': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Bookmark Icon
+     * @description Return the site icon through the local backend so CSP stays same-origin.
+     */
+    get: operations['bookmark_icon_library_bookmarks__bookmark_id__icon_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/bookmarks/import': {
     parameters: {
       query?: never
@@ -8173,6 +8193,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Bookmark']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  bookmark_icon_library_bookmarks__bookmark_id__icon_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        bookmark_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
         }
       }
       /** @description Validation Error */

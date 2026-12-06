@@ -6,6 +6,9 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from unittest.mock import patch
+
+from app.library.application import bookmark_icons
 from app.main import app
 from app.shared.config import settings
 from app.shared.db import db as db_module
@@ -70,6 +73,23 @@ class BookmarkImportTests(unittest.TestCase):
         self.assertEqual(response.json()["data"], {"removed": 1})
         remaining = self.client.get("/library/bookmarks").json()["data"]
         self.assertEqual([item["id"] for item in remaining], [item["id"] for item in listed[1:]])
+    def test_icon_endpoint_serves_cached_icon(self) -> None:
+        self.client.post(
+            "/library/bookmarks/import",
+            json=[{"title": "a", "url": "https://example.com/a", "folder": ""}],
+        )
+        target = self.client.get("/library/bookmarks").json()["data"][0]["id"]
+        with patch.object(bookmark_icons, "_fetch_remote", return_value=b"\x00\x00\x01\x00icon"):
+            response = self.client.get(f"/library/bookmarks/{target}/icon")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.headers["content-type"], "image/x-icon")
+        self.assertEqual(response.content, b"\x00\x00\x01\x00icon")
+        self.assertTrue(bookmark_icons.cache_path("example.com").is_file())
+
+    def test_icon_endpoint_returns_404_for_unknown_bookmark(self) -> None:
+        response = self.client.get("/library/bookmarks/999999/icon")
+        self.assertEqual(response.status_code, 404)
+
     def test_browser_sources_endpoint_returns_list(self) -> None:
         response = self.client.get('/library/bookmarks/browser-sources')
         self.assertEqual(response.status_code, 200, response.text)

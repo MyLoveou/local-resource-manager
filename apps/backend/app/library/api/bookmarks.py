@@ -1,8 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException
+import asyncio
+from urllib.parse import urlparse
+
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import Field, HttpUrl, field_validator
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.library.application import bookmark_icons
 from app.library.infrastructure import bookmarks as repo
 from app.shared.db.db import get_session
 from app.shared.models import StrictApiModel
@@ -62,6 +67,37 @@ async def list_items(session: AsyncSession = Depends(get_session)):
     return await repo.list_bookmarks(session)
 
 
+@router.get("/{bookmark_id}/icon")
+async def bookmark_icon(
+    bookmark_id: int, session: AsyncSession = Depends(get_session)
+) -> Response:
+    """Return the site icon through the local backend so CSP stays same-origin."""
+    result = await session.execute(
+        text("SELECT url, icon FROM bookmarks WHERE id = :id"), {"id": bookmark_id}
+    )
+    row = result.mappings().one_or_none()
+    if row is None:
+        raise HTTPException(404, detail="Bookmark not found")
+    if row["icon"]:
+        data = bytes(row["icon"])
+        media_type = bookmark_icons.media_type(data) or "image/x-icon"
+        return Response(
+            content=data,
+            media_type=media_type,
+            headers={"Cache-Control": "private, max-age=604800"},
+        )
+    host = urlparse(row["url"]).hostname or ""
+    icon = await asyncio.to_thread(bookmark_icons.load_icon, host)
+    if icon is None:
+        raise HTTPException(404, detail="Icon not found")
+    data, media_type = icon
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={"Cache-Control": "private, max-age=604800"},
+    )
+
+
 @router.post("/import", response_model=BookmarkImportResult)
 async def import_items(
     body: list[BookmarkInput], session: AsyncSession = Depends(get_session)
@@ -94,7 +130,12 @@ async def import_browser_source(
 
     raw = bookmark_sources.read_source(body.source_id)
     rows = [
-        {"title": (item.get("title") or item["url"])[:300], "url": item["url"], "folder": (item.get("folder") or "")[:100]}
+        {
+            "title": (item.get("title") or item["url"])[:300],
+            "url": item["url"],
+            "folder": (item.get("folder") or "")[:100],
+            "icon": item.get("icon"),
+        }
         for item in raw
         if str(item.get("url", "")).startswith(("http://", "https://"))
     ]

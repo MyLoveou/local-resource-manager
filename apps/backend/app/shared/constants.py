@@ -23,6 +23,8 @@ def is_auth_exempt(path: str) -> bool:
     """该路径是否免 token 校验（清单集中在本文，不在路由里写条件）。"""
     if path in AUTH_EXEMPT_PATHS:
         return True
+    if path.startswith("/library/bookmarks/") and path.endswith("/icon"):
+        return True
     if path.startswith(AUTH_EXEMPT_PREFIXES):
         return True
     return path.endswith(AUTH_EXEMPT_SUFFIXES)

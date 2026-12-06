@@ -97,7 +97,7 @@
           @update:checked="(checked) => toggle(item.id, checked)"
         />
         <strong class="bookmarks-row__title">
-          <BookmarkIcon :url="item.url" :title="item.title" />
+          <BookmarkIcon :id="item.id" :title="item.title" />
           {{ item.title }}
         </strong>
         <p class="workspace-excerpt">{{ item.url }}</p>

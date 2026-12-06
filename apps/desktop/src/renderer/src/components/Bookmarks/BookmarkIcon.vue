@@ -1,22 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-const props = defineProps<{ url: string; title: string }>()
+import { bookmarkIconUrl } from '@/hooks/useBookmarkIcon'
+
+const props = defineProps<{ id: number; title: string }>()
 const failed = ref(false)
-const host = computed(() => {
-  try {
-    return new URL(props.url).hostname.replace(/^www\./, '')
-  } catch {
-    return ''
-  }
-})
-const src = computed(() => (host.value ? `https://icons.duckduckgo.com/ip3/${host.value}.ico` : ''))
-const letter = computed(() => (host.value || props.title || '?').slice(0, 1).toUpperCase())
+const safeSrc = computed(() => bookmarkIconUrl(props.id))
+const letter = computed(() => (props.title || '?').slice(0, 1).toUpperCase())
 </script>
 
 <template>
   <span class="bookmark-icon">
-    <img v-if="src && !failed" :src="src" alt="" @error="failed = true" />
+    <img v-if="safeSrc && !failed" :src="safeSrc" alt="" @error="failed = true" />
     <span v-else>{{ letter }}</span>
   </span>
 </template>

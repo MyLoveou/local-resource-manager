@@ -40,13 +40,51 @@ def _walk(node: dict[str, Any], folder: str = '') -> Iterator[dict[str, Any]]:
         yield from _walk(child, child_folder)
 
 
-def _chrome_entries(path: Path) -> list[dict[str, Any]]:
+def _chrome_entries(path: Path, icons: dict[str, bytes] | None = None) -> list[dict[str, Any]]:
     data = json.loads(path.read_text(encoding='utf-8'))
     rows: list[dict[str, Any]] = []
     for root_name, root in (data.get('roots') or {}).items():
         if isinstance(root, dict):
-            rows.extend(_walk(root, ''))
+            for row in _walk(root, ''):
+                if icons:
+                    row['icon'] = icons.get(row['url'])
+                rows.append(row)
     return rows
+
+
+def _chromium_icons(profile_dir: Path) -> dict[str, bytes]:
+    """Read cached favicons from Chromium's Favicons DB, if it is readable."""
+    source = profile_dir / 'Favicons'
+    if not source.is_file():
+        return {}
+    icons: dict[str, bytes] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / 'Favicons'
+        try:
+            shutil.copy2(source, copy)
+        except OSError:
+            return {}
+        connection = sqlite3.connect(str(copy))
+        try:
+            try:
+                rows = connection.execute(
+                    'SELECT m.page_url, b.image_data FROM icon_mapping m '
+                    'JOIN favicon_bitmaps b ON b.icon_id = m.icon_id '
+                    'WHERE b.image_data IS NOT NULL ORDER BY b.width DESC'
+                )
+            except sqlite3.Error:
+                rows = connection.execute(
+                    'SELECT m.page_url, f.data FROM icon_mapping m '
+                    'JOIN favicons f ON f.id = m.icon_id WHERE f.data IS NOT NULL'
+                )
+            for page_url, data in rows:
+                if page_url and data:
+                    icons.setdefault(str(page_url), bytes(data))
+        except sqlite3.Error:
+            return {}
+        finally:
+            connection.close()
+    return icons
 
 
 def _chrome_sources() -> list[dict[str, Any]]:
@@ -150,6 +188,6 @@ def read_source(source_id: str) -> list[dict[str, Any]]:
             continue
         path = Path(source['path'])
         if source['kind'] == 'chromium':
-            return _chrome_entries(path)
+            return _chrome_entries(path, _chromium_icons(path.parent))
         return _firefox_entries(path)
     return []

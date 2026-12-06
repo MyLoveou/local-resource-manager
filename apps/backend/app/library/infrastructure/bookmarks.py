@@ -63,9 +63,21 @@ async def import_bookmarks(session: AsyncSession, rows: list[dict]) -> int:
     )
     fresh = [row for row in unique if row["url"] not in existing]
     if fresh:
+        for row in fresh:
+            row.setdefault("icon", None)
         await session.execute(
-            text("INSERT INTO bookmarks(title,url,folder) VALUES (:title,:url,:folder)"),
+            text("INSERT INTO bookmarks(title,url,folder,icon) VALUES (:title,:url,:folder,:icon)"),
             fresh,
+        )
+    backfill = [
+        {"url": row["url"], "icon": row["icon"]}
+        for row in unique
+        if row.get("icon") and row["url"] in existing
+    ]
+    if backfill:
+        await session.execute(
+            text("UPDATE bookmarks SET icon = :icon WHERE url = :url AND icon IS NULL"),
+            backfill,
         )
     await session.commit()
     return len(fresh)
