@@ -33,6 +33,7 @@ export default {
     'Turning a section off hides its sidebar entry, home cards, import options and direct links. Imported resources are not deleted.',
   restoreDefaultVisibility: 'Restore defaults (finished types only)',
   webBookmarks: 'Bookmarks',
+  allGroups: 'All',
   bookmarkSearch: 'Search title, URL or folder',
   bookmarkGroups: 'All folders',
   bookmarkAdd: 'Add bookmark',

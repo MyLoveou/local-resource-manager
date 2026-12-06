@@ -28,6 +28,7 @@ export default {
     '关闭某项后，它的侧栏入口、首页卡片、导入选项与直达链接都会隐藏；已导入的资源不会被删除。',
   restoreDefaultVisibility: '恢复默认（只显示已完成的类型）',
   webBookmarks: '书签管理',
+  allGroups: '全部',
   bookmarkSearch: '搜索标题、网址或分组',
   bookmarkGroups: '所有分组',
   bookmarkAdd: '添加书签',
