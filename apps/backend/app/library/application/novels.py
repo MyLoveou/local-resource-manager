@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import posixpath
 import re
+import shutil
 import zipfile
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
@@ -321,6 +322,68 @@ def _read_pdf(path: Path) -> NovelBook:
     return NovelBook(title=path.stem, author=None, format='pdf', chapters=chapters)
 
 
+def _strip_html_tags(fragment: str) -> str:
+    text, _ = _html_text(fragment.encode('utf-8', errors='replace'))
+    return text.replace('\n', ' ').strip()
+
+
+def _mobi_html_chapters(raw: bytes) -> list[NovelChapter]:
+    """MOBI7 抽出的是单个 HTML，按一级/二级标题或分页标记切章。"""
+    source = raw.decode('utf-8', errors='replace')
+    parts = re.split(r'(?i)(?=<(?:mbp:)?pagebreak\b|<h[12][\s>])', source)
+    chapters: list[NovelChapter] = []
+    for part in parts:
+        match = re.search(r'(?is)<h[12][^>]*>(.*?)</h[12]>', part)
+        title = _strip_html_tags(match.group(1)) if match else ''
+        body = re.sub(r'(?is)<h[12][^>]*>.*?</h[12]>', '', part, count=1)
+        content, _ = _html_text(body.encode('utf-8', errors='replace'))
+        if not content:
+            continue
+        chapters.append(NovelChapter(title=title or f'第 {len(chapters) + 1} 章', content=content))
+    return chapters
+
+
+def _read_mobi(path: Path) -> NovelBook:
+    """MOBI/AZW3 交给 mobi 解包；KF8 产出 EPUB，MOBI7 产出 HTML。"""
+    try:
+        import mobi
+    except ImportError as exc:  # pragma: no cover - 依赖缺失时给出可读错误
+        raise ValueError('MOBI/AZW3 解析依赖 mobi 未安装') from exc
+    tempdir = ''
+    try:
+        tempdir, extracted = mobi.extract(str(path))
+        extracted_path = Path(extracted)
+        suffix = extracted_path.suffix.lower()
+        book: NovelBook
+        if suffix == '.epub':
+            book = _read_epub(extracted_path)
+        elif suffix == '.html':
+            raw = extracted_path.read_bytes()
+            chapters = _mobi_html_chapters(raw)
+            if not chapters:
+                raise ValueError('MOBI 中没有可读取的正文')
+            _, title = _html_text(raw)
+            book = NovelBook(
+                title=title or path.stem,
+                author=None,
+                format='mobi',
+                chapters=chapters,
+            )
+        elif suffix == '.pdf':
+            book = _read_pdf(extracted_path)
+        else:
+            raise ValueError('无法识别 MOBI 解包结果')
+        book.format = 'azw3' if path.suffix.lower() == '.azw3' else 'mobi'
+        return book
+    except ValueError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 第三方解析异常统一为可读错误
+        raise ValueError('无法读取 MOBI/AZW3 文件') from exc
+    finally:
+        if tempdir:
+            shutil.rmtree(tempdir, ignore_errors=True)
+
+
 def parse_novel(path: Path) -> NovelBook:
     """按扩展名解析；不支持的格式抛 ValueError。"""
     suffix = path.suffix.lower()
@@ -330,5 +393,7 @@ def parse_novel(path: Path) -> NovelBook:
         return _read_txt(path)
     if suffix == '.pdf':
         return _read_pdf(path)
-    raise ValueError('暂不支持该小说格式，请使用 EPUB、TXT 或 PDF')
+    if suffix in {'.mobi', '.azw3'}:
+        return _read_mobi(path)
+    raise ValueError('暂不支持该小说格式，请使用 EPUB、MOBI、AZW3、TXT 或 PDF')
 
