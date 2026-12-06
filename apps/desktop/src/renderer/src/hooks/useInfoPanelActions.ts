@@ -19,10 +19,7 @@ import {
   parseAvResource,
   rebuildThumbnail,
 } from '@/infrastructure/http'
-import {
-  launchOrPrimaryPath,
-  revealablePath,
-} from '@/infrastructure/shell/openLibraryFile'
+import { launchOrPrimaryPath, revealablePath } from '@/infrastructure/shell/openLibraryFile'
 import { t } from '@/i18n'
 import {
   FILE_ROLE,
