@@ -1,126 +1,108 @@
 <template>
   <main class="workspace-page">
     <h1>{{ t('webBookmarks' /* i18n: 书签管理 */) }}</h1>
-    <div class="bookmarks-folders">
-      <n-button
-        size="small"
-        :type="folder === null ? 'primary' : 'default'"
-        @click="toggleFolder(null)"
-      >
-        {{ t('allGroups' /* i18n: 全部 */) }}
-      </n-button>
-      <n-button
-        v-for="item in folders"
-        :key="item.value"
-        size="small"
-        :type="folder === item.value ? 'primary' : 'default'"
-        @click="toggleFolder(item.value)"
-      >
-        {{ item.label }}
-      </n-button>
-    </div>
-    <n-space>
-      <n-input
-        v-model:value="query"
-        clearable
-        :placeholder="t('bookmarkSearch' /* i18n: 搜索标题、网址或分组 */)"
-      />
-      <n-select
-        v-model:value="folder"
-        style="min-width: 150px"
-        clearable
-        :options="folders"
-        :placeholder="t('bookmarkGroups' /* i18n: 所有分组 */)"
-      />
-      <n-button type="primary" @click="edit()">
-        {{ t('bookmarkAdd' /* i18n: 添加书签 */) }}
-      </n-button>
-      <n-button :loading="busy" @click="pickImport">
-        {{ t('bookmarkImport' /* i18n: 导入 */) }}
-      </n-button>
-      <n-button :loading="sourceBusy" @click="openBrowserImport">
-        {{ t('browserImport' /* i18n: 从浏览器导入 */) }}
-      </n-button>
-      <n-dropdown :options="exportOptions" trigger="click" @select="exportAs">
-        <n-button :disabled="!filtered.length">
-          {{ t('bookmarkExport' /* i18n: 导出 */) }}
+    <div class="bookmarks-layout">
+      <aside class="bookmarks-side">
+        <n-button
+          size="small"
+          :type="folder === null ? 'primary' : 'default'"
+          @click="folder = null"
+        >
+          {{ t('allGroups' /* i18n: 全部 */) }}
         </n-button>
-      </n-dropdown>
-      <n-checkbox
-        v-if="filtered.length"
-        :checked="allSelected"
-        :indeterminate="someSelected && !allSelected"
-        @update:checked="toggleAll"
-      >
-        {{ t('selectAll' /* i18n: 全选 */) }}
-      </n-checkbox>
-      <n-popconfirm @positive-click="removeSelected">
-        <template #trigger>
-          <n-button :disabled="!selected.length" type="error" ghost>
-            {{ t('deleteSelected' /* i18n: 删除选中 */) }} ({{ selected.length }})
-          </n-button>
-        </template>
-        {{
-          t('bookmarkBatchRemove' /* i18n: 删除选中的 {count} 个书签？ */, {
-            count: selected.length,
-          })
-        }}
-      </n-popconfirm>
-      <input
-        ref="fileInput"
-        type="file"
-        accept=".html,.htm,.json,text/html,application/json"
-        hidden
-        @change="onFileChange"
-      />
-    </n-space>
-    <div v-if="folders.length" class="bookmark-groups">
-      <n-tag :checked="folder === null" checkable size="small" @click="folder = null">
-        {{ t('all' /* i18n: 全部 */) }}
-      </n-tag>
-      <n-tag
-        v-for="item in folders"
-        :key="item.value"
-        :checked="folder === item.value"
-        checkable
-        size="small"
-        @click="folder = item.value"
-      >
-        {{ item.label }} · {{ item.count }}
-      </n-tag>
-    </div>
-    <n-list v-if="filtered.length" bordered>
-      <n-list-item v-for="item in filtered" :key="item.id">
-        <n-checkbox
-          class="bookmark-select"
-          :checked="selected.includes(item.id)"
-          @update:checked="(checked) => toggle(item.id, checked)"
+        <n-tree
+          v-if="folderTree.length"
+          block-line
+          selectable
+          default-expand-all
+          :data="folderTree"
+          :selected-keys="folder ? [folder] : []"
+          @update:selected-keys="onFolderSelect"
         />
-        <strong class="bookmarks-row__title">
-          <BookmarkIcon :id="item.id" :title="item.title" />
-          {{ item.title }}
-        </strong>
-        <p class="workspace-excerpt">{{ item.url }}</p>
-        <n-tag v-if="item.folder" size="small">{{ item.folder }}</n-tag>
-        <template #suffix>
-          <n-space>
-            <n-button size="small" @click="visit(item.url)">
-              {{ t('open' /* i18n: 打开 */) }}
+      </aside>
+      <div class="bookmarks-main">
+        <n-space>
+          <n-input
+            v-model:value="query"
+            clearable
+            :placeholder="t('bookmarkSearch' /* i18n: 搜索标题、网址或分组 */)"
+          />
+          <n-button type="primary" @click="edit()">
+            {{ t('bookmarkAdd' /* i18n: 添加书签 */) }}
+          </n-button>
+          <n-button :loading="busy" @click="pickImport">
+            {{ t('bookmarkImport' /* i18n: 导入 */) }}
+          </n-button>
+          <n-button :loading="sourceBusy" @click="openBrowserImport">
+            {{ t('browserImport' /* i18n: 从浏览器导入 */) }}
+          </n-button>
+          <n-dropdown :options="exportOptions" trigger="click" @select="exportAs">
+            <n-button :disabled="!filtered.length">
+              {{ t('bookmarkExport' /* i18n: 导出 */) }}
             </n-button>
-            <n-button size="small" @click="edit(item)">
-              {{ t('edit' /* i18n: 编辑 */) }}
-            </n-button>
-            <n-popconfirm @positive-click="run(() => remove(item.id))">
-              <template #trigger>
-                <n-button size="small">{{ t('delete' /* i18n: 删除 */) }}</n-button>
-              </template>
-              {{ t('bookmarkRemove' /* i18n: 删除此书签？ */) }}
-            </n-popconfirm>
-          </n-space>
-        </template>
-      </n-list-item>
-    </n-list>
-    <n-empty v-else-if="!busy" :description="t('bookmarkEmpty' /* i18n: 没有匹配的书签 */)" />
+          </n-dropdown>
+          <n-checkbox
+            v-if="filtered.length"
+            :checked="allSelected"
+            :indeterminate="someSelected && !allSelected"
+            @update:checked="toggleAll"
+          >
+            {{ t('selectAll' /* i18n: 全选 */) }}
+          </n-checkbox>
+          <n-popconfirm @positive-click="removeSelected">
+            <template #trigger>
+              <n-button :disabled="!selected.length" type="error" ghost>
+                {{ t('deleteSelected' /* i18n: 删除选中 */) }} ({{ selected.length }})
+              </n-button>
+            </template>
+            {{
+              t('bookmarkBatchRemove' /* i18n: 删除选中的 {count} 个书签？ */, {
+                count: selected.length,
+              })
+            }}
+          </n-popconfirm>
+          <input
+            ref="fileInput"
+            type="file"
+            accept=".html,.htm,.json,text/html,application/json"
+            hidden
+            @change="onFileChange"
+          />
+        </n-space>
+        <n-list v-if="filtered.length" bordered>
+          <n-list-item v-for="item in filtered" :key="item.id">
+            <n-checkbox
+              class="bookmark-select"
+              :checked="selected.includes(item.id)"
+              @update:checked="(checked) => toggle(item.id, checked)"
+            />
+            <strong class="bookmarks-row__title">
+              <BookmarkIcon :id="item.id" :title="item.title" />
+              {{ item.title }}
+            </strong>
+            <p class="workspace-excerpt">{{ item.url }}</p>
+            <n-tag v-if="item.folder" size="small">{{ item.folder }}</n-tag>
+            <template #suffix>
+              <n-space>
+                <n-button size="small" @click="visit(item.url)">
+                  {{ t('open' /* i18n: 打开 */) }}
+                </n-button>
+                <n-button size="small" @click="edit(item)">
+                  {{ t('edit' /* i18n: 编辑 */) }}
+                </n-button>
+                <n-popconfirm @positive-click="run(() => remove(item.id))">
+                  <template #trigger>
+                    <n-button size="small">{{ t('delete' /* i18n: 删除 */) }}</n-button>
+                  </template>
+                  {{ t('bookmarkRemove' /* i18n: 删除此书签？ */) }}
+                </n-popconfirm>
+              </n-space>
+            </template>
+          </n-list-item>
+        </n-list>
+        <n-empty v-else-if="!busy" :description="t('bookmarkEmpty' /* i18n: 没有匹配的书签 */)" />
+      </div>
+    </div>
     <n-modal
       v-model:show="show"
       preset="card"
@@ -195,7 +177,7 @@ import {
   NListItem,
   NSpace,
   NTag,
-  NSelect,
+  NTree,
   NEmpty,
   NPopconfirm,
   NModal,
@@ -210,7 +192,7 @@ const { t } = useI18n(),
 const {
   query,
   folder,
-  folders,
+  folderTree,
   filtered,
   refresh,
   save,
@@ -264,8 +246,8 @@ const exportOptions = [
   { label: t('bookmarkExportHtml' /* i18n: 导出 HTML（浏览器通用） */), key: 'html' },
   { label: t('bookmarkExportJson' /* i18n: 导出 JSON */), key: 'json' },
 ]
-function toggleFolder(value: string | null): void {
-  folder.value = folder.value === value ? null : value
+function onFolderSelect(keys: Array<string | number>): void {
+  folder.value = keys.length ? String(keys[0]) : null
 }
 function edit(item?: Bookmark) {
   id.value = item?.id ?? null
@@ -388,12 +370,24 @@ onMounted(() => run(refresh))
 </script>
 <style src="../../assets/workspace-page.css"></style>
 <style scoped lang="less">
-.bookmark-groups,
-.bookmarks-folders {
+.bookmarks-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.bookmarks-side {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+  flex-direction: column;
+  gap: 8px;
+  position: sticky;
+  top: 12px;
+}
+.bookmarks-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .bookmark-select {

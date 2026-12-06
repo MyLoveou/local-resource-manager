@@ -10,6 +10,13 @@ import {
   type Bookmark,
   type BookmarkInput,
 } from '@/infrastructure/http/bookmarks'
+export interface BookmarkFolderNode extends Record<string, unknown> {
+  key: string
+  label: string
+  count: number
+  children: BookmarkFolderNode[]
+}
+
 export function useBookmarks() {
   const rows = ref<Bookmark[]>([]),
     query = ref(''),
@@ -24,10 +31,32 @@ export function useBookmarks() {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([value, count]) => ({ label: value, value, count }))
   })
+  const folderTree = computed<BookmarkFolderNode[]>(() => {
+    const roots: BookmarkFolderNode[] = []
+    const byPath = new Map<string, BookmarkFolderNode>()
+    for (const row of rows.value) {
+      if (!row.folder) continue
+      const parts = row.folder.split('/').filter(Boolean)
+      let parent: BookmarkFolderNode[] = roots
+      let path = ''
+      for (const part of parts) {
+        path = path ? `${path}/${part}` : part
+        let node = byPath.get(path)
+        if (!node) {
+          node = { key: path, label: part, count: 0, children: [] }
+          byPath.set(path, node)
+          parent.push(node)
+        }
+        node.count += 1
+        parent = node.children
+      }
+    }
+    return roots
+  })
   const filtered = computed(() =>
     rows.value.filter(
       (x) =>
-        (!folder.value || x.folder === folder.value) &&
+        (!folder.value || x.folder === folder.value || x.folder.startsWith(`${folder.value}/`)) &&
         [x.title, x.url, x.folder]
           .join(' ')
           .toLowerCase()
@@ -68,6 +97,7 @@ export function useBookmarks() {
     query,
     folder,
     folders,
+    folderTree,
     filtered,
     refresh,
     save,
