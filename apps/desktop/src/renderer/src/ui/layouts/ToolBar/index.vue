@@ -418,18 +418,19 @@ async function onThemeSelect(key: string): Promise<void> {
 
 <style scoped lang="less">
 .tool-bar {
-  height: 40px;
+  height: 48px;
   background-color: var(--sm-color-bg-surface);
   color: var(--sm-color-text);
   border-bottom: 1px solid var(--sm-color-border);
   display: flex;
   align-items: center;
-  padding: 0 var(--sm-space-3);
+  padding: 0 var(--sm-space-4);
   gap: var(--sm-space-2);
 }
 .tool-bar__search {
-  width: 220px;
-  flex-shrink: 0;
+  flex: 0 1 320px;
+  width: 320px;
+  min-width: 180px;
 }
 
 .tool-bar__spacer {

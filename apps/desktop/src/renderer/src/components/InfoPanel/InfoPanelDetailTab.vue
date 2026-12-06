@@ -459,17 +459,22 @@ function onTakenAtInput(event: Event): void {
 
 <style scoped lang="less">
 .info-panel-section-title {
-  font-size: 12px;
+  margin-top: var(--sm-space-3);
+  margin-bottom: var(--sm-space-1);
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
   font-weight: 600;
-  color: var(--sm-color-text);
-  margin-top: var(--sm-space-2);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .info-panel-cover {
   display: block;
   width: 100%;
   max-width: 100%;
-  max-height: 180px;
+  max-height: 188px;
+  border: 1px solid var(--sm-color-border);
+  border-radius: var(--sm-radius-control);
   object-fit: contain;
 
   &--open {
@@ -478,25 +483,31 @@ function onTakenAtInput(event: Event): void {
 }
 
 .info-panel-title {
-  font-weight: 600;
   margin: 8px 0;
+  color: var(--sm-color-text);
+  font-size: var(--sm-font-md);
+  font-weight: 600;
+  line-height: var(--sm-line-tight);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .info-panel-synopsis {
-  font-size: 12px;
-  white-space: pre-wrap;
   margin-top: 8px;
   max-height: 160px;
   overflow: auto;
+  color: var(--sm-color-text);
+  font-size: var(--sm-font-sm);
+  line-height: var(--sm-line-base);
+  white-space: pre-wrap;
 }
 
 .info-panel-meta,
 .info-panel-label {
-  font-size: 12px;
+  margin-top: 6px;
   color: var(--sm-color-text-muted);
-  margin-top: 8px;
+  font-size: var(--sm-font-sm);
+  line-height: var(--sm-line-tight);
   overflow-wrap: anywhere;
   word-break: break-word;
 }

@@ -506,6 +506,7 @@ const gridItems = computed(() =>
 .resource-browser__grid {
   flex: 1;
   min-height: 0;
+  padding: var(--sm-space-3) var(--sm-space-5) var(--sm-space-5);
 }
 
 .resource-browser__state {

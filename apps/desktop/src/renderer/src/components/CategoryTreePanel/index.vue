@@ -148,12 +148,12 @@ watch(
 
 <style scoped lang="less">
 .category-panel {
-  width: 220px;
-  flex: 0 0 220px;
+  width: 200px;
+  flex: 0 0 200px;
   border-right: 1px solid var(--sm-color-border);
   background: var(--sm-color-bg-surface);
   overflow: auto;
-  padding: 8px;
+  padding: 10px;
 
   &--collapsed {
     width: 48px;

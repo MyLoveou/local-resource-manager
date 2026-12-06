@@ -1,14 +1,22 @@
 :root[data-theme='default'] {
-  --sm-color-bg-page: #f9fafb;
-  --sm-color-bg-surface: #ffffff;
-  --sm-color-bg-muted: #f3f4f6;
-  --sm-color-text: #1f2937;
-  --sm-color-text-muted: #6b7280;
-  --sm-color-border: #e5e7eb;
-  --sm-color-primary: #4f46e5;
-  --sm-color-accent: #2563eb;
-  --sm-color-danger: #d03050;
-  --sm-color-warning: #f0a020;
-  --sm-color-success: #18a058;
-  --sm-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --sm-color-bg-page: #f3f1eb;
+  --sm-color-bg-surface: #fbfaf6;
+  --sm-color-bg-raised: #ffffff;
+  --sm-color-bg-muted: #ece9e1;
+  --sm-color-text: #1d1c19;
+  --sm-color-text-muted: #6e6a61;
+  --sm-color-border: #ded9cd;
+  --sm-color-border-strong: #c9c2b2;
+  --sm-color-primary: #3155d8;
+  --sm-color-primary-hover: #2848c4;
+  --sm-color-primary-pressed: #213fa6;
+  --sm-color-primary-soft: #e7eafb;
+  --sm-color-accent: #a66a1e;
+  --sm-color-danger: #b23a2a;
+  --sm-color-warning: #a66a1e;
+  --sm-color-success: #2f6f5e;
+  --sm-color-focus-ring: rgba(49, 85, 216, 0.28);
+  --sm-shadow-card: 0 1px 0 rgba(29, 28, 25, 0.04);
+  --sm-shadow-popover: 0 10px 30px rgba(29, 28, 25, 0.14);
+  --sm-shadow-modal: 0 24px 64px rgba(29, 28, 25, 0.24);
 }

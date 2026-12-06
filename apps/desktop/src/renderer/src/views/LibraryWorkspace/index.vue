@@ -82,8 +82,9 @@ const {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 8px 12px;
+  padding: 6px 20px;
   border-bottom: 1px solid var(--sm-color-border);
+  background: var(--sm-color-bg-surface);
 }
 
 .library-workspace__bar :deep(.browse-controls) {

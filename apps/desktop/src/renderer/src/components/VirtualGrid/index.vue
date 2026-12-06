@@ -116,7 +116,7 @@ const columnWidth = computed(() => {
 function estimateCardHeight(colWidth: number): number {
   if (colWidth <= 0) return 220
   const coverH = colWidth * (4 / 3)
-  const titleBlock = 8 + 13 * 1.4 + 8
+  const titleBlock = 9 + 13 * 1.35 + 10
   const border = 2
   return Math.ceil(coverH + titleBlock + border)
 }

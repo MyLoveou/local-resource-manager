@@ -4,6 +4,18 @@
 
 需求沉淀维护的定稿需求。新能力用子目录 `features/<id>/需求.md`；文首含状态（草案 / 评审中 / 已定稿）。
 
+## ui-visual-refresh（**方向待确认** · 2026-12-06）
+
+> 界面视觉与组件样式刷新。保留三栏骨架和现有业务，重定浅/深两套语义令牌、Naive 组件 overrides 与资源卡片/信息栏状态语言。当前给出 3 个方向，推荐「编目台」。
+
+| 文档 | 内容 |
+|------|------|
+| [`ui-visual-refresh/需求.md`](ui-visual-refresh/需求.md) | 背景、范围、V1–V8 验收、开放问题 |
+| [`ui-visual-refresh/设计.md`](ui-visual-refresh/设计.md) | 3 方向卡、推荐 A、组件规范、迁移顺序 |
+| [`ui-visual-refresh/方向预览.html`](ui-visual-refresh/方向预览.html) | 同一三栏骨架的 A/B/C 切换对比稿 |
+| [`ui-visual-refresh/preview-a.png`](ui-visual-refresh/preview-a.png) | A 方向渲染图（推荐） |
+| [`ui-visual-refresh/handoff.md`](ui-visual-refresh/handoff.md) | 视觉待确认；下一步实施清单 |
+
 ## smart-import（**L1 已定稿 · S1 L3 已出** · 2026-10-25）
 
 > 导入时按资源类型产出「可解释 + 带置信度」的建议（改名 / 分类 / 是否值得 AI 分析），由用户选择采纳。不是自动跑 AI。
