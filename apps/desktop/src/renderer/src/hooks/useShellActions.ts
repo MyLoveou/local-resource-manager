@@ -26,7 +26,7 @@ export function useShellActions(deps: {
       const message = await action(target.resource)
       if (message && target.isCurrent()) deps.errorMessage.value = message
     } catch (error) {
-      if (target.isCurrent()) deps.errorMessage.value = t('failedToOpen')
+      if (target.isCurrent()) deps.errorMessage.value = t('failedToOpen' /* i18n: 打开失败 */)
       console.error(error)
     } finally {
       shellBusy.value = false
