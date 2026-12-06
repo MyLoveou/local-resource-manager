@@ -85,5 +85,28 @@ class AssistantToolsTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("不存在", missing["error"])
 
 
+    async def test_add_resource_tags_and_set_rating(self) -> None:
+        async with self.factory() as session:
+            tags = json.loads(
+                await execute_tool(
+                    session, "add_resource_tags", {"resource_id": 1, "tags": ["classic"]}
+                )
+            )
+            rating = json.loads(
+                await execute_tool(session, "set_resource_rating", {"resource_id": 1, "rating": 8.5})
+            )
+            detail = json.loads(await execute_tool(session, "resource_detail", {"resource_id": 1}))
+        self.assertEqual(tags["added"], ["classic"])
+        self.assertEqual(rating["rating"], 8.5)
+        self.assertIn("classic", detail["tags"])
+
+    async def test_add_resource_tags_rejects_missing_resource(self) -> None:
+        async with self.factory() as session:
+            payload = json.loads(
+                await execute_tool(session, "add_resource_tags", {"resource_id": 999, "tags": ["x"]})
+            )
+        self.assertIn("not found", payload["error"])
+
+
 if __name__ == "__main__":
     unittest.main()

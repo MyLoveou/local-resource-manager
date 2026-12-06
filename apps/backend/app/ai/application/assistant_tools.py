@@ -15,6 +15,8 @@ LIBRARY_STATS = "library_stats"
 RECENT_RESOURCES = "recent_resources"
 SEARCH_LIBRARY = "search_library"
 RESOURCE_DETAIL = "resource_detail"
+ADD_RESOURCE_TAGS = "add_resource_tags"
+SET_RESOURCE_RATING = "set_resource_rating"
 RECENT_DEFAULT_LIMIT = 5
 RECENT_MAX_LIMIT = 50
 SEARCH_DEFAULT_LIMIT = 10
@@ -81,6 +83,49 @@ TOOL_SCHEMAS: list[dict] = [
                     "resource_id": {"type": "integer", "description": "资源 id。"}
                 },
                 "required": ["resource_id"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": ADD_RESOURCE_TAGS,
+            "description": "Add tags to an active resource. Creates missing tags.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "resource_id": {"type": "integer", "description": "Resource id."},
+                    "tags": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "minItems": 1,
+                        "maxItems": 20,
+                        "description": "Tag names to add.",
+                    },
+                },
+                "required": ["resource_id", "tags"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": SET_RESOURCE_RATING,
+            "description": "Set the rating (0-10) of an active resource.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "resource_id": {"type": "integer", "description": "Resource id."},
+                    "rating": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "Rating from 0 to 10.",
+                    },
+                },
+                "required": ["resource_id", "rating"],
                 "additionalProperties": False,
             },
         },
@@ -198,6 +243,61 @@ async def resource_detail(session: AsyncSession, resource_id: int) -> dict:
     }
 
 
+async def add_resource_tags(session: AsyncSession, resource_id: int, tags: object) -> dict:
+    try:
+        rid = int(resource_id)
+    except (TypeError, ValueError):
+        return {"error": "resource_id must be an integer"}
+    if not isinstance(tags, list) or not tags:
+        return {"error": "tags must be a non-empty list"}
+    names = [str(item).strip() for item in tags if str(item).strip()]
+    if not names:
+        return {"error": "tags must be a non-empty list"}
+    exists = (
+        await session.execute(
+            text("SELECT 1 FROM resources WHERE id = :id AND status = 'active'"), {"id": rid}
+        )
+    ).first()
+    if exists is None:
+        return {"error": f"resource not found: {rid}"}
+    added: list[str] = []
+    for name in names[:20]:
+        await session.execute(text("INSERT OR IGNORE INTO tags (name) VALUES (:name)"), {"name": name})
+        row = (
+            await session.execute(text("SELECT id FROM tags WHERE name = :name"), {"name": name})
+        ).first()
+        if row is None:
+            continue
+        await session.execute(
+            text(
+                "INSERT OR IGNORE INTO resource_tags (resource_id, tag_id) "
+                "VALUES (:rid, :tid)"
+            ),
+            {"rid": rid, "tid": int(row[0])},
+        )
+        added.append(name)
+    await session.commit()
+    return {"resource_id": rid, "added": added}
+
+
+async def set_resource_rating(session: AsyncSession, resource_id: int, rating: object) -> dict:
+    try:
+        rid = int(resource_id)
+        value = float(rating)
+    except (TypeError, ValueError):
+        return {"error": "resource_id and rating must be numbers"}
+    if value < 0 or value > 10:
+        return {"error": "rating must be between 0 and 10"}
+    result = await session.execute(
+        text("UPDATE resources SET rating = :rating WHERE id = :id AND status = 'active'"),
+        {"rating": value, "id": rid},
+    )
+    await session.commit()
+    if result.rowcount == 0:
+        return {"error": f"resource not found: {rid}"}
+    return {"resource_id": rid, "rating": value}
+
+
 async def execute_tool(session: AsyncSession, name: str, arguments: object = None) -> str:
     """执行本地工具并返回 JSON 字符串；未知工具/参数错误都返回错误体。"""
     try:
@@ -220,6 +320,16 @@ async def execute_tool(session: AsyncSession, name: str, arguments: object = Non
             )
         elif name == RESOURCE_DETAIL:
             payload = await resource_detail(session, _as_arguments(arguments).get("resource_id", 0))
+        elif name == ADD_RESOURCE_TAGS:
+            args = _as_arguments(arguments)
+            payload = await add_resource_tags(
+                session, args.get("resource_id", 0), args.get("tags", [])
+            )
+        elif name == SET_RESOURCE_RATING:
+            args = _as_arguments(arguments)
+            payload = await set_resource_rating(
+                session, args.get("resource_id", 0), args.get("rating", 0)
+            )
         else:
             payload = {"error": f"未知工具: {name}"}
     except Exception as exc:  # noqa: BLE001 - 工具失败要作为结果回给模型
