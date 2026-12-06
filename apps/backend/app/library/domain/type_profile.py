@@ -25,7 +25,26 @@ ConsumeKind = Literal[
 PackageContents = Literal["launch_tree", "image_pages"]
 
 IMAGE_EXTENSIONS: frozenset[str] = frozenset(
-    {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".avif"}
+    {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp",
+        ".gif",
+        ".bmp",
+        ".heic",
+        ".avif",
+        ".nef",
+        ".cr2",
+        ".cr3",
+        ".arw",
+        ".dng",
+        ".raf",
+        ".orf",
+        ".rw2",
+        ".pef",
+        ".srw",
+    }
 )
 VIDEO_EXTENSIONS: frozenset[str] = frozenset(
     {".mp4", ".mkv", ".avi", ".mov", ".webm", ".flv", ".ts", ".m4v"}
@@ -38,7 +57,7 @@ NOVEL_EXTENSIONS: frozenset[str] = frozenset(
 )
 GAME_LAUNCH_EXTENSIONS: frozenset[str] = frozenset({".exe", ".bat", ".cmd", ".lnk"})
 MODEL_EXTENSIONS: frozenset[str] = frozenset({".gltf", ".glb", ".obj", ".fbx", ".stl"})
-MODEL_PREVIEW_EXTENSIONS: frozenset[str] = frozenset({".gltf", ".glb"})
+MODEL_PREVIEW_EXTENSIONS: frozenset[str] = frozenset({".gltf", ".glb", ".obj", ".fbx", ".stl"})
 COMIC_ARCHIVE_EXTENSIONS: frozenset[str] = frozenset({".cbz", ".cbr"})
 COMIC_EXTENSIONS: frozenset[str] = IMAGE_EXTENSIONS | COMIC_ARCHIVE_EXTENSIONS
 
