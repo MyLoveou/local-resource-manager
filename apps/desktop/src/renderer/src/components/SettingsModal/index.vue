@@ -369,7 +369,9 @@ const groups = computed<{ id: GroupId; label: string; items: Section[] }[]>(() =
   {
     id: 'app',
     label: t('settingsGroupApp' /* i18n: 应用与系统 */),
-    items: sections.value.filter((item) => ['system', 'network', 'update'].includes(item.id)),
+    items: sections.value.filter((item) =>
+      ['interface', 'system', 'network', 'update'].includes(item.id),
+    ),
   },
 ])
 const visibleGroups = computed(() => {
