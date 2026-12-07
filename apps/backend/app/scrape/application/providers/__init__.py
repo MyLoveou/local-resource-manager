@@ -9,6 +9,7 @@ from app.scrape.application.providers.bangumi import BangumiProvider
 from app.scrape.application.providers.base import MetadataProvider
 from app.scrape.application.providers.bilibili import BilibiliProvider
 from app.scrape.application.providers.books import GoogleBooksProvider, OpenLibraryProvider
+from app.scrape.application.providers.manifest import ProviderManifest
 from app.scrape.application.providers.mikan import MikanProvider
 from app.scrape.application.providers.tmdb import TmdbProvider
 
@@ -20,6 +21,66 @@ _PROVIDERS: dict[str, type[MetadataProvider]] = {
     "googlebooks": GoogleBooksProvider,
     "openlibrary": OpenLibraryProvider,
     "avcode": AvCodeProvider,
+}
+
+_MANIFESTS: dict[str, ProviderManifest] = {
+    "tmdb": ProviderManifest(
+        id="tmdb",
+        name="TMDB",
+        version="1",
+        api_version=1,
+        resource_types=(ResourceType.VIDEO, ResourceType.MOVIE),
+        config_keys=("apiKey",),
+        description="电影与剧集元数据",
+    ),
+    "bangumi": ProviderManifest(
+        id="bangumi",
+        name="Bangumi",
+        version="1",
+        api_version=1,
+        resource_types=(ResourceType.ANIME, ResourceType.COMIC, ResourceType.GAME),
+        description="动画、漫画与游戏的通用元数据",
+    ),
+    "mikan": ProviderManifest(
+        id="mikan",
+        name="Mikan",
+        version="1",
+        api_version=1,
+        resource_types=(ResourceType.ANIME,),
+        description="动画资源与字幕组",
+    ),
+    "bilibili": ProviderManifest(
+        id="bilibili",
+        name="哔哩哔哩",
+        version="1",
+        api_version=1,
+        resource_types=(ResourceType.VIDEO, ResourceType.MOVIE),
+        description="视频与影视条目",
+    ),
+    "googlebooks": ProviderManifest(
+        id="googlebooks",
+        name="Google Books",
+        version="1",
+        api_version=1,
+        resource_types=(ResourceType.NOVEL,),
+        description="图书元数据",
+    ),
+    "openlibrary": ProviderManifest(
+        id="openlibrary",
+        name="Open Library",
+        version="1",
+        api_version=1,
+        resource_types=(ResourceType.NOVEL,),
+        description="开放图书元数据",
+    ),
+    "avcode": ProviderManifest(
+        id="avcode",
+        name="AV 番号",
+        version="1",
+        api_version=1,
+        resource_types=(ResourceType.AV,),
+        description="本地番号识别与片商/发行日兜底",
+    ),
 }
 
 DEFAULT_ENABLED = {key: True for key in _PROVIDERS}
@@ -41,6 +102,17 @@ def enabled_providers() -> dict[str, bool]:
 
 def provider_enabled(key: str) -> bool:
     return _ENABLED.get(key, True)
+
+
+def provider_manifests() -> tuple[ProviderManifest, ...]:
+    return tuple(_MANIFESTS[key] for key in _PROVIDERS)
+
+
+def manifest_for(key: str) -> ProviderManifest:
+    manifest = _MANIFESTS.get(key)
+    if manifest is None:
+        raise RuntimeError("未知元数据来源")
+    return manifest
 
 
 @dataclass(frozen=True)

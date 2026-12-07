@@ -17,11 +17,31 @@ from app.library.infrastructure.privacy_gate import is_unlocked
 PHOTO_VIEW_TYPE_VALUES = tuple(type_.value for type_ in PHOTO_VIEW_TYPES)
 
 
+_CATEGORY_PRIVACY_SQL = text("""
+    NOT EXISTS (
+      WITH RECURSIVE category_ancestors(id, parent_id, private) AS (
+        SELECT c.id, c.parent_id, c.private
+        FROM resource_categories rc
+        JOIN categories c ON c.id = rc.category_id
+        WHERE rc.resource_id = resources.id
+        UNION ALL
+        SELECT p.id, p.parent_id, p.private
+        FROM categories p
+        JOIN category_ancestors a ON p.id = a.parent_id
+      )
+      SELECT 1 FROM category_ancestors WHERE private = 1
+    )
+""")
+
+
 def apply_privacy(stmt):
-    """锁定态排除隐私资源；解锁态原样返回，让隐藏内容回到原库。"""
+    """锁定态排除隐私资源；解锁态原样返回，让隐藏内容回到原库。
+
+    资源自身 private 或所属分类（含祖先分类）private 时均视为隐私。
+    """
     if is_unlocked():
         return stmt
-    return stmt.where(ResourceRow.private == 0)
+    return stmt.where(ResourceRow.private == 0, _CATEGORY_PRIVACY_SQL)
 
 # FTS5 external-content index over resources (migration 0050). The trigram
 # tokenizer indexes 3-char sliding windows, so only queries with >=3 chars can

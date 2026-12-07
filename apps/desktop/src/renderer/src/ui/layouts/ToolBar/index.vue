@@ -27,6 +27,14 @@
     </n-dropdown>
     <RestartBackendButton />
     <div class="tool-bar__spacer" />
+    <n-button
+      text
+      class="tool-bar__privacy"
+      :class="{ 'tool-bar__privacy--open': privacyUnlocked }"
+      @click="router.push('/vault')"
+    >
+      {{ privacyLabel }}
+    </n-button>
     <BatchBar
       v-if="showCluster"
       :organize-options="batchOrganizeOptions"
@@ -76,6 +84,7 @@ import { useAIStore } from '@/application/stores/ai'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore } from '@/application/stores/library'
+import { usePrivacyStatus } from '@/hooks/usePrivacyStatus'
 import { getResource } from '@/infrastructure/http'
 import { canScrapeResourceType, type ResourceType } from '@/domain'
 const wizardRef = ref<{
@@ -87,6 +96,7 @@ const ai = useAIStore()
 const shellBatch = useShellBatchStore()
 const selection = useSelectionStore()
 const library = useLibraryStore()
+const { unlocked: privacyUnlocked } = usePrivacyStatus()
 const browse = useBrowseQueryStore()
 const scrapeOpen = ref(false)
 const scrapeIds = ref<number[]>([])
@@ -101,6 +111,11 @@ let globalTimer: ReturnType<typeof setTimeout> | undefined
 const { showCluster, selectedCount, context } = storeToRefs(shellBatch)
 const { enter } = shellBatch
 const isTrash = computed(() => context.value === 'trash')
+const privacyLabel = computed(() =>
+  privacyUnlocked.value
+    ? `${t('privateVault' /* i18n: 隐私库 */)} · ${t('unlocked' /* i18n: 已解锁 */)}`
+    : t('privateVault' /* i18n: 隐私库 */),
+)
 const aiStatusLabel = computed(() => {
   if (ai.jobActive) return t('aiProcessing' /* i18n: AI 处理中 */)
   if (!ai.modelInstalled) return t('aiDisabled' /* i18n: AI 未启用 */)
@@ -438,10 +453,15 @@ async function onThemeSelect(key: string): Promise<void> {
   min-width: 0;
 }
 
-.tool-bar__ai-status {
+.tool-bar__ai-status,
+.tool-bar__privacy {
   flex-shrink: 0;
   color: var(--sm-color-text-muted);
   font-size: 11px;
+}
+
+.tool-bar__privacy--open {
+  color: var(--sm-color-primary);
 }
 
 .tool-bar__batch {

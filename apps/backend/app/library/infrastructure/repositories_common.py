@@ -94,6 +94,7 @@ def _category_to_domain(row: CategoryRow) -> Category:
         parent_id=row.parent_id,
         sort=row.sort,
         is_system=bool(row.is_system),
+        private=bool(row.private),
     )
 
 

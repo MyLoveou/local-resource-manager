@@ -63,13 +63,6 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
           icon: 'account-star',
         },
         {
-          key: '/vault',
-          label: context.privacyUnlocked
-            ? `${t('privateVault' /* i18n: 隐私库 */)} · ${t('unlocked' /* i18n: 已解锁 */)}`
-            : t('privateVault' /* i18n: 隐私库 */),
-          icon: context.privacyUnlocked ? 'lock-open-variant' : 'lock-outline',
-        },
-        {
           key: '/bookmarks',
           label: t('webBookmarks' /* i18n: 书签管理 */),
           icon: 'bookmark-outline',

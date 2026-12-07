@@ -38,7 +38,7 @@ export const useCategoryTreeStore = defineStore('categoryTree', () => {
 
   async function create(
     type: ResourceType,
-    body: { parentId?: number | null; name: string; sort?: number },
+    body: { parentId?: number | null; name: string; sort?: number; private?: boolean },
   ): Promise<CategoryNode[]> {
     const tree = await createCategory({ type, ...body })
     setTree(type, tree)
@@ -48,7 +48,7 @@ export const useCategoryTreeStore = defineStore('categoryTree', () => {
   async function update(
     id: number,
     type: ResourceType,
-    body: { name?: string; parentId?: number | null; sort?: number },
+    body: { name?: string; parentId?: number | null; sort?: number; private?: boolean },
   ): Promise<CategoryNode[]> {
     const tree = await patchCategory(id, type, body)
     setTree(type, tree)

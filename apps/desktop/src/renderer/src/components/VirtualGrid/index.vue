@@ -186,6 +186,10 @@ watch([virtualItems, items, layoutWidth], maybeEmitNearEnd, { flush: 'post' })
   width: 100%;
 }
 
+.virtual-grid__cell {
+  overflow: hidden;
+}
+
 .virtual-grid__footer {
   padding: 12px 8px 20px;
   text-align: center;

@@ -9,6 +9,7 @@ import { notify } from '@/application/notify'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useCategoryTreeStore } from '@/application/stores/categoryTree'
 import { useLibraryStore } from '@/application/stores/library'
+import { usePrivacyStore } from '@/application/stores/privacy'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useSectionVisibilityStore } from '@/application/stores/sectionVisibility'
 import { profileFor } from '@/domain'
@@ -23,6 +24,7 @@ export function useLibraryWorkspace() {
   const browse = useBrowseQueryStore()
   const categoryStore = useCategoryTreeStore()
   const library = useLibraryStore()
+  const privacy = usePrivacyStore()
   const selection = useSelectionStore()
   const sectionVisibility = useSectionVisibilityStore()
   const manageOpen = ref(false)
@@ -124,6 +126,14 @@ export function useLibraryWorkspace() {
     () => library.categoryRevision(type.value),
     () => {
       if (route.name === 'Library') void categoryStore.load(type.value, true)
+    },
+  )
+  watch(
+    () => privacy.unlocked,
+    async () => {
+      categoryStore.invalidate()
+      library.invalidate({ resources: true, categories: true, home: true })
+      if (route.name === 'Library') await loadTree()
     },
   )
   watch(session, syncQuery, {

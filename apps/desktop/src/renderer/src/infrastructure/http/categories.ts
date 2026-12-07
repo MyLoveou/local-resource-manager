@@ -17,6 +17,7 @@ export async function createCategory(body: {
   parentId?: number | null
   name: string
   sort?: number
+  private?: boolean
 }): Promise<CategoryNode[]> {
   const { data } = await client.post<{ items: CategoryNode[] }>('/library/categories', body)
   return data.items
@@ -25,7 +26,7 @@ export async function createCategory(body: {
 export async function patchCategory(
   id: number,
   type: ResourceType,
-  body: { name?: string; parentId?: number | null; sort?: number },
+  body: { name?: string; parentId?: number | null; sort?: number; private?: boolean },
 ): Promise<CategoryNode[]> {
   const { data } = await client.patch<{ items: CategoryNode[] }>(`/library/categories/${id}`, body)
   return data.items

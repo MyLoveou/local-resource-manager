@@ -32,7 +32,7 @@
   - AV 刮削、SearXNG、Pixiv 登录、适配器配置表、远程索引。
   - 番剧/AV 第二刀（规范重命名、增删集、字幕组、女优、集封面双列表）。
   - rqbit / yt-dlp。小说/漫画内置阅读器已实现（小说支持全书搜索、样式、翻页、编辑/替换持久化、PDF、纯阅读独立窗口）。
-  - **书签与隐私库已实现**（`privacy-bookmarks-desktop` + `feat/privacy-vault`）：书签支持添加/编辑/删除、分组筛选；支持浏览器 Netscape HTML/JSON 导入导出，以及直接从 Chrome/Edge/Brave `Bookmarks` JSON、Firefox `places.sqlite` 选择配置导入；隐私库改为「隐藏已导入资源」：资源加 `private` 标志（迁移 0064），密码只存 scrypt 派生值，锁定态下列表/统计/作者/人物/AI 检索/合集成员统一过滤，解锁后回原库查看，批量栏可隐藏/取消隐藏。
+  - **书签与隐私库已实现**（`privacy-bookmarks-desktop` + `feat/privacy-vault`）：书签支持添加/编辑/删除、分组筛选；支持浏览器 Netscape HTML/JSON 导入导出，以及直接从 Chrome/Edge/Brave `Bookmarks` JSON、Firefox `places.sqlite` 选择配置导入；隐私库改为「隐藏已导入资源」：资源加 `private` 标志（迁移 0064），分类加 `private`（迁移 0077，整棵子树隐藏），密码只存 scrypt 派生值，锁定态下列表/统计/作者/人物/AI 检索/合集成员统一过滤，解锁后回原库查看，批量栏可隐藏/取消隐藏；锁定态不显示隐私动作与菜单入口。
   - 设计系统、提示词、Skill、导出、加密。
   - 常驻文件监视源目录**已实现**（`watch-source-dirs`，2026-10-07）：按类型配置监视目录、事件按类型派发、启动/设置后补扫、自动导入（sha256 去重、攒批并发、**anime/av 目录级增量挂集**）、前端轮询软刷新；待 Electron 手验。
   - **批量打标 + 合集导出已实现**（`batch-tag-export`，2026-10-07）：批量端点扩展 `add_tags`（只加不删、幂等、多标签）；顶栏批量条「打标」输入框；合集成员页「导出」按钮，按成员顺序复制主文件到所选目录，命名 `{序号3位}_{安全标题}{后缀}`，缺失文件跳过计数；命名规则为纯函数算法切片；后端 14 个新单测，待 Electron 手验。漫展返图工作流：**按 coser 建分类**（分类词表既有能力，零开发）。

@@ -48,6 +48,7 @@ defineEmits<{
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: 100%;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--sm-color-border);
@@ -80,11 +81,15 @@ defineEmits<{
   .cover {
     position: relative;
     display: block;
+    flex: 0 0 auto;
     aspect-ratio: 3 / 4;
+    overflow: hidden;
     background: var(--sm-color-bg-muted);
   }
 
   .cover-img {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;

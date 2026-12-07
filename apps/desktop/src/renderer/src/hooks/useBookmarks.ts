@@ -21,7 +21,8 @@ export interface BookmarkFolderNode extends Record<string, unknown> {
   key: string
   label: string
   count: number
-  children: BookmarkFolderNode[]
+  isLeaf?: boolean
+  children?: BookmarkFolderNode[]
 }
 
 export function useBookmarks() {
@@ -60,11 +61,33 @@ export function useBookmarks() {
           parent.push(node)
         }
         if (index === parts.length - 1) node.count = item.count
-        parent = node.children
+        parent = node.children ?? []
       }
     }
+    markLeaves(roots)
+    rollupCounts(roots)
     return roots
   })
+  function markLeaves(nodes: BookmarkFolderNode[]): void {
+    for (const node of nodes) {
+      if (node.children?.length) {
+        node.isLeaf = false
+        markLeaves(node.children)
+      } else {
+        delete node.children
+        node.isLeaf = true
+      }
+    }
+  }
+  function rollupCounts(nodes: BookmarkFolderNode[]): number {
+    let total = 0
+    for (const node of nodes) {
+      const children = node.children ? rollupCounts(node.children) : 0
+      node.count += children
+      total += node.count
+    }
+    return total
+  }
   const filtered = computed(() =>
     rows.value.filter(
       (x) =>

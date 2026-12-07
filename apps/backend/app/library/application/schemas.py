@@ -277,6 +277,7 @@ class CategoryNode(ApiModel):
     name: str
     sort: int = 0
     is_system: bool = False
+    private: bool = False
     count: int = 0
     children: list["CategoryNode"] = Field(default_factory=list)
 
@@ -292,12 +293,14 @@ class CategoryCreate(StrictApiModel):
     parent_id: int | None = None
     name: str
     sort: int = 0
+    private: bool = False
 
 
 class CategoryPatch(StrictApiModel):
     name: str | None = None
     parent_id: int | None = None
     sort: int | None = None
+    private: bool | None = None
 
 
 class TimelineNoteUpsert(StrictApiModel):

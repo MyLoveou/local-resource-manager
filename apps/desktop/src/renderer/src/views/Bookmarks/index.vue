@@ -2,87 +2,27 @@
   <main class="workspace-page">
     <h1>{{ t('webBookmarks' /* i18n: 书签管理 */) }}</h1>
     <div class="bookmarks-layout">
-      <aside class="bookmarks-side">
-        <n-button
-          size="small"
-          :type="folder === null ? 'primary' : 'default'"
-          @click="folder = null"
-        >
-          {{ t('allGroups' /* i18n: 全部 */) }}
-        </n-button>
-        <n-button size="tiny" dashed @click="openCreateGroup">
-          {{ t('newGroup' /* i18n: 新建分组 */) }}
-        </n-button>
-        <n-space v-if="folder" vertical size="small">
-          <n-button size="tiny" @click="startRenameGroup">
-            {{ t('renameGroup' /* i18n: 重命名分组 */) }}
-          </n-button>
-          <n-button size="tiny" @click="openMoveGroup">
-            {{ t('moveGroup' /* i18n: 移动分组 */) }}
-          </n-button>
-          <n-popconfirm @positive-click="deleteGroup">
-            <template #trigger>
-              <n-button size="tiny" type="error" ghost>
-                {{ t('deleteGroup' /* i18n: 删除分组 */) }}
-              </n-button>
-            </template>
-            {{ t('deleteGroupHint' /* i18n: 只删除分组，组内书签会移到未分组 */) }}
-          </n-popconfirm>
-        </n-space>
-        <n-tree
-          v-if="folderTree.length"
-          block-line
-          selectable
-          default-expand-all
-          :data="folderTree"
-          :selected-keys="folder ? [folder] : []"
-          :render-label="renderTreeLabel"
-          @update:selected-keys="onFolderSelect"
-        />
-      </aside>
+      <BookmarksSidebar
+        :folder-tree="folderTree"
+        :folder="folder"
+        :expanded-keys="expandedKeys"
+        @select="folder = $event"
+        @create="openCreateGroup"
+        @rename="startRenameGroup"
+        @move="openMoveGroup"
+        @delete="deleteGroup"
+        @update:expanded-keys="onExpandedKeys"
+      />
       <div class="bookmarks-main">
-        <n-space>
+        <div class="bookmarks-toolbar">
           <n-input
             v-model:value="query"
+            class="bookmarks-toolbar__search"
             clearable
             :placeholder="t('bookmarkSearch' /* i18n: 搜索标题、网址或分组 */)"
           />
           <n-button type="primary" @click="edit()">
             {{ t('bookmarkAdd' /* i18n: 添加书签 */) }}
-          </n-button>
-          <n-button :loading="busy" @click="pickImport">
-            {{ t('bookmarkImport' /* i18n: 导入 */) }}
-          </n-button>
-          <n-button @click="openBrowserImport">
-            {{ t('browserImport' /* i18n: 从浏览器导入 */) }}
-          </n-button>
-          <n-dropdown :options="exportOptions" trigger="click" @select="exportAs">
-            <n-button :disabled="!filtered.length">
-              {{ t('bookmarkExport' /* i18n: 导出 */) }}
-            </n-button>
-          </n-dropdown>
-          <n-checkbox
-            v-if="filtered.length"
-            :checked="allSelected"
-            :indeterminate="someSelected && !allSelected"
-            @update:checked="toggleAll"
-          >
-            {{ t('selectAll' /* i18n: 全选 */) }}
-          </n-checkbox>
-          <n-popconfirm @positive-click="removeSelected">
-            <template #trigger>
-              <n-button :disabled="!selected.length" type="error" ghost>
-                {{ t('deleteSelected' /* i18n: 删除选中 */) }} ({{ selected.length }})
-              </n-button>
-            </template>
-            {{
-              t('bookmarkBatchRemove' /* i18n: 删除选中的 {count} 个书签？ */, {
-                count: selected.length,
-              })
-            }}
-          </n-popconfirm>
-          <n-button :disabled="!selected.length" @click="openMoveSelected">
-            {{ t('moveToGroup' /* i18n: 移动到分组 */) }} ({{ selected.length }})
           </n-button>
           <n-button-group size="small">
             <n-button
@@ -95,6 +35,9 @@
               {{ t('viewList' /* i18n: 列表 */) }}
             </n-button>
           </n-button-group>
+          <n-dropdown :options="moreOptions" trigger="click" @select="onMoreSelect">
+            <n-button>{{ t('more' /* i18n: 更多 */) }}</n-button>
+          </n-dropdown>
           <input
             ref="fileInput"
             type="file"
@@ -102,7 +45,14 @@
             hidden
             @change="onFileChange"
           />
-        </n-space>
+        </div>
+        <BookmarksSelection
+          v-if="selected.length"
+          :count="selected.length"
+          @move="openMoveSelected"
+          @remove="removeSelected"
+          @clear="selected = []"
+        />
         <BookmarkGrid
           v-if="filtered.length && viewMode === 'cards'"
           :items="filtered"
@@ -213,7 +163,7 @@
   </main>
 </template>
 <script setup lang="ts">
-import { computed, h, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   NButton,
@@ -224,9 +174,7 @@ import {
   NListItem,
   NSpace,
   NTag,
-  NTree,
   NEmpty,
-  NPopconfirm,
   NModal,
   NDropdown,
   useMessage,
@@ -237,6 +185,8 @@ import BookmarkIcon from '@/components/Bookmarks/BookmarkIcon.vue'
 import BookmarkGrid from '@/components/Bookmarks/BookmarkGrid.vue'
 import BookmarkMoveDialogs from '@/components/Bookmarks/BookmarkMoveDialogs.vue'
 import BookmarkBrowserImport from '@/components/Bookmarks/BookmarkBrowserImport.vue'
+import BookmarksSidebar from './BookmarksSidebar.vue'
+import BookmarksSelection from './BookmarksSelection.vue'
 const { t } = useI18n(),
   message = useMessage()
 const {
@@ -264,26 +214,50 @@ const show = ref(false),
   group = ref(''),
   fileInput = ref<HTMLInputElement | null>(null)
 const selected = ref<number[]>([])
+const expandedKeys = ref<string[]>(readExpandedKeys())
 const viewMode = ref<'cards' | 'list'>(
   localStorage.getItem('bookmarks:view') === 'list' ? 'list' : 'cards',
 )
+function readExpandedKeys(): string[] {
+  try {
+    const raw = localStorage.getItem('bookmarks:expanded')
+    const parsed: unknown = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed)
+      ? parsed.filter((key): key is string => typeof key === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+function onExpandedKeys(keys: Array<string | number>): void {
+  expandedKeys.value = keys.map(String)
+  localStorage.setItem('bookmarks:expanded', JSON.stringify(expandedKeys.value))
+}
+function ensureFolderVisible(path: string): void {
+  const parts = path.split('/').filter(Boolean)
+  const ancestors: string[] = []
+  let current = ''
+  for (const part of parts.slice(0, -1)) {
+    current = current ? `${current}/${part}` : part
+    ancestors.push(current)
+  }
+  const next = new Set([...expandedKeys.value, ...ancestors])
+  if (next.size !== expandedKeys.value.length) {
+    expandedKeys.value = [...next]
+    localStorage.setItem('bookmarks:expanded', JSON.stringify(expandedKeys.value))
+  }
+}
+watch(folder, (path) => {
+  if (path) ensureFolderVisible(path)
+})
 function setView(mode: 'cards' | 'list'): void {
   viewMode.value = mode
   localStorage.setItem('bookmarks:view', mode)
-}
-function renderTreeLabel({ option }: { option: { label?: unknown } }): ReturnType<typeof h> {
-  const label = String(option.label ?? '')
-  const icon = label === t('allGroups' /* i18n: 全部 */) ? '📚' : '📁'
-  return h('span', { class: 'bookmarks-tree-label' }, [
-    h('span', { class: 'bookmarks-tree-icon', 'aria-hidden': 'true' }, icon),
-    h('span', { class: 'bookmarks-tree-text' }, label),
-  ])
 }
 const allSelected = computed(
   () =>
     filtered.value.length > 0 && filtered.value.every((item) => selected.value.includes(item.id)),
 )
-const someSelected = computed(() => selected.value.length > 0)
 function toggleAll(checked: boolean) {
   selected.value = checked ? filtered.value.map((item) => item.id) : []
 }
@@ -402,8 +376,28 @@ const exportOptions = [
   { label: t('bookmarkExportHtml' /* i18n: 导出 HTML（浏览器通用） */), key: 'html' },
   { label: t('bookmarkExportJson' /* i18n: 导出 JSON */), key: 'json' },
 ]
-function onFolderSelect(keys: Array<string | number>): void {
-  folder.value = keys.length ? String(keys[0]) : null
+const moreOptions = computed(() => [
+  { label: t('bookmarkImport' /* i18n: 导入 */), key: 'import', disabled: busy.value },
+  { label: t('browserImport' /* i18n: 从浏览器导入 */), key: 'browser' },
+  { type: 'divider' as const, key: 'd1' },
+  ...exportOptions.map((option) => ({
+    label: option.label,
+    key: `export-${option.key}`,
+    disabled: !filtered.value.length,
+  })),
+  { type: 'divider' as const, key: 'd2' },
+  {
+    label: t('selectAll' /* i18n: 全选 */),
+    key: 'select-all',
+    disabled: !filtered.value.length,
+  },
+])
+function onMoreSelect(key: string): void {
+  if (key === 'import') pickImport()
+  else if (key === 'browser') openBrowserImport()
+  else if (key === 'export-html') exportAs('html')
+  else if (key === 'export-json') exportAs('json')
+  else if (key === 'select-all') toggleAll(!allSelected.value)
 }
 function edit(item?: Bookmark) {
   id.value = item?.id ?? null
@@ -495,53 +489,4 @@ async function openBrowserImport(): Promise<void> {
 onMounted(() => run(refresh))
 </script>
 <style src="../../assets/workspace-page.css"></style>
-<style scoped lang="less">
-.bookmarks-layout {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-.bookmarks-side {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  position: sticky;
-  top: 12px;
-}
-.bookmarks-main {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.bookmark-select {
-  margin-right: 8px;
-}
-
-.bookmarks-row__title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bookmarks-tree-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.bookmarks-tree-icon {
-  width: 16px;
-  text-align: center;
-  font-size: var(--sm-font-sm);
-  line-height: 1;
-}
-
-.bookmarks-tree-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>
+<style scoped lang="less" src="./bookmarks.less"></style>

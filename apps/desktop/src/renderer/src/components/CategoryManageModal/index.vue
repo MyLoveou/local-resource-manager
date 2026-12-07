@@ -41,6 +41,15 @@
         <span class="sm-form-row__label">{{ t('order' /* i18n: 排序 */) }}</span>
         <n-input-number v-model:value="sort" :min="0" :placeholder="t('order' /* i18n: 排序 */)" />
       </div>
+      <div v-if="privacyConfigured" class="sm-form-row">
+        <span class="sm-form-row__label">{{ t('privateCategory' /* i18n: 隐私分类 */) }}</span>
+        <div class="category-manage__private">
+          <n-switch v-model:value="isPrivate" />
+          <span class="sm-hint">{{
+            t('privateCategoryHint' /* i18n: 锁定隐私库后，该分类及其整棵子树会从库中隐藏。 */)
+          }}</span>
+        </div>
+      </div>
       <div class="sm-actions category-manage__actions">
         <n-popconfirm
           v-if="selectedId !== null"
@@ -78,10 +87,11 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
-import { NButton, NInput, NInputNumber, NModal, NPopconfirm, NSelect } from 'naive-ui'
+import { NButton, NInput, NInputNumber, NModal, NPopconfirm, NSelect, NSwitch } from 'naive-ui'
 import { notify } from '@/application/notify'
 import { useCategoryTreeStore } from '@/application/stores/categoryTree'
 import { useLibraryStore } from '@/application/stores/library'
+import { usePrivacyStatus } from '@/hooks/usePrivacyStatus'
 import type { CategoryNode, ResourceType } from '@/domain'
 const props = defineProps<{
   show: boolean
@@ -94,10 +104,12 @@ const emit = defineEmits<{
 }>()
 const store = useCategoryTreeStore()
 const library = useLibraryStore()
+const { configured: privacyConfigured } = usePrivacyStatus()
 const selectedId = ref<number | null>(null)
 const name = ref('')
 const parentValue = ref(0)
 const sort = ref(0)
+const isPrivate = ref(false)
 const busy = ref(false)
 watch(
   () => props.show,
@@ -108,6 +120,7 @@ watch(
       name.value = ''
       parentValue.value = props.initialParentId
       sort.value = 0
+      isPrivate.value = false
     } else {
       startCreate()
     }
@@ -171,12 +184,14 @@ function selectNode(value: number): void {
   name.value = node.name
   parentValue.value = node.parentId ?? 0
   sort.value = node.sort
+  isPrivate.value = Boolean(node.private)
 }
 function startCreate(): void {
   selectedId.value = null
   name.value = ''
   parentValue.value = 0
   sort.value = 0
+  isPrivate.value = false
 }
 async function save(): Promise<void> {
   if (!name.value.trim()) return
@@ -187,6 +202,7 @@ async function save(): Promise<void> {
         name: name.value.trim(),
         parentId: parentValue.value || null,
         sort: sort.value,
+        private: isPrivate.value,
       })
       notify.toast.success(t('categoryCreated' /* i18n: 分类已创建 */))
     } else {
@@ -194,6 +210,7 @@ async function save(): Promise<void> {
         name: name.value.trim(),
         parentId: parentValue.value || null,
         sort: sort.value,
+        private: isPrivate.value,
       })
       notify.toast.success(t('categorySaved' /* i18n: 分类已保存 */))
     }
@@ -250,5 +267,12 @@ async function remove(): Promise<void> {
 
 .category-manage__spacer {
   flex: 1;
+}
+
+.category-manage__private {
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-3);
+  min-width: 0;
 }
 </style>

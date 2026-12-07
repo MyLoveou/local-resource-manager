@@ -4912,6 +4912,11 @@ export interface components {
        * @default false
        */
       isSystem: boolean
+      /**
+       * Private
+       * @default false
+       */
+      private: boolean
     }
     /** CategoryCreate */
     CategoryCreate: {
@@ -4925,6 +4930,11 @@ export interface components {
        * @default 0
        */
       sort: number
+      /**
+       * Private
+       * @default false
+       */
+      private: boolean
     }
     /**
      * CategoryList
@@ -4954,6 +4964,11 @@ export interface components {
        */
       isSystem: boolean
       /**
+       * Private
+       * @default false
+       */
+      private: boolean
+      /**
        * Count
        * @default 0
        */
@@ -4969,6 +4984,8 @@ export interface components {
       parentId?: number | null
       /** Sort */
       sort?: number | null
+      /** Private */
+      private?: boolean | null
     }
     /** CategoryRule */
     CategoryRule: {

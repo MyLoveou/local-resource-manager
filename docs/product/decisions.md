@@ -7,6 +7,24 @@
 
 ## 有效决策
 
+### D-20261207-02 · 隐私是全局开关，分类可整棵子树隐藏
+
+- 日期：2026-12-07
+- 场景：锁定态仍显示“移入隐私库”动作；隐私库被当成侧栏“组织”，分类无法隐藏。
+- 决定：隐私是全局解锁状态，不是组织节点；锁定态完全隐藏隐私动作与 `/vault` 菜单入口，工具栏只保留状态按钮。分类新增 `private`（迁移 0077），标记后整棵子树与其中资源在锁定态隐藏；资源 `private` 继续作为单资源开关，有效隐私 = 资源 private 或所属分类祖先 private。
+- 落点：`0077_category_privacy.sql`、`resource_query.apply_privacy`、`CategoryService.tree`、`CategoryManageModal`、`CategoryTreePanel`、`ToolBar`、`useInfoPanelActions`。
+- 证据：`test_category_privacy.py`、`test_library_workspace.py` 合计 11 passed；`pnpm check:desktop` 全绿。
+- 未做：分类隐私不加密，只做可见性；锁定态仍依赖后端进程内状态。
+
+### D-20261207-01 · 元数据渠道以 manifest 描述，外部插件后续子进程隔离
+
+- 日期：2026-12-07
+- 场景：音乐/小说/漫画平台众多，硬编码 provider 列表难以逐个适配；设置页也是硬编码开关。
+- 决定：内置 provider 先统一 `ProviderManifest`（id/name/version/api_version/resource_types/config_keys/builtin），注册表按资源类型路由；外部插件 v1 采用 manifest + 子进程 JSON-RPC、网络 allowlist、本机密钥加密，不 import 插件代码。
+- 落点：`apps/backend/app/scrape/application/providers/manifest.py`、`providers/__init__.py` 的 `provider_manifests()/manifest_for()`；外部宿主未实现。
+- 证据：`test_provider_manifests.py` 通过；后续音乐/小说/漫画插件按 manifest 逐个接入。
+- 未做：外部插件安装/启停/配置 UI、进程宿主与权限校验。
+
 ### D-20261206-08 · 游戏时长由后端轮询自动记录，不依赖详情面板常开
 
 - 日期：2026-12-06

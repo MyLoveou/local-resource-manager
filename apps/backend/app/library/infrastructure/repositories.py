@@ -4,6 +4,7 @@ Import concrete repositories from their own modules; this module keeps the
 existing public import path stable for API and application layers.
 """
 
+from app.library.infrastructure.repositories_categories import CategoryRepository
 from app.library.infrastructure.repositories_collections import CollectionRepository
 from app.library.infrastructure.repositories_common import orm_to_resource
 from app.library.infrastructure.repositories_franchises import FranchiseRepository
@@ -13,7 +14,6 @@ from app.library.infrastructure.repositories_people import (
 )
 from app.library.infrastructure.repositories_resources import ResourceRepository
 from app.library.infrastructure.repositories_views import (
-    CategoryRepository,
     SavedViewRepository,
     TaskSummaryRepository,
     TimelineNoteRepository,

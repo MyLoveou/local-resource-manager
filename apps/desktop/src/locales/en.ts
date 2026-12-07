@@ -49,6 +49,7 @@ export default {
   bookmarkSearch: 'Search title, URL or folder',
   bookmarkGroups: 'All folders',
   bookmarkAdd: 'Add bookmark',
+  bookmarkSelectedCount: '{count} selected',
   bookmarkImport: 'Import',
   browserImport: 'Import from browser',
   browserImportHint: 'Reads bookmarks directly from local Chrome, Edge or Firefox data.',
@@ -391,6 +392,9 @@ export default {
   newRootCategory: 'New root category',
   categoryName: 'Category name',
   parentCategory: 'Parent category',
+  privateCategory: 'Private category',
+  privateCategoryHint:
+    'When the privacy vault is locked, this category and its subtree are hidden.',
   order: 'Order',
   delete: 'Delete',
   onlyCategoriesWithNoSubcategoriesAnd:

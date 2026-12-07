@@ -303,6 +303,7 @@ class Category(ApiModel):
     parent_id: int | None = None
     sort: int = 0
     is_system: bool = False
+    private: bool = False
 
 
 class CategoryRule(ApiModel):

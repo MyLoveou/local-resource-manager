@@ -9,6 +9,7 @@ from app.library.application.schemas import (
 )
 from app.library.application.use_cases import CategoryService
 from app.library.domain.models import ResourceType
+from app.library.infrastructure.privacy_gate import is_unlocked
 from app.library.infrastructure.repositories import (
     CategoryRepository,
     SavedViewRepository,
@@ -27,7 +28,7 @@ async def list_categories(
     type_: ResourceType = Query(alias="type"),
     service: CategoryService = Depends(_service),
 ) -> CategoryList:
-    return CategoryList(items=await service.tree(type_))
+    return CategoryList(items=await service.tree(type_, include_private=is_unlocked()))
 
 
 @router.post("", response_model=CategoryList)
@@ -35,8 +36,10 @@ async def create_category(
     body: CategoryCreate,
     service: CategoryService = Depends(_service),
 ) -> CategoryList:
-    await service.create(body.type, body.parent_id, body.name, body.sort)
-    return CategoryList(items=await service.tree(body.type))
+    await service.create(body.type, body.parent_id, body.name, body.sort, body.private)
+    return CategoryList(
+        items=await service.tree(body.type, include_private=is_unlocked())
+    )
 
 
 @router.patch("/{category_id}", response_model=CategoryList)
@@ -51,8 +54,11 @@ async def patch_category(
         parent_id=body.parent_id,
         update_parent="parent_id" in body.model_fields_set,
         sort=body.sort,
+        private=body.private if "private" in body.model_fields_set else None,
     )
-    return CategoryList(items=await service.tree(updated.type))
+    return CategoryList(
+        items=await service.tree(updated.type, include_private=is_unlocked())
+    )
 
 
 @router.delete("/{category_id}", status_code=204)

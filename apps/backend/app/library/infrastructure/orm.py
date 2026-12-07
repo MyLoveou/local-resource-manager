@@ -128,6 +128,7 @@ class CategoryRow(Base):
     name: Mapped[str] = mapped_column(String, nullable=False)
     sort: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_system: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    private: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
 class ResourceCategoryRow(Base):

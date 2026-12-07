@@ -93,6 +93,17 @@ function renderLabel({ option }: { option: TreeOption }): ReturnType<typeof h> {
       class: 'category-panel__label',
     },
     [
+      node?.private
+        ? h(
+            'span',
+            {
+              class: 'category-panel__lock',
+              title: t('privateCategory' /* i18n: 隐私分类 */),
+              'aria-label': t('privateCategory' /* i18n: 隐私分类 */),
+            },
+            '🔒',
+          )
+        : null,
       h(
         'span',
         {
@@ -250,7 +261,16 @@ watch(
   width: 100%;
 }
 
+:deep(.category-panel__lock) {
+  flex-shrink: 0;
+  font-size: var(--sm-font-xs);
+  line-height: 1;
+  opacity: 0.7;
+}
+
 :deep(.category-panel__name) {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

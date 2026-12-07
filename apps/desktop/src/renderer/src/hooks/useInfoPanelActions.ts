@@ -7,6 +7,7 @@ import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { notify } from '@/application/notify'
 import { useImageViewerStore } from '@/application/stores/imageViewer'
 import { useLibraryStore } from '@/application/stores/library'
+import { usePrivacyStore } from '@/application/stores/privacy'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useVideoPlayerStore } from '@/application/stores/videoPlayer'
 import { useResourceHandle } from '@/hooks/useResourceHandle'
@@ -44,6 +45,7 @@ export function useInfoPanelActions(deps: {
   pickCoverImmediate: () => Promise<void>
 }) {
   const library = useLibraryStore()
+  const privacy = usePrivacyStore()
   const selection = useSelectionStore()
   const imageViewer = useImageViewerStore()
   const videoPlayer = useVideoPlayerStore()
@@ -154,6 +156,8 @@ export function useInfoPanelActions(deps: {
       key: 'collections',
     })
     if (
+      privacy.configured &&
+      privacy.unlocked &&
       deps.resource.value &&
       deps.resource.value.type !== 'work_directory' &&
       deps.resource.value.status !== 'trashed'
