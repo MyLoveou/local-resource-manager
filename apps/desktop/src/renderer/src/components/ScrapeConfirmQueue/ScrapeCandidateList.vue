@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="scrape-cands" role="listbox">
     <template v-for="group in groups" :key="group.source">
       <div class="scrape-cands__group">{{ group.label }} · {{ group.items.length }}</div>
@@ -52,6 +52,8 @@ const SOURCE_LABEL: Record<string, string> = {
   mikan: t('mikan' /* i18n: 蜜柑 */),
   bilibili: t('bilibili' /* i18n: B 站 */),
   tmdb: 'TMDB',
+  avcode: t('avcodeSource' /* i18n: 本地番号 */),
+  javbus: 'JavBus',
   og: t('web' /* i18n: 网页 */),
 }
 const groups = computed(() => {

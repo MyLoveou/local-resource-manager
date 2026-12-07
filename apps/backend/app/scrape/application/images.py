@@ -21,10 +21,24 @@ _POSTER_HOSTS = frozenset(
         "www.mikanani.me",
         "mikanime.tv",
         "www.mikanime.tv",
+        "javbus.com",
+        "www.javbus.com",
     }
 )
 _MAX_BYTES = 8 * 1024 * 1024
 POSTER_HEADERS = {"User-Agent": "SourceManager/0.1 (local library; metadata scrape)"}
+_JAVBUS_HEADERS = {
+    **POSTER_HEADERS,
+    "Referer": "https://www.javbus.com/",
+    "Cookie": "age=verified; dv=1",
+}
+
+
+def _image_headers(url: str) -> dict[str, str]:
+    host = (urlparse(url).hostname or "").lower().rstrip(".")
+    if host == "javbus.com" or host.endswith(".javbus.com"):
+        return _JAVBUS_HEADERS
+    return POSTER_HEADERS
 
 
 def normalize_https(url: str | None) -> str | None:
@@ -101,7 +115,7 @@ async def fetch_poster_bytes(url: str) -> tuple[bytes, str]:
     async with httpx.AsyncClient(timeout=30.0, follow_redirects=False, headers=POSTER_HEADERS) as client:
         current = target
         for _ in range(5):
-            async with client.stream("GET", current) as res:
+            async with client.stream("GET", current, headers=_image_headers(current)) as res:
                 if res.status_code in {301, 302, 303, 307, 308}:
                     loc = res.headers.get("location")
                     if not loc:

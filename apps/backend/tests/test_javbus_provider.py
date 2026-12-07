@@ -10,6 +10,7 @@ from unittest.mock import patch
 import httpx
 
 from app.library.domain.models import ResourceType
+from app.scrape.application.images import _image_headers, allowed_poster
 from app.scrape.application.providers import provider_for_key, providers_for
 from app.scrape.application.providers.javbus import JavBusProvider, _fetch, parse_detail
 
@@ -37,6 +38,13 @@ class JavBusParseTests(unittest.TestCase):
         self.assertEqual(infobox["演员"], "葵つかさ、乙白さやか")
         self.assertEqual(infobox["导演"], "監督 太郎")
         self.assertEqual(infobox["类别"], "巨乳、痴女、単体作品")
+
+    def test_cover_host_uses_javbus_headers(self) -> None:
+        url = "https://www.javbus.com/pics/cover/83ie_b.jpg"
+        self.assertTrue(allowed_poster(url))
+        headers = _image_headers(url)
+        self.assertEqual(headers["Referer"], "https://www.javbus.com/")
+        self.assertIn("age=verified", headers["Cookie"])
 
 
 class JavBusProviderTests(unittest.IsolatedAsyncioTestCase):

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="scrape-fields">
     <label class="scrape-fields__row">
       <n-checkbox :checked="applyTitle" @update:checked="$emit('update:applyTitle', $event)">{{
@@ -22,7 +22,7 @@
         }}</span>
       </span>
     </label>
-    <label v-if="!seasonMode" class="scrape-fields__row">
+    <label v-if="!seasonMode && !isAv" class="scrape-fields__row">
       <n-checkbox :checked="applyAuthor" @update:checked="$emit('update:applyAuthor', $event)">{{
         t('author' /* i18n: 作者 */)
       }}</n-checkbox>
@@ -46,7 +46,7 @@
       }}</n-checkbox>
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ current.catalogSummary || '—' }}</span>
-        <span class="scrape-fields__new">{{ preview.catalogSummary || '—' }}</span>
+        <span class="scrape-fields__new scrape-fields__new--wrap">{{ catalogPreviewText }}</span>
       </span>
     </label>
     <div class="scrape-fields__cover-block">
@@ -90,6 +90,7 @@ const { t } = useI18n()
 import { computed } from 'vue'
 import { NCheckbox } from 'naive-ui'
 import { scrapeImageSrc } from '@/infrastructure/http/scrape'
+import { catalogInfoboxRows } from '@/domain/infoPanelFormat'
 import type { ScrapeCurrent, ScrapePreview } from '@/domain'
 
 const props = defineProps<{
@@ -124,6 +125,27 @@ const current = computed((): ScrapeCurrent => ({
   tags: props.preview.current?.tags ?? [],
   catalogSummary: props.preview.current?.catalogSummary,
 }))
+
+const isAv = computed(() => {
+  const ref = props.preview.sourceRef ?? ''
+  const source = props.preview.catalog?.source ?? ''
+  return (
+    ref.startsWith('avcode:') || ref.startsWith('javbus:') || ['avcode', 'javbus'].includes(source)
+  )
+})
+
+const catalogPreviewText = computed(() => {
+  const catalog = props.preview.catalog
+  if (!catalog) return props.preview.catalogSummary || '—'
+  const parts: string[] = []
+  if (catalog.nameCn) parts.push(catalog.nameCn)
+  if (catalog.date) parts.push(catalog.date)
+  if (catalog.platform) parts.push(catalog.platform)
+  for (const row of catalogInfoboxRows(catalog.infobox).slice(0, 6)) {
+    parts.push(`${row.key} ${row.text}`)
+  }
+  return parts.join(' · ') || props.preview.catalogSummary || '—'
+})
 
 function tagText(tags: string[] | undefined): string {
   if (!tags?.length) return '—'
@@ -166,6 +188,7 @@ function tagText(tags: string[] | undefined): string {
 .scrape-fields__new {
   color: var(--sm-color-text);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .scrape-fields__new--wrap {
