@@ -166,7 +166,9 @@ def merge_catalog(existing: WorkCatalog | None, metadata: AvMetadata) -> WorkCat
         catalog.source = "local-av"
 
     wanted = {
+        "AV号": metadata.code,
         "番号": metadata.code,
+        "番剧名称": metadata.title,
         "发行日期": metadata.release_date,
         "片商": metadata.studio,
     }

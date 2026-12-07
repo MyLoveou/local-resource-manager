@@ -114,7 +114,9 @@ def parse_detail(html: str, code: str) -> ScrapeDetail:
 
     infobox: list[dict[str, object]] = []
     for key, value in (
+        ("AV号", normalized),
         ("番号", normalized),
+        ("番剧名称", title),
         ("发行日期", release_date),
         ("片商", studio),
         ("发行商", label),

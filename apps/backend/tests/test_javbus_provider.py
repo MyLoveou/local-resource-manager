@@ -31,7 +31,9 @@ class JavBusParseTests(unittest.TestCase):
         self.assertIn("https://www.javbus.com/pics/cover/83ie_b.jpg", detail.cover_urls)
 
         infobox = {row["key"]: row["value"] for row in detail.catalog.infobox}
+        self.assertEqual(infobox["AV号"], "SSIS-001")
         self.assertEqual(infobox["番号"], "SSIS-001")
+        self.assertEqual(infobox["番剧名称"], "一ヶ月間の禁欲生活")
         self.assertEqual(infobox["演员"], "葵つかさ、乙白さやか")
         self.assertEqual(infobox["导演"], "監督 太郎")
         self.assertEqual(infobox["类别"], "巨乳、痴女、単体作品")

@@ -16,11 +16,12 @@
     <div v-if="resource.type === 'novel'" class="info-panel-meta">
       <n-button size="tiny" @click="openReader">{{ t('readNovel' /* i18n: 开始阅读 */) }}</n-button>
     </div>
-    <div v-if="resource.type === 'av'" class="info-panel-meta">
-      <n-button size="tiny" :loading="avBusy" @click="emit('recognize-av')">
-        {{ t('recognizeAvMetadata' /* i18n: 识别番号 */) }}
-      </n-button>
-    </div>
+    <AvMetadataPanel
+      v-if="resource.type === 'av'"
+      :resource="resource"
+      :busy="avBusy"
+      @recognize="emit('recognize-av')"
+    />
     <GameStats v-if="resource.type === 'game' && resource.id != null" :resource-id="resource.id" />
     <GameSavePanel
       v-if="resource.type === 'game' && resource.id != null"
@@ -337,6 +338,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton, NCheckbox, NInput } from 'naive-ui'
 import SeasonPanel from '@/components/SeasonPanel/index.vue'
+import AvMetadataPanel from '@/components/InfoPanel/AvMetadataPanel.vue'
 import GameStats from '@/components/InfoPanel/GameStats.vue'
 import GameSavePanel from '@/components/InfoPanel/GameSavePanel.vue'
 import WorkDirectoryTree from '@/components/WorkDirectoryTree/index.vue'
