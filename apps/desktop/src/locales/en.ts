@@ -1728,6 +1728,7 @@ export default {
   avMetadataApplied: 'Code detected and metadata filled',
   avMetadataFailed: 'No code found; edit the title manually',
   providerAvCodeHint: 'Local code detection; no external request',
+  providerJavbusHint: 'Cover, cast, genres and release details',
   network: 'Network',
   settingsNetworkDesc: 'Proxy and scraping network',
   networkSettingsHint:

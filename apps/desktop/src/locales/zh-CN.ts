@@ -1627,6 +1627,7 @@ export default {
   avMetadataApplied: '已识别番号并补齐元数据',
   avMetadataFailed: '未识别出番号，可手动编辑标题',
   providerAvCodeHint: '本地番号识别，不发起外部请求',
+  providerJavbusHint: '取封面、演员、类别与发行信息',
   network: '网络',
   settingsNetworkDesc: '代理与刮削网络',
   networkSettingsHint: '代理仅影响后端刮削与下载；修改后立即生效，正在运行的任务不会自动重试。',

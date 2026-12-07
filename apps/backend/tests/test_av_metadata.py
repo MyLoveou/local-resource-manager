@@ -52,7 +52,7 @@ class AvMetadataTests(unittest.TestCase):
         self.assertEqual(catalog.platform, 'S1')
         self.assertEqual(catalog.source, 'local-av')
         self.assertEqual(catalog.source_id, 'SSIS-001')
-        self.assertTrue(any(item['name'] == '番号' for item in catalog.infobox))
+        self.assertTrue(any(item['key'] == '番号' for item in catalog.infobox))
 
 
 class AvCodeProviderTests(unittest.IsolatedAsyncioTestCase):

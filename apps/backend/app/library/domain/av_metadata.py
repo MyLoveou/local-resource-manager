@@ -170,10 +170,10 @@ def merge_catalog(existing: WorkCatalog | None, metadata: AvMetadata) -> WorkCat
         "发行日期": metadata.release_date,
         "片商": metadata.studio,
     }
-    existing_keys = {str(item.get("name", "")) for item in catalog.infobox if isinstance(item, dict)}
-    for name, value in wanted.items():
-        if value and name not in existing_keys:
-            catalog.infobox.append({"name": name, "value": value})
+    existing_keys = {str(item.get("key", "")) for item in catalog.infobox if isinstance(item, dict)}
+    for key, value in wanted.items():
+        if value and key not in existing_keys:
+            catalog.infobox.append({"key": key, "value": value})
     return catalog
 
 
