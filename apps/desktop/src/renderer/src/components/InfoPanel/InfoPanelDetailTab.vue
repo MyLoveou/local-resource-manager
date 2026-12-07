@@ -45,6 +45,7 @@
         :resource-cover="resource.thumbnailPath ?? resource.coverUrl ?? null"
         :resource-catalog="resource.catalog ?? null"
         :resource-synopsis="resource.synopsis ?? null"
+        :show-catalog-details="resource.type !== 'av'"
         :extras="resource.extras ?? []"
         @update:season="emit('update:season', $event)"
         @refresh="emit('refresh')"

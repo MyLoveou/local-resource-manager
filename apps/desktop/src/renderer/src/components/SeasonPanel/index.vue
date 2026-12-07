@@ -74,6 +74,18 @@
         <dd v-if="catalog?.date">
           {{ catalog.date }}
         </dd>
+        <template v-if="showCatalogDetails">
+          <dt v-if="catalog?.platform">
+            {{ t('platform' /* i18n: 平台 */) }}
+          </dt>
+          <dd v-if="catalog?.platform">
+            {{ catalog.platform }}
+          </dd>
+          <template v-for="row in infoboxRows" :key="row.key">
+            <dt>{{ row.key }}</dt>
+            <dd>{{ row.text }}</dd>
+          </template>
+        </template>
         <dt>{{ t('episodes' /* i18n: 集数 */) }}</dt>
         <dd>
           {{ siteEps }} {{ t('local' /* i18n: / 本地 */) }} {{ current.episodes?.length ?? 0 }}
@@ -148,25 +160,39 @@ import { computed, ref, watch } from 'vue'
 import SeasonScrape from '@/components/SeasonScrape/index.vue'
 import SeasonMaintenanceModal from '@/components/SeasonMaintenanceModal/index.vue'
 import { resolveLibraryMediaUrl } from '@/infrastructure/http'
+import { catalogInfoboxRows } from '@/domain/infoPanelFormat'
 import type { SeriesSeason, WorkCatalog } from '@/domain'
-const props = defineProps<{
-  resourceId?: number
-  allowScrape: boolean
-  seasons: SeriesSeason[]
-  /** 外部（详情页选中某一集）指定的季 */
-  season: number
-  fallbackTitle?: string | null
-  /** 作品封面：季封面缺失时回退 */
-  resourceCover?: string | null
-  /** 作品级档案/简介：季还没有自己的档案时回退展示 */
-  resourceCatalog?: WorkCatalog | null
-  resourceSynopsis?: string | null
-  /** 特典作为最后一个标签 */
-  extras?: {
-    title?: string | null
-    fileId: number
-  }[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    resourceId?: number
+    allowScrape: boolean
+    seasons: SeriesSeason[]
+    /** 外部（详情页选中某一集）指定的季 */
+    season: number
+    fallbackTitle?: string | null
+    /** 作品封面：季封面缺失时回退 */
+    resourceCover?: string | null
+    /** 作品级档案/简介：季还没有自己的档案时回退展示 */
+    resourceCatalog?: WorkCatalog | null
+    resourceSynopsis?: string | null
+    /** 是否在季资料里展示平台/Infobox；AV 已有专用面板，避免重复 */
+    showCatalogDetails?: boolean
+    /** 特典作为最后一个标签 */
+    extras?: {
+      title?: string | null
+      fileId: number
+    }[]
+  }>(),
+  {
+    resourceId: undefined,
+    fallbackTitle: null,
+    resourceCover: null,
+    resourceCatalog: null,
+    resourceSynopsis: null,
+    showCatalogDetails: true,
+    extras: () => [],
+  },
+)
 const emit = defineEmits<{
   refresh: []
   'update:season': [number]
@@ -229,6 +255,7 @@ const synopsis = computed(
   () => current.value?.synopsis ?? (usingWorkCatalog.value ? props.resourceSynopsis : null) ?? null,
 )
 const nameCn = computed(() => catalog.value?.nameCn ?? null)
+const infoboxRows = computed(() => catalogInfoboxRows(catalog.value?.infobox))
 const siteEps = computed(() => catalog.value?.eps ?? catalog.value?.totalEpisodes ?? '—')
 </script>
 
