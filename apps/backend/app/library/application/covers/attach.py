@@ -5,11 +5,14 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+from sqlalchemy import select
+
 from app.library.application.covers.origin import (
     is_user_locked,
     merge_cover_origin,
 )
 from app.library.application.packages.resource_package import ResourcePackage
+from app.library.infrastructure.orm import FileRow
 from app.library.infrastructure.repositories import ResourceRepository
 from app.shared.log import logger
 from app.library.domain.media_types import (
@@ -21,7 +24,7 @@ from app.library.domain.models import Resource
 
 
 async def _park_previous_cover(
-    resources: ResourceRepository, old, dest: Path
+    resources: ResourceRepository, old
 ) -> None:
     """刮削换封面时保留旧文件引用：旧行改 cover_previous，文件挪到旁边。
 
@@ -78,15 +81,14 @@ async def attach_cover_image(
         return False
     try:
         old = await resources.get_file_by_role(resource.id, FILE_ROLE_COVER)
+        if old is not None and preserve_previous:
+            await _park_previous_cover(resources, old)
         dest = await asyncio.to_thread(package.put_cover, src)
-        if old is not None:
-            if preserve_previous:
-                await _park_previous_cover(resources, old, dest)
-            else:
-                old_path = Path(old.path)
-                if old_path.resolve() != dest.resolve() and old_path.is_file():
-                    await asyncio.to_thread(old_path.unlink)
-                await resources.delete_file_row(old.id, commit=False)
+        if old is not None and not preserve_previous:
+            old_path = Path(old.path)
+            if old_path.resolve() != dest.resolve() and old_path.is_file():
+                await asyncio.to_thread(old_path.unlink)
+            await resources.delete_file_row(old.id, commit=False)
         size = (await asyncio.to_thread(dest.stat)).st_size
         cover_row = await resources.add_file(
             resource.id,

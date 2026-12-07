@@ -16,6 +16,7 @@ from app.library.application.covers import (
     apply_ingest_cover,
     is_user_locked,
 )
+from app.library.application.covers.attach import attach_cover_image
 from app.library.application.import_service import ImportService
 from app.library.application.packages import layout_for
 from app.library.application.packages.resource_package import ResourcePackage
@@ -69,6 +70,44 @@ class LibraryCoversTests(unittest.IsolatedAsyncioTestCase):
             svc = LibraryQueryService(repo, TaskSummaryRepository(session), store_root=self.store)
             with self.assertRaises(CoverNotAllowedError):
                 await svc.replace_cover(rid, CoverReplace(path=str(self._png("b.png"))))
+
+    async def test_attach_cover_parks_previous_cover(self) -> None:
+        src = self._png("base.png")
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            job = ImportJobState(id="c1")
+            await ImportService(repo, store_root=self.store, file_ops=self.ops).run(
+                job, ResourceType.IMAGE, "file", [str(src)]
+            )
+            rid = (await repo.list(ResourceType.IMAGE, None, 10, 0, "desc"))[0].id
+            assert rid is not None
+            package = ResourcePackage(
+                self.store, ResourceType.IMAGE, rid, self.ops, cover_falls_back_to_primary=True
+            )
+            first = await repo.get(rid)
+            assert first is not None
+            self.assertTrue(
+                await attach_cover_image(
+                    repo, first, package, self._png("first.png"), "scraped"
+                )
+            )
+            second = await repo.get(rid)
+            assert second is not None
+            self.assertTrue(
+                await attach_cover_image(
+                    repo,
+                    second,
+                    package,
+                    self._png("second.png"),
+                    "scraped",
+                    preserve_previous=True,
+                )
+            )
+            after = await repo.get(rid)
+            assert after is not None
+            roles = {item.role for item in after.files or []}
+            self.assertIn("cover", roles)
+            self.assertIn("cover_previous", roles)
 
     async def test_audio_replace_cover_sets_user(self) -> None:
         src = self.root / "a.mp3"
