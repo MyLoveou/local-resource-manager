@@ -1114,6 +1114,66 @@
 - **落点**：`apps/backend/app/ai/application/orientation.py`、`image_index.py`、`search.py`、`tests/test_ai_orientation.py`、`tests/test_ai_similar_file.py`
 - 状态：有效（2026-12-06；新增/相关 AI 测试 29 passed + 4 subtests；全量后端 774 passed，3 个 P1 遗留的 provider 断言已更新并通过）
 
+### D-20261209-01 · AV 刮削采用 avcode + JavBus 双源
+
+- 日期：2026-12-09
+- 场景：AV 类型已有系列/选集/播放器，但缺少公开元数据与封面；需要在不抓正文/图集的前提下补齐番号、标题、发行日、片商、类别、演员、封面。
+- **决定**：本地 `avcode` 负责番号识别与离线兜底；`javbus` 负责公开详情页。AV 路由为 `("javbus", "avcode")`，候选确认后写入；网络/年龄门失败时保留本地结果，不阻断导入。
+- **为何**：番号是 AV 的稳定键；本地解析可离线工作，JavBus 覆盖常见商业番号；只取公开元数据，风险可控。
+- **不选**：把 AV 合入 anime；抓取正文/图集/视频流；默认启用成人站点插件；要求用户先配置代理才能导入。
+- **落点**：`apps/backend/app/library/domain/av_metadata.py`、`apps/backend/app/scrape/application/providers/{avcode,javbus}.py`、`AVMetadataPanel`、`POST /library/resources/{id}/av-metadata`
+- 状态：有效（2026-12-09；AV 相关 API/解析/前端组件测试通过；JavBus live 用例在无网络时跳过）
+
+### D-20261209-02 · P1 深度批次按“类型可用 + 工作流闭环”收口
+
+- 日期：2026-12-09
+- 场景：审计后仍有大量“已立项/未实现”条目，用户要求一次补齐图片、小说、漫画、游戏、设置、资源库、元数据、工作目录的深度能力。
+- **决定**：按可验收能力分多刀提交：漫画/AV/模型/视频/音频 → 设置/合集/分类 → 多站点/角色 → 工作目录 → 漫画章节/卷与游戏/漫画刮削 → PDF 批注/OCR；每刀跑门禁并提交。
+- **为何**：避免一个巨型分支长期不可回归；每刀保持后端测试、前端 typecheck/build 和 OpenAPI 同步。
+- **不选**：等所有能力做完再统一验证；把发布签名/E2E 与功能实现混在同一刀。
+- **落点**：`master` 上 `9fdaa2c`、`bf572d8`、`e84ca74`、`4ba0db5`、`92f5f7d`、`5e9ac15`、`48f261b`、`38e95cb` 等提交
+- 状态：有效（2026-12-09；前端 65 tests、后端 774+，最终门禁/build 通过）
+
+### D-20261209-03 · 漫画章节先做手动页范围与卷号
+
+- 日期：2026-12-09
+- 场景：CBZ/CBR 没有统一章节元数据，自动拆章需要猜测页边界；用户需要先能组织长篇漫画。
+- **决定**：`comic_chapters` 存标题、起止页、卷号；阅读器面板可新建/删除章节，点击章节跳起始页；不做自动拆章、不做跨卷合并。
+- **为何**：手动页范围可验证、可回退，不依赖压缩包目录结构；先满足长篇漫画定位。
+- **不选**：按文件名/目录自动拆章；把章节写进 CBZ；引入卷实体表。
+- **落点**：`0070_comic_chapters.sql`、`0071_comic_chapter_volume.sql`、`apps/backend/app/library/api/comics.py`、`ComicBookmarkPanel`
+- 状态：有效（2026-12-09；漫画 API 10 passed，前端门禁通过）
+
+### D-20261209-04 · 刮削来源按类型路由，音乐/小说/漫画平台后续插件化
+
+- 日期：2026-12-09
+- 场景：视频、番剧、AV、漫画、游戏的公开元数据来源不同；音乐/小说/漫画平台众多，不能把单站逻辑写死进核心。
+- **决定**：核心只保留 `MetadataProvider` 契约与按类型路由（视频 TMDB+B 站、番剧 Bangumi、AV JavBus+avcode、漫画/游戏 Bangumi 手动确认）；音乐/小说/漫画的多平台适配后续做插件，不在本轮接 MusicBrainz/起点等单站。
+- **为何**：先稳定“候选搜索 → 字段确认 → 合并写入”主链路；插件化避免核心反复改路由。
+- **不选**：本轮接 MusicBrainz/豆瓣/起点；把 provider 配置做成数据库表；自动抓未确认内容。
+- **落点**：`apps/backend/app/scrape/application/providers/__init__.py`、`apps/backend/app/scrape/domain/providers.py`、`docs/requirements/features/scrape-plugin-architecture/需求.md`
+- 状态：有效（2026-12-09；插件化仅为方向，未实现）
+
+### D-20261209-05 · 设置导入导出、凭证加密、代理与监视排除
+
+- 日期：2026-12-09
+- 场景：用户换机/重装需要迁移设置；刮削凭证此前明文存 SQLite；外部刮削需要代理；监视目录需要排除规则。
+- **决定**：设置 JSON 导出/合并导入；凭证用本机密钥加密（换机需重填）；网络模式 system/manual/off 并写环境变量；监视目录支持相对 glob 排除。
+- **为何**：设置是跨机迁移的最小单元；本机密钥避免把主密码写进导出包；代理与排除规则直接影响刮削/导入可用性。
+- **不选**：导出凭证明文；把凭证放系统钥匙串（本轮不做）；只支持全量覆盖导入。
+- **落点**：`apps/backend/app/settings/`、`apps/backend/app/shared/secret_box.py`、`SettingsTransferPanel`、`NetworkSettingsPanel`、`ingest/excludes.py`
+- 状态：有效（2026-12-09；设置相关 16 tests，前端 typecheck/build 通过）
+
+### D-20261209-06 · 工作目录先做只读文件树 + 项目状态 + 最近上下文
+
+- 日期：2026-12-09
+- 场景：工作目录类型已有登记/待办/备注，但缺少文件树和项目状态，不能作为“工作台”入口。
+- **决定**：后端 `GET /library/resources/{id}/tree` 返回只读树；前端详情页展示树；项目状态/上次位置/最近 10 个文件落库；不做编辑器、不做项目/里程碑系统。
+- **为何**：只读树和最近上下文足以支撑“回到上次工作”，编辑器与项目系统是更大范围。
+- **不选**：内置代码编辑器；完整项目管理；默认移动 indexed 目录。
+- **落点**：`apps/backend/app/library/api/workbench.py`、`WorkDirectoryTree`、`WorkProjectPanel`
+- 状态：有效（2026-12-09；工作树/项目状态测试通过）
+
 ---
 
 ## 已撤销 / 被取代
