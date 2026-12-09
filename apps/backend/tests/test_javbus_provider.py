@@ -62,6 +62,7 @@ class JavBusProviderTests(unittest.IsolatedAsyncioTestCase):
     def test_registered_for_av_route(self) -> None:
         self.assertIsInstance(provider_for_key("javbus:SSIS-001"), JavBusProvider)
         providers = providers_for(ResourceType.AV)
+        self.assertIsInstance(providers[0], JavBusProvider)
         self.assertTrue(any(isinstance(item, JavBusProvider) for item in providers))
 
 

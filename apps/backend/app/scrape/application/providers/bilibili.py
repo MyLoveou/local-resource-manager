@@ -13,7 +13,7 @@ from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail
 from app.library.domain.models import WorkCatalog
 
 _API = "https://api.bilibili.com/x/web-interface/view"
-_SEARCH = "https://api.bilibili.com/x/web-interface/search/type"
+_SEARCH = "https://api.bilibili.com/x/web-interface/wbi/search/type"
 _BV = re.compile(r"BV1[0-9A-Za-z]{9}", re.I)
 _AV = re.compile(r"(?<![A-Za-z0-9])av(\d{1,12})(?![A-Za-z0-9])", re.I)
 _SAFE_HOSTS = frozenset(

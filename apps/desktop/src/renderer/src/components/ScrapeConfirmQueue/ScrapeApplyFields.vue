@@ -62,11 +62,25 @@
           :class="{ 'scrape-fields__cover--picked': pickedCover === url }"
           @click="$emit('update:pickedCover', url)"
         >
-          <img
-            :src="scrapeImageSrc(url)"
-            :alt="t('coverCandidates' /* i18n: 封面候选 */)"
-            referrerpolicy="no-referrer"
-          />
+          <span class="scrape-fields__cover-media">
+            <n-skeleton
+              v-if="!loadedCovers[url] && !failedCovers[url]"
+              width="72px"
+              height="108px"
+            />
+            <img
+              v-if="!failedCovers[url]"
+              :class="{ 'scrape-fields__cover-img--ready': loadedCovers[url] }"
+              :src="scrapeImageSrc(url)"
+              :alt="t('coverCandidates' /* i18n: 封面候选 */)"
+              referrerpolicy="no-referrer"
+              @load="loadedCovers[url] = true"
+              @error="failedCovers[url] = true"
+            />
+            <span v-else class="scrape-fields__cover-failed">{{
+              t('noCover' /* i18n: 无封面 */)
+            }}</span>
+          </span>
         </button>
         <p v-if="preview.coverUrls.length === 0" class="scrape-fields__hint">
           {{ t('noCoverImageForThisItem' /* i18n: 此条无封面图 */) }}
@@ -87,8 +101,8 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
-import { computed } from 'vue'
-import { NCheckbox } from 'naive-ui'
+import { computed, reactive, watch } from 'vue'
+import { NCheckbox, NSkeleton } from 'naive-ui'
 import { scrapeImageSrc } from '@/infrastructure/http/scrape'
 import { catalogInfoboxRows } from '@/domain/infoPanelFormat'
 import type { ScrapeCurrent, ScrapePreview } from '@/domain'
@@ -125,6 +139,16 @@ const current = computed((): ScrapeCurrent => ({
   tags: props.preview.current?.tags ?? [],
   catalogSummary: props.preview.current?.catalogSummary,
 }))
+
+const loadedCovers = reactive<Record<string, boolean>>({})
+const failedCovers = reactive<Record<string, boolean>>({})
+watch(
+  () => `${props.preview.sourceRef ?? ''}|${props.preview.coverUrls.join(',')}`,
+  () => {
+    for (const key of Object.keys(loadedCovers)) delete loadedCovers[key]
+    for (const key of Object.keys(failedCovers)) delete failedCovers[key]
+  },
+)
 
 const isAv = computed(() => {
   const ref = props.preview.sourceRef ?? ''
@@ -220,12 +244,41 @@ function tagText(tags: string[] | undefined): string {
   flex-shrink: 0;
 }
 
+.scrape-fields__cover-media {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 108px;
+  overflow: hidden;
+  border-radius: var(--sm-radius-control);
+}
+
 .scrape-fields__cover img {
+  position: absolute;
+  inset: 0;
   width: 72px;
   height: 108px;
   object-fit: cover;
   display: block;
   background: var(--sm-color-bg-muted);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.scrape-fields__cover img.scrape-fields__cover-img--ready {
+  opacity: 1;
+}
+
+.scrape-fields__cover-failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 108px;
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
+  background: var(--sm-color-bg-muted);
+  text-align: center;
 }
 
 .scrape-fields__cover--picked {

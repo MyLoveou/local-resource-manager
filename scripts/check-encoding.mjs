@@ -17,7 +17,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const baselinePath = join(root, 'scripts', 'encoding-baseline.json')
 const scanRoots = ['apps/desktop/src', 'apps/desktop/e2e', 'apps/backend/app', 'apps/backend/tests']
 const skipDirs = new Set(['node_modules', '.venv', 'dist', 'out', 'data', '__pycache__', 'test-results'])
-const skipExt = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.exe', '.dll', '.zip', '.db', '.asar'])
+const skipExt = new Set([
+  '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf',
+  '.exe', '.dll', '.zip', '.db', '.asar', '.mp4', '.mkv', '.webm', '.mp3',
+  '.wav', '.flac', '.m4a',
+])
 const markers = [
   '璧勬', '鎵撳紑', '鍒嗗彂', '鏂囦欢', '鎾斁', '鐨勬', '涓嶆', '鏄竴', '浣犲',
   '浠撳簱', '鏌ョ湅', '閫夋嫨', '鍔犺浇', '璁剧疆', '涓婁紶', '鏃犳硶', '鎵ц',

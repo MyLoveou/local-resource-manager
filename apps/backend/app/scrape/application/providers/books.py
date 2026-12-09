@@ -161,10 +161,17 @@ class OpenLibraryProvider(MetadataProvider):
         client = self._client or httpx.AsyncClient(timeout=20.0, headers=_UA)
         own = self._client is None
         try:
-            res = await client.get(
-                "https://openlibrary.org/search.json",
-                params={"q": q, "limit": 10, "fields": "key,title,author_name,first_publish_year,cover_i"},
-            )
+            # Open Library 的 q 至少要求 3 个字符，短中文书名（如“三体”）会被 422。
+            # 书名检索本身就用 title，短查询走 title 才能覆盖中文两字标题。
+            params: dict[str, object] = {
+                "limit": 10,
+                "fields": "key,title,author_name,first_publish_year,cover_i",
+            }
+            if len(q) < 3:
+                params["title"] = q
+            else:
+                params["q"] = q
+            res = await client.get("https://openlibrary.org/search.json", params=params)
             res.raise_for_status()
             hits: list[SearchHit] = []
             for index, doc in enumerate((res.json() or {}).get("docs") or []):

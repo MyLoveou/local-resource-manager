@@ -79,6 +79,21 @@ class GoogleBooksTest(unittest.IsolatedAsyncioTestCase):
 
 
 class OpenLibraryTest(unittest.IsolatedAsyncioTestCase):
+    async def test_short_query_uses_title_search(self) -> None:
+        seen: list[httpx.URL] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.url)
+            return httpx.Response(200, json={"docs": []})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            provider = OpenLibraryProvider(client)
+            hits = await provider.search("三体")
+
+        self.assertEqual(hits, [])
+        self.assertEqual(seen[0].params.get("title"), "三体")
+        self.assertNotIn("q", seen[0].params)
+
     async def test_search_and_detail(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:
             if request.url.path == "/search.json":

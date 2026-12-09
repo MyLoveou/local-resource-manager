@@ -12,13 +12,26 @@
         :aria-selected="pickedId === item.id"
         @click="$emit('pick', item.id ?? null)"
       >
-        <img
-          v-if="thumbSrc(item.thumbnailUrl)"
-          class="scrape-cands__thumb"
-          :src="thumbSrc(item.thumbnailUrl)"
-          alt=""
-          referrerpolicy="no-referrer"
-        />
+        <span v-if="thumbSrc(item.thumbnailUrl)" class="scrape-cands__thumb-wrap">
+          <n-skeleton
+            v-if="!loadedThumbs[item.thumbnailUrl!] && !failedThumbs[item.thumbnailUrl!]"
+            width="48px"
+            height="72px"
+          />
+          <img
+            v-if="!failedThumbs[item.thumbnailUrl!]"
+            class="scrape-cands__thumb"
+            :class="{ 'scrape-cands__thumb--ready': loadedThumbs[item.thumbnailUrl!] }"
+            :src="thumbSrc(item.thumbnailUrl)"
+            alt=""
+            referrerpolicy="no-referrer"
+            @load="loadedThumbs[item.thumbnailUrl!] = true"
+            @error="failedThumbs[item.thumbnailUrl!] = true"
+          />
+          <span v-else class="scrape-cands__thumb scrape-cands__thumb--failed">{{
+            t('noCover' /* i18n: 无封面 */)
+          }}</span>
+        </span>
         <div>
           <div class="scrape-cands__title">
             {{ item.title }}
@@ -35,13 +48,16 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
+import { NSkeleton } from 'naive-ui'
 import { scrapeImageSrc } from '@/infrastructure/http/scrape'
 import type { Candidate } from '@/domain'
 const props = defineProps<{
   candidates: Candidate[]
   pickedId: number | null
 }>()
+const loadedThumbs = reactive<Record<string, boolean>>({})
+const failedThumbs = reactive<Record<string, boolean>>({})
 defineEmits<{
   pick: [number | null]
 }>()
@@ -100,7 +116,7 @@ function thumbSrc(url: string | null | undefined): string | undefined {
 
 .scrape-cands__group {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--sm-font-xs);
   font-weight: 600;
   color: var(--sm-color-text-muted);
 }
@@ -122,20 +138,45 @@ function thumbSrc(url: string | null | undefined): string | undefined {
   outline-offset: -2px;
 }
 
+.scrape-cands__thumb-wrap {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 72px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
 .scrape-cands__thumb {
+  position: absolute;
+  inset: 0;
   width: 48px;
   height: 72px;
   object-fit: cover;
   background: var(--sm-color-bg-muted);
-  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.scrape-cands__thumb--ready {
+  opacity: 1;
+}
+
+.scrape-cands__thumb--failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
+  opacity: 1;
 }
 
 .scrape-cands__title {
-  font-size: 13px;
+  font-size: var(--sm-font-base);
 }
 
 .scrape-cands__src {
-  font-size: 11px;
+  font-size: var(--sm-font-xs);
   color: var(--sm-color-text-muted);
 }
 </style>

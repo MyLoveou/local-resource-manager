@@ -34,14 +34,39 @@
         </n-button>
       </div>
       <div class="scrape-queue__split">
+        <div v-if="searching" class="scrape-cands scrape-cands--loading" aria-busy="true">
+          <div class="scrape-cands__group">
+            {{ t('searchingCandidates' /* i18n: 正在搜索候选 */) }}
+          </div>
+          <div v-for="i in 4" :key="i" class="scrape-cands__skeleton">
+            <n-skeleton width="48px" height="72px" />
+            <div class="scrape-cands__skeleton-copy">
+              <n-skeleton text :width="'86%'" />
+              <n-skeleton text :width="'52%'" />
+            </div>
+          </div>
+        </div>
         <ScrapeCandidateList
-          v-if="candidates.length"
+          v-else-if="candidates.length"
           :candidates="candidates"
           :picked-id="pickedId"
           @pick="pickedId = $event"
         />
+        <div v-else class="scrape-cands scrape-cands__empty" role="status">
+          <span class="scrape-cands__empty-title">{{
+            t('noCandidatesFound' /* i18n: 没有找到候选 */)
+          }}</span>
+          <span class="sm-hint">{{ statusText }}</span>
+        </div>
+        <div v-if="loadingPreview" class="scrape-fields scrape-fields--loading" aria-busy="true">
+          <div class="scrape-loading__label">
+            {{ t('loadingMetadata' /* i18n: 正在读取元数据 */) }}
+          </div>
+          <n-skeleton v-for="i in 5" :key="`row-${i}`" text />
+          <n-skeleton width="72px" height="108px" />
+        </div>
         <ScrapeApplyFields
-          v-if="preview"
+          v-else-if="preview"
           :preview="preview"
           :picked-cover="pickedCover"
           :season-mode="isSeason"
@@ -61,6 +86,13 @@
           @update:apply-cover="applyCover = $event"
           @update:replace-user-cover="replaceUserCover = $event"
         />
+        <div v-else class="scrape-fields scrape-fields__empty">
+          {{
+            candidates.length
+              ? t('pickCandidateToPreview' /* i18n: 选择一个候选查看元数据 */)
+              : t('waitingForSearch' /* i18n: 搜索完成后在这里选择候选 */)
+          }}
+        </div>
       </div>
       <p v-if="preview && !hasApply" class="sm-hint scrape-queue__status">
         {{ t('selectAtLeastOneFieldTo' /* i18n: 至少选择一项写入 */) }}
@@ -92,7 +124,7 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { NButton, NInput, NModal } from 'naive-ui'
+import { NButton, NInput, NModal, NSkeleton } from 'naive-ui'
 import { notify } from '@/application/notify'
 import {
   createScrapeJob,
@@ -164,6 +196,8 @@ const applyCatalog = ref(true)
 const applyCover = ref(true)
 const replaceUserCover = ref(false)
 const busy = ref(false)
+const searching = ref(false)
+const loadingPreview = ref(false)
 const statusText = ref('')
 const queryInput = ref('')
 let pollTimer: ReturnType<typeof setTimeout> | undefined
@@ -211,6 +245,8 @@ async function advance(): Promise<void> {
   pickedCover.value = null
   candidates.value = []
   job.value = null
+  searching.value = false
+  loadingPreview.value = false
   if (index.value >= queue.value.length) {
     busy.value = false
     emit('update:show', false)
@@ -222,6 +258,7 @@ async function loadPreview(candidateId: number): Promise<void> {
   const jobId = job.value?.id
   if (jobId == null) return
   const mine = gen
+  loadingPreview.value = true
   try {
     const row = await previewScrapeCandidate(jobId, candidateId)
     if (mine !== gen || job.value?.id !== jobId || pickedId.value !== candidateId) return
@@ -241,6 +278,8 @@ async function loadPreview(candidateId: number): Promise<void> {
     notify.fromError(err, {
       context: t('coverPreview' /* i18n: 封面预览 */),
     })
+  } finally {
+    if (mine === gen && pickedId.value === candidateId) loadingPreview.value = false
   }
 }
 async function confirmOne(): Promise<void> {
@@ -293,6 +332,7 @@ async function loadCurrent(): Promise<void> {
     name2: queue.value.length,
   })
   busy.value = true
+  searching.value = true
   preview.value = null
   pickedId.value = null
   pickedCover.value = null
@@ -318,6 +358,8 @@ async function loadCurrent(): Promise<void> {
     if (mine !== gen) return
     statusText.value = err instanceof Error ? err.message : t('searchFailed' /* i18n: 搜索失败 */)
     busy.value = false
+  } finally {
+    if (mine === gen) searching.value = false
   }
 }
 async function waitUntilSettled(jobId: number, mine: number): Promise<void> {
@@ -374,7 +416,10 @@ async function waitUntilSettled(jobId: number, mine: number): Promise<void> {
 watch(pickedId, (id) => {
   preview.value = null
   pickedCover.value = null
-  if (id == null || job.value?.id == null) return
+  if (id == null || job.value?.id == null) {
+    loadingPreview.value = false
+    return
+  }
   void loadPreview(id)
 })
 async function research(): Promise<void> {
@@ -390,6 +435,7 @@ async function research(): Promise<void> {
   gen += 1
   const mine = gen
   busy.value = true
+  searching.value = true
   preview.value = null
   pickedId.value = null
   pickedCover.value = null
@@ -407,6 +453,8 @@ async function research(): Promise<void> {
     if (mine !== gen) return
     statusText.value = err instanceof Error ? err.message : t('searchFailed' /* i18n: 搜索失败 */)
     busy.value = false
+  } finally {
+    if (mine === gen) searching.value = false
   }
 }
 watch(
@@ -429,6 +477,8 @@ watch(
       pickedId.value = null
       pickedCover.value = null
       busy.value = false
+      searching.value = false
+      loadingPreview.value = false
       return
     }
     queryInput.value = props.initialQuery ?? ''
@@ -467,6 +517,77 @@ onUnmounted(() => {
   height: min(70vh, 520px);
   min-height: 0;
   overflow: hidden;
+}
+
+.scrape-cands {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 240px;
+  flex-shrink: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px;
+}
+
+.scrape-cands__group {
+  margin-top: 4px;
+  font-size: var(--sm-font-xs);
+  font-weight: 600;
+  color: var(--sm-color-text-muted);
+}
+
+.scrape-cands__skeleton {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--sm-color-border);
+  border-radius: var(--sm-radius-control);
+}
+
+.scrape-cands__skeleton-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  min-width: 0;
+}
+
+.scrape-cands__empty {
+  justify-content: center;
+  align-items: center;
+  gap: var(--sm-space-2);
+  text-align: center;
+}
+
+.scrape-cands__empty-title {
+  font-size: var(--sm-font-base);
+  color: var(--sm-color-text);
+}
+
+.scrape-fields,
+.scrape-fields--loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-3);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.scrape-loading__label {
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
+}
+
+.scrape-fields__empty {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: var(--sm-font-base);
+  color: var(--sm-color-text-muted);
 }
 
 .scrape-queue__footer {

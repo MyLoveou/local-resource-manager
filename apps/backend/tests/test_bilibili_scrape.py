@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.infrastructure.repositories import ResourceRepository
@@ -205,6 +206,30 @@ class BilibiliJobTests(unittest.IsolatedAsyncioTestCase):
             ):
                 job = await create_or_reuse_job(session, created.id, query="https://b23.tv/abcdef")
             self.assertEqual(job.query, _BV)
+
+    async def test_keyword_search_uses_wbi_endpoint(self) -> None:
+        seen: list[httpx.URL] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.url)
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": [
+                            {"bvid": _BV, "title": "<em>三体</em> 动画", "pic": "//i0.hdslb.com/x.jpg"}
+                        ]
+                    },
+                },
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            hits = await BilibiliProvider(client).search("三体")
+
+        self.assertEqual([hit.key for hit in hits], [f"bilibili:{_BV}"])
+        self.assertEqual(hits[0].title, "三体 动画")
+        self.assertEqual(seen[0].path, "/x/web-interface/wbi/search/type")
 
     async def test_ids_do_not_fallback_to_keyword(self) -> None:
         bili = BilibiliProvider()
