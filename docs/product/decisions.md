@@ -7,6 +7,15 @@
 
 ## 有效决策
 
+### D-20261210-01 · 列表省略总数，provider 清单暴露就绪态
+
+- 日期：2026-12-10
+- 决策：`GET /library/resources` 默认 `includeTotal=false`，加载更多只靠 `limit+1`；混排页同样按需 count。前端 `useResourcePage` 用 AbortController 取消旧筛选请求。
+- provider：`ProviderManifest` 继续作为内核契约；`ScrapeSettingsOut.providerCatalog` 输出 id/支持类型/配置键/启用/就绪（ready/needs_config/disabled），设置页显示状态。
+- 门禁：`test_architecture_boundaries.py` 用 `architecture_baseline.json` 锁定 application/api→infrastructure 存量，只允许收紧。
+- 证据：`test_library_search_sort.py` 等 56 passed；`test_provider_catalog.py`、`test_settings.py`、`test_architecture_boundaries.py` 18 passed；`pnpm check:desktop` 全绿；build 成功。
+- 提交：`0f10207`、`e542f1e`、`3c7d532`。
+
 ### D-20261207-02 · 隐私是全局开关，分类可整棵子树隐藏
 
 - 日期：2026-12-07
