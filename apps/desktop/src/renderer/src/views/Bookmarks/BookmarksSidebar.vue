@@ -33,19 +33,28 @@
         {{ t('deleteGroupHint' /* i18n: 只删除分组，组内书签会移到未分组 */) }}
       </n-popconfirm>
     </div>
-    <div v-if="folderTree.length" class="bookmarks-tree" role="tree">
+    <div
+      v-if="folderTree.length"
+      ref="treeRef"
+      class="bookmarks-tree"
+      role="tree"
+      @keydown="handleTreeKeydown"
+    >
       <div
-        v-for="row in visibleRows"
+        v-for="(row, rowIndex) in visibleRows"
         :key="row.node.key"
         class="bookmarks-tree__row"
         :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
         role="treeitem"
+        :aria-level="row.depth + 1"
+        :aria-selected="folder === row.node.key"
         :aria-expanded="row.node.children?.length ? expandedSet.has(row.node.key) : undefined"
       >
         <button
           v-if="row.node.children?.length"
           type="button"
           class="bookmarks-tree__toggle"
+          tabindex="-1"
           :aria-label="
             expandedSet.has(row.node.key)
               ? t('collapse' /* i18n: 收起 */)
@@ -60,7 +69,10 @@
           type="button"
           class="bookmarks-tree__item"
           :class="{ 'bookmarks-tree__item--active': folder === row.node.key }"
-          @click="emit('select', row.node.key)"
+          :data-tree-key="row.node.key"
+          :tabindex="rowIndex === activeRowIndex ? 0 : -1"
+          @focus="focusKey = row.node.key"
+          @click="selectNode(row.node.key)"
         >
           <span class="bookmarks-tree-icon" aria-hidden="true">📁</span>
           <span class="bookmarks-tree-text">{{ row.node.label }}</span>
@@ -72,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NPopconfirm } from 'naive-ui'
 import type { BookmarkFolderNode } from '@/hooks/useBookmarks'
@@ -97,6 +109,9 @@ interface VisibleRow {
   depth: number
 }
 
+const treeRef = ref<HTMLElement | null>(null)
+const focusKey = ref<string | null>(null)
+
 const expandedSet = computed(() => new Set(props.expandedKeys))
 const visibleRows = computed<VisibleRow[]>(() => {
   const rows: VisibleRow[] = []
@@ -112,11 +127,90 @@ const visibleRows = computed<VisibleRow[]>(() => {
   return rows
 })
 
+const activeRowIndex = computed(() => {
+  const focused = visibleRows.value.findIndex((row) => row.node.key === focusKey.value)
+  if (focused >= 0) return focused
+  const selected = visibleRows.value.findIndex((row) => row.node.key === props.folder)
+  return selected >= 0 ? selected : 0
+})
+
 function toggle(key: string): void {
   const next = new Set(expandedSet.value)
   if (next.has(key)) next.delete(key)
   else next.add(key)
   emit('update:expandedKeys', [...next])
+}
+
+function selectNode(key: string): void {
+  focusKey.value = key
+  emit('select', key)
+}
+
+function focusRow(index: number): void {
+  const row = visibleRows.value[index]
+  if (!row) return
+  focusKey.value = row.node.key
+  void nextTick(() => {
+    treeRef.value?.querySelectorAll<HTMLElement>('.bookmarks-tree__item')[index]?.focus()
+  })
+}
+
+function parentIndex(index: number): number {
+  const depth = visibleRows.value[index]?.depth ?? 0
+  for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+    if (visibleRows.value[cursor].depth < depth) return cursor
+  }
+  return -1
+}
+
+function handleTreeKeydown(event: KeyboardEvent): void {
+  const target = event.target as HTMLElement
+  const item = target.closest<HTMLElement>('.bookmarks-tree__item')
+  if (!item?.dataset.treeKey) return
+  const index = visibleRows.value.findIndex((row) => row.node.key === item.dataset.treeKey)
+  if (index < 0) return
+
+  const row = visibleRows.value[index]
+  const expanded = expandedSet.value.has(row.node.key)
+
+  switch (event.key) {
+    case 'ArrowDown':
+      event.preventDefault()
+      focusRow(Math.min(index + 1, visibleRows.value.length - 1))
+      break
+    case 'ArrowUp':
+      event.preventDefault()
+      focusRow(Math.max(index - 1, 0))
+      break
+    case 'Home':
+      event.preventDefault()
+      focusRow(0)
+      break
+    case 'End':
+      event.preventDefault()
+      focusRow(visibleRows.value.length - 1)
+      break
+    case 'ArrowRight':
+      if (!row.node.children?.length) return
+      event.preventDefault()
+      if (!expanded) {
+        toggle(row.node.key)
+        focusRow(index + 1)
+      } else {
+        focusRow(index + 1)
+      }
+      break
+    case 'ArrowLeft':
+      if (row.node.children?.length && expanded) {
+        event.preventDefault()
+        toggle(row.node.key)
+      } else {
+        event.preventDefault()
+        const parent = parentIndex(index)
+        if (parent >= 0) focusRow(parent)
+      }
+      break
+  }
 }
 </script>
 

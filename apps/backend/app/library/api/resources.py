@@ -85,6 +85,7 @@ async def list_resources(
     sort: ResourceSortField = Query(default=ResourceSortField.CREATED_AT),
     order: Literal["asc", "desc"] = Query(default="desc"),
     private: bool = Query(default=False),
+    include_total: bool = Query(default=True, alias="includeTotal"),
     codec: str | None = Query(default=None, max_length=32),
     audio_codec: str | None = Query(default=None, alias="audioCodec", max_length=32),
     audio_language: str | None = Query(default=None, alias="audioLanguage", max_length=16),
@@ -148,6 +149,7 @@ async def list_resources(
         person_ids=person_ids,
         private=private,
         media=media,
+        include_total=include_total,
     )
 
 

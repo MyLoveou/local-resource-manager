@@ -50,8 +50,14 @@ export type ResourcePatch =
   paths['/library/resources/{resource_id}']['patch']['requestBody']['content']['application/json']
 
 /** 分页获取资源 */
-export async function getResources(query: ResourcePageQuery = {}): Promise<ResourcePage> {
-  const { data } = await client.get<ApiResourcePage>('/library/resources', { params: query })
+export async function getResources(
+  query: ResourcePageQuery = {},
+  signal?: AbortSignal,
+): Promise<ResourcePage> {
+  const { data } = await client.get<ApiResourcePage>('/library/resources', {
+    params: query,
+    signal,
+  })
   return resourcePageFromApi(data)
 }
 

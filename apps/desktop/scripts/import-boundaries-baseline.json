@@ -82,7 +82,6 @@
     "@/application/stores/shellBatch",
     "@/application/stores/videoPlayer",
     "@/application/stores/viewOptions",
-    "@/infrastructure/consume/consumeResource",
     "@/infrastructure/consume/players",
     "@/infrastructure/http"
   ],

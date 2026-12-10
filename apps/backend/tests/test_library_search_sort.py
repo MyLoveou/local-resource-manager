@@ -159,6 +159,50 @@ class LibrarySearchSortTests(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual([item.title for item in page.items], ["short", "long"])
 
+    async def test_include_total_can_be_skipped_for_load_more(self) -> None:
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            for title in ("A", "B"):
+                await repo.create(
+                    Resource(type=ResourceType.IMAGE, title=title, status=ResourceStatus.ACTIVE)
+                )
+            svc = self._svc(session)
+            page = await svc.list_page(
+                ResourceType.IMAGE,
+                ResourceStatus.ACTIVE,
+                1,
+                0,
+                ResourceSortField.CREATED_AT,
+                "desc",
+                include_total=False,
+            )
+            self.assertIsNone(page.total)
+            self.assertEqual(len(page.items), 1)
+            self.assertTrue(page.has_more)
+
+            mixed = await svc.list_page(
+                None,
+                None,
+                1,
+                0,
+                ResourceSortField.CREATED_AT,
+                "desc",
+                include_total=False,
+            )
+            self.assertIsNone(mixed.total)
+            self.assertEqual(len(mixed.items), 1)
+            self.assertTrue(mixed.has_more)
+
+            counted = await svc.list_page(
+                ResourceType.IMAGE,
+                ResourceStatus.ACTIVE,
+                80,
+                0,
+                ResourceSortField.CREATED_AT,
+                "desc",
+            )
+            self.assertEqual(counted.total, 2)
+
     def test_http_duration_on_image_is_422(self) -> None:
         client = TestClient(app)
         response = client.get("/library/resources", params={"type": "image", "sort": "duration"})

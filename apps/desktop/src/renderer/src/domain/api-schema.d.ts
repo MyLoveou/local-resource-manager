@@ -6964,7 +6964,7 @@ export interface components {
       /** Items */
       items: (components['schemas']['Resource'] | components['schemas']['CollectionCard'])[]
       /** Total */
-      total: number
+      total?: number | null
       /** Limit */
       limit: number
       /** Offset */
@@ -9537,6 +9537,7 @@ export interface operations {
         sort?: components['schemas']['ResourceSortField']
         order?: 'asc' | 'desc'
         private?: boolean
+        includeTotal?: boolean
         codec?: string | null
         audioCodec?: string | null
         audioLanguage?: string | null

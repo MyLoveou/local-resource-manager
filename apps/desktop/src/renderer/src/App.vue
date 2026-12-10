@@ -12,6 +12,7 @@ import VideoPlayerOverlay from '@/components/VideoPlayerOverlay/index.vue'
 import AudioPlayerOverlay from '@/components/AudioPlayerOverlay/index.vue'
 import ModelPreviewOverlay from '@/components/ModelPreviewOverlay/index.vue'
 import SuggestionBadge from '@/components/SuggestionBadge/index.vue'
+import ErrorBoundary from '@/components/ErrorBoundary/index.vue'
 import { menuFromCapabilities } from '@/domain/menu'
 import { usePrivacyStore } from '@/application/stores/privacy'
 import { useSectionVisibilityStore } from '@/application/stores/sectionVisibility'
@@ -76,7 +77,9 @@ if (!readerOnly.value) useWatchAutoRefresh()
   <n-config-provider abstract :theme="naiveTheme" :theme-overrides="themeOverrides">
     <n-message-provider>
       <!-- 独立阅读窗口：只有正文，不挂顶栏/侧栏/元数据面板 -->
-      <router-view v-if="readerOnly" />
+      <ErrorBoundary v-if="readerOnly" :reset-key="route.fullPath">
+        <router-view />
+      </ErrorBoundary>
       <!-- message 一个全局提示组件 -->
       <AppShell v-else>
         <template #top>
@@ -92,7 +95,9 @@ if (!readerOnly.value) useWatchAutoRefresh()
           <MenuBar :items="menuItems" />
         </template>
         <!-- 路由显示 -->
-        <router-view />
+        <ErrorBoundary :reset-key="route.fullPath">
+          <router-view />
+        </ErrorBoundary>
         <!-- TODO 考虑将这几个覆盖层统一一个入口，而不是都挂载在这里 -->
         <!-- 图片显示覆盖层 -->
         <ImageViewerOverlay />

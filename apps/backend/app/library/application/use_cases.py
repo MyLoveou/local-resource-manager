@@ -157,6 +157,7 @@ class LibraryQueryService:
         person_ids: list[int] | None = None,
         private: bool = False,
         media: MediaFilters | None = None,
+        include_total: bool = True,
     ) -> ResourcePage:
         """分页列表。q/tagIds/categoryId/sort 服务端过滤；非法 sort 422。
 
@@ -186,15 +187,18 @@ class LibraryQueryService:
             and (media is None or not media.active)
         )
         if mixed_ok:
-            items, total = await self._resources.list_mixed(
-                limit, offset, exclude_collected=exclude_collected
+            items, total, has_more = await self._resources.list_mixed(
+                limit,
+                offset,
+                exclude_collected=exclude_collected,
+                include_total=include_total,
             )
             return ResourcePage(
                 items=items,
                 total=total,
                 limit=limit,
                 offset=offset,
-                has_more=(offset + limit) < total,
+                has_more=has_more,
             )
         fetch = limit + 1
         cursor_key = after_key
@@ -230,26 +234,28 @@ class LibraryQueryService:
         has_more = len(items) > limit
         items = items[:limit]
         keys = keys[:limit]
-        total = await self._resources.count(
-            type_,
-            status,
-            q=query,
-            tag_ids=tags,
-            category_id=None,
-            category_ids=expanded_category_ids,
-            uncategorized=uncategorized,
-            exclude_collected=exclude_collected,
-            taken_date=taken_date,
-            untimed=untimed,
-            timeline_visible=timeline_visible,
-            timeline_media=timeline_media,
-            map_visible=map_visible,
-            map_only=map_only,
-            character_ids=character_ids,
-            person_ids=person_ids,
-            private=private,
-            media=media,
-        )
+        total = None
+        if include_total:
+            total = await self._resources.count(
+                type_,
+                status,
+                q=query,
+                tag_ids=tags,
+                category_id=None,
+                category_ids=expanded_category_ids,
+                uncategorized=uncategorized,
+                exclude_collected=exclude_collected,
+                taken_date=taken_date,
+                untimed=untimed,
+                timeline_visible=timeline_visible,
+                timeline_media=timeline_media,
+                map_visible=map_visible,
+                map_only=map_only,
+                character_ids=character_ids,
+                person_ids=person_ids,
+                private=private,
+                media=media,
+            )
         last = items[-1] if items else None
         next_key = keys[-1] if has_more and keys else None
         next_created = next_key if has_more and sort.value == "createdAt" else None

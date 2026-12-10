@@ -1736,4 +1736,9 @@ export default {
   genres: '类别',
   avActors: '演员',
   avMetadataEmpty: '尚未识别；先点击“识别番号”，或在选集面板中使用刮削。',
+  appCrashedEyebrow: '界面异常',
+  appCrashedTitle: '这个页面暂时无法显示',
+  appCrashedHint: '已保留导航和播放状态，可以返回首页或重新加载。',
+  backHome: '返回首页',
+  reloadApp: '重新加载',
 }

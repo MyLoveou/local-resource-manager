@@ -39,6 +39,7 @@
       :selected-ids="gridSelectedIds"
       @near-end="loadMore"
       @card-click="handleCardClick"
+      @card-open="handleCardOpen"
       @card-dbl-click="openSeriesPage"
     >
       <template #footer>
@@ -71,6 +72,7 @@ import EmptyGuide from '@/components/EmptyGuide/index.vue'
 import BrowseControls from '@/components/BrowseControls/index.vue'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useViewOptionsStore } from '@/application/stores/viewOptions'
+import { useResourceBrowserActions } from '@/hooks/useResourceBrowserActions'
 import { useResourcePage } from '@/hooks/useResourcePage'
 import { collectPrivateIds, collectTrashedIds, useResourceHandle } from '@/hooks/useResourceHandle'
 import { useSelectionStore } from '@/application/stores/selection'
@@ -80,7 +82,6 @@ import { resolveCardImageUrl } from '@/infrastructure/http'
 import {
   consumeKindOf,
   isCollectionCard,
-  isSeriesResourceType,
   TYPE_PROFILES,
   type PhotoTile,
   type ResourceStatus,
@@ -88,7 +89,6 @@ import {
 } from '@/domain'
 import { capabilityFor, photoViewScopeFor } from '@/domain/capabilities'
 import type { ResourceBatchAction } from '@/infrastructure/http'
-import { openResource } from '@/infrastructure/consume/consumeResource'
 import { PlayerByConsume } from '@/infrastructure/consume/players'
 import { useImageViewerStore } from '@/application/stores/imageViewer'
 import { useVideoPlayerStore } from '@/application/stores/videoPlayer'
@@ -193,40 +193,16 @@ const selectableOrderedIds = computed(() =>
     item.id !== undefined && !isCollectionCard(item) ? [item.id] : [],
   ),
 )
-function handleCardClick(event: MouseEvent, itemId: number | undefined): void {
-  if (itemId === undefined) return
-  const item = items.value.find((row) => row.id === itemId)
-  // 合集卡：点击进入成员页
-  if (item && isCollectionCard(item)) {
-    void router.push(`/collections/${item.id}`)
-    return
-  }
-  if (batchMode.value) {
-    if (event.shiftKey) {
-      selection.selectRange(selectableOrderedIds.value, itemId)
-    } else {
-      selection.toggle(itemId)
-    }
-    return
-  }
-  if (selection.selectedId === itemId) {
-    if (!item) return
-    if (openSeriesPage(itemId)) return
-    void openResource(item, {
-      playlist: ids(item.type),
-      pager: pagerFor(item.type),
-    })
-    return
-  }
-  selection.select(itemId)
-}
-function openSeriesPage(itemId: number | undefined): boolean {
-  const item = items.value.find((row) => row.id === itemId)
-  if (!item || isCollectionCard(item)) return false
-  if (!isSeriesResourceType(item.type)) return false
-  void router.push(`/series/${itemId}`)
-  return true
-}
+const { handleCardClick, handleCardOpen, openSeriesPage } = useResourceBrowserActions({
+  items,
+  batchMode,
+  selectedId,
+  selectableIds: selectableOrderedIds,
+  selection,
+  router,
+  playlistFor: ids,
+  pagerFor,
+})
 watch(
   () => route.query.select,
   (raw) => {

@@ -107,7 +107,7 @@ class ResourcePage(ApiModel):
     """资源列表分页信封。全库混排时 items 含 Resource 与 CollectionCard。"""
 
     items: list[Resource | CollectionCard]
-    total: int
+    total: int | None = None
     limit: int
     offset: int
     has_more: bool

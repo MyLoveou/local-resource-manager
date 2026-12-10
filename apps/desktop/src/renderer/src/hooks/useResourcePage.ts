@@ -1,7 +1,15 @@
 /**
  * 资源分页状态机：首屏替换、触底 keyset 追加、resourceRevision 变化重拉第一页。
  */
-import { computed, onMounted, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  toValue,
+  watch,
+  type MaybeRefOrGetter,
+} from 'vue'
 import { getResources, invalidateResourceCache } from '@/infrastructure/http'
 import { useLibraryStore } from '@/application/stores/library'
 import type {
@@ -48,6 +56,7 @@ export function useResourcePage(options: {
   let requestId = 0
   let inflight: Promise<void> | null = null
   let inflightAppend = false
+  let active: AbortController | null = null
   let cursorKey: string | undefined
   let cursorId: number | undefined
   const limit = options.limit ?? DEFAULT_LIMIT
@@ -73,6 +82,17 @@ export function useResourcePage(options: {
   const media = computed(() => toValue(options.media) ?? emptyMediaFilter())
   const mediaParams = computed(() => mediaFilterParams(media.value))
 
+  function beginRequest(): AbortController {
+    active?.abort()
+    active = new AbortController()
+    return active
+  }
+
+  function isCancelled(err: unknown): boolean {
+    const name = (err as { name?: string } | null)?.name
+    return name === 'AbortError' || name === 'CanceledError'
+  }
+
   async function fetchPage(append: boolean): Promise<void> {
     const run = runFetch(append)
     inflight = run
@@ -89,34 +109,39 @@ export function useResourcePage(options: {
 
   async function runFetch(append: boolean): Promise<void> {
     const id = ++requestId
+    const request = beginRequest()
     loading.value = true
     loadingMore.value = append
     error.value = null
     try {
-      const page = await getResources({
-        type: type.value,
-        status: status.value,
-        limit,
-        sort: sort.value,
-        order: order.value,
-        q: q.value.trim() || undefined,
-        tagIds: tagIds.value.length ? tagIds.value : undefined,
-        characterIds: characterIds.value.length ? characterIds.value : undefined,
-        personIds: personIds.value.length ? personIds.value : undefined,
-        categoryIds: categoryIds.value.length ? categoryIds.value : undefined,
-        uncategorized: uncategorized.value,
-        includeCollected: includeCollected.value,
-        takenDate: takenDate.value,
-        untimed: untimed.value,
-        timelineVisible: timelineVisible.value,
-        timelineMedia: timelineMedia.value,
-        private: onlyPrivate.value || undefined,
-        ...mediaParams.value,
-        afterKey: append ? cursorKey : undefined,
-        afterId: append ? cursorId : undefined,
-      })
+      const page = await getResources(
+        {
+          type: type.value,
+          status: status.value,
+          limit,
+          sort: sort.value,
+          order: order.value,
+          q: q.value.trim() || undefined,
+          tagIds: tagIds.value.length ? tagIds.value : undefined,
+          characterIds: characterIds.value.length ? characterIds.value : undefined,
+          personIds: personIds.value.length ? personIds.value : undefined,
+          categoryIds: categoryIds.value.length ? categoryIds.value : undefined,
+          uncategorized: uncategorized.value,
+          includeCollected: includeCollected.value,
+          takenDate: takenDate.value,
+          untimed: untimed.value,
+          timelineVisible: timelineVisible.value,
+          timelineMedia: timelineMedia.value,
+          private: onlyPrivate.value || undefined,
+          includeTotal: !append,
+          ...mediaParams.value,
+          afterKey: append ? cursorKey : undefined,
+          afterId: append ? cursorId : undefined,
+        },
+        request.signal,
+      )
       if (id !== requestId) return
-      total.value = page.total
+      if (page.total !== null && page.total !== undefined) total.value = page.total
       hasMore.value = page.hasMore
       if (append) {
         const seen = new Set(items.value.map((item) => item.id))
@@ -131,7 +156,7 @@ export function useResourcePage(options: {
       cursorKey = page.nextKey ?? undefined
       cursorId = page.nextId ?? last?.id
     } catch (err) {
-      if (id !== requestId) return
+      if (isCancelled(err) || id !== requestId) return
       error.value = err
       if (!append) {
         items.value = []
@@ -156,31 +181,36 @@ export function useResourcePage(options: {
   /** 监视导入软刷新：重拉首页，只把新项插到列表头部，保留浏览位置。 */
   async function refreshTop(): Promise<void> {
     const id = ++requestId
+    const request = beginRequest()
     loading.value = true
     error.value = null
     try {
-      const page = await getResources({
-        type: type.value,
-        status: status.value,
-        limit,
-        sort: sort.value,
-        order: order.value,
-        q: q.value.trim() || undefined,
-        tagIds: tagIds.value.length ? tagIds.value : undefined,
-        characterIds: characterIds.value.length ? characterIds.value : undefined,
-        personIds: personIds.value.length ? personIds.value : undefined,
-        categoryIds: categoryIds.value.length ? categoryIds.value : undefined,
-        uncategorized: uncategorized.value,
-        includeCollected: includeCollected.value,
-        takenDate: takenDate.value,
-        untimed: untimed.value,
-        timelineVisible: timelineVisible.value,
-        timelineMedia: timelineMedia.value,
-        private: onlyPrivate.value || undefined,
-        ...mediaParams.value,
-      })
+      const page = await getResources(
+        {
+          type: type.value,
+          status: status.value,
+          limit,
+          sort: sort.value,
+          order: order.value,
+          q: q.value.trim() || undefined,
+          tagIds: tagIds.value.length ? tagIds.value : undefined,
+          characterIds: characterIds.value.length ? characterIds.value : undefined,
+          personIds: personIds.value.length ? personIds.value : undefined,
+          categoryIds: categoryIds.value.length ? categoryIds.value : undefined,
+          uncategorized: uncategorized.value,
+          includeCollected: includeCollected.value,
+          takenDate: takenDate.value,
+          untimed: untimed.value,
+          timelineVisible: timelineVisible.value,
+          timelineMedia: timelineMedia.value,
+          private: onlyPrivate.value || undefined,
+          includeTotal: true,
+          ...mediaParams.value,
+        },
+        request.signal,
+      )
       if (id !== requestId) return
-      total.value = page.total
+      if (page.total !== null && page.total !== undefined) total.value = page.total
       hasMore.value = page.hasMore
       const seen = new Set(items.value.map((item) => item.id))
       const fresh = page.items.filter((item) => item.id !== undefined && !seen.has(item.id))
@@ -188,7 +218,7 @@ export function useResourcePage(options: {
         items.value = [...fresh, ...items.value]
       }
     } catch (err) {
-      if (id !== requestId) return
+      if (isCancelled(err) || id !== requestId) return
       error.value = err
     } finally {
       if (id === requestId) {
@@ -208,6 +238,10 @@ export function useResourcePage(options: {
 
   onMounted(() => {
     void reset()
+  })
+
+  onBeforeUnmount(() => {
+    active?.abort()
   })
 
   const library = useLibraryStore()

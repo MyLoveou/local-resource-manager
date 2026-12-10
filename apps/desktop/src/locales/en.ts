@@ -1841,4 +1841,9 @@ export default {
   genres: 'Genres',
   avActors: 'Actors',
   avMetadataEmpty: 'Not identified yet. Click "Detect code" or scrape from the season panel.',
+  appCrashedEyebrow: 'Interface error',
+  appCrashedTitle: 'This view could not be displayed',
+  appCrashedHint: 'Navigation and playback state are preserved. Return home or reload.',
+  backHome: 'Back home',
+  reloadApp: 'Reload',
 }

@@ -1,11 +1,12 @@
 <template>
-  <div ref="scrollRef" class="virtual-grid">
+  <div ref="scrollRef" class="virtual-grid" @keydown="handleKeydown">
     <div class="virtual-grid__spacer" :style="{ height: `${totalSize}px` }">
       <div
         v-for="vItem in virtualItems"
         :key="vItem.index"
         class="virtual-grid__cell"
         :data-index="vItem.index"
+        :data-card-index="vItem.index"
         :style="cellStyle(vItem)"
       >
         <Card
@@ -14,7 +15,10 @@
           :cover-url="items[vItem.index].coverUrl"
           :badge="items[vItem.index].badge"
           :selected="items[vItem.index].selectable !== false && isSelected(items[vItem.index].id)"
+          :tabindex="vItem.index === focusIndex ? 0 : -1"
+          @focus="focusIndex = vItem.index"
           @click="handleCardClick($event, items[vItem.index].id)"
+          @open="emit('cardOpen', items[vItem.index].id)"
           @dblclick="handleCardDblClick(items[vItem.index].id)"
         />
       </div>
@@ -26,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useElementSize, useThrottleFn } from '@vueuse/core'
 import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual'
 import { GRID_RESIZE_THROTTLE_MS } from '@/domain'
@@ -65,6 +69,7 @@ const emit = defineEmits<{
   nearEnd: []
   cardClick: [MouseEvent, number]
   cardDblClick: [number]
+  cardOpen: [number]
 }>()
 function handleCardClick(event: MouseEvent, itemId: number): void {
   emit('cardClick', event, itemId)
@@ -76,6 +81,52 @@ function handleCardDblClick(itemId: number): void {
 
 function isSelected(itemId: number): boolean {
   return props.selectedIds.includes(itemId)
+}
+
+const focusIndex = ref(0)
+
+watch(
+  () => items.value.length,
+  (length) => {
+    if (length === 0) {
+      focusIndex.value = 0
+      return
+    }
+    if (focusIndex.value >= length) focusIndex.value = length - 1
+  },
+)
+
+function focusCard(index: number): void {
+  const length = items.value.length
+  if (length === 0) return
+  const next = Math.min(Math.max(index, 0), length - 1)
+  focusIndex.value = next
+  virtualizer.value.scrollToIndex(next, { align: 'auto' })
+  void nextTick(() => {
+    const card = scrollRef.value?.querySelector<HTMLElement>(
+      `[data-card-index="${next}"] .resource-card`,
+    )
+    card?.focus()
+  })
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+  const cell = (event.target as HTMLElement | null)?.closest?.('[data-card-index]')
+  if (!(cell instanceof HTMLElement)) return
+  const index = Number(cell.dataset.cardIndex)
+  if (!Number.isFinite(index)) return
+  const cols = columns.value
+  let next: number | null = null
+  if (event.key === 'ArrowLeft') next = index - 1
+  else if (event.key === 'ArrowRight') next = index + 1
+  else if (event.key === 'ArrowUp') next = index - cols
+  else if (event.key === 'ArrowDown') next = index + cols
+  else if (event.key === 'Home') next = 0
+  else if (event.key === 'End') next = items.value.length - 1
+  if (next === null) return
+  event.preventDefault()
+  focusCard(next)
 }
 
 const scrollRef = ref<HTMLElement | null>(null)

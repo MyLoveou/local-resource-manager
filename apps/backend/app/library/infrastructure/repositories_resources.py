@@ -1164,12 +1164,17 @@ class ResourceRepository(TimelineReadMixin, ResourceFileWriterMixin):
         return [(row[0], str(row[1])) for row in rows]
 
     async def list_mixed(
-        self, limit: int, offset: int, exclude_collected: bool = False
-    ) -> tuple[list[object], int]:
+        self,
+        limit: int,
+        offset: int,
+        exclude_collected: bool = False,
+        include_total: bool = True,
+    ) -> tuple[list[object], int | None, bool]:
         """全库混排（无过滤时）：active 资源 + 合集按时间倒序，offset 分页。
 
         返回条目：Resource（领域模型）或合集卡 dict（cardType=collection）。
         exclude_collected=True 时资源部分不含已归集到合集的成员。
+        include_total=False 时跳过全量 count，total 返回 None。
         """
         resource_rows = apply_privacy(
             select(
@@ -1193,25 +1198,41 @@ class ResourceRepository(TimelineReadMixin, ResourceFileWriterMixin):
             )
             .subquery()
         )
-        total = int(await self._session.scalar(select(func.count()).select_from(union)) or 0)
+        total = None
+        if include_total:
+            total = int(await self._session.scalar(select(func.count()).select_from(union)) or 0)
         rows = (await self._session.execute(
             select(union.c.kind, union.c.rid)
             .order_by(union.c.ts.desc(), union.c.rid.desc())
-            .limit(limit)
+            .limit(limit + 1)
             .offset(offset)
         )).all()
+        has_more = len(rows) > limit
+        rows = rows[:limit]
+        resource_ids = [int(rid) for kind, rid in rows if kind == "resource"]
+        collection_ids = [int(rid) for kind, rid in rows if kind == "collection"]
+        resources: dict[int, ResourceRow] = {}
+        if resource_ids:
+            loaded = await self._session.scalars(
+                select(ResourceRow).where(ResourceRow.id.in_(resource_ids))
+            )
+            resources = {int(row.id): row for row in loaded}
+        collections: dict[int, CollectionRow] = {}
+        if collection_ids:
+            loaded_collections = await self._session.scalars(
+                select(CollectionRow).where(CollectionRow.id.in_(collection_ids))
+            )
+            collections = {int(row.id): row for row in loaded_collections}
         items: list[object] = []
-        collection_ids: list[int] = []
         for kind, rid in rows:
             if kind == "resource":
-                row = await self._session.get(ResourceRow, rid)
+                row = resources.get(int(rid))
                 if row is not None and row.status == ResourceStatus.ACTIVE.value:
                     items.append(_orm_to_resource(row))
             else:
-                col_row = await self._session.get(CollectionRow, rid)
+                col_row = collections.get(int(rid))
                 if col_row is None:
                     continue
-                collection_ids.append(int(rid))
                 items.append({
                     "cardType": "collection",
                     "id": rid,
@@ -1231,4 +1252,4 @@ class ResourceRepository(TimelineReadMixin, ResourceFileWriterMixin):
                     cid = int(item["id"])
                     item["memberCount"] = counts.get(cid, 0)
                     item["previewThumbnails"] = previews.get(cid, [])
-        return items, total
+        return items, total, has_more

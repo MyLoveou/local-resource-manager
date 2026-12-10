@@ -3,7 +3,10 @@
     type="button"
     class="resource-card"
     :class="{ 'resource-card--selected': selected }"
+    :aria-pressed="selected === undefined ? undefined : selected"
     @click="$emit('click', $event)"
+    @keydown.enter.prevent="$emit('open')"
+    @keydown.space.prevent="$emit('open')"
   >
     <span class="cover">
       <img
@@ -40,6 +43,7 @@ defineProps<{
 
 defineEmits<{
   click: [MouseEvent]
+  open: []
 }>()
 </script>
 
