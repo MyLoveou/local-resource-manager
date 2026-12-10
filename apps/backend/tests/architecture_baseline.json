@@ -1,0 +1,173 @@
+{
+  "app/library/application/av_import.py": [
+    "app.library.infrastructure.repositories_resources"
+  ],
+  "app/library/application/category_service.py": [
+    "app.library.infrastructure.repositories_categories",
+    "app.library.infrastructure.repositories_views"
+  ],
+  "app/library/application/collection_export.py": [
+    "app.library.infrastructure.repositories_resources"
+  ],
+  "app/library/application/collection_smart.py": [
+    "app.library.infrastructure.repositories_resources"
+  ],
+  "app/library/application/confirmed_import.py": [
+    "app.library.infrastructure.import_job_store"
+  ],
+  "app/library/application/covers/attach.py": [
+    "app.library.infrastructure.orm",
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/covers/ingest.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/import_service.py": [
+    "app.library.infrastructure.import_job_store",
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/ingest/organization.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/packages/purge.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/photos.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/photos_timeline.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/privacy.py": [
+    "app.library.infrastructure",
+    "app.library.infrastructure.repositories_resources"
+  ],
+  "app/library/application/progress.py": [
+    "app.library.infrastructure.media_paths",
+    "app.library.infrastructure.repositories_progress"
+  ],
+  "app/library/application/series_assets.py": [
+    "app.library.infrastructure.repositories_subtitles"
+  ],
+  "app/library/application/smart_import/pipeline.py": [
+    "app.library.infrastructure.repositories_suggestions"
+  ],
+  "app/library/application/thumbnails.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/timeline_notes.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/use_cases.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/application/workbench.py": [
+    "app.library.infrastructure.orm",
+    "app.library.infrastructure.repositories",
+    "app.library.infrastructure.resource_query"
+  ],
+  "app/library/api/audio.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/authors.py": [
+    "app.library.infrastructure.orm",
+    "app.library.infrastructure.resource_query"
+  ],
+  "app/library/api/bookmarks.py": [
+    "app.library.infrastructure"
+  ],
+  "app/library/api/categories.py": [
+    "app.library.infrastructure.privacy_gate",
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/characters.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/collections.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/deps.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/episode_edit.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/episode_files.py": [
+    "app.library.infrastructure.media_paths"
+  ],
+  "app/library/api/franchises.py": [
+    "app.library.infrastructure.repositories_franchises"
+  ],
+  "app/library/api/game_saves.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/game_sessions.py": [
+    "app.library.infrastructure.orm"
+  ],
+  "app/library/api/health.py": [
+    "app.library.infrastructure.orm",
+    "app.library.infrastructure.repositories",
+    "app.library.infrastructure.resource_query"
+  ],
+  "app/library/api/health_deep.py": [
+    "app.library.infrastructure.orm"
+  ],
+  "app/library/api/home.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/imports.py": [
+    "app.library.infrastructure.import_job_store",
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/lyrics.py": [
+    "app.library.infrastructure.orm"
+  ],
+  "app/library/api/overview.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/person_profiles.py": [
+    "app.library.infrastructure.orm"
+  ],
+  "app/library/api/persons.py": [
+    "app.library.infrastructure.orm",
+    "app.library.infrastructure.repositories",
+    "app.library.infrastructure.resource_query"
+  ],
+  "app/library/api/photo_bursts.py": [
+    "app.library.infrastructure.media_paths",
+    "app.library.infrastructure.orm",
+    "app.library.infrastructure.resource_query"
+  ],
+  "app/library/api/photos.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/progress.py": [
+    "app.library.infrastructure.repositories_progress"
+  ],
+  "app/library/api/resources.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/saved_views.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/series_assets.py": [
+    "app.library.infrastructure.media_paths",
+    "app.library.infrastructure.repositories",
+    "app.library.infrastructure.repositories_subtitles"
+  ],
+  "app/library/api/suggestions.py": [
+    "app.library.infrastructure.repositories_suggestions"
+  ],
+  "app/library/api/tags.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/timeline_notes.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/todos.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/workbench.py": [
+    "app.library.infrastructure.repositories"
+  ]
+}
