@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.library.application.ingest.excludes import normalize_excludes, set_exclude_globs
 from app.library.application.packages.resource_package import default_library_store
 from app.settings.application.errors import SettingsError
+from app.settings.application.providers import provider_catalog
 from app.settings.application.watch_dirs import normalize_watch_dirs, validate_watch_dirs
 from app.library.application.workbench import load_channels, save_channels, save_system_settings
 from app.library.application.video_naming import invalidate_user_rules
@@ -209,6 +210,7 @@ async def get_view(session: AsyncSession, db_path: Path, backend_version: str) -
             bangumi=_secret_state(bangumi, bool(env_bangumi_token())),
             mikan=MikanState(base_url=mikan, env_locked=bool(env_mikan_base())),
             providers=provider_flags,
+            provider_catalog=provider_catalog(provider_flags, tmdb),
         ),
         system=system_from_store(stored, db_path, backend_version),
         consume=ConsumeSettingsOut(channels=channels),

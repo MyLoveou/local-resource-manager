@@ -603,6 +603,17 @@ watch(visibleGroups, (list) => {
   color: var(--sm-color-text);
   line-height: var(--sm-line-base);
 }
+.set-modal__provider-state {
+  margin-left: var(--sm-space-2);
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
+}
+.set-modal__provider-state[data-state='ready'] {
+  color: var(--sm-color-success);
+}
+.set-modal__provider-state[data-state='needs_config'] {
+  color: var(--sm-color-warning);
+}
 .set-modal__notes {
   max-height: 220px;
   overflow: auto;

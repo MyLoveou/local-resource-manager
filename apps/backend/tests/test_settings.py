@@ -174,6 +174,14 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(view.scrape.tmdb.env_locked)
         self.assertEqual(tmdb_api_key(), "fromenv1234")
 
+    async def test_provider_catalog_is_exposed(self) -> None:
+        async with self.factory() as session:
+            view = await get_view(session, self.db_path, "0.0.0")
+        catalog = {item.id: item for item in view.scrape.provider_catalog}
+        self.assertIn("javbus", catalog)
+        self.assertEqual(catalog["tmdb"].status, "needs_config")
+        self.assertEqual(catalog["javbus"].status, "ready")
+
     async def test_system_paths_roundtrip(self) -> None:
         library = self.root / "media"
         extra = self.root / "logs-custom"

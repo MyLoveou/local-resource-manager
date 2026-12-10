@@ -9,42 +9,96 @@
     <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.tmdb" :disabled="busy" />
       <div>
-        <div class="set-modal__provider-name">TMDB</div>
+        <div class="set-modal__provider-name">
+          TMDB
+          <span
+            v-if="providerState('tmdb')"
+            class="set-modal__provider-state"
+            :data-state="providerState('tmdb')"
+          >
+            {{ providerLabel('tmdb') }}
+          </span>
+        </div>
         <div class="sm-hint">{{ t('providerTmdbHint' /* i18n: 视频元数据与海报 */) }}</div>
       </div>
     </div>
     <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.bilibili" :disabled="busy" />
       <div>
-        <div class="set-modal__provider-name">哔哩哔哩</div>
+        <div class="set-modal__provider-name">
+          哔哩哔哩
+          <span
+            v-if="providerState('bilibili')"
+            class="set-modal__provider-state"
+            :data-state="providerState('bilibili')"
+          >
+            {{ providerLabel('bilibili') }}
+          </span>
+        </div>
         <div class="sm-hint">{{ t('providerBilibiliHint' /* i18n: 视频元数据与分P */) }}</div>
       </div>
     </div>
     <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.bangumi" :disabled="busy" />
       <div>
-        <div class="set-modal__provider-name">Bangumi</div>
+        <div class="set-modal__provider-name">
+          Bangumi
+          <span
+            v-if="providerState('bangumi')"
+            class="set-modal__provider-state"
+            :data-state="providerState('bangumi')"
+          >
+            {{ providerLabel('bangumi') }}
+          </span>
+        </div>
         <div class="sm-hint">{{ t('providerBangumiHint' /* i18n: 番剧条目与简介 */) }}</div>
       </div>
     </div>
     <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.mikan" :disabled="busy" />
       <div>
-        <div class="set-modal__provider-name">蜜柑</div>
+        <div class="set-modal__provider-name">
+          蜜柑
+          <span
+            v-if="providerState('mikan')"
+            class="set-modal__provider-state"
+            :data-state="providerState('mikan')"
+          >
+            {{ providerLabel('mikan') }}
+          </span>
+        </div>
         <div class="sm-hint">{{ t('providerMikanHint' /* i18n: 番剧资源搜索 */) }}</div>
       </div>
     </div>
     <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.googlebooks" :disabled="busy" />
       <div>
-        <div class="set-modal__provider-name">Google Books</div>
+        <div class="set-modal__provider-name">
+          Google Books
+          <span
+            v-if="providerState('googlebooks')"
+            class="set-modal__provider-state"
+            :data-state="providerState('googlebooks')"
+          >
+            {{ providerLabel('googlebooks') }}
+          </span>
+        </div>
         <div class="sm-hint">{{ t('providerGoogleBooksHint' /* i18n: 小说元数据与简介 */) }}</div>
       </div>
     </div>
     <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.openlibrary" :disabled="busy" />
       <div>
-        <div class="set-modal__provider-name">Open Library</div>
+        <div class="set-modal__provider-name">
+          Open Library
+          <span
+            v-if="providerState('openlibrary')"
+            class="set-modal__provider-state"
+            :data-state="providerState('openlibrary')"
+          >
+            {{ providerLabel('openlibrary') }}
+          </span>
+        </div>
         <div class="sm-hint">
           {{ t('providerOpenLibraryHint' /* i18n: 小说元数据（英文书更全） */) }}
         </div>
@@ -53,7 +107,16 @@
     <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.avcode" :disabled="busy" />
       <div>
-        <div class="set-modal__provider-name">AV 番号</div>
+        <div class="set-modal__provider-name">
+          AV 番号
+          <span
+            v-if="providerState('avcode')"
+            class="set-modal__provider-state"
+            :data-state="providerState('avcode')"
+          >
+            {{ providerLabel('avcode') }}
+          </span>
+        </div>
         <div class="sm-hint">
           {{ t('providerAvCodeHint' /* i18n: 本地番号识别，不发起外部请求 */) }}
         </div>
@@ -62,7 +125,16 @@
     <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.javbus" :disabled="busy" />
       <div>
-        <div class="set-modal__provider-name">JavBus</div>
+        <div class="set-modal__provider-name">
+          JavBus
+          <span
+            v-if="providerState('javbus')"
+            class="set-modal__provider-state"
+            :data-state="providerState('javbus')"
+          >
+            {{ providerLabel('javbus') }}
+          </span>
+        </div>
         <div class="sm-hint">
           {{ t('providerJavbusHint' /* i18n: 取封面、演员、类别与发行信息 */) }}
         </div>
@@ -139,6 +211,21 @@ const providerFlags = ref({
 })
 const saving = ref(false)
 const busy = computed(() => props.busy || saving.value)
+const catalog = computed(
+  () => new Map((props.view?.scrape.providerCatalog ?? []).map((item) => [item.id, item])),
+)
+
+function providerState(id: string): string {
+  return catalog.value.get(id)?.status ?? ''
+}
+
+function providerLabel(id: string): string {
+  const status = providerState(id)
+  if (status === 'needs_config') return t('providerNeedsConfig' /* i18n: 待配置 */)
+  if (status === 'disabled') return t('providerDisabled' /* i18n: 已停用 */)
+  if (status === 'ready') return t('providerReady' /* i18n: 就绪 */)
+  return ''
+}
 
 const tmdbPlaceholder = computed(() =>
   props.view?.scrape.tmdb.configured

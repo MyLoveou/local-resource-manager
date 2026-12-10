@@ -21,6 +21,22 @@ class ScrapeSettingsOut(ApiModel):
     bangumi: SecretState
     mikan: MikanState
     providers: dict[str, bool] = {}
+    provider_catalog: list["ProviderStatus"] = []
+
+
+class ProviderStatus(ApiModel):
+    """内置渠道的插件清单与就绪状态；外部插件后续复用同一契约。"""
+
+    id: str
+    name: str
+    version: str
+    api_version: int
+    description: str = ""
+    resource_types: list[str] = []
+    config_keys: list[str] = []
+    builtin: bool = True
+    enabled: bool = True
+    status: Literal["ready", "needs_config", "disabled"] = "ready"
 
 
 class SystemSettingsOut(ApiModel):

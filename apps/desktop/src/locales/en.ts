@@ -519,6 +519,9 @@ export default {
   providerMikanHint: 'Anime resource search',
   providerGoogleBooksHint: 'Novel metadata and description',
   providerOpenLibraryHint: 'Novel metadata (stronger for English books)',
+  providerReady: 'Ready',
+  providerNeedsConfig: 'Needs setup',
+  providerDisabled: 'Disabled',
   providerCredentials: 'Credentials',
   removeEpisode: 'Remove episode',
   removeEpisodeNotice:

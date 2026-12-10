@@ -14,6 +14,19 @@ export interface MikanState {
   envLocked: boolean
 }
 
+export interface ProviderCatalogItem {
+  id: string
+  name: string
+  version: string
+  apiVersion: number
+  description: string
+  resourceTypes: string[]
+  configKeys: string[]
+  builtin: boolean
+  enabled: boolean
+  status: 'ready' | 'needs_config' | 'disabled'
+}
+
 export type ChannelMode = 'embedded' | 'system' | 'command' | 'workbench'
 
 export interface ChannelSetting {
@@ -27,6 +40,7 @@ export interface SettingsView {
     bangumi: SecretState
     mikan: MikanState
     providers?: Record<string, boolean>
+    providerCatalog?: ProviderCatalogItem[]
   }
   system: {
     dbPath: string
