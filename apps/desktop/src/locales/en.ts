@@ -518,6 +518,7 @@ export default {
   providerBangumiHint: 'Anime entries and synopsis',
   providerMangaDexHint: 'Manga titles, authors, tags and covers',
   providerMikanHint: 'Anime resource search',
+  providerInfraHint: 'Local metadata for Fanqie, Qidian and Ciweimao',
   providerGoogleBooksHint: 'Novel metadata and description',
   providerOpenLibraryHint: 'Novel metadata (stronger for English books)',
   providerReady: 'Ready',

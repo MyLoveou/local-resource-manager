@@ -105,6 +105,24 @@
       </div>
     </div>
     <div class="set-modal__provider">
+      <n-switch v-model:value="providerFlags.infra" :disabled="busy" />
+      <div>
+        <div class="set-modal__provider-name">
+          中文网文（infra）
+          <span
+            v-if="providerState('infra')"
+            class="set-modal__provider-state"
+            :data-state="providerState('infra')"
+          >
+            {{ providerLabel('infra') }}
+          </span>
+        </div>
+        <div class="sm-hint">
+          {{ t('providerInfraHint' /* i18n: 番茄、起点、刺猬猫的本地元数据 */) }}
+        </div>
+      </div>
+    </div>
+    <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.openlibrary" :disabled="busy" />
       <div>
         <div class="set-modal__provider-name">
@@ -224,6 +242,7 @@ const providerFlags = ref({
   mangadex: true,
   mikan: true,
   googlebooks: true,
+  infra: true,
   openlibrary: true,
   avcode: true,
   javbus: true,
@@ -274,6 +293,7 @@ watch(
       mangadex: view?.scrape.providers?.mangadex ?? true,
       mikan: view?.scrape.providers?.mikan ?? true,
       googlebooks: view?.scrape.providers?.googlebooks ?? true,
+      infra: view?.scrape.providers?.infra ?? true,
       openlibrary: view?.scrape.providers?.openlibrary ?? true,
       avcode: view?.scrape.providers?.avcode ?? true,
       javbus: view?.scrape.providers?.javbus ?? true,

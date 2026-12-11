@@ -495,6 +495,7 @@ export default {
   providerBangumiHint: '番剧条目与简介',
   providerMangaDexHint: '漫画标题、作者、标签与封面',
   providerMikanHint: '番剧资源搜索',
+  providerInfraHint: '番茄、起点、刺猬猫的本地元数据',
   providerGoogleBooksHint: '小说元数据与简介',
   providerOpenLibraryHint: '小说元数据（英文书更全）',
   providerReady: '就绪',
