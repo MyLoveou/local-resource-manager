@@ -85,6 +85,10 @@
       </div>
     </div>
 
+    <NCheckbox v-model:checked="autoBackup" class="game-save__auto">
+      {{ t('gameAutoBackup' /* i18n: 启动前自动备份存档 */) }}
+    </NCheckbox>
+
     <div class="game-save__actions">
       <NButton size="tiny" type="primary" :loading="busy" @click="saveConfig">
         {{ t('saveGameConfig' /* i18n: 保存配置 */) }}
@@ -128,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { NAlert, NButton, NInput } from 'naive-ui'
+import { NAlert, NButton, NCheckbox, NInput } from 'naive-ui'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -164,6 +168,7 @@ const workingDirectory = ref('')
 const launches = ref<GameLaunch[]>([])
 const engine = ref('')
 const engineLabel = ref('')
+const autoBackup = ref(false)
 const detection = ref<GameDetection | null>(null)
 
 watch(
@@ -176,6 +181,7 @@ watch(
     launches.value = value.launches.map((item) => ({ ...item }))
     engine.value = value.engine
     engineLabel.value = value.engineLabel
+    autoBackup.value = value.autoBackup
   },
   { immediate: true },
 )
@@ -197,6 +203,7 @@ async function saveConfig(): Promise<void> {
       .filter((item) => item.path),
     engine: engine.value,
     engineLabel: engineLabel.value,
+    autoBackup: autoBackup.value,
   })
 }
 
@@ -343,6 +350,10 @@ function openPath(path: string): void {
   grid-template-columns: 72px 1fr 1fr auto;
   gap: var(--sm-space-1);
   align-items: center;
+}
+
+.game-save__auto {
+  font-size: var(--sm-font-xs);
 }
 
 .game-save__actions {

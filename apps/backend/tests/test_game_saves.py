@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.library.api.game_saves import (
     GameConfigIn,
     GameLaunch,
+    _auto_backup,
     backup_game_saves,
     get_game_config,
     list_game_saves,
@@ -66,15 +67,18 @@ class GameSaveApiTests(unittest.IsolatedAsyncioTestCase):
                     launches=[GameLaunch(label="默认", path=str(self.root / "game.exe"), args="-dx11")],
                     engine="renpy",
                     engine_label="Ren'Py",
+                    auto_backup=True,
                 ),
                 session,
             )
             self.assertEqual(result.save_paths, [str(save)])
             self.assertEqual(result.launches[0].label, "默认")
             self.assertEqual(result.engine, "renpy")
+            self.assertTrue(result.auto_backup)
             loaded = await get_game_config(rid, session)
             self.assertEqual(loaded.launch_args, "-windowed")
             self.assertEqual(loaded.engine, "renpy")
+            self.assertTrue(loaded.auto_backup)
             resource = await ResourceRepository(session).get(rid)
             assert resource is not None
             self.assertEqual(resource.extra["other"], 1)
@@ -121,6 +125,30 @@ class GameSaveApiTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue((directory / backup.name).exists())
                 listing = await list_game_saves(rid, session)
                 self.assertEqual(len(listing.items), 1)
+
+
+    async def test_auto_backup_creates_archive(self) -> None:
+        saves = self.root / "saves"
+        saves.mkdir()
+        (saves / "save.dat").write_bytes(b"data")
+        rid = await self._game({"game": {"savePaths": [str(saves)], "autoBackup": True}})
+        directory = self.root / "backups"
+        with patch(
+            "app.library.api.game_saves._backup_dir",
+            new=AsyncMock(return_value=directory),
+        ):
+            async with self.factory() as session:
+                config = await get_game_config(rid, session)
+                name = await _auto_backup(session, rid, config)
+                self.assertIsNotNone(name)
+                assert name is not None
+                self.assertTrue((directory / name).exists())
+
+    async def test_auto_backup_skips_without_paths(self) -> None:
+        rid = await self._game({"game": {"autoBackup": True}})
+        async with self.factory() as session:
+            config = await get_game_config(rid, session)
+            self.assertIsNone(await _auto_backup(session, rid, config))
 
     async def test_backup_requires_paths(self) -> None:
         rid = await self._game()

@@ -5621,6 +5621,8 @@ export interface components {
        * @default
        */
       engineLabel: string
+      /** Autobackup */
+      autoBackup?: boolean | null
     }
     /** GameConfigOut */
     GameConfigOut: {
@@ -5650,6 +5652,11 @@ export interface components {
        * @default
        */
       engineLabel: string
+      /**
+       * Autobackup
+       * @default false
+       */
+      autoBackup: boolean
     }
     /** GameDetectionOut */
     GameDetectionOut: {
@@ -5698,6 +5705,8 @@ export interface components {
       pid: number
       /** Path */
       path: string
+      /** Backup */
+      backup?: string | null
     }
     /** GameLaunchSuggestionOut */
     GameLaunchSuggestionOut: {

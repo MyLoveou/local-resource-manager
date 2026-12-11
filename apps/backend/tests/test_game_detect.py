@@ -104,6 +104,25 @@ class GameDetectTests(unittest.TestCase):
         self.assertIn(str(save), config["savePaths"])
 
 
+    def test_more_galgame_engines(self) -> None:
+        cases = {
+            "AliceSoft": (["data.ain", "data.afa"], "alicesoft"),
+            "BGI": (["BGI.exe"], "bgi"),
+            "Majiro": (["data.mjo"], "majiro"),
+            "YURIS": (["data.ypf"], "yuris"),
+            "RealLive": (["Seen.txt", "Gameexe.ini"], "reallive"),
+            "CMVS": (["cmvs.exe"], "cmvs"),
+            "AdvHD": (["AdvHD.exe"], "advhd"),
+            "Artemis": (["data.pfs"], "artemis"),
+        }
+        for folder, (names, expected) in cases.items():
+            root = Path(self._tmp.name).resolve() / folder
+            root.mkdir()
+            for name in names:
+                (root / name).write_bytes(b"fixture")
+            result = detect_game(root, env=self.env)
+            self.assertEqual(result.engine, expected, folder)
+
     def test_autoconfigure_maps_owned_paths(self) -> None:
         source = self.root / "source"
         package = self.root / "package"

@@ -12,7 +12,8 @@
 - 游戏库“最近启动”按最近一次成功启动排序；统计启动次数与游玩时长（`game_sessions` 心跳）。
 - 存档管理：配置多个绝对存档目录、一键 ZIP 备份、按时间列出备份、打开备份目录；支持从备份恢复（覆盖前自动再备份一次）与删除备份，游戏运行中禁止恢复。
 - 启动配置：启动参数、工作目录、多启动项（名称/路径/参数），可从详情页直接启动。
-- 引擎识别：导入时与详情页“识别引擎”会识别 Ren'Py、RPG Maker（MV/MZ/RGSS）、KiriKiri、Wolf、NScripter、CatSystem2、Artemis、Unity、Godot、GameMaker，并建议启动项与存档目录；识别结果需用户确认后保存。
+- 启动前自动备份：可开启“启动前自动备份存档”，启动时先写一份 `auto-*.zip`，再拉起游戏。
+- 引擎识别：导入时与详情页“识别引擎”会识别 Ren'Py、RPG Maker（MV/MZ/RGSS）、AliceSoft、BGI/Ethornell、Majiro、YU-RIS、RealLive、CMVS、AdvHD、KiriKiri、Wolf、NScripter、CatSystem2、Artemis、Unity、Godot、GameMaker，并建议启动项与存档目录；识别结果需用户确认后保存。
 - 元数据刮削：游戏类型路由到 Bangumi 条目搜索，手动确认候选；无 IGDB 专用源。
 - 存储可选 `indexed`/`owned`；默认只登记，避免复制整个游戏。
 

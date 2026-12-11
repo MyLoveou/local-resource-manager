@@ -47,6 +47,7 @@ class GameConfigOut(ApiModel):
     launches: list[GameLaunch] = Field(default_factory=list)
     engine: str = ""
     engine_label: str = ""
+    auto_backup: bool = False
 
 
 class GameConfigIn(ApiModel):
@@ -56,6 +57,7 @@ class GameConfigIn(ApiModel):
     launches: list[GameLaunch] = Field(default_factory=list)
     engine: str = Field(default="", max_length=40)
     engine_label: str = Field(default="", max_length=80)
+    auto_backup: bool | None = None
 
 
 class GameSaveBackupOut(ApiModel):
@@ -73,6 +75,7 @@ class GameSaveBackupList(ApiModel):
 class GameLaunchResult(ApiModel):
     pid: int
     path: str
+    backup: str | None = None
 
 
 def _as_row(resource: Resource) -> dict[str, object]:
@@ -94,6 +97,7 @@ def _config_out(resource: Resource) -> GameConfigOut:
         launches=[GameLaunch(**item) for item in launches] if isinstance(launches, list) else [],
         engine=str(raw.get("engine") or ""),
         engine_label=str(raw.get("engineLabel") or ""),
+        auto_backup=bool(raw.get("autoBackup", False)),
     )
 
 
@@ -159,6 +163,11 @@ async def put_game_config(
     old = dict(previous) if isinstance(previous, dict) else {}
     engine = body.engine.strip() or str(old.get("engine") or "")
     engine_label = body.engine_label.strip() or str(old.get("engineLabel") or "")
+    auto_backup = (
+        body.auto_backup
+        if body.auto_backup is not None
+        else bool(old.get("autoBackup", False))
+    )
     extra["game"] = {
         "savePaths": save_paths,
         "launchArgs": body.launch_args.strip(),
@@ -166,6 +175,7 @@ async def put_game_config(
         "launches": launches,
         "engine": engine,
         "engineLabel": engine_label,
+        "autoBackup": auto_backup,
     }
     resource.extra = extra
     updated = await resources.update(resource_id, resource)
@@ -217,6 +227,33 @@ def _backup_out(path: Path) -> GameSaveBackupOut:
     return GameSaveBackupOut(name=path.name, path=str(path), size=stat.st_size, created_at=created)
 
 
+async def _auto_backup(
+    session: AsyncSession,
+    resource_id: int,
+    config: GameConfigOut,
+) -> str | None:
+    if not config.auto_backup:
+        return None
+    paths = [item for item in config.save_paths if Path(item).exists()]
+    if not paths:
+        return None
+    directory = await _backup_dir(session, resource_id)
+    name = f"auto-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S-%f')}.zip"
+    target = directory / name
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        count = await asyncio.to_thread(
+            _zip_paths, paths, target, resource_id=resource_id
+        )
+    except OSError:
+        target.unlink(missing_ok=True)
+        return None
+    if count == 0:
+        target.unlink(missing_ok=True)
+        return None
+    return name
+
+
 @router.post("/resources/{resource_id}/game-config/launch", response_model=GameLaunchResult)
 async def launch_game(
     resource_id: int,
@@ -233,6 +270,7 @@ async def launch_game(
         raise HTTPException(status_code=422, detail=f"启动项不存在：{launch.path}")
     args = shlex.split(launch.args, posix=os.name != "nt")
     cwd = config.working_directory or str(path.parent)
+    backup = await _auto_backup(session, resource_id, config)
     try:
         process = subprocess.Popen(
             [str(path), *args],
@@ -242,7 +280,7 @@ async def launch_game(
     except OSError as exc:
         raise HTTPException(status_code=422, detail=f"启动失败：{exc}") from exc
     await start_game(resource_id, session, source="launch")
-    return GameLaunchResult(pid=process.pid, path=str(path))
+    return GameLaunchResult(pid=process.pid, path=str(path), backup=backup)
 
 
 @router.get("/resources/{resource_id}/game-saves", response_model=GameSaveBackupList)

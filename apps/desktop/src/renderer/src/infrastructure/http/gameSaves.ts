@@ -14,6 +14,7 @@ export type GameConfig = {
   launches: GameLaunch[]
   engine: string
   engineLabel: string
+  autoBackup: boolean
 }
 
 export type GameConfigInput = {
@@ -23,6 +24,7 @@ export type GameConfigInput = {
   launches: GameLaunch[]
   engine: string
   engineLabel: string
+  autoBackup: boolean
 }
 
 export type GameSavePathSuggestion = {
@@ -65,6 +67,7 @@ export type GameSaveBackupList = {
 export type GameLaunchResult = {
   pid: number
   path: string
+  backup: string | null
 }
 
 export async function getGameConfig(resourceId: number): Promise<GameConfig> {

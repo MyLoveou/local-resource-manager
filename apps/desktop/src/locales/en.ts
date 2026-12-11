@@ -1803,6 +1803,8 @@ export default {
   gameConfigSaved: 'Game settings saved',
   launchGame: 'Launch game',
   gameLaunched: 'Game launched',
+  gameLaunchedWithBackup: 'Saves backed up and game launched',
+  gameAutoBackup: 'Back up saves before launch',
   backupSaves: 'Back up saves',
   gameBackupCreated: 'Save backup created',
   gameBackups: 'Save backups',

@@ -1698,6 +1698,8 @@ export default {
   gameConfigSaved: '游戏配置已保存',
   launchGame: '启动游戏',
   gameLaunched: '已启动游戏',
+  gameLaunchedWithBackup: '已自动备份存档并启动游戏',
+  gameAutoBackup: '启动前自动备份存档',
   backupSaves: '备份存档',
   gameBackupCreated: '存档备份已创建',
   gameBackups: '存档备份',

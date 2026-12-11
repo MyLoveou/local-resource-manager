@@ -262,7 +262,14 @@ def detect_game(root: Path, *, env: Mapping[str, str] | None = None) -> GameDete
     rel_files = {item.relative_to(root).as_posix().lower() for item in files}
     has_xp3 = any(item.suffix.lower() == ".xp3" for item in files)
     has_cst = any(item.suffix.lower() == ".cst" for item in files)
-    has_artemis = any(item.suffix.lower() in {".pfs", ".arg", ".afa"} for item in files)
+    has_ain = any(item.suffix.lower() == ".ain" for item in files)
+    has_ald = any(item.suffix.lower() == ".ald" for item in files)
+    has_afa = any(item.suffix.lower() == ".afa" for item in files)
+    has_artemis = any(item.suffix.lower() in {".pfs", ".arg"} for item in files)
+    has_mjo = any(item.suffix.lower() == ".mjo" for item in files)
+    has_ypf = any(item.suffix.lower() == ".ypf" for item in files)
+    has_pk = any(item.suffix.lower() == ".pk" for item in files)
+    has_rio = any(item.suffix.lower() == ".rio" for item in files)
     has_unity_data = False
     try:
         has_unity_data = any(
@@ -303,6 +310,53 @@ def detect_game(root: Path, *, env: Mapping[str, str] | None = None) -> GameDete
         engine, label, confidence = "rpgmaker", "RPG Maker", 0.85
         evidence.append("发现 RGSS 运行时与 Data 目录")
         saves = _rpgmaker_saves(root)
+    elif has_ain or has_ald or (has_afa and not has_artemis):
+        engine, label, confidence = "alicesoft", "AliceSoft", 0.9
+        evidence.append("发现 AliceSoft .ain/.ald/.afa 资源")
+        saves = _dedupe(
+            [
+                _suggestion(root / "SaveData", "游戏目录 SaveData"),
+                _suggestion(root / "save", "游戏目录 save"),
+            ]
+        )
+    elif "bgi.exe" in lower_files or "ethornell.exe" in lower_files:
+        engine, label, confidence = "bgi", "BGI / Ethornell", 0.9
+        evidence.append("发现 BGI/Ethornell 运行时")
+        saves = _dedupe(
+            [
+                _suggestion(root / "save", "游戏目录 save"),
+                _suggestion(root / "savedata", "游戏目录 savedata"),
+            ]
+        )
+    elif has_mjo:
+        engine, label, confidence = "majiro", "Majiro", 0.9
+        evidence.append("发现 Majiro .mjo 脚本资源")
+        saves = _dedupe(
+            [
+                _suggestion(root / "save", "游戏目录 save"),
+                _suggestion(root / "savedata", "游戏目录 savedata"),
+            ]
+        )
+    elif has_ypf:
+        engine, label, confidence = "yuris", "YU-RIS", 0.9
+        evidence.append("发现 YU-RIS .ypf 封包")
+        saves = _dedupe(
+            [
+                _suggestion(root / "save", "游戏目录 save"),
+                _suggestion(root / "savedata", "游戏目录 savedata"),
+            ]
+        )
+    elif ("seen.txt" in lower_files and "gameexe.ini" in lower_files) or (
+        "reallive.exe" in lower_files
+    ):
+        engine, label, confidence = "reallive", "RealLive", 0.9
+        evidence.append("发现 RealLive Seen.txt/Gameexe.ini")
+        saves = _dedupe(
+            [
+                _suggestion(root / "save", "游戏目录 save"),
+                _suggestion(root / "savedata", "游戏目录 savedata"),
+            ]
+        )
     elif has_xp3 or "krkr.exe" in lower_files or "tvp(kirikiri)" in names:
         engine, label, confidence = "kirikiri", "KiriKiri", 0.95
         evidence.append("发现 .xp3 封包或 KiriKiri 运行时")
@@ -330,6 +384,14 @@ def detect_game(root: Path, *, env: Mapping[str, str] | None = None) -> GameDete
     elif has_cst or "cs2.exe" in lower_files or "cst.exe" in lower_files:
         engine, label, confidence = "catsystem2", "CatSystem2", 0.88
         evidence.append("发现 .cst 资源或 CatSystem2 运行时")
+        saves = [_suggestion(root / "save", "游戏目录 save")]
+    elif "cmvs.exe" in lower_files or has_pk:
+        engine, label, confidence = "cmvs", "CMVS", 0.85
+        evidence.append("发现 CMVS 运行时或 .pk 封包")
+        saves = [_suggestion(root / "save", "游戏目录 save")]
+    elif "advhd.exe" in lower_files or has_rio:
+        engine, label, confidence = "advhd", "AdvHD", 0.85
+        evidence.append("发现 AdvHD 运行时或 .rio 资源")
         saves = [_suggestion(root / "save", "游戏目录 save")]
     elif has_artemis:
         engine, label, confidence = "artemis", "Artemis", 0.88

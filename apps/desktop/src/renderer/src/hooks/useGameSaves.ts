@@ -79,8 +79,12 @@ export function useGameSaves(resourceId: () => number | null | undefined) {
     if (id == null) return
     busy.value = true
     try {
-      await launchGame(id)
-      notify.toast.success(t('gameLaunched' /* i18n: 已启动游戏 */))
+      const result = await launchGame(id)
+      notify.toast.success(
+        result.backup
+          ? t('gameLaunchedWithBackup' /* i18n: 已自动备份存档并启动游戏 */)
+          : t('gameLaunched' /* i18n: 已启动游戏 */),
+      )
     } catch (caught) {
       notify.fromError(caught, { context: t('launchGame' /* i18n: 启动游戏 */) })
     } finally {
