@@ -79,7 +79,8 @@ Source Manager 是一个 **Windows 本地优先的桌面资源管理器**。
 - 音频播放：队列、歌词、进度记忆
 - 小说/漫画内置阅读器（小说 EPUB/MOBI/AZW3/PDF/TXT，支持 PDF OCR 与批注；漫画支持双页/连续/方向切换、章节卷与页书签）
 - 3D 模型 glTF/GLB/OBJ/FBX/STL 预览
-- AV 番号识别 + JavBus 公开页刮削（标题/发行日/片商/导演/类别/演员/封面），网络不可用时回退本地番号；漫画/游戏元数据可经 Bangumi 手动确认
+- AV 番号识别 + JavBus 公开页刮削（标题/发行日/片商/导演/类别/演员/封面），网络不可用时回退本地番号
+- 漫画：MangaDex 专用刮削（标题/作者/标签/封面/简介/状态）+ Bangumi 兜底；CBZ/ZIP、CBT/TAR、CB7/7Z 自动拆页，CBR/RAR 需外部 UnRAR
 - 打开所在位置、用其他程序打开
 
 ### 组织维度
@@ -96,6 +97,7 @@ Source Manager 是一个 **Windows 本地优先的桌面资源管理器**。
 
 - 视频：TMDB
 - 番剧：Bangumi + 蜜柑发现
+- 漫画：MangaDex + Bangumi
 - AV：JavBus + 本地番号兜底
 - 视频补充：B 站公开稿件
 - 图片页面：Open Graph 信息

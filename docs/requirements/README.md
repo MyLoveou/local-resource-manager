@@ -29,7 +29,7 @@
 |--------|------|------|
 | 资源库与组织 | [library-and-organization.md](by-area/library-and-organization.md) | Resource/File、分类树、标签、合集、时间线、搜索/排序、回收站、批量、导入/导出 |
 | 消费与播放器 | [consumption-and-players.md](by-area/consumption-and-players.md) | `openResource`、消费渠道、图片查看器、视频/音频/模型、系列选集 |
-| 元数据与抓取 | [metadata-and-scraping.md](by-area/metadata-and-scraping.md) | TMDB、Bangumi、B站、Open Graph、候选确认、封面；图片刮削未做 |
+| 元数据与抓取 | [metadata-and-scraping.md](by-area/metadata-and-scraping.md) | TMDB、Bangumi、MangaDex、B站、Open Graph、候选确认、封面；图片刮削未做 |
 | 设置与监视 | [settings-and-watch.md](by-area/settings-and-watch.md) | 凭证、系统路径、备份、监视目录、解析规则、消费渠道 |
 | 发布与质量 | [release-and-quality.md](by-area/release-and-quality.md) | Windows 打包、更新、CI、测试门禁、已知限制 |
 | 非目标与边界 | [non-goals.md](by-area/non-goals.md) | 明确不做/暂不做，防止需求膨胀 |

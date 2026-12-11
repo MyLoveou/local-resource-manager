@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.application import import_service as import_service_module
 from app.library.application.covers import ingest as cover_ingest_module
+from app.library.application.ingest import comic_import as comic_import_module
 from app.library.application.import_service import ImportService
 from app.library.infrastructure.import_job_store import ImportJobState
 from app.library.infrastructure.repositories import ResourceRepository
@@ -64,13 +65,13 @@ class ImportConcurrencyTests(unittest.IsolatedAsyncioTestCase):
         for index in range(3):
             (comic / f"p{index}.png").write_bytes(_PNG)
         seen: dict = {}
-        real = import_service_module.comic_pages
+        real = comic_import_module.comic_pages
 
         def probe(root: Path):
             seen["thread"] = threading.current_thread()
             return real(root)
 
-        with mock.patch.object(import_service_module, "comic_pages", probe):
+        with mock.patch.object(comic_import_module, "comic_pages", probe):
             job = await self._run_import(ResourceType.COMIC, comic)
 
         self.assertEqual(job.imported, 1)

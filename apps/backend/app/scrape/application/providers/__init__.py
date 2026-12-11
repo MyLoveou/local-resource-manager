@@ -11,6 +11,7 @@ from app.scrape.application.providers.bilibili import BilibiliProvider
 from app.scrape.application.providers.books import GoogleBooksProvider, OpenLibraryProvider
 from app.scrape.application.providers.javbus import JavBusProvider
 from app.scrape.application.providers.manifest import ProviderManifest
+from app.scrape.application.providers.mangadex import MangaDexProvider
 from app.scrape.application.providers.mikan import MikanProvider
 from app.scrape.application.providers.tmdb import TmdbProvider
 
@@ -23,6 +24,7 @@ _PROVIDERS: dict[str, type[MetadataProvider]] = {
     "openlibrary": OpenLibraryProvider,
     "avcode": AvCodeProvider,
     "javbus": JavBusProvider,
+    "mangadex": MangaDexProvider,
 }
 
 _MANIFESTS: dict[str, ProviderManifest] = {
@@ -91,6 +93,14 @@ _MANIFESTS: dict[str, ProviderManifest] = {
         resource_types=(ResourceType.AV,),
         description="AV 封面、演员、类别与发行信息",
     ),
+    "mangadex": ProviderManifest(
+        id="mangadex",
+        name="MangaDex",
+        version="1",
+        api_version=1,
+        resource_types=(ResourceType.COMIC,),
+        description="漫画标题、作者、标签与封面",
+    ),
 }
 
 DEFAULT_ENABLED = {key: True for key in _PROVIDERS}
@@ -137,7 +147,7 @@ _SCRAPE_ROUTES = {
     ResourceType.ANIME: ScrapeRoute(("bangumi", "mikan"), enqueue_after_import=True),
     ResourceType.AV: ScrapeRoute(("javbus", "avcode"), enqueue_after_import=False),
     ResourceType.NOVEL: ScrapeRoute(("googlebooks", "openlibrary"), enqueue_after_import=False),
-    ResourceType.COMIC: ScrapeRoute(("bangumi",), enqueue_after_import=False),
+    ResourceType.COMIC: ScrapeRoute(("mangadex", "bangumi"), enqueue_after_import=True),
     ResourceType.GAME: ScrapeRoute(("bangumi",), enqueue_after_import=False),
 }
 

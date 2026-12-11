@@ -4,7 +4,7 @@
 > 约束/禁止项见 [浓缩基线](baseline.md) / [openspec/baseline.md](../../openspec/baseline.md)。
 > 历次拍板见 [decisions.md](decisions.md)。
 
-**最后核对**：2026-12-09 · v0.4.4（AV JavBus 刮削、P1 深度批次收口；comic/model/av capability 已 `ready`；视频 S2/S3、音频进度、漫画章节/卷、游戏存档、设置导入导出/凭证加密/代理/监视排除、智能合集、多站点合并、工作目录文件树已落地）。资源库工作区、照片时间线、合集、角色/扮演者、地图、AI 图片检索与文案、备份恢复、Windows 生产包已实现（D-20261025-01）；下载方向仍为 D-20261007-01（不自建，委托第三方下载器）。仍缺：音频专辑/艺术家与 MusicBrainz、右键菜单/紧凑列表/词表治理、库根路径、发布签名与 E2E。
+**最后核对**：2026-12-12 · v0.4.4（漫画 MangaDex 刮削与压缩包拆页、AV JavBus 刮削、P1 深度批次收口；comic/model/av capability 已 `ready`；视频 S2/S3、音频进度、漫画章节/卷、游戏存档、设置导入导出/凭证加密/代理/监视排除、智能合集、多站点合并、工作目录文件树已落地）。资源库工作区、照片时间线、合集、角色/扮演者、地图、AI 图片检索与文案、备份恢复、Windows 生产包已实现（D-20261025-01）；下载方向仍为 D-20261007-01（不自建，委托第三方下载器）。仍缺：音频专辑/艺术家与 MusicBrainz、右键菜单/紧凑列表/词表治理、库根路径、发布签名与 E2E。
 
 ---
 
@@ -143,7 +143,7 @@
 ## 2026-12-09 P0/P1 收口与 AV 刮削
 
 - **AV**：本地番号解析（FC2/HEYZO/标准番号）+ JavBus 公开页；`avcode`/`javbus` 双来源，补标题/发行日/片商/导演/类别/演员/封面；导入时可写本地番号元数据；详情有 AV 专属元数据面板；`resource_persons.character` 记录角色名。JavBus 需要可用网络/代理，年龄门或超时回退本地番号。
-- **漫画**：阅读器、页级书签、手动章节页范围、卷号、Bangumi 手动刮削；`comic` capability 已 `ready`，默认可见。
+- **漫画**：阅读器、页级书签、手动章节页范围、卷号；MangaDex 专用刮削 + Bangumi 兜底，导入后自动入队；CBZ/ZIP、CBT/TAR、CB7/7Z 自动拆页，CBR/RAR 依赖外部 UnRAR；`comic` capability 已 `ready`，默认可见。
 - **模型**：Three.js 预览 glTF/GLB/OBJ/FBX/STL，自动取景、轨道控制、GLTF/FBX 首段动画；capability 已 `ready`。
 - **视频**：S2 上下集/自动连播/空格与方向键/音量/F 快捷键；S3 ffprobe 采集音轨编码/声道/语言，信息栏展示，列表支持编码/音轨/分辨率/时长/码率/帧率筛选。
 - **音频**：播放进度复用 `playback_progress`，打开续播，5 秒/暂停/切歌保存，95% 看完从头。

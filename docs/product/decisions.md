@@ -1183,6 +1183,16 @@
 - **落点**：`apps/backend/app/library/api/workbench.py`、`WorkDirectoryTree`、`WorkProjectPanel`
 - 状态：有效（2026-12-09；工作树/项目状态测试通过）
 
+### D-20261212-01 · 漫画接 MangaDex + 压缩包自动拆页
+
+- 日期：2026-12-12
+- 场景：漫画只有 Bangumi 通用条目搜索，导入后不自动刮削；CBZ/CBR 仅登记单文件，阅读器没有页。
+- **决定**：漫画首选 MangaDex 公开 API（无需 key），Bangumi 保留为第二源；漫画导入默认入队刮削。压缩包支持 CBZ/ZIP、CBT/TAR、CB7/7Z，CBR/RAR 走 rarfile + 外部 UnRAR；只读取图片成员并按自然序拆页。
+- **为何**：MangaDex 的标题/作者/标签/封面字段最全；拆页后阅读器、页书签、进度和封面都复用现有漫画链路，不需要新的阅读格式。
+- **不选**：接多个漫画站点；在线漫画源；只支持 CBZ 一种格式；把压缩包原文件当唯一页。
+- **落点**：`apps/backend/app/scrape/application/providers/mangadex.py`、`apps/backend/app/library/application/ingest/comic_archive.py`、`apps/backend/app/library/application/import_service.py`
+- 状态：有效（2026-12-12；MangaDex provider 2 tests、压缩包 4 tests、漫画导入 2 tests 通过）
+
 ---
 
 ## 已撤销 / 被取代

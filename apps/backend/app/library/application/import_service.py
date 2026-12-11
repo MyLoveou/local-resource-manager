@@ -14,10 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.library.application.covers import apply_ingest_cover
 from app.library.application.game_import import autoconfigure_game
 from app.library.application.importers import importer_for
+from app.library.application.ingest.comic_import import ingest_comic
 from app.library.application.ingest.fingerprint import hash_file
 from app.library.application.ingest.organization import ImportOrganization
 from app.library.application.ingest.placement import (
-    comic_pages,
     copy_tree_filtered,
     find_launch,
     normalize_path,
@@ -45,7 +45,6 @@ from app.library.domain.media_types import (
     FILE_ROLE_EPISODE,
     FILE_ROLE_EXTRA,
     FILE_ROLE_LAUNCH,
-    FILE_ROLE_PAGE,
     FILE_ROLE_PRIMARY,
     FILE_ROLE_PREVIEW,
     FILE_ROLE_THUMBNAIL,
@@ -113,7 +112,9 @@ class ImportService:
             organization = ImportOrganization(category_ids, tag_names)
             await self._run_series(job, type_, layout, importer, source_kind, paths, confirmed, organization)
             return
-        if kind == "package" and source_kind != "file":
+        if kind == "package" and (
+            source_kind != "file" or profile.package_contents == "image_pages"
+        ):
             await self._run_package(job, type_, layout, paths, storage)
             return
         candidates = await asyncio.to_thread(importer.collect, source_kind, [Path(p) for p in paths])
@@ -657,90 +658,17 @@ class ImportService:
             job.skipped_error += 1
             return
         if profile.package_contents == "image_pages":
-            await self._ingest_comic(resources, job, type_, layout, root)
+            await ingest_comic(
+                resources,
+                job,
+                type_,
+                layout,
+                root,
+                store_root=self._store_root,
+                ops=self._ops,
+            )
             return
         await self._ingest_game(resources, job, type_, layout, root, storage)
-
-    async def _ingest_comic(
-        self,
-        resources: ResourceRepository,
-        job: ImportJobState,
-        type_: ResourceType,
-        layout: PackageLayout,
-        root: Path,
-    ) -> None:
-        pages = await asyncio.to_thread(comic_pages, root)
-        if not pages:
-            job.skipped_error += 1
-            return
-        try:
-            digest, size = await asyncio.to_thread(hash_file, pages[0])
-        except OSError as exc:
-            logger.warning("漫画导入跳过 %s: %s", root, exc)
-            job.skipped_error += 1
-            return
-        if await resources.file_exists_by_sha256(digest):
-            job.skipped_duplicate += 1
-            return
-        package: ResourcePackage | None = None
-        try:
-            resource = await resources.create(
-                Resource(
-                    type=type_,
-                    title=title_from_path(root),
-                    status=ResourceStatus.ACTIVE,
-                    storage_kind=StorageKind.OWNED,
-                    extra={"importSourcePath": str(root)},
-                ),
-                commit=False,
-            )
-            assert resource.id is not None
-            package = ResourcePackage(
-                self._store_root,
-                type_,
-                resource.id,
-                self._ops,
-                cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
-            )
-            job.phase = "copy"
-            role_paths: dict[str, Path] = {}
-            for index, src in enumerate(pages):
-                rel = f"pages/{index + 1:03d}{src.suffix.lower()}"
-                dest = await asyncio.to_thread(package.put_relative, src, rel)
-                role = FILE_ROLE_PRIMARY if index == 0 else FILE_ROLE_PAGE
-                if index == 0:
-                    role_paths[FILE_ROLE_PRIMARY] = dest
-                page_digest, page_size = (digest, size) if index == 0 else (None, None)
-                if index != 0:
-                    page_size = (await asyncio.to_thread(dest.stat)).st_size
-                await resources.add_file(
-                    resource.id,
-                    path=str(dest),
-                    sha256=page_digest,
-                    size=page_size if page_size is not None else size,
-                    format_=dest.suffix.lower().lstrip("."),
-                    role=role,
-                    commit=False,
-                )
-            await resources.commit()
-            job.imported += 1
-            job.phase = "cover"
-            await apply_ingest_cover(
-                resources, resource, package, type_, role_paths=role_paths, source_root=root
-            )
-            job.phase = "thumb"
-            await try_register_thumbnail(resources, resource.id, package, type_, role_paths)
-        except IntegrityError:
-            await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
-            job.skipped_duplicate += 1
-        except OSError as exc:
-            await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
-            logger.warning("漫画导入跳过 %s: %s", root, exc)
-            job.skipped_error += 1
 
     async def _ingest_game(
         self,

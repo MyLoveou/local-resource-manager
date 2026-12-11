@@ -345,7 +345,7 @@ function iconFor(value: string): string {
   return TYPE_ICONS[value] ?? '📁'
 }
 function typeMeta(value: string): string {
-  if (value === 'comic') return 'CBZ · CBR'
+  if (value === 'comic') return 'CBZ · CBR · CBT · CB7 · 7Z · ZIP'
   const profile = profileFor(value as ResourceType)
   return (profile?.extensions ?? [])
     .slice(0, 4)

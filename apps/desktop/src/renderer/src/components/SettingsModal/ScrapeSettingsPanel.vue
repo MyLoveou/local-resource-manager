@@ -55,6 +55,24 @@
       </div>
     </div>
     <div class="set-modal__provider">
+      <n-switch v-model:value="providerFlags.mangadex" :disabled="busy" />
+      <div>
+        <div class="set-modal__provider-name">
+          MangaDex
+          <span
+            v-if="providerState('mangadex')"
+            class="set-modal__provider-state"
+            :data-state="providerState('mangadex')"
+          >
+            {{ providerLabel('mangadex') }}
+          </span>
+        </div>
+        <div class="sm-hint">
+          {{ t('providerMangaDexHint' /* i18n: 漫画标题、作者、标签与封面 */) }}
+        </div>
+      </div>
+    </div>
+    <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.mikan" :disabled="busy" />
       <div>
         <div class="set-modal__provider-name">
@@ -203,6 +221,7 @@ const providerFlags = ref({
   tmdb: true,
   bilibili: true,
   bangumi: true,
+  mangadex: true,
   mikan: true,
   googlebooks: true,
   openlibrary: true,
@@ -252,6 +271,7 @@ watch(
       tmdb: view?.scrape.providers?.tmdb ?? true,
       bilibili: view?.scrape.providers?.bilibili ?? true,
       bangumi: view?.scrape.providers?.bangumi ?? true,
+      mangadex: view?.scrape.providers?.mangadex ?? true,
       mikan: view?.scrape.providers?.mikan ?? true,
       googlebooks: view?.scrape.providers?.googlebooks ?? true,
       openlibrary: view?.scrape.providers?.openlibrary ?? true,

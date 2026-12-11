@@ -58,7 +58,9 @@ NOVEL_EXTENSIONS: frozenset[str] = frozenset(
 GAME_LAUNCH_EXTENSIONS: frozenset[str] = frozenset({".exe", ".bat", ".cmd", ".lnk"})
 MODEL_EXTENSIONS: frozenset[str] = frozenset({".gltf", ".glb", ".obj", ".fbx", ".stl"})
 MODEL_PREVIEW_EXTENSIONS: frozenset[str] = frozenset({".gltf", ".glb", ".obj", ".fbx", ".stl"})
-COMIC_ARCHIVE_EXTENSIONS: frozenset[str] = frozenset({".cbz", ".cbr"})
+COMIC_ARCHIVE_EXTENSIONS: frozenset[str] = frozenset(
+    {".cbz", ".zip", ".cbt", ".tar", ".cb7", ".7z", ".cbr", ".rar"}
+)
 COMIC_EXTENSIONS: frozenset[str] = IMAGE_EXTENSIONS | COMIC_ARCHIVE_EXTENSIONS
 
 

@@ -601,12 +601,17 @@ class LibraryCoversCompleteTests(unittest.IsolatedAsyncioTestCase):
             )
             detail = await repo.get((await repo.list(ResourceType.COMIC, None, 10, 0, "desc"))[0].id)
             assert detail is not None
+            self.assertEqual(job.imported, 1)
             self.assertEqual((detail.extra or {}).get("coverOrigin"), "page")
+            self.assertEqual(
+                sum(1 for f in detail.files or [] if f.role in ("primary", "page")),
+                2,
+            )
             cover = next(f for f in detail.files or [] if f.role == "cover")
             with Image.open(cover.path) as image:
                 self.assertEqual(image.size, (2, 2))
 
-    async def test_cbr_no_auto_cover(self) -> None:
+    async def test_invalid_cbr_is_skipped(self) -> None:
         cbr = self.root / "book.cbr"
         cbr.write_bytes(b"Rar!")
         async with self.factory() as session:
@@ -615,12 +620,10 @@ class LibraryCoversCompleteTests(unittest.IsolatedAsyncioTestCase):
             await ImportService(repo, store_root=self.store, file_ops=self.ops).run(
                 job, ResourceType.COMIC, "file", [str(cbr)]
             )
-            self.assertEqual(job.imported, 1)
+            self.assertEqual(job.imported, 0)
+            self.assertEqual(job.skipped_error, 1)
             rows = await repo.list(ResourceType.COMIC, None, 10, 0, "desc")
-            self.assertEqual(len(rows), 1)
-            detail = await repo.get(rows[0].id)
-            assert detail is not None
-            self.assertFalse(any(f.role == "cover" for f in detail.files or []))
+            self.assertEqual(rows, [])
 
     async def test_txt_no_cover(self) -> None:
         txt = self.root / "n.txt"

@@ -516,6 +516,7 @@ export default {
   providerTmdbHint: 'Video metadata and posters',
   providerBilibiliHint: 'Video metadata and parts',
   providerBangumiHint: 'Anime entries and synopsis',
+  providerMangaDexHint: 'Manga titles, authors, tags and covers',
   providerMikanHint: 'Anime resource search',
   providerGoogleBooksHint: 'Novel metadata and description',
   providerOpenLibraryHint: 'Novel metadata (stronger for English books)',

@@ -493,6 +493,7 @@ export default {
   providerTmdbHint: '视频元数据与海报',
   providerBilibiliHint: '视频元数据与分P',
   providerBangumiHint: '番剧条目与简介',
+  providerMangaDexHint: '漫画标题、作者、标签与封面',
   providerMikanHint: '番剧资源搜索',
   providerGoogleBooksHint: '小说元数据与简介',
   providerOpenLibraryHint: '小说元数据（英文书更全）',

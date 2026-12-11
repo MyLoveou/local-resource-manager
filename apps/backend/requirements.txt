@@ -19,3 +19,5 @@ opencv-python-headless>=4.10
 psutil
 pypdf>=5.0
 mobi>=0.4.1
+py7zr>=0.22
+rarfile>=4.2
