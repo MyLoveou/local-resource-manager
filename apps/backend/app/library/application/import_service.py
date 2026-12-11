@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.library.application.covers import apply_ingest_cover
+from app.library.application.game_import import autoconfigure_game
 from app.library.application.importers import importer_for
 from app.library.application.ingest.fingerprint import hash_file
 from app.library.application.ingest.organization import ImportOrganization
@@ -792,6 +793,12 @@ class ImportService:
             else:
                 if launch_src is not None:
                     launch_store = launch_src
+            if type_ == ResourceType.GAME:
+                auto_root = package.root if storage == StorageKind.OWNED else root.resolve()
+                auto = await asyncio.to_thread(
+                    autoconfigure_game, root, auto_root, launch_store
+                )
+                resource.extra = {**auto, "importSourcePath": str(root.resolve())}
             if launch_store is not None:
                 path_value = (
                     normalize_path(launch_store)

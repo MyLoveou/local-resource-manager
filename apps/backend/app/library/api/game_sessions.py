@@ -153,6 +153,16 @@ async def _open_session(db: AsyncSession, resource_id: int) -> GameSessionRow | 
     ).scalar_one_or_none()
 
 
+async def has_active_session(db: AsyncSession, resource_id: int) -> bool:
+    """游戏正在运行时禁止覆盖存档，避免把正在写入的文件替换掉。"""
+    row = await _open_session(db, resource_id)
+    if row is None:
+        return False
+    if await _close_stale(db, row, _now()):
+        return False
+    return row.ended_at is None
+
+
 async def _close_stale(db: AsyncSession, row: GameSessionRow, now: datetime) -> bool:
     if row.ended_at is not None:
         return False

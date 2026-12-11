@@ -12,6 +12,8 @@ export type GameConfig = {
   launchArgs: string
   workingDirectory: string
   launches: GameLaunch[]
+  engine: string
+  engineLabel: string
 }
 
 export type GameConfigInput = {
@@ -19,6 +21,33 @@ export type GameConfigInput = {
   launchArgs: string
   workingDirectory: string
   launches: GameLaunch[]
+  engine: string
+  engineLabel: string
+}
+
+export type GameSavePathSuggestion = {
+  path: string
+  exists: boolean
+  label: string
+}
+
+export type GameDetection = {
+  resourceId: number
+  root: string
+  engine: string
+  engineLabel: string
+  confidence: number
+  evidence: string[]
+  savePaths: GameSavePathSuggestion[]
+  launchCandidates: GameLaunch[]
+  workingDirectory: string
+  notes: string[]
+}
+
+export type GameRestoreResult = {
+  backup: string
+  restoredFiles: number
+  preRestoreBackup: string | null
 }
 
 export type GameSaveBackup = {
@@ -73,4 +102,25 @@ export async function launchGame(resourceId: number): Promise<GameLaunchResult> 
     `/library/resources/${resourceId}/game-config/launch`,
   )
   return data
+}
+
+export async function detectGame(resourceId: number): Promise<GameDetection> {
+  const { data } = await client.get<GameDetection>(
+    `/library/resources/${resourceId}/game-config/detect`,
+  )
+  return data
+}
+
+export async function restoreGameSave(
+  resourceId: number,
+  name: string,
+): Promise<GameRestoreResult> {
+  const { data } = await client.post<GameRestoreResult>(
+    `/library/resources/${resourceId}/game-saves/${encodeURIComponent(name)}/restore`,
+  )
+  return data
+}
+
+export async function deleteGameSave(resourceId: number, name: string): Promise<void> {
+  await client.delete(`/library/resources/${resourceId}/game-saves/${encodeURIComponent(name)}`)
 }

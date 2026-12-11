@@ -64,16 +64,32 @@ class GameSaveApiTests(unittest.IsolatedAsyncioTestCase):
                     launch_args="-windowed",
                     working_directory=str(self.root),
                     launches=[GameLaunch(label="默认", path=str(self.root / "game.exe"), args="-dx11")],
+                    engine="renpy",
+                    engine_label="Ren'Py",
                 ),
                 session,
             )
             self.assertEqual(result.save_paths, [str(save)])
             self.assertEqual(result.launches[0].label, "默认")
+            self.assertEqual(result.engine, "renpy")
             loaded = await get_game_config(rid, session)
             self.assertEqual(loaded.launch_args, "-windowed")
+            self.assertEqual(loaded.engine, "renpy")
             resource = await ResourceRepository(session).get(rid)
             assert resource is not None
             self.assertEqual(resource.extra["other"], 1)
+            self.assertEqual(resource.extra["game"]["engine"], "renpy")
+
+    async def test_config_keeps_engine_when_patch_omits_it(self) -> None:
+        rid = await self._game(
+            {"game": {"engine": "kirikiri", "engineLabel": "KiriKiri"}}
+        )
+        async with self.factory() as session:
+            result = await put_game_config(
+                rid, GameConfigIn(save_paths=[str(self.root)]), session
+            )
+            self.assertEqual(result.engine, "kirikiri")
+            self.assertEqual(result.engine_label, "KiriKiri")
 
     async def test_config_rejects_relative_save_path(self) -> None:
         rid = await self._game()

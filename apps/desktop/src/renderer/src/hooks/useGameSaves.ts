@@ -4,12 +4,16 @@ import { notify } from '@/application/notify'
 import { t } from '@/i18n'
 import {
   backupGameSaves,
+  deleteGameSave,
+  detectGame,
   getGameConfig,
   launchGame,
   listGameSaves,
   putGameConfig,
+  restoreGameSave,
   type GameConfig,
   type GameConfigInput,
+  type GameDetection,
   type GameSaveBackup,
 } from '@/infrastructure/http'
 
@@ -84,9 +88,80 @@ export function useGameSaves(resourceId: () => number | null | undefined) {
     }
   }
 
+  async function detect(): Promise<GameDetection | null> {
+    const id = resourceId()
+    if (id == null) return null
+    busy.value = true
+    try {
+      return await detectGame(id)
+    } catch (caught) {
+      notify.fromError(caught, { context: t('gameDetectEngine' /* i18n: 识别引擎 */) })
+      return null
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function restore(name: string): Promise<boolean> {
+    const id = resourceId()
+    if (id == null) return false
+    busy.value = true
+    try {
+      const result = await restoreGameSave(id, name)
+      notify.toast.success(
+        result.preRestoreBackup
+          ? t('gameRestoredWithBackup' /* i18n: 已恢复存档，并保留覆盖前备份 */)
+          : t('gameRestored' /* i18n: 已恢复存档 */),
+      )
+      return true
+    } catch (caught) {
+      notify.fromError(caught, { context: t('restoreSave' /* i18n: 恢复存档 */) })
+      return false
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function remove(name: string): Promise<boolean> {
+    const id = resourceId()
+    if (id == null) return false
+    busy.value = true
+    try {
+      await deleteGameSave(id, name)
+      backups.value = backups.value.filter((item) => item.name !== name)
+      notify.toast.success(t('gameBackupDeleted' /* i18n: 备份已删除 */))
+      return true
+    } catch (caught) {
+      notify.fromError(caught, { context: t('deleteBackup' /* i18n: 删除备份 */) })
+      return false
+    } finally {
+      busy.value = false
+    }
+  }
+
   watch(resourceId, () => void load(), { immediate: true })
 
-  return { config, backups, backupDirectory, loading, busy, error, load, save, backup, launch }
+  return {
+    config,
+    backups,
+    backupDirectory,
+    loading,
+    busy,
+    error,
+    load,
+    save,
+    backup,
+    launch,
+    detect,
+    restore,
+    remove,
+  }
 }
 
-export type { GameConfig, GameConfigInput, GameLaunch, GameSaveBackup } from '@/infrastructure/http'
+export type {
+  GameConfig,
+  GameConfigInput,
+  GameDetection,
+  GameLaunch,
+  GameSaveBackup,
+} from '@/infrastructure/http'

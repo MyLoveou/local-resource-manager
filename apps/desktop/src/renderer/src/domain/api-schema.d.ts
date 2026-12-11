@@ -2647,6 +2647,57 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{resource_id}/game-config/detect': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Detect Game Config */
+    get: operations['detect_game_config_library_resources__resource_id__game_config_detect_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-saves/{name}/restore': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Restore Game Save */
+    post: operations['restore_game_save_library_resources__resource_id__game_saves__name__restore_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-saves/{name}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Game Save */
+    delete: operations['delete_game_save_library_resources__resource_id__game_saves__name__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/tasks': {
     parameters: {
       query?: never
@@ -5539,6 +5590,11 @@ export interface components {
       /** Resourceids */
       resourceIds?: number[]
     }
+    /** GameBackupDeleted */
+    GameBackupDeleted: {
+      /** Deleted */
+      deleted: boolean
+    }
     /** GameConfigIn */
     GameConfigIn: {
       /** Savepaths */
@@ -5555,6 +5611,16 @@ export interface components {
       workingDirectory: string
       /** Launches */
       launches?: components['schemas']['GameLaunch'][]
+      /**
+       * Engine
+       * @default
+       */
+      engine: string
+      /**
+       * Enginelabel
+       * @default
+       */
+      engineLabel: string
     }
     /** GameConfigOut */
     GameConfigOut: {
@@ -5574,6 +5640,42 @@ export interface components {
       workingDirectory: string
       /** Launches */
       launches?: components['schemas']['GameLaunch'][]
+      /**
+       * Engine
+       * @default
+       */
+      engine: string
+      /**
+       * Enginelabel
+       * @default
+       */
+      engineLabel: string
+    }
+    /** GameDetectionOut */
+    GameDetectionOut: {
+      /** Resourceid */
+      resourceId: number
+      /** Root */
+      root: string
+      /** Engine */
+      engine: string
+      /** Enginelabel */
+      engineLabel: string
+      /** Confidence */
+      confidence: number
+      /** Evidence */
+      evidence?: string[]
+      /** Savepaths */
+      savePaths?: components['schemas']['SavePathSuggestionOut'][]
+      /** Launchcandidates */
+      launchCandidates?: components['schemas']['GameLaunchSuggestionOut'][]
+      /**
+       * Workingdirectory
+       * @default
+       */
+      workingDirectory: string
+      /** Notes */
+      notes?: string[]
     }
     /** GameLaunch */
     GameLaunch: {
@@ -5597,6 +5699,18 @@ export interface components {
       /** Path */
       path: string
     }
+    /** GameLaunchSuggestionOut */
+    GameLaunchSuggestionOut: {
+      /** Label */
+      label: string
+      /** Path */
+      path: string
+      /**
+       * Args
+       * @default
+       */
+      args: string
+    }
     /** GameLaunchSummary */
     GameLaunchSummary: {
       /** Id */
@@ -5607,6 +5721,15 @@ export interface components {
       lastLaunch: string
       /** Launchcount */
       launchCount: number
+    }
+    /** GameRestoreResult */
+    GameRestoreResult: {
+      /** Backup */
+      backup: string
+      /** Restoredfiles */
+      restoredFiles: number
+      /** Prerestorebackup */
+      preRestoreBackup?: string | null
     }
     /** GameSaveBackupList */
     GameSaveBackupList: {
@@ -7232,6 +7355,15 @@ export interface components {
       imageData?: string | null
       /** Tags */
       tags?: string[] | null
+    }
+    /** SavePathSuggestionOut */
+    SavePathSuggestionOut: {
+      /** Path */
+      path: string
+      /** Exists */
+      exists: boolean
+      /** Label */
+      label: string
     }
     /** SavedView */
     SavedView: {
@@ -14376,6 +14508,101 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['GameSaveBackupOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  detect_game_config_library_resources__resource_id__game_config_detect_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameDetectionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  restore_game_save_library_resources__resource_id__game_saves__name__restore_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        name: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameRestoreResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_game_save_library_resources__resource_id__game_saves__name__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        name: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameBackupDeleted']
         }
       }
       /** @description Validation Error */

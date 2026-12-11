@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import shlex
 import subprocess
@@ -44,6 +45,8 @@ class GameConfigOut(ApiModel):
     launch_args: str = ""
     working_directory: str = ""
     launches: list[GameLaunch] = Field(default_factory=list)
+    engine: str = ""
+    engine_label: str = ""
 
 
 class GameConfigIn(ApiModel):
@@ -51,6 +54,8 @@ class GameConfigIn(ApiModel):
     launch_args: str = Field(default="", max_length=500)
     working_directory: str = Field(default="", max_length=1000)
     launches: list[GameLaunch] = Field(default_factory=list)
+    engine: str = Field(default="", max_length=40)
+    engine_label: str = Field(default="", max_length=80)
 
 
 class GameSaveBackupOut(ApiModel):
@@ -87,6 +92,8 @@ def _config_out(resource: Resource) -> GameConfigOut:
         launch_args=str(raw.get("launchArgs") or ""),
         working_directory=str(raw.get("workingDirectory") or ""),
         launches=[GameLaunch(**item) for item in launches] if isinstance(launches, list) else [],
+        engine=str(raw.get("engine") or ""),
+        engine_label=str(raw.get("engineLabel") or ""),
     )
 
 
@@ -148,11 +155,17 @@ async def put_game_config(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     extra = dict(resource.extra or {})
+    previous = extra.get("game")
+    old = dict(previous) if isinstance(previous, dict) else {}
+    engine = body.engine.strip() or str(old.get("engine") or "")
+    engine_label = body.engine_label.strip() or str(old.get("engineLabel") or "")
     extra["game"] = {
         "savePaths": save_paths,
         "launchArgs": body.launch_args.strip(),
         "workingDirectory": working,
         "launches": launches,
+        "engine": engine,
+        "engineLabel": engine_label,
     }
     resource.extra = extra
     updated = await resources.update(resource_id, resource)
@@ -166,14 +179,24 @@ async def _backup_dir(session: AsyncSession, resource_id: int) -> Path:
     return Path(view.system.backup_dir).resolve() / "game-saves" / str(resource_id)
 
 
-def _zip_paths(paths: list[str], target: Path) -> None:
+def _zip_paths(paths: list[str], target: Path, *, resource_id: int | None = None) -> int:
+    count = 0
+    manifest = {
+        "version": 1,
+        "createdAt": datetime.now(UTC).isoformat(timespec="seconds"),
+        "resourceId": resource_id,
+        "paths": [],
+    }
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for index, raw in enumerate(paths):
             root = Path(raw)
             if not root.exists():
                 continue
+            kind = "file" if root.is_file() else "dir"
+            manifest["paths"].append({"index": index, "path": raw, "kind": kind})
             if root.is_file():
                 archive.write(root, f"{index}-{root.name}")
+                count += 1
                 continue
             base = root.name or f"save-{index}"
             for file in root.rglob("*"):
@@ -181,8 +204,11 @@ def _zip_paths(paths: list[str], target: Path) -> None:
                     continue
                 try:
                     archive.write(file, f"{index}-{base}/{file.relative_to(root).as_posix()}")
+                    count += 1
                 except OSError:
                     continue
+        archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False))
+    return count
 
 
 def _backup_out(path: Path) -> GameSaveBackupOut:
@@ -242,9 +268,15 @@ async def backup_game_saves(
         raise HTTPException(status_code=422, detail="请先配置存档目录")
     directory = await _backup_dir(session, resource_id)
     directory.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
     target = directory / f"{stamp}.zip"
-    await asyncio.to_thread(_zip_paths, config.save_paths, target)
-    if not target.exists():
+    count = await asyncio.to_thread(
+        _zip_paths,
+        config.save_paths,
+        target,
+        resource_id=resource_id,
+    )
+    if count == 0:
+        target.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail="存档目录不存在或没有文件")
     return _backup_out(target)

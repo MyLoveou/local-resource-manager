@@ -10,8 +10,9 @@
 - 封面：exe 图标、lnk、用户封面等通用能力。
 - 分类、标签、合集、批量、回收站、搜索。
 - 游戏库“最近启动”按最近一次成功启动排序；统计启动次数与游玩时长（`game_sessions` 心跳）。
-- 存档管理：配置多个绝对存档目录、一键 ZIP 备份、按时间列出备份、打开备份目录。
+- 存档管理：配置多个绝对存档目录、一键 ZIP 备份、按时间列出备份、打开备份目录；支持从备份恢复（覆盖前自动再备份一次）与删除备份，游戏运行中禁止恢复。
 - 启动配置：启动参数、工作目录、多启动项（名称/路径/参数），可从详情页直接启动。
+- 引擎识别：导入时与详情页“识别引擎”会识别 Ren'Py、RPG Maker（MV/MZ/RGSS）、KiriKiri、Wolf、NScripter、CatSystem2、Artemis、Unity、Godot、GameMaker，并建议启动项与存档目录；识别结果需用户确认后保存。
 - 元数据刮削：游戏类型路由到 Bangumi 条目搜索，手动确认候选；无 IGDB 专用源。
 - 存储可选 `indexed`/`owned`；默认只登记，避免复制整个游戏。
 
@@ -21,7 +22,8 @@
 |------|------|------|
 | 游戏元数据刮削 | 已实现（通用来源） | Bangumi 条目搜索 + 手动确认；无 IGDB 专用源 |
 | 安装/卸载管理 | OUT | 只登记与启动，不接管安装 |
-| 存档自动发现/云同步 | 未实现 | 需用户手动配置存档目录；不做云盘 |
+| 存档自动发现 | 已实现（启发式） | 识别常见引擎的存档目录；未命中时回退手动配置 |
+| 云存档同步 | 未实现 | 不做云盘同步 |
 | 多启动项默认选择 | 部分 | 当前详情页启动第一项；可在配置中调整顺序 |
 
 ## 3. 候选
@@ -39,6 +41,10 @@
 ## 5. 入口
 
 - `apps/backend/app/library/api/game_saves.py`（存档/启动配置）
+- `apps/backend/app/library/api/game_detect.py`（引擎/存档识别）
+- `apps/backend/app/library/api/game_restore.py`（恢复/删除备份）
+- `apps/backend/app/library/application/game_detect.py`（识别实现）
+- `apps/backend/app/library/application/game_import.py`（导入时自动配置）
 - `apps/backend/app/library/api/game_sessions.py`（会话/时长）
 - `apps/desktop/src/renderer/src/components/InfoPanel/GameSavePanel.vue`
 - `apps/backend/app/library/domain/type_profile.py`
