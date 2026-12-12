@@ -2,13 +2,24 @@ import { ref } from 'vue'
 import {
   createNovelAnnotation,
   deleteNovelAnnotation,
+  getNovelOcrTask,
   getOcrEngine,
+  isOcrStarted,
   listNovelAnnotations,
   runNovelOcr,
   type NovelAnnotation,
   type NovelOcrResult,
   type OcrEngine,
 } from '@/infrastructure/http/novels'
+
+const OCR_POLL_INTERVAL_MS = 800
+const OCR_POLL_MAX_ATTEMPTS = 900 // 约 12 分钟；页面级失败不会中断，只有整本失败才提前结束
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms)
+  })
+}
 
 export function useNovelAnnotations(resourceId: () => number) {
   const annotationOpen = ref(false)
@@ -31,6 +42,9 @@ export function useNovelAnnotations(resourceId: () => number) {
   const ocrLanguage = ref('chi_sim')
   const ocrResult = ref<NovelOcrResult | null>(null)
   const ocrError = ref('')
+  /** 后台识别进度：已处理页 / 总页 / 百分比；同步命中缓存时保持 null。 */
+  const ocrProgress = ref<{ done: number; total: number; percent: number } | null>(null)
+  const ocrWaiting = ref(false)
 
   function onSelectText(): void {
     const sel = window.getSelection()
@@ -120,15 +134,42 @@ export function useNovelAnnotations(resourceId: () => number) {
     if (!ocr.value) void loadOcr()
   }
 
+  async function waitForTask(taskId: string): Promise<NovelOcrResult | null> {
+    ocrWaiting.value = true
+    try {
+      for (let attempt = 0; attempt < OCR_POLL_MAX_ATTEMPTS; attempt += 1) {
+        await sleep(OCR_POLL_INTERVAL_MS)
+        const task = await getNovelOcrTask(taskId)
+        ocrProgress.value = { done: task.done, total: task.total, percent: task.percent }
+        if (task.state === 'done') {
+          return {
+            pages: task.pages,
+            totalPages: task.totalPages,
+            truncated: task.truncated,
+            text: task.text,
+          }
+        }
+        if (task.state === 'failed' || task.state === 'cancelled' || task.state === 'interrupted') {
+          throw new Error(task.error || '识别失败，可稍后重试')
+        }
+      }
+      throw new Error('识别耗时过长，已转入后台；可关闭本窗口稍后在阅读器里继续')
+    } finally {
+      ocrWaiting.value = false
+    }
+  }
+
   async function extractOcrText(): Promise<void> {
     if (ocrExtracting.value) return
     ocrExtracting.value = true
     ocrError.value = ''
+    ocrProgress.value = null
     try {
-      ocrResult.value = await runNovelOcr(resourceId(), {
+      const started = await runNovelOcr(resourceId(), {
         language: ocrLanguage.value,
         maxPages: 10,
       })
+      ocrResult.value = isOcrStarted(started) ? await waitForTask(started.taskId) : started
     } catch (error) {
       ocrResult.value = null
       ocrError.value = error instanceof Error ? error.message : String(error)
@@ -152,6 +193,8 @@ export function useNovelAnnotations(resourceId: () => number) {
     ocrLanguage,
     ocrResult,
     ocrError,
+    ocrProgress,
+    ocrWaiting,
     onSelectText,
     loadAnnotations,
     saveAnnotation,

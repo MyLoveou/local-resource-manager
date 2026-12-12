@@ -1,6 +1,7 @@
 /** 小说阅读器状态：目录、样式、搜索、解析规则、原版模式与进度。 */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useNovel, type NovelChapter } from '@/hooks/useNovel'
+import { useNovelOcrPolling } from '@/hooks/useNovelOcrPolling'
 
 export function useNovelReader(resourceId: () => number, readerOnly: () => boolean) {
   const {
@@ -41,6 +42,11 @@ export function useNovelReader(resourceId: () => number, readerOnly: () => boole
   const initialLocator = ref<string | null>(null)
   const cleanRulesOpen = ref(false)
   let progressTimer: number | undefined
+  const { ocrState, ocrPending, startOcrPoll, stopOcrPoll, retryOcr } = useNovelOcrPolling(
+    book,
+    resourceId,
+    load,
+  )
 
   const nativeAvailable = computed(
     () =>
@@ -343,6 +349,7 @@ export function useNovelReader(resourceId: () => number, readerOnly: () => boole
     }
     const match = /^chapter:(\d+)$/.exec(saved?.locator ?? '')
     if (match) go(Number(match[1]))
+    if (ocrPending.value) startOcrPoll()
   })
 
   watch([fontSize, lineHeight, fontFamily, themeName, width], () => {
@@ -360,6 +367,7 @@ export function useNovelReader(resourceId: () => number, readerOnly: () => boole
 
   onBeforeUnmount(() => {
     window.clearTimeout(progressTimer)
+    stopOcrPoll()
   })
 
   return {
@@ -398,6 +406,9 @@ export function useNovelReader(resourceId: () => number, readerOnly: () => boole
     viewMode,
     initialLocator,
     cleanRulesOpen,
+    ocrState,
+    ocrPending,
+    retryOcr,
     nativeAvailable,
     readerOnly,
     setChapterRef,

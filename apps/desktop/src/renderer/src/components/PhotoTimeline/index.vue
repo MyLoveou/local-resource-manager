@@ -101,6 +101,7 @@
       interactive="viewer"
       @select="selectPhoto"
       @open="openPhoto"
+      @select-intent="onSelectIntent"
       @near-end="loadMore"
       @load-more="loadMore"
     />
@@ -190,6 +191,7 @@
                     :selected-ids="selectedId !== null ? [selectedId] : []"
                     @select="selectPhoto"
                     @open="openPhoto"
+                    @select-intent="onSelectIntent"
                   />
                 </div>
               </div>
@@ -231,9 +233,7 @@ import TimelineNoteModal from '@/components/TimelineNoteModal/index.vue'
 import PhotoBurstsTrigger from '@/components/PhotoBurstsTrigger/index.vue'
 import PhotoRow from './PhotoRow.vue'
 import { notify } from '@/application/notify'
-import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore } from '@/application/stores/library'
-import { openResource } from '@/infrastructure/consume/consumeResource'
 import { backfillPhotos, getPhotoTimeline } from '@/infrastructure/http'
 import type {
   CategoryRule,
@@ -249,6 +249,8 @@ import { useTimelineNotes } from '@/hooks/useTimelineNotes'
 import { useTimelineOptions } from '@/hooks/useTimelineOptions'
 import { useTimelineFilters } from '@/hooks/useTimelineFilters'
 import { PAGE_SIZE, useTimelinePaging } from '@/hooks/useTimelinePaging'
+import { usePhotoSelection } from '@/hooks/usePhotoSelection'
+import { usePhotoTiles } from '@/hooks/usePhotoTiles'
 
 const props = withDefaults(
   defineProps<{
@@ -296,7 +298,6 @@ const emit = defineEmits<{
 }>()
 
 const route = useRoute()
-const selection = useSelectionStore()
 const library = useLibraryStore()
 
 const timeline = ref<PhotoTimelineData | null>(null)
@@ -346,36 +347,8 @@ const {
   dayLabel,
 } = useTimelineVirtual({ timeline, dateNotes, scrollRef, layoutWidth })
 
-const selectedId = computed(() => selection.selectedId)
-function allTiles() {
-  const pending = timeline.value
-  if (!pending) return []
-  return [...pending.days.flatMap((day) => day.photos), ...pending.unknownPhotos]
-}
-
-const gridTiles = computed(() => allTiles())
-const imageViewerIds = computed(() =>
-  allTiles()
-    .filter((photo) => photo.kind !== 'video')
-    .map((photo) => photo.id),
-)
-const videoPlayerIds = computed(() =>
-  allTiles()
-    .filter((photo) => photo.kind === 'video')
-    .map((photo) => photo.id),
-)
-
-function selectPhoto(id: number): void {
-  selection.select(id)
-}
-function openPhoto(id: number): void {
-  const tile = allTiles().find((photo) => photo.id === id)
-  if (!tile) return
-  void openResource(
-    { id: tile.id, type: tile.kind },
-    { playlist: tile.kind === 'video' ? videoPlayerIds.value : imageViewerIds.value },
-  )
-}
+const { selectedId, selectPhoto, onSelectIntent } = usePhotoSelection()
+const { allTiles, gridTiles, imageViewerIds, videoPlayerIds, openPhoto } = usePhotoTiles(timeline)
 
 function formatDayTitle(day: VirtualDay): string {
   const { key, values } = photoDayMessage(day.unknown ? null : dayLabel(day.date), day.day.count)

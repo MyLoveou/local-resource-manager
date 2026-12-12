@@ -7,6 +7,21 @@ export interface NovelChapter {
   content: string
 }
 
+/** 扫描版 PDF 的后台文字识别状态；普通书籍为 null。 */
+export interface NovelOcrState {
+  taskId: string
+  state: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled'
+  done: number
+  total: number
+  percent: number
+  totalPages: number
+  truncated: boolean
+  failedPages: number[]
+  cached: boolean
+  error: string | null
+  retryable: boolean
+}
+
 export interface NovelBook {
   resourceId: number
   title: string
@@ -15,6 +30,7 @@ export interface NovelBook {
   contentUrl: string | null
   contentType: string | null
   chapters: NovelChapter[]
+  ocr: NovelOcrState | null
 }
 
 export interface NovelRule {
@@ -78,16 +94,55 @@ export interface NovelOcrResult {
   text: string
 }
 
+/** 后台识别已排队：轮询 getNovelOcrTask 拿进度与结果。 */
+export interface NovelOcrStarted {
+  taskId: string
+  state: string
+  engine: string
+  cached: boolean
+}
+
+export interface NovelOcrTask {
+  taskId: string
+  engine: string
+  state: string
+  done: number
+  total: number
+  percent: number
+  error: string | null
+  pages: NovelOcrPage[]
+  text: string
+  totalPages: number
+  truncated: boolean
+  failedPages: number[]
+  cached: boolean
+  retryable: boolean
+}
+
+export function isOcrStarted(value: unknown): value is NovelOcrStarted {
+  return typeof value === 'object' && value !== null && 'taskId' in value
+}
+
 export async function runNovelOcr(
   resourceId: number,
   body: { language?: string; maxPages?: number; psm?: number } = {},
-): Promise<NovelOcrResult> {
-  const { data } = await client.post<NovelOcrResult>('/library/novel/ocr', {
+): Promise<NovelOcrResult | NovelOcrStarted> {
+  const { data } = await client.post<NovelOcrResult | NovelOcrStarted>('/library/novel/ocr', {
     resource_id: resourceId,
     language: body.language ?? 'chi_sim',
     max_pages: body.maxPages ?? 10,
     psm: body.psm ?? 3,
   })
+  return data
+}
+
+export async function getNovelOcrTask(taskId: string): Promise<NovelOcrTask> {
+  const { data } = await client.get<NovelOcrTask>(`/library/novel/ocr/tasks/${taskId}`)
+  return data
+}
+
+export async function retryNovelOcrTask(taskId: string): Promise<NovelOcrTask> {
+  const { data } = await client.post<NovelOcrTask>(`/library/novel/ocr/tasks/${taskId}/retry`)
   return data
 }
 

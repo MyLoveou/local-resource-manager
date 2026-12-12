@@ -16,6 +16,37 @@ export interface ApiEnvelope<T = unknown> {
   data: T
 }
 
+/** 业务错误的结构化 detail（后端 409 等）：code 可判定，其余字段按端点而定 */
+export interface ApiErrorDetail {
+  code?: string
+  message?: string
+  [key: string]: unknown
+}
+
+/** 带结构化 detail 的请求错误：message 已由信封填入，apiCode/apiDetail 供可恢复交互用 */
+export interface ApiRequestError extends AxiosError {
+  apiCode?: string
+  apiDetail?: ApiErrorDetail | unknown
+}
+
+function asApiErrorDetail(value: unknown): ApiErrorDetail | undefined {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  return value as ApiErrorDetail
+}
+
+/** 把信封里的结构化 detail 挂到错误上：前端不必再自己拆 response.data.data */
+function attachStructuredDetail(error: AxiosError, payload: ApiEnvelope | unknown): AxiosError {
+  if (!isEnvelope(payload)) return error
+  const detail = asApiErrorDetail(payload.data)
+  const enriched = error as ApiRequestError
+  if (detail) {
+    enriched.apiDetail = detail
+    if (typeof detail.code === 'string' && detail.code) enriched.apiCode = detail.code
+  }
+  if (payload.message) error.message = payload.message
+  return error
+}
+
 function isEnvelope(payload: unknown): payload is ApiEnvelope {
   if (payload == null || typeof payload !== 'object') return false
   if (typeof Blob !== 'undefined' && payload instanceof Blob) return false
@@ -63,12 +94,15 @@ client.interceptors.response.use(
     if (isEnvelope(payload)) {
       if (payload.status !== API_STATUS_SUCCESS || payload.code !== API_CODE_OK) {
         return Promise.reject(
-          new AxiosError(
-            payload.message || 'request failed',
-            AxiosError.ERR_BAD_RESPONSE,
-            response.config,
-            response.request,
-            response,
+          attachStructuredDetail(
+            new AxiosError(
+              payload.message || 'request failed',
+              AxiosError.ERR_BAD_RESPONSE,
+              response.config,
+              response.request,
+              response,
+            ),
+            payload,
           ),
         )
       }
@@ -82,8 +116,8 @@ client.interceptors.response.use(
     const status = error.response?.status ?? 'network'
     logger.warn(`[http] ${method} ${url} -> ${status}`)
     const payload = error.response?.data
-    if (isEnvelope(payload) && payload.message) {
-      error.message = payload.message
+    if (isEnvelope(payload)) {
+      return Promise.reject(attachStructuredDetail(error, payload))
     }
     return Promise.reject(error)
   },

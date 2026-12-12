@@ -38,6 +38,8 @@ export function taskKindLabel(kind: string): string {
     case 'ai_anime-install':
     case 'ai_vlm-pull':
       return t('aiModelInstall' /* i18n: AI 模型安装 */)
+    case 'ocr_text':
+      return t('ocrTextTask' /* i18n: 文字识别 */)
     case 'cover':
       return t('cover' /* i18n: 封面 */)
     case 'relocate':

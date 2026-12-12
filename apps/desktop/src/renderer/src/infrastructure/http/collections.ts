@@ -122,12 +122,56 @@ export async function resourceCollections(resourceId: number): Promise<Collectio
   return data.items
 }
 
+/** 合集导出结果：全量文件（主文件 + 剧集 + 特典）的逐项计数 */
+export interface CollectionExportResult {
+  exported: number
+  skipped: number
+  targetDir: string
+  total: number
+  /** 目标已存在且大小一致→跳过（重复导出不产生第二份拷贝） */
+  existing: number
+  overwritten: number
+  failed: number
+  /** 取消后清理掉的本轮产物数 */
+  cleaned: number
+  cancelled: boolean
+}
+
+/** 导出进度：running 时前端画进度条并允许取消 */
+export interface CollectionExportProgress {
+  collectionId: number
+  state: 'idle' | 'running' | 'done' | 'cancelled' | 'failed'
+  total: number
+  done: number
+  percent: number
+  running: boolean
+  targetDir: string
+  error: string | null
+}
+
 export async function exportCollection(
   id: number,
   targetDir: string,
-): Promise<{ exported: number; skipped: number; targetDir: string }> {
-  const { data } = await client.post(`/library/collections/${id}/export`, {
-    targetDir,
-  })
+): Promise<CollectionExportResult> {
+  // 大合集逐个复制可能远超默认 10s 超时；进度与取消走单独端点
+  const { data } = await client.post<CollectionExportResult>(
+    `/library/collections/${id}/export`,
+    { targetDir },
+    { timeout: 0 },
+  )
+  return data
+}
+
+export async function collectionExportProgress(id: number): Promise<CollectionExportProgress> {
+  const { data } = await client.get<CollectionExportProgress>(
+    `/library/collections/${id}/export/progress`,
+  )
+  return data
+}
+
+export async function cancelCollectionExport(id: number): Promise<CollectionExportProgress> {
+  const { data } = await client.post<CollectionExportProgress>(
+    `/library/collections/${id}/export/cancel`,
+  )
   return data
 }

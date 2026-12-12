@@ -18,7 +18,7 @@
           :tabindex="vItem.index === focusIndex ? 0 : -1"
           @focus="focusIndex = vItem.index"
           @click="handleCardClick($event, items[vItem.index].id)"
-          @open="emit('cardOpen', items[vItem.index].id)"
+          @open="emit('cardOpen', items[vItem.index].id, $event)"
           @dblclick="handleCardDblClick(items[vItem.index].id)"
         />
       </div>
@@ -69,7 +69,7 @@ const emit = defineEmits<{
   nearEnd: []
   cardClick: [MouseEvent, number]
   cardDblClick: [number]
-  cardOpen: [number]
+  cardOpen: [number, KeyboardEvent]
 }>()
 function handleCardClick(event: MouseEvent, itemId: number): void {
   emit('cardClick', event, itemId)

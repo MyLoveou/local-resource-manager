@@ -32,6 +32,7 @@
       @load-more="loadMore"
       @card-click="handleCardClick"
       @open="handleCardOpen"
+      @select-intent="handleSelectIntent"
     />
     <VirtualGrid
       v-else
@@ -194,16 +195,17 @@ const selectableOrderedIds = computed(() =>
     item.id !== undefined && !isCollectionCard(item) ? [item.id] : [],
   ),
 )
-const { handleCardClick, handleCardOpen, openSeriesPage } = useResourceBrowserActions({
-  items,
-  batchMode,
-  selectedId,
-  selectableIds: selectableOrderedIds,
-  selection,
-  router,
-  playlistFor: ids,
-  pagerFor,
-})
+const { handleCardClick, handleCardOpen, handleSelectIntent, openSeriesPage } =
+  useResourceBrowserActions({
+    items,
+    batchMode,
+    selectedId,
+    selectableIds: selectableOrderedIds,
+    selection,
+    router,
+    playlistFor: ids,
+    pagerFor,
+  })
 watch(
   () => route.query.select,
   (raw) => {

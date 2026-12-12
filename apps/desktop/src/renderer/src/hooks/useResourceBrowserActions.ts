@@ -3,6 +3,7 @@ import type { Router } from 'vue-router'
 import {
   isCollectionCard,
   isSeriesResourceType,
+  resolveSelectionIntent,
   type CollectionCardData,
   type Resource,
   type ResourceType,
@@ -71,16 +72,42 @@ export function useResourceBrowserActions(options: BrowserActionsOptions) {
     options.selection.select(itemId)
   }
 
-  function handleCardOpen(itemId: number | undefined): void {
+  /**
+   * 键盘激活（Enter/Space）。无修饰键 = 打开；Shift/Ctrl-Cmd = 与鼠标一致的多选。
+   * 批处理模式下 Enter/Space 等价于鼠标单击（Shift 范围、其余切换），不再打开。
+   */
+  function handleCardOpen(itemId: number | undefined, event?: KeyboardEvent): void {
     if (itemId === undefined) return
     const item = options.items.value.find((row) => row.id === itemId)
     if (!item) return
     if (options.batchMode.value) {
+      if (event?.shiftKey) {
+        options.selection.selectRange(options.selectableIds.value, itemId)
+      } else {
+        options.selection.toggle(itemId)
+      }
+      return
+    }
+    const intent = resolveSelectionIntent(event)
+    if (intent === 'toggle') {
       options.selection.toggle(itemId)
+      return
+    }
+    if (intent === 'range') {
+      options.selection.selectRange(options.selectableIds.value, itemId)
       return
     }
     activateItem(item)
   }
 
-  return { handleCardClick, handleCardOpen, openSeriesPage }
+  /** 照片瓦片（PhotoRow）的键盘多选意图：与鼠标 ctrl/shift 点击同一套 store 调用 */
+  function handleSelectIntent(intent: 'toggle' | 'range', itemId: number): void {
+    if (intent === 'toggle') {
+      options.selection.toggle(itemId)
+      return
+    }
+    options.selection.selectRange(options.selectableIds.value, itemId)
+  }
+
+  return { handleCardClick, handleCardOpen, handleSelectIntent, openSeriesPage }
 }

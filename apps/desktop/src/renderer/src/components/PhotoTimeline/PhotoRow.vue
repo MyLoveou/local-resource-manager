@@ -10,8 +10,8 @@
       :aria-label="photo.title || t('photos2' /* i18n: 照片 */)"
       @click="onClick($event, photo.id)"
       @dblclick="onDblClick($event, photo.id)"
-      @keydown.enter.prevent="onActivate(photo.id)"
-      @keydown.space.prevent="onActivate(photo.id)"
+      @keydown.enter.prevent="onKeyActivate($event, photo.id)"
+      @keydown.space.prevent="onKeyActivate($event, photo.id)"
     >
       <img
         v-if="photo.thumbnailPath"
@@ -41,7 +41,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 import { resolveCardImageUrl } from '@/infrastructure/http'
-import type { PhotoTile } from '@/domain'
+import { resolveSelectionIntent, type PhotoTile } from '@/domain'
 
 const props = withDefaults(
   defineProps<{
@@ -63,6 +63,8 @@ const emit = defineEmits<{
   select: [id: number]
   open: [id: number]
   cardClick: [event: MouseEvent, id: number]
+  /** Shift / Ctrl-Cmd 触发的多选意图，交给父层按鼠标规则处理 */
+  selectIntent: [intent: 'toggle' | 'range', id: number]
 }>()
 
 function onClick(event: MouseEvent, id: number): void {
@@ -76,11 +78,17 @@ function onDblClick(event: MouseEvent, id: number): void {
 }
 
 /**
- * 键盘激活：Enter/Space 走与双击相同的 `open` 路径（WCAG 2.1.1-A）。
+ * 键盘激活（WCAG 2.1.1-A）：无修饰键走与双击相同的 `open` 路径；
+ * Shift / Ctrl-Cmd 则按 `resolveSelectionIntent` 转成多选意图，与鼠标 ctrl/shift 行为对齐。
  * 瓦片本身是 `<button>`，已有可用名称（aria-label）与可见焦点环，故不再补 tabindex/role。
  */
-function onActivate(id: number): void {
-  emit('open', id)
+function onKeyActivate(event: KeyboardEvent, id: number): void {
+  const intent = resolveSelectionIntent(event)
+  if (intent === 'open') {
+    emit('open', id)
+    return
+  }
+  emit('selectIntent', intent, id)
 }
 
 function boxStyle(box: {

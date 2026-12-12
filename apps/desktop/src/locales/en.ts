@@ -159,6 +159,8 @@ export default {
   commandIsEmpty: 'Command is empty',
   commandNotFoundGoToSettings:
     'Command not found. Go to Settings → Playback channel to configure how files open.',
+  commandNotAllowed:
+    'That program or argument is not on the allowlist. Go to Settings → Playback channel and use the system default or a supported program.',
   invalidPath: 'Invalid path',
   onlyCssFilesAreSupported: 'Only .css files are supported',
   notAFile: 'Not a file',
@@ -1146,6 +1148,10 @@ export default {
   reorder: 'Reorder',
   collectionDeleted: 'Collection deleted',
   exportedName1FilesSkippedName2File: 'Exported {name1} files, skipped {name2} (file missing)',
+  exportedName1FilesFailedName2: 'Exported {name1} files, {name2} failed',
+  exportedName1FilesName2AlreadyExisted: 'Exported {name1} files, {name2} already existed',
+  exportCancelledCleanedName1Files: 'Export cancelled, cleaned up {name1} files',
+  cancelExport: 'Cancel export',
   exportedName1Files: 'Exported {name1} files',
   exportCollection: 'Export Collection',
   loadCategories: 'Load Categories',
@@ -1581,6 +1587,13 @@ export default {
   ocrStart: 'Start extraction',
   ocrPagesDone: 'Pages recognized',
   ocrTruncated: 'truncated',
+  ocrScanning: 'Recognizing text in this scanned PDF in the background',
+  ocrReadingHint:
+    'You can read in original mode first; text mode becomes available when recognition finishes',
+  ocrFailed: 'Text recognition did not finish',
+  ocrRetry: 'Retry recognition',
+  ocrProgress: 'Pages processed',
+  ocrTextTask: 'Text recognition',
   parseRulesHint: 'One regular expression per line, matching chapter headings.',
   parseRulePreview: 'Preview: {count} chapters',
   preview: 'Preview',

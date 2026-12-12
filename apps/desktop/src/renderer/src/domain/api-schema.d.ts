@@ -554,6 +554,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/novel/ocr/tasks/{task_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Ocr Task */
+    get: operations['get_ocr_task_library_novel_ocr_tasks__task_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/novel/ocr/tasks/{task_id}/retry': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Retry Ocr Task */
+    post: operations['retry_ocr_task_library_novel_ocr_tasks__task_id__retry_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/overview': {
     parameters: {
       query?: never
@@ -1236,9 +1270,51 @@ export interface paths {
     put?: never
     /**
      * Export Collection
-     * @description 把合集成员主文件按顺序复制到目标目录（返图用）。
+     * @description 把合集全部文件按顺序复制到目标目录（主文件 + 剧集 + 特典）。
+     *
+     *     同一合集已有导出在跑时返回 409（detail 是结构化 dict：code=export_running）。
      */
     post: operations['export_collection_library_collections__collection_id__export_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/collections/{collection_id}/export/progress': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Collection Export Progress
+     * @description 导出进度：total/done/percent/state，前端据此画进度条。
+     */
+    get: operations['collection_export_progress_library_collections__collection_id__export_progress_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/collections/{collection_id}/export/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cancel Collection Export
+     * @description 请求取消；没有运行中的导出时返回 409（code=export_not_running）。
+     */
+    post: operations['cancel_collection_export_library_collections__collection_id__export_cancel_post']
     delete?: never
     options?: never
     head?: never
@@ -5212,6 +5288,28 @@ export interface components {
       description?: string | null
       rule?: components['schemas']['CollectionRule'] | null
     }
+    /**
+     * CollectionExportProgress
+     * @description 导出进度：running/cancelled 时前端据此画进度条与取消按钮。
+     */
+    CollectionExportProgress: {
+      /** Collectionid */
+      collectionId: number
+      /** State */
+      state: string
+      /** Total */
+      total: number
+      /** Done */
+      done: number
+      /** Percent */
+      percent: number
+      /** Running */
+      running: boolean
+      /** Targetdir */
+      targetDir: string
+      /** Error */
+      error?: string | null
+    }
     /** CollectionExportRequest */
     CollectionExportRequest: {
       /** Targetdir */
@@ -5225,6 +5323,36 @@ export interface components {
       skipped: number
       /** Targetdir */
       targetDir: string
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+      /**
+       * Existing
+       * @default 0
+       */
+      existing: number
+      /**
+       * Overwritten
+       * @default 0
+       */
+      overwritten: number
+      /**
+       * Failed
+       * @default 0
+       */
+      failed: number
+      /**
+       * Cleaned
+       * @default 0
+       */
+      cleaned: number
+      /**
+       * Cancelled
+       * @default false
+       */
+      cancelled: boolean
     }
     /** CollectionList */
     CollectionList: {
@@ -6425,6 +6553,78 @@ export interface components {
        * @default false
        */
       cached: boolean
+    }
+    /**
+     * OcrStarted
+     * @description 识别已排队：前端拿 task_id 轮询进度。
+     */
+    OcrStarted: {
+      /** Taskid */
+      taskId: string
+      /** State */
+      state: string
+      /** Engine */
+      engine: string
+      /**
+       * Cached
+       * @default false
+       */
+      cached: boolean
+    }
+    /** OcrTaskOut */
+    OcrTaskOut: {
+      /** Taskid */
+      taskId: string
+      /** Engine */
+      engine: string
+      /** State */
+      state: string
+      /**
+       * Done
+       * @default 0
+       */
+      done: number
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+      /**
+       * Percent
+       * @default 0
+       */
+      percent: number
+      /** Error */
+      error?: string | null
+      /** Pages */
+      pages?: components['schemas']['OcrPage'][] | null
+      /** Text */
+      text?: string | null
+      /**
+       * Totalpages
+       * @default 0
+       */
+      totalPages: number
+      /**
+       * Truncated
+       * @default false
+       */
+      truncated: boolean
+      /**
+       * Failedpages
+       * @default []
+       */
+      failedPages: number[]
+      /**
+       * Cached
+       * @default false
+       */
+      cached: boolean
+      /**
+       * Retryable
+       * @default false
+       */
+      retryable: boolean
     }
     /** OpenFolderRequest */
     OpenFolderRequest: {
@@ -9485,7 +9685,70 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['OcrResult']
+          'application/json':
+            components['schemas']['OcrResult'] | components['schemas']['OcrStarted']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_ocr_task_library_novel_ocr_tasks__task_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        task_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OcrTaskOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  retry_ocr_task_library_novel_ocr_tasks__task_id__retry_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        task_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OcrTaskOut']
         }
       }
       /** @description Validation Error */
@@ -11037,6 +11300,68 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CollectionExportResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  collection_export_progress_library_collections__collection_id__export_progress_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionExportProgress']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  cancel_collection_export_library_collections__collection_id__export_cancel_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        collection_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CollectionExportProgress']
         }
       }
       /** @description Validation Error */

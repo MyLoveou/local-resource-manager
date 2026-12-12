@@ -41,6 +41,21 @@
       >
         {{ t('export' /* i18n: 导出 */) }}
       </n-button>
+      <template v-if="exporting && exportProgress">
+        <n-progress
+          type="line"
+          class="collection-detail__export-progress"
+          :percentage="exportProgress.percent"
+          :processing="exportProgress.running"
+          :status="exportProgress.state === 'cancelled' ? 'warning' : 'default'"
+        />
+        <span class="collection-detail__export-text">
+          {{ exportProgress.done }} / {{ exportProgress.total }}
+        </span>
+        <n-button size="tiny" :disabled="!exportProgress.running" @click="cancelExport">
+          {{ t('cancel' /* i18n: 取消 */) }}
+        </n-button>
+      </template>
       <n-popconfirm
         :positive-text="t('delete' /* i18n: 删除 */)"
         :negative-text="t('cancel' /* i18n: 取消 */)"
@@ -161,7 +176,7 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed } from 'vue'
-import { NButton, NInput, NModal, NPopconfirm, NSelect } from 'naive-ui'
+import { NButton, NInput, NModal, NPopconfirm, NProgress, NSelect } from 'naive-ui'
 import VirtualGrid from '@/components/VirtualGrid/index.vue'
 import DetailStats from '@/components/DetailStats/index.vue'
 import { useCollectionDetail } from '@/hooks/useCollectionDetail'
@@ -185,11 +200,13 @@ const {
   filteredMembers,
   gridItems,
   exporting,
+  exportProgress,
   openRename,
   moveSelected,
   removeSelected,
   removeCollection,
   exportToFolder,
+  cancelExport,
   goBack,
   onCardClick,
   onCardOpen,
@@ -229,6 +246,17 @@ const stats = computed(() => [
 .collection-detail__grid {
   flex: 1;
   min-height: 0;
+}
+
+.collection-detail__export-progress {
+  width: 180px;
+  flex-shrink: 0;
+}
+
+.collection-detail__export-text {
+  font-size: 12px;
+  color: var(--sm-color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .collection-detail__types {

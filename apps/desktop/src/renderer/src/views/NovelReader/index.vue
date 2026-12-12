@@ -87,6 +87,25 @@
         </div>
       </header>
 
+      <div v-if="ocrState && ocrState.state !== 'done'" class="reader__ocr">
+        <template v-if="ocrPending">
+          <span>{{ t('ocrScanning' /* i18n: 扫描版 PDF 正在后台识别文字 */) }}</span>
+          <span class="sm-hint">
+            {{ ocrState.done }} / {{ ocrState.total || ocrState.totalPages }}
+            <template v-if="ocrState.percent"> · {{ Math.round(ocrState.percent) }}%</template>
+          </span>
+          <span class="sm-hint">{{
+            t('ocrReadingHint' /* i18n: 可先切到原版模式阅读，识别完成后文本模式自动可用 */)
+          }}</span>
+        </template>
+        <template v-else-if="ocrState.retryable">
+          <span>{{ ocrState.error || t('ocrFailed' /* i18n: 文字识别未完成 */) }}</span>
+          <n-button size="tiny" @click="retryOcr">{{
+            t('ocrRetry' /* i18n: 重试识别 */)
+          }}</n-button>
+        </template>
+      </div>
+
       <section v-if="settingsOpen" class="reader__panel">
         <NovelReaderSettings
           v-model:font-size="fontSize"
@@ -147,6 +166,9 @@
           @progress="handleNativeProgress"
         />
         <template v-else>
+          <p v-if="!chapters.length && !loading" class="reader__state sm-hint">
+            {{ t('ocrReadingHint' /* i18n: 可先切到原版模式阅读，识别完成后文本模式自动可用 */) }}
+          </p>
           <article
             ref="bodyRef"
             class="reader__body"
@@ -290,6 +312,10 @@
           {{ t('ocrStart' /* i18n: 开始提取 */) }}
         </n-button>
       </div>
+      <p v-if="ocrProgress && ocrWaiting" class="sm-hint">
+        {{ t('ocrProgress' /* i18n: 已处理页 */) }} {{ ocrProgress.done }} /
+        {{ ocrProgress.total || '…' }} · {{ Math.round(ocrProgress.percent) }}%
+      </p>
       <p v-if="ocrError" class="sm-hint">{{ ocrError }}</p>
       <template v-if="ocrResult">
         <p class="sm-hint">
@@ -363,6 +389,9 @@ const {
   viewMode,
   initialLocator,
   cleanRulesOpen,
+  ocrState,
+  ocrPending,
+  retryOcr,
   nativeAvailable,
   setChapterRef,
   go,
@@ -400,6 +429,8 @@ const {
   ocrLanguage,
   ocrResult,
   ocrError,
+  ocrProgress,
+  ocrWaiting,
   onSelectText,
   loadAnnotations,
   saveAnnotation,
@@ -506,6 +537,16 @@ function handleNativeProgress(payload: {
   gap: var(--sm-space-2);
   padding: var(--sm-space-2) var(--sm-space-3);
   border-bottom: 1px solid var(--sm-color-border);
+}
+.reader__ocr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm-space-2);
+  padding: var(--sm-space-1) var(--sm-space-3);
+  border-bottom: 1px solid var(--sm-color-border);
+  background: var(--sm-color-bg-muted);
+  font-size: var(--sm-font-sm);
 }
 .reader__position {
   color: var(--sm-color-text-muted);

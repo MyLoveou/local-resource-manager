@@ -5,8 +5,8 @@
     :class="{ 'resource-card--selected': selected }"
     :aria-pressed="selected === undefined ? undefined : selected"
     @click="$emit('click', $event)"
-    @keydown.enter.prevent="$emit('open')"
-    @keydown.space.prevent="$emit('open')"
+    @keydown.enter.prevent="$emit('open', $event)"
+    @keydown.space.prevent="$emit('open', $event)"
   >
     <span class="cover">
       <img
@@ -43,7 +43,8 @@ defineProps<{
 
 defineEmits<{
   click: [MouseEvent]
-  open: []
+  /** 键盘激活（Enter/Space），把修饰键一并交给父层判定打开还是多选 */
+  open: [event: KeyboardEvent]
 }>()
 </script>
 

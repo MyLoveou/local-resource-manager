@@ -7,6 +7,8 @@ import { existsSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { log } from '../log'
+import { parseCommandTemplate, type CommandTemplateProblem } from './commandAllowlist'
 import { resolveExistingFile } from './existingFile'
 const execFileAsync = promisify(execFile)
 export type ShellOpenResult =
@@ -70,6 +72,20 @@ function failCommand(message: string): {
     ok: false,
     message,
   }
+}
+/**
+ * 命令模板被白名单/形态校验拒绝时的用户文案。
+ *
+ * 「不在白名单」与「参数形态不对」合并成一句，只提示去哪改，不暴露内部规则；
+ * 空命令与缺 `{path}` 沿用原有文案，保持用户可见行为不变。
+ */
+function commandProblemMessage(problem: CommandTemplateProblem): string {
+  if (problem === 'empty') return t('commandIsEmpty' /* i18n: 命令为空 */)
+  if (problem === 'missingPlaceholder')
+    return t('commandMustIncludePath' /* i18n: 命令须包含 {path} */)
+  return t(
+    'commandNotAllowed' /* i18n: 该程序或参数不在允许列表内，请到设置 → 消费渠道配置打开方式，改用系统默认或受支持的程序 */,
+  )
 }
 async function openWithOther(filePath: string): Promise<ShellOpenResult> {
   const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
@@ -180,13 +196,16 @@ export function registerShellOpenIpc(): void {
         template?: string
         path?: string
       }
-      const template = String(body?.template ?? '').trim()
-      if (!template.includes('{path}'))
-        return failCommand(t('commandMustIncludePath' /* i18n: 命令须包含 {path} */))
+      const parsed = parseCommandTemplate(body?.template)
+      if (!parsed.ok) {
+        // 渲染层只能调起主进程声明的程序：这里拒绝并留痕，便于排查「设置了却打不开」。
+        const raw = typeof body?.template === 'string' ? body.template.slice(0, 200) : ''
+        log.warn('[shell] runCommand rejected', parsed.problem, raw)
+        return failCommand(commandProblemMessage(parsed.problem))
+      }
       const target = resolveExistingTarget(body.path)
-      const tokens = template.split(/\s+/).map((token) => token.split('{path}').join(target))
-      const exe = tokens[0]
-      if (!exe) return failCommand(t('commandIsEmpty' /* i18n: 命令为空 */))
+      const { exe, argTokens } = parsed.command
+      const args = argTokens.map((token) => token.split('{path}').join(target))
       return await new Promise<
         | {
             ok: true
@@ -196,7 +215,7 @@ export function registerShellOpenIpc(): void {
             message: string
           }
       >((resolve) => {
-        const child = spawn(exe, tokens.slice(1), {
+        const child = spawn(exe, args, {
           detached: true,
           stdio: 'ignore',
           windowsHide: true,

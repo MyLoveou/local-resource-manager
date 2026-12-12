@@ -3,12 +3,14 @@
  *
  * 页面只保留模板渲染；HTTP、消费打开、选中 store 与库版本刷新都收在这里。
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { notify } from '@/application/notify'
 import { getCategoryTree, getTags, resolveCardImageUrl } from '@/infrastructure/http'
 import { openResource } from '@/infrastructure/consume/consumeResource'
 import {
+  cancelCollectionExport,
+  collectionExportProgress,
   collectionMembers,
   deleteCollection as deleteCollectionApi,
   exportCollection,
@@ -17,8 +19,13 @@ import {
   patchCollection,
   removeCollectionItem,
 } from '@/infrastructure/http/collections'
+import type {
+  CollectionExportProgress,
+  CollectionExportResult,
+} from '@/infrastructure/http/collections'
 import type { CategoryNode, Collection, Resource, ResourceType } from '@/domain'
 import { RESOURCE_TYPE_LABEL, flattenCategoryTree } from '@/domain'
+import { resolveSelectionIntent } from '@/domain'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore } from '@/application/stores/library'
 import { t } from '@/i18n'
@@ -142,11 +149,18 @@ export function useCollectionDetail() {
     }
     selection.select(itemId)
   }
-  /** 键盘 Enter/Space（VirtualGrid 的 card-open）直接打开，不要求先选中 */
-  function onCardOpen(itemId: number | undefined): void {
+  /**
+   * 键盘 Enter/Space（VirtualGrid 的 card-open）：无修饰键直接打开、不要求先选中；
+   * Shift / Ctrl-Cmd 与鼠标点击一致地只做选中（集合内是单选，不打开）。
+   */
+  function onCardOpen(itemId: number | undefined, event?: KeyboardEvent): void {
     if (itemId === undefined) return
     const item = members.value.find((row) => row.id === itemId)
     if (!item) return
+    if (resolveSelectionIntent(event) !== 'open') {
+      selection.select(itemId)
+      return
+    }
     void openResource(item, {
       playlist: playlistFor(item.type),
     })
@@ -237,37 +251,105 @@ export function useCollectionDetail() {
     void router.push('/collections')
   }
   const exporting = ref(false)
+  const exportProgress = ref<CollectionExportProgress | null>(null)
+  let progressTimer: ReturnType<typeof setInterval> | null = null
+  function stopProgressPolling(): void {
+    if (progressTimer !== null) {
+      clearInterval(progressTimer)
+      progressTimer = null
+    }
+  }
+
+  /** 导出在单个请求里跑，进度只能轮询后端；查询失败不打断导出本身。 */
+  function startProgressPolling(id: number): void {
+    stopProgressPolling()
+    const tick = async (): Promise<void> => {
+      try {
+        exportProgress.value = await collectionExportProgress(id)
+      } catch {
+        // 下一跳再试
+      }
+    }
+    void tick()
+    progressTimer = setInterval(() => void tick(), 500)
+  }
+
+  function notifyExportResult(result: CollectionExportResult): void {
+    if (result.cancelled) {
+      notify.toast.warning(
+        t('exportCancelledCleanedName1Files' /* i18n: 已取消导出，清理 {name1} 个文件 */, {
+          name1: result.cleaned,
+        }),
+      )
+      return
+    }
+    if (result.failed > 0) {
+      notify.toast.warning(
+        t('exportedName1FilesFailedName2' /* i18n: 已导出 {name1} 个文件，{name2} 个失败 */, {
+          name1: result.exported,
+          name2: result.failed,
+        }),
+      )
+      return
+    }
+    if (result.skipped > 0) {
+      notify.toast.warning(
+        t(
+          'exportedName1FilesSkippedName2File' /* i18n: 已导出 {name1} 个文件，跳过 {name2} 个（文件缺失） */,
+          {
+            name1: result.exported,
+            name2: result.skipped,
+          },
+        ),
+      )
+      return
+    }
+    if (result.existing > 0) {
+      notify.toast.success(
+        t(
+          'exportedName1FilesName2AlreadyExisted' /* i18n: 已导出 {name1} 个文件，{name2} 个已存在跳过 */,
+          { name1: result.exported, name2: result.existing },
+        ),
+      )
+      return
+    }
+    notify.toast.success(
+      t('exportedName1Files' /* i18n: 已导出 {name1} 个文件 */, {
+        name1: result.exported,
+      }),
+    )
+  }
+
   async function exportToFolder(): Promise<void> {
     const id = Number(route.params.id)
     if (!Number.isFinite(id)) return
     const dir = await window.electron?.selectDirectory()
     if (!dir) return
     exporting.value = true
+    startProgressPolling(id)
     try {
       const result = await exportCollection(id, dir)
-      if (result.skipped > 0) {
-        notify.toast.warning(
-          t(
-            'exportedName1FilesSkippedName2File' /* i18n: 已导出 {name1} 个文件，跳过 {name2} 个（文件缺失） */,
-            {
-              name1: result.exported,
-              name2: result.skipped,
-            },
-          ),
-        )
-      } else {
-        notify.toast.success(
-          t('exportedName1Files' /* i18n: 已导出 {name1} 个文件 */, {
-            name1: result.exported,
-          }),
-        )
-      }
+      notifyExportResult(result)
     } catch (error) {
       notify.fromError(error, {
         context: t('exportCollection' /* i18n: 导出合集 */),
       })
     } finally {
+      stopProgressPolling()
       exporting.value = false
+      exportProgress.value = null
+    }
+  }
+
+  async function cancelExport(): Promise<void> {
+    const id = Number(route.params.id)
+    if (!Number.isFinite(id)) return
+    try {
+      exportProgress.value = await cancelCollectionExport(id)
+    } catch (error) {
+      notify.fromError(error, {
+        context: t('cancelExport' /* i18n: 取消导出 */),
+      })
     }
   }
   async function loadCategories(): Promise<void> {
@@ -284,6 +366,10 @@ export function useCollectionDetail() {
       })
     }
   }
+  onUnmounted(() => {
+    stopProgressPolling()
+  })
+
   onMounted(() => {
     selection.clear()
     void load()
@@ -354,11 +440,13 @@ export function useCollectionDetail() {
     filteredMembers,
     gridItems,
     exporting,
+    exportProgress,
     openRename,
     moveSelected,
     removeSelected,
     removeCollection,
     exportToFolder,
+    cancelExport,
     goBack,
     onCardClick,
     onCardOpen,
