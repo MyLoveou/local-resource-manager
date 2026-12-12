@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi import HTTPException
 
 from app.library.application.schemas import CategoryNode
 from app.library.domain.models import Category, ResourceType
 from app.library.infrastructure.repositories_categories import CategoryRepository
 from app.library.infrastructure.repositories_views import SavedViewRepository
+from app.shared.errors import AppError
 
 
 class CategoryService:
@@ -70,16 +70,16 @@ class CategoryService:
     ) -> Category:
         cleaned = (name or "").strip()
         if not cleaned:
-            raise HTTPException(status_code=422, detail="name required")
+            raise AppError(status_code=422, detail="name required")
         parent = await self._categories.get(parent_id) if parent_id is not None else None
         if parent_id is not None and parent is None:
-            raise HTTPException(status_code=422, detail="parent not found")
+            raise AppError(status_code=422, detail="parent not found")
         if parent is not None and parent.type != type_:
-            raise HTTPException(status_code=422, detail="parent type mismatch")
+            raise AppError(status_code=422, detail="parent type mismatch")
         if await self._categories.depth(parent_id) + 1 > 4:
-            raise HTTPException(status_code=422, detail="category depth exceeded")
+            raise AppError(status_code=422, detail="category depth exceeded")
         if await self._categories.name_exists(type_, parent_id, cleaned):
-            raise HTTPException(status_code=409, detail="category name exists")
+            raise AppError(status_code=409, detail="category name exists")
         return await self._categories.create(type_, parent_id, cleaned, sort, private)
 
     async def patch(
@@ -94,29 +94,29 @@ class CategoryService:
     ) -> Category:
         existing = await self._categories.get(category_id)
         if existing is None:
-            raise HTTPException(status_code=404, detail="category not found")
+            raise AppError(status_code=404, detail="category not found")
         if existing.is_system and (
             update_parent or (name is not None and name.strip() != existing.name)
         ):
-            raise HTTPException(status_code=409, detail="system category")
+            raise AppError(status_code=409, detail="system category")
         next_name = existing.name if name is None else name.strip()
         if not next_name:
-            raise HTTPException(status_code=422, detail="name required")
+            raise AppError(status_code=422, detail="name required")
         next_parent = parent_id if update_parent else existing.parent_id
         if next_parent is not None:
             parent = await self._categories.get(next_parent)
             if parent is None or parent.type != existing.type:
-                raise HTTPException(status_code=422, detail="parent type mismatch")
+                raise AppError(status_code=422, detail="parent type mismatch")
             descendants = await self._categories.descendant_ids([category_id])
             if next_parent in descendants:
-                raise HTTPException(status_code=409, detail="category cycle")
+                raise AppError(status_code=409, detail="category cycle")
             height = await self._categories.subtree_height(category_id)
             if await self._categories.depth(next_parent) + height > 4:
-                raise HTTPException(status_code=422, detail="category depth exceeded")
+                raise AppError(status_code=422, detail="category depth exceeded")
         if await self._categories.name_exists(
             existing.type, next_parent, next_name, exclude_id=category_id
         ):
-            raise HTTPException(status_code=409, detail="category name exists")
+            raise AppError(status_code=409, detail="category name exists")
         updated = await self._categories.update(
             category_id,
             name=next_name,
@@ -131,13 +131,13 @@ class CategoryService:
     async def delete(self, category_id: int) -> None:
         existing = await self._categories.get(category_id)
         if existing is None:
-            raise HTTPException(status_code=404, detail="category not found")
+            raise AppError(status_code=404, detail="category not found")
         if existing.is_system:
-            raise HTTPException(status_code=409, detail="system category")
+            raise AppError(status_code=409, detail="system category")
         if await self._categories.has_children(category_id):
-            raise HTTPException(status_code=409, detail="category has children")
+            raise AppError(status_code=409, detail="category has children")
         if await self._categories.has_resources(category_id):
-            raise HTTPException(status_code=409, detail="category has resources")
+            raise AppError(status_code=409, detail="category has resources")
         await self._categories.delete(category_id)
         await self._saved_views.remove_category(category_id)
 
@@ -145,9 +145,9 @@ class CategoryService:
         unique = list(dict.fromkeys(ids))
         categories = [await self._categories.get(category_id) for category_id in unique]
         if any(category is None for category in categories):
-            raise HTTPException(status_code=422, detail="category not found")
+            raise AppError(status_code=422, detail="category not found")
         if any(category.type != type_ for category in categories if category is not None):
-            raise HTTPException(status_code=422, detail="category type mismatch")
+            raise AppError(status_code=422, detail="category type mismatch")
         return unique
 
     async def expand_ids(self, ids: list[int]) -> list[int]:

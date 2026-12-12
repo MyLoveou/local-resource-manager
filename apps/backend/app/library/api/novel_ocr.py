@@ -1,4 +1,9 @@
-"""小说 OCR 引擎探测：只探测本机 tesseract，不自动安装。"""
+"""小说 OCR：引擎探测 + 后台识别任务（请求不再等待识别）。
+
+- `POST /novel/ocr`：命中缓存直接返回全文；否则建 `ocr_text` 任务并立即返回 task_id。
+- `GET /novel/ocr/tasks/{task_id}`：三态/进度/结果查询（前端轮询）。
+- `POST /novel/ocr/tasks/{task_id}/retry`：失败/中断后重试。
+"""
 
 from __future__ import annotations
 
@@ -17,8 +22,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.library.application.ocr import (
     MAX_PAGES,
     SUPPORTED_LANGUAGES,
-    OcrError,
-    run_text_ocr,
+    available_languages,
+    tesseract_path,
+)
+from app.library.application.ocr_jobs import (
+    ENGINE_TESSERACT,
+    ensure_job,
+    job_state,
+    retry_job,
 )
 from app.shared.db.db import get_session
 from app.shared.models import StrictApiModel
@@ -83,6 +94,32 @@ class OcrResult(StrictApiModel):
     cached: bool = False
 
 
+class OcrStarted(StrictApiModel):
+    """识别已排队：前端拿 task_id 轮询进度。"""
+
+    task_id: str
+    state: str
+    engine: str
+    cached: bool = False
+
+
+class OcrTaskOut(StrictApiModel):
+    task_id: str
+    engine: str
+    state: str
+    done: int = 0
+    total: int = 0
+    percent: float = 0.0
+    error: str | None = None
+    pages: list[OcrPage] | None = None
+    text: str | None = None
+    total_pages: int = 0
+    truncated: bool = False
+    failed_pages: list[int] = []
+    cached: bool = False
+    retryable: bool = False
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open('rb') as handle:
@@ -91,12 +128,7 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-@router.post('')
-async def ocr_novel(
-    payload: OcrRequest, session: AsyncSession = Depends(get_session)
-) -> OcrResult:
-    if payload.language not in SUPPORTED_LANGUAGES:
-        raise HTTPException(422, f'不支持的语言：{payload.language}')
+async def _primary_file(rid: int, session: AsyncSession) -> tuple[Path, str]:
     row = (
         await session.execute(
             text(
@@ -104,7 +136,7 @@ async def ocr_novel(
                 "JOIN files f ON f.resource_id = r.id AND f.role = 'primary' "
                 "WHERE r.id = :rid AND r.status = 'active' LIMIT 1"
             ),
-            {'rid': payload.resource_id},
+            {'rid': rid},
         )
     ).first()
     if row is None:
@@ -115,7 +147,18 @@ async def ocr_novel(
     if not path.is_file():
         raise HTTPException(404, '小说文件不存在')
     sha = str(row.sha256 or '') or await asyncio.to_thread(_sha256, path)
-    cached = (
+    return path, sha
+
+
+async def _cached_result(
+    session: AsyncSession,
+    rid: int,
+    sha: str,
+    language: str,
+    psm: int,
+    max_pages: int,
+) -> OcrResult | None:
+    row = (
         await session.execute(
             text(
                 'SELECT pages_json, total_pages, truncated, text FROM novel_ocr_cache '
@@ -123,52 +166,118 @@ async def ocr_novel(
                 'AND psm = :psm AND max_pages = :max_pages'
             ),
             {
-                'rid': payload.resource_id,
+                'rid': rid,
                 'sha': sha,
-                'language': payload.language,
-                'psm': payload.psm,
-                'max_pages': payload.max_pages,
+                'language': language,
+                'psm': psm,
+                'max_pages': max_pages,
             },
         )
     ).first()
+    if row is None:
+        return None
+    pages = json.loads(str(row[0] or '[]'))
+    return OcrResult(
+        pages=[OcrPage(index=index, text=str(item)) for index, item in enumerate(pages)],
+        total_pages=int(row[1]),
+        truncated=bool(row[2]),
+        text=str(row[3]),
+        cached=True,
+    )
+
+
+@router.post('')
+async def ocr_novel(
+    payload: OcrRequest, session: AsyncSession = Depends(get_session)
+) -> OcrResult | OcrStarted:
+    if payload.language not in SUPPORTED_LANGUAGES:
+        raise HTTPException(422, f'不支持的语言：{payload.language}')
+    path, sha = await _primary_file(payload.resource_id, session)
+    cached = await _cached_result(
+        session, payload.resource_id, sha, payload.language, payload.psm, payload.max_pages
+    )
     if cached is not None:
-        pages = json.loads(str(cached[0] or '[]'))
-        return OcrResult(
-            pages=[OcrPage(index=index, text=str(item)) for index, item in enumerate(pages)],
-            total_pages=int(cached[1]),
-            truncated=bool(cached[2]),
-            text=str(cached[3]),
-            cached=True,
-        )
-    try:
-        result = await asyncio.to_thread(
-            run_text_ocr, path, payload.language, payload.psm, payload.max_pages
-        )
-    except OcrError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    pages = result['pages']
-    await session.execute(
-        text(
-            'INSERT OR REPLACE INTO novel_ocr_cache '
-            '(resource_id, sha256, language, psm, max_pages, text, pages_json, total_pages, truncated) '
-            'VALUES (:rid, :sha, :language, :psm, :max_pages, :text, :pages_json, :total_pages, :truncated)'
-        ),
-        {
-            'rid': payload.resource_id,
-            'sha': sha,
+        return cached
+    # 依赖未安装/未启用时保持既有降级：直接 422，而不是建一个注定失败的任务
+    if tesseract_path() is None:
+        raise HTTPException(422, '未检测到 Tesseract，请先安装并加入 PATH')
+    available = await asyncio.to_thread(available_languages)
+    if payload.language not in available:
+        raise HTTPException(422, f'Tesseract 未安装语言包：{payload.language}')
+    job = await ensure_job(
+        session,
+        resource_id=payload.resource_id,
+        path=path,
+        sha=sha,
+        engine=ENGINE_TESSERACT,
+        params={
             'language': payload.language,
             'psm': payload.psm,
             'max_pages': payload.max_pages,
-            'text': str(result['text']),
-            'pages_json': json.dumps(pages, ensure_ascii=False),
-            'total_pages': int(result['total_pages']),
-            'truncated': 1 if result['truncated'] else 0,
         },
+        title=f'识别小说：{path.name}',
     )
-    await session.commit()
-    return OcrResult(
-        pages=[OcrPage(index=index, text=text) for index, text in enumerate(pages)],
-        total_pages=int(result['total_pages']),
-        truncated=bool(result['truncated']),
-        text=str(result['text']),
+    if job.get('state') == 'done':
+        # 并发请求刚好完成：直接给结果，前端无需再轮询
+        return OcrResult(
+            pages=[
+                OcrPage(index=index, text=str(item))
+                for index, item in enumerate(job.get('pages') or [])
+            ],
+            total_pages=int(job.get('total_pages') or 0),
+            truncated=bool(job.get('truncated')),
+            text=str(job.get('text') or ''),
+            cached=bool(job.get('cached')),
+        )
+    return OcrStarted(
+        task_id=str(job['task_id']),
+        state=str(job['state']),
+        engine=str(job['engine']),
+        cached=bool(job.get('cached')),
     )
+
+
+def _task_out(task: dict) -> OcrTaskOut:
+    return OcrTaskOut(
+        task_id=str(task['task_id']),
+        engine=str(task.get('engine') or ENGINE_TESSERACT),
+        state=str(task.get('state') or 'queued'),
+        done=int(task.get('done') or 0),
+        total=int(task.get('total') or 0),
+        percent=float(task.get('percent') or 0.0),
+        error=task.get('error'),
+        pages=(
+            [
+                OcrPage(index=index, text=str(item))
+                for index, item in enumerate(task.get('pages') or [])
+            ]
+            if task.get('pages') is not None
+            else None
+        ),
+        text=task.get('text'),
+        total_pages=int(task.get('total_pages') or 0),
+        truncated=bool(task.get('truncated')),
+        failed_pages=[int(index) for index in (task.get('failed_pages') or [])],
+        cached=bool(task.get('cached')),
+        retryable=bool(task.get('retryable')),
+    )
+
+
+@router.get('/tasks/{task_id}')
+async def get_ocr_task(
+    task_id: str, session: AsyncSession = Depends(get_session)
+) -> OcrTaskOut:
+    task = await job_state(session, task_id)
+    if task is None:
+        raise HTTPException(404, '识别任务不存在')
+    return _task_out(task)
+
+
+@router.post('/tasks/{task_id}/retry')
+async def retry_ocr_task(
+    task_id: str, session: AsyncSession = Depends(get_session)
+) -> OcrTaskOut:
+    task = await retry_job(session, task_id)
+    if task is None:
+        raise HTTPException(409, '任务不可重试（可能仍在运行或已完成）')
+    return _task_out(task)

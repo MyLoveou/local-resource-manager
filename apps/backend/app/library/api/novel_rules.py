@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.application.novels import NovelChapter
-from app.library.api.novel_common import now_iso, primary_novel
+from app.library.api.novel_common import editable_novel, now_iso
 from app.shared.db.db import get_session
 from app.shared.models import ApiModel
 
@@ -225,7 +225,7 @@ async def preview_rules(
     body: NovelRuleIn | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> NovelPreviewOut:
-    book, _ = await primary_novel(rid, session)
+    book, _ = await editable_novel(rid, session)
     if body is None:
         rules = await load_rules(session)
     else:

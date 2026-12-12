@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fastapi import HTTPException
+from app.shared.errors import AppError
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -105,7 +105,7 @@ class PrivacyVaultTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_short_password_rejected_422(self) -> None:
         async with self.factory() as session:
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await privacy.set_password(session, "12345")
         self.assertEqual(ctx.exception.status_code, 422)
 
@@ -113,7 +113,7 @@ class PrivacyVaultTests(unittest.IsolatedAsyncioTestCase):
         async with self.factory() as session:
             await privacy.set_password(session, "right-pass")
             privacy.lock()
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await privacy.unlock(session, "wrong-pass")
             self.assertEqual(ctx.exception.status_code, 403)
             self.assertFalse(privacy_gate.is_unlocked())
@@ -123,11 +123,11 @@ class PrivacyVaultTests(unittest.IsolatedAsyncioTestCase):
     async def test_unlock_on_unconfigured_vault_is_indistinguishable(self) -> None:
         # 未设置密码与密码错误必须同一条 403：不泄露隐私库是否存在
         async with self.factory() as session:
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await privacy.unlock(session, "whatever")
             await privacy.set_password(session, "right-pass")
             privacy.lock()
-            with self.assertRaises(HTTPException) as ctx2:
+            with self.assertRaises(AppError) as ctx2:
                 await privacy.unlock(session, "wrong-pass")
         self.assertEqual(ctx.exception.status_code, 403)
         self.assertEqual(ctx.exception.status_code, ctx2.exception.status_code)
@@ -136,10 +136,10 @@ class PrivacyVaultTests(unittest.IsolatedAsyncioTestCase):
     async def test_change_password_requires_current(self) -> None:
         async with self.factory() as session:
             await privacy.set_password(session, "first-pass")
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await privacy.set_password(session, "second-pass")
             self.assertEqual(ctx.exception.status_code, 403)
-            with self.assertRaises(HTTPException) as ctx2:
+            with self.assertRaises(AppError) as ctx2:
                 await privacy.set_password(session, "second-pass", "bad-current")
             self.assertEqual(ctx2.exception.status_code, 403)
             await privacy.set_password(session, "second-pass", "first-pass")
@@ -149,7 +149,7 @@ class PrivacyVaultTests(unittest.IsolatedAsyncioTestCase):
     async def test_hide_requires_configured_password(self) -> None:
         async with self.factory() as session:
             rid = await self._import_image(session)
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await self._svc(session).batch("hide", [rid])
         self.assertEqual(ctx.exception.status_code, 409)
 
@@ -172,13 +172,13 @@ class PrivacyVaultTests(unittest.IsolatedAsyncioTestCase):
         async with self.factory() as session:
             rid = await self._import_image(session)
             svc = self._svc(session)
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await privacy.require_unlocked(session)
             self.assertEqual(ctx.exception.status_code, 409)
             await privacy.set_password(session, "vault-pass")
             await svc.batch("hide", [rid])
             privacy.lock()
-            with self.assertRaises(HTTPException) as ctx2:
+            with self.assertRaises(AppError) as ctx2:
                 await privacy.require_unlocked(session)
             self.assertEqual(ctx2.exception.status_code, 403)
             # 普通列表在锁定态看不到它；private 列表是解锁后入口，闸门在 API 层。

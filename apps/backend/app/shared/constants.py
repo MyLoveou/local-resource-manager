@@ -9,6 +9,8 @@ API_CODE_OK = 0
 API_STATUS_SUCCESS = "success"
 API_STATUS_ERROR = "error"
 API_MESSAGE_OK = "ok"
+# 结构化 detail（dict）里没带 message 时的兜底文案：不再一律压成 "error"
+API_MESSAGE_ERROR = "error"
 
 ENVELOPE_SKIP_PATHS = ("/docs", "/redoc", "/openapi.json")
 

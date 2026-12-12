@@ -7,6 +7,7 @@ from app.library.application.schemas import (
     CollectionAddItems,
     CollectionAddItemsResult,
     CollectionCreate,
+    CollectionExportProgress,
     CollectionExportRequest,
     CollectionExportResult,
     CollectionList,
@@ -136,8 +137,29 @@ async def export_collection(
     body: CollectionExportRequest,
     service: CollectionService = Depends(_service),
 ) -> CollectionExportResult:
-    """把合集成员主文件按顺序复制到目标目录（返图用）。"""
+    """把合集全部文件按顺序复制到目标目录（主文件 + 剧集 + 特典）。
+
+    同一合集已有导出在跑时返回 409（detail 是结构化 dict：code=export_running）。
+    """
     return await service.export(collection_id, body.target_dir)
+
+
+@router.get("/{collection_id}/export/progress", response_model=CollectionExportProgress)
+async def collection_export_progress(
+    collection_id: int,
+    service: CollectionService = Depends(_service),
+) -> CollectionExportProgress:
+    """导出进度：total/done/percent/state，前端据此画进度条。"""
+    return service.export_progress(collection_id)
+
+
+@router.post("/{collection_id}/export/cancel", response_model=CollectionExportProgress)
+async def cancel_collection_export(
+    collection_id: int,
+    service: CollectionService = Depends(_service),
+) -> CollectionExportProgress:
+    """请求取消；没有运行中的导出时返回 409（code=export_not_running）。"""
+    return await service.cancel_export(collection_id)
 
 
 resource_collections_router = APIRouter(prefix="/resources", tags=["library-collections"])

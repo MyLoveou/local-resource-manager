@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fastapi import HTTPException
+from app.shared.errors import AppError
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -160,10 +160,10 @@ class UnlockBackoffTests(_VaultCase):
             await privacy.set_password(session, "right-pass")
             privacy_gate.lock()
             for _ in range(privacy_gate.MAX_FAILURES):
-                with self.assertRaises(HTTPException) as ctx:
+                with self.assertRaises(AppError) as ctx:
                     await privacy.unlock(session, "wrong-pass")
                 self.assertEqual(ctx.exception.status_code, 403)
-            with self.assertRaises(HTTPException) as blocked:
+            with self.assertRaises(AppError) as blocked:
                 # 退避窗口内即使密码正确也拒绝，避免用 429/403 差异探测密码
                 await privacy.unlock(session, "right-pass")
             self.assertEqual(blocked.exception.status_code, 429)
@@ -176,11 +176,11 @@ class UnlockBackoffTests(_VaultCase):
 
     async def test_unconfigured_vault_error_matches_wrong_password(self) -> None:
         async with self.factory() as session:
-            with self.assertRaises(HTTPException) as unconfigured:
+            with self.assertRaises(AppError) as unconfigured:
                 await privacy.unlock(session, "whatever")
             await privacy.set_password(session, "right-pass")
             privacy_gate.lock()
-            with self.assertRaises(HTTPException) as wrong:
+            with self.assertRaises(AppError) as wrong:
                 await privacy.unlock(session, "nope-pass")
         self.assertEqual(unconfigured.exception.status_code, wrong.exception.status_code)
         self.assertEqual(unconfigured.exception.detail, wrong.exception.detail)

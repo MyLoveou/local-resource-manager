@@ -28,6 +28,20 @@ class NovelBook:
     chapters: list[NovelChapter] = field(default_factory=list)
 
 
+class NeedsOcr(ValueError):
+    """PDF 没有可提取文字层，需要 OCR；由上层决定是排队后台识别还是直接报错。
+
+    继承 ValueError 是为了不破坏既有 `except ValueError` 调用方；带 path / total_pages
+    便于上层建任务与展示进度。
+    """
+
+    def __init__(self, path: Path, total_pages: int = 0, sha256: str = '') -> None:
+        super().__init__('PDF 中没有可提取的文字（需要 OCR）')
+        self.path = path
+        self.total_pages = total_pages
+        self.sha256 = sha256
+
+
 class _TextParser(HTMLParser):
     """抽取 XHTML 正文；段落/换行保留为换行，脚本与样式跳过。"""
 
@@ -304,8 +318,12 @@ def _clean_pdf_text(raw: str) -> str:
     return re.sub(r'\n{3,}', '\n\n', raw).strip()
 
 
-def _read_pdf(path: Path) -> NovelBook:
-    """按页提取 PDF 文本；扫描版会退回本地 OCR。"""
+def _read_pdf(path: Path, *, allow_ocr: bool = True) -> NovelBook:
+    """按页提取 PDF 文本。
+
+    allow_ocr=False 且没有文字层时抛 NeedsOcr，把「慢识别」交给后台任务；
+    仍为 True 的旧调用（parse_novel 默认、MOBI 解包出的 PDF）保持内联 OCR 行为。
+    """
     try:
         from pypdf import PdfReader
     except ImportError as exc:  # pragma: no cover - 依赖缺失时给出可读错误
@@ -323,6 +341,8 @@ def _read_pdf(path: Path) -> NovelBook:
         cleaned = _clean_pdf_text(raw)
         if cleaned:
             chapters.append(NovelChapter(title=f'第 {number} 页', content=cleaned))
+    if not chapters and not allow_ocr:
+        raise NeedsOcr(path, total_pages=len(reader.pages))
     if not chapters:
         from app.library.application.pdf_ocr import ocr_pdf_pages
 
@@ -330,6 +350,18 @@ def _read_pdf(path: Path) -> NovelBook:
             cleaned = _clean_pdf_text(raw)
             if cleaned:
                 chapters.append(NovelChapter(title=f'第 {number} 页', content=cleaned))
+    if not chapters:
+        raise ValueError('PDF 中没有可提取的文字（OCR 也未识别出内容）')
+    return NovelBook(title=path.stem, author=None, format='pdf', chapters=chapters)
+
+
+def book_from_pages(path: Path, pages: list[str]) -> NovelBook:
+    """把 OCR 结果（按页文本）装成和直接解析一致的 NovelBook。"""
+    chapters: list[NovelChapter] = []
+    for number, raw in enumerate(pages, start=1):
+        cleaned = _clean_pdf_text(raw or '')
+        if cleaned:
+            chapters.append(NovelChapter(title=f'第 {number} 页', content=cleaned))
     if not chapters:
         raise ValueError('PDF 中没有可提取的文字（OCR 也未识别出内容）')
     return NovelBook(title=path.stem, author=None, format='pdf', chapters=chapters)
@@ -440,14 +472,14 @@ def _read_mobi_or_convert(path: Path) -> NovelBook:
         raise ValueError('MOBI/AZW3 requires Calibre ebook-convert or the mobi package') from exc
 
 
-def parse_novel(path: Path) -> NovelBook:
+def parse_novel(path: Path, *, allow_ocr: bool = True) -> NovelBook:
     suffix = path.suffix.lower()
     if suffix == '.epub':
         return _read_epub(path)
     if suffix == '.txt':
         return _read_txt(path)
     if suffix == '.pdf':
-        return _read_pdf(path)
+        return _read_pdf(path, allow_ocr=allow_ocr)
     if suffix in {'.mobi', '.azw3'}:
         return _read_mobi_or_convert(path)
     raise ValueError('unsupported novel format; use EPUB, MOBI, AZW3, TXT or PDF')

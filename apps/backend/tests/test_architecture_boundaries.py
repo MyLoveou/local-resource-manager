@@ -21,7 +21,7 @@ FORBIDDEN = {
 
 def _forbidden_modules(path: Path, prefixes: tuple[str, ...]) -> list[str]:
     modules: set[str] = set()
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = ast.parse(path.read_text(encoding="utf-8-sig"))
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module:
             if any(node.module == p or node.module.startswith(f"{p}.") for p in prefixes):
@@ -56,3 +56,18 @@ def test_layering_baseline_only_shrinks() -> None:
     assert not added, f"application/api 新增 infrastructure 依赖：{added}"
     assert not changed, f"已有例外文件新增 infrastructure 模块：{changed}"
     assert not removed, f"基线中的依赖已移除，请收紧基线：{removed}"
+
+
+def test_all_application_layers_do_not_import_fastapi() -> None:
+    """应用层不得依赖 Web 框架（审查 F17）。
+
+    用例层要能脱离 FastAPI 单测：HTTP 语义用 `app.shared.errors.AppError`，
+    由 API 边界统一映射。这条门禁覆盖 app/*/application，而不只是 library。
+    """
+    offenders: dict[str, list[str]] = {}
+    for layer in sorted((BACKEND / "app").glob("*/application")):
+        for path in sorted(layer.rglob("*.py")):
+            modules = _forbidden_modules(path, ("fastapi",))
+            if modules:
+                offenders[path.relative_to(BACKEND).as_posix()] = modules
+    assert not offenders, f"application 层不得 import fastapi：{offenders}"

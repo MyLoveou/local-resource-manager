@@ -442,4 +442,24 @@ class CollectionExportResult(ApiModel):
     exported: int
     skipped: int
     target_dir: str
+    # 全量与幂等的明细：existing 是目标已存在且大小一致而跳过的份数
+    total: int = 0
+    existing: int = 0
+    overwritten: int = 0
+    failed: int = 0
+    cleaned: int = 0
+    cancelled: bool = False
+
+
+class CollectionExportProgress(ApiModel):
+    """导出进度：running/cancelled 时前端据此画进度条与取消按钮。"""
+
+    collection_id: int
+    state: str
+    total: int
+    done: int
+    percent: int
+    running: bool
+    target_dir: str
+    error: str | None = None
 

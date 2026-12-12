@@ -10,7 +10,7 @@ from pathlib import Path
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from fastapi import HTTPException
+from app.shared.errors import AppError
 
 from app.library.application.export_naming import export_name, safe_title
 from app.library.application.import_service import ImportService
@@ -213,7 +213,7 @@ class BatchTagExportTests(unittest.IsolatedAsyncioTestCase):
             assert created.id is not None
             target = self.root / "out"
             target.mkdir()
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await collections.export(created.id, str(target))
             self.assertEqual(ctx.exception.status_code, 422)
 
@@ -224,7 +224,7 @@ class BatchTagExportTests(unittest.IsolatedAsyncioTestCase):
             created = await collections.create("合集", None)
             assert created.id is not None
             await collections.add_item(created.id, rid)
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await collections.export(created.id, str(self.root / "nope"))
             self.assertEqual(ctx.exception.status_code, 400)
 
@@ -319,7 +319,7 @@ class BatchTagExportTests(unittest.IsolatedAsyncioTestCase):
     async def test_export_missing_collection_404(self) -> None:
         async with self.factory() as session:
             collections = self._collection_svc(session)
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await collections.export(99999, str(self.root / "out"))
             self.assertEqual(ctx.exception.status_code, 404)
 

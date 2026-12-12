@@ -133,9 +133,15 @@ class MigrationAtomicityTests(unittest.TestCase):
             self.assertFalse(conn.in_transaction)
 
     def test_full_migration_set_applies_once(self) -> None:
-        """76 个真实脚本在空库上一次性提交成功，二次执行为 0。"""
-        expected = len(list(MIGRATIONS_DIR.glob("*.sql")))
-        self.assertGreaterEqual(expected, 76)
+        """全部真实脚本在空库上一次性提交成功，二次执行为 0。"""
+        scripts = {p.name for p in MIGRATIONS_DIR.glob("*.sql")}
+        expected = len(scripts)
+        # 版本号 0001..0080（0056 历史上被合并删除），当前共 79 个真实脚本
+        self.assertGreaterEqual(expected, 78)
+        self.assertIn("0077_category_privacy.sql", scripts)
+        self.assertIn("0078_fk_leftmost_indexes.sql", scripts)
+        self.assertIn("0079_ai_scan_state.sql", scripts)
+        self.assertIn("0080_fk_leftmost_indexes_2.sql", scripts)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "library.db"
             conn = sqlite3.connect(path)
@@ -228,10 +234,15 @@ class StartupSnapshotTests(unittest.TestCase):
 
             conn = sqlite3.connect(db_path)
             try:
-                # 迁移未执行：版本号仍是 76，列仍是删掉的状态
+                # 迁移未执行：版本号仍是"删掉 0077 后的最高版本"，列仍是删掉的状态
+                expected_max = max(
+                    int(p.name.split("_", 1)[0])
+                    for p in MIGRATIONS_DIR.glob("*.sql")
+                    if int(p.name.split("_", 1)[0]) != 77
+                )
                 self.assertEqual(
                     conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0],
-                    76,
+                    expected_max,
                 )
                 columns = {row[1] for row in conn.execute("PRAGMA table_info(categories)")}
                 self.assertNotIn("private", columns)

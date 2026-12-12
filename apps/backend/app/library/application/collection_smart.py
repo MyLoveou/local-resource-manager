@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import HTTPException
 
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
 from app.library.infrastructure.repositories_resources import ResourceRepository
+from app.shared.errors import AppError
 
 
 def normalize_collection_rule(rule: dict | None) -> dict | None:
@@ -20,9 +20,9 @@ def normalize_collection_rule(rule: dict | None) -> dict | None:
     if sort not in {"createdAt", "title", "updatedAt"}:
         sort = "createdAt"
     if not q and not type_value and not tag_ids and not category_ids:
-        raise HTTPException(status_code=422, detail="smart collection needs a filter")
+        raise AppError(status_code=422, detail="smart collection needs a filter")
     if type_value and type_value not in {item.value for item in ResourceType}:
-        raise HTTPException(status_code=422, detail="invalid resource type")
+        raise AppError(status_code=422, detail="invalid resource type")
     return {
         "q": q or None,
         "type": str(type_value) if type_value else None,

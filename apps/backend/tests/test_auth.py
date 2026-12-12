@@ -70,12 +70,15 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(res.status_code, 401)
 
     def test_valid_token_passes_through(self) -> None:
-        # 201 个 id 在鉴权之后才被校验 → 422 说明请求已到达路由，未被 401 拦下
-        res = self._client().post(
-            VALIDATION_ONLY,
-            json={"action": "trash", "ids": OVER_LIMIT_IDS},
-            headers={"Authorization": f"Bearer {TOKEN}"},
-        )
+        # 201 个 id 在鉴权之后才被校验 → 422 说明请求已到达路由，未被 401 拦下。
+        # 这是本文件唯一会触库的用例：用 with 跑 lifespan，让引擎在同一事件循环里
+        # 建/dispose，避免连接线程在循环关闭后才回收（R4 的 "Event loop is closed"）。
+        with TestClient(app) as client:
+            res = client.post(
+                VALIDATION_ONLY,
+                json={"action": "trash", "ids": OVER_LIMIT_IDS},
+                headers={"Authorization": f"Bearer {TOKEN}"},
+            )
         self.assertEqual(res.status_code, 422)
 
     def test_cors_preflight_is_not_blocked(self) -> None:

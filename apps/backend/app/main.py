@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.ai.api.router import router as ai_router
 from app.ai.application.jobs import Job, jobs
 from app.ai.application.image_actions import has_pending_vectors, pending_ocr, queue_image_action, recover_image_work
+from app.ai.application.scan_state import mark_scanned, scan_needed
 from app.ai.application.index_versions import clear_stage
 from app.ai.application.service import AIService
 from app.ai.infrastructure.model_store import is_installed
@@ -30,6 +31,7 @@ from app.settings.api.router import router as settings_router
 from app.scrape.application.queue import recover_unfinished, start_scrape_worker, stop_scrape_worker
 from app.scrape.application.task_recovery import reconcile_tasks as reconcile_scrape_tasks
 from app.shared.api_envelope import (
+    app_error_handler,
     http_exception_handler,
     unhandled_exception_handler,
     validation_exception_handler,
@@ -37,6 +39,7 @@ from app.shared.api_envelope import (
 )
 from app.shared.config import settings
 from app.shared.db.db import dispose_engine, ensure_db, get_session_factory
+from app.shared.errors import AppError
 from app.shared.image_support import register_optional_image_decoders
 from app.shared.log import logger
 from app.shared.runtime_paths import set_library_root
@@ -103,18 +106,35 @@ def _prune_ai_failures() -> None:
             pass
 
 
+async def _auto_index_tick(session) -> bool:
+    """一轮 auto_index / auto_ocr；返回本轮是否真的扫过（水位已推进）。
+
+    先做便宜的库签名判断：库没变化且未到兜底对账周期时直接跳过，
+    不再每 30s 对全库图片做一次 join + stat + sha256。
+    """
+    needed, signature = await scan_needed(session)
+    if not needed:
+        return False
+    if jobs.has_active():
+        # 忙时不扫也不推进水位：否则任务期间导入的图片会永远进不了索引
+        return False
+    if settings.auto_index and is_installed():
+        if await has_pending_vectors(session):
+            await AIService(session).build_index(full=False)
+    if settings.auto_ocr:
+        resource_ids = await pending_ocr(session)
+        if resource_ids:
+            await queue_image_action(session, 'ocr', resource_ids)
+    await mark_scanned(session, signature)
+    return True
+
+
 async def _auto_index_loop(factory) -> None:
     while True:
         await asyncio.sleep(max(10, int(settings.auto_index_interval)))
         try:
             async with factory() as session:
-                if settings.auto_index and is_installed() and not jobs.has_active():
-                    if await has_pending_vectors(session):
-                        await AIService(session).build_index(full=False)
-                if settings.auto_ocr and not jobs.has_active_kind('ocr'):
-                    resource_ids = await pending_ocr(session)
-                    if resource_ids and not jobs.has_active_kind('ocr'):
-                        await queue_image_action(session, 'ocr', resource_ids)
+                await _auto_index_tick(session)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -304,6 +324,7 @@ app.add_middleware(
 # 逐请求放行。必须注册在 CORS 之后 = 更外层，先拿到响应再补 CORS 头。
 app.middleware("http")(allow_file_origin)
 
+app.add_exception_handler(AppError, app_error_handler)
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(Exception, unhandled_exception_handler)

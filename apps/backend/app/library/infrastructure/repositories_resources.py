@@ -45,6 +45,8 @@ from app.library.infrastructure.media_paths import (
     file_content_url as _file_content_url,
     media_path as _media_path,
 )
+# ExportSource 仍从这里再导出：application 层（collection_export）按原路径导入，保持公开 API 不变。
+from app.library.infrastructure.repositories_export import ExportSource, ExportSourceMixin  # noqa: F401
 from app.library.infrastructure.repositories_files import ResourceFileWriterMixin
 from app.library.infrastructure.repositories_series import attach_series_tree
 from app.library.infrastructure.resource_query import (
@@ -88,7 +90,7 @@ from app.scrape.infrastructure.orm import CandidateRow, ScrapeJobRow
 from app.shared.utils.time import db_now, db_ts
 
 
-class ResourceRepository(TimelineReadMixin, ResourceFileWriterMixin):
+class ResourceRepository(ExportSourceMixin, TimelineReadMixin, ResourceFileWriterMixin):
     """资源仓储：创建/查询/统计。"""
 
     def __init__(self, session: AsyncSession):

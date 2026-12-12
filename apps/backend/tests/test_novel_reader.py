@@ -122,7 +122,10 @@ class NovelReaderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(logs, ['save', 'reset'])
         self.assertIn('正文', book.chapters[0].content)
 
-    async def test_content_url_and_type_for_pdf(self) -> None:
+    async def test_scanned_pdf_returns_quickly_with_ocr_state(self) -> None:
+        """扫描版 PDF 首开不再同步跑 OCR：立即返回空章节 + 识别任务状态。"""
+        from unittest.mock import patch
+
         from pypdf import PdfWriter
 
         path = self.root / 'book.pdf'
@@ -146,10 +149,14 @@ class NovelReaderTests(unittest.IsolatedAsyncioTestCase):
             )
             await session.commit()
             rid = int(resource.id)
-        async with self.factory() as session:
-            with self.assertRaises(Exception) as caught:
-                await get_novel(rid, session)
-        self.assertIn('没有可提取的文字', str(caught.exception))
+        with patch('app.library.application.ocr_jobs._spawn', lambda task_id: None):
+            async with self.factory() as session:
+                book = await get_novel(rid, session)
+        self.assertEqual(book.chapters, [])
+        self.assertIsNotNone(book.ocr)
+        self.assertIn(book.ocr.state, {'queued', 'running'})
+        self.assertTrue(book.ocr.task_id)
+        self.assertEqual(book.ocr.total, 0)
 
 
 if __name__ == '__main__':

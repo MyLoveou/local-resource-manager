@@ -11,13 +11,13 @@ import hmac
 import os
 from typing import TYPE_CHECKING
 
-from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.application.privacy_schemas import PrivacyState
 from app.library.application.schemas import ResourceBatchFailedItem, ResourceBatchResult
 from app.library.infrastructure import privacy_gate
 from app.settings.infrastructure.settings_repo import SettingsRepository
+from app.shared.errors import AppError
 
 if TYPE_CHECKING:
     from app.library.infrastructure.repositories_resources import ResourceRepository
@@ -76,12 +76,12 @@ async def state(session: AsyncSession) -> PrivacyState:
     return configure_state(bool(payload.get("hash")))
 
 
-def _throttled() -> HTTPException | None:
+def _throttled() -> AppError | None:
     """退避窗口内直接拒绝；返回 429（带 Retry-After），否则 None。"""
     wait = privacy_gate.retry_after()
     if not wait:
         return None
-    return HTTPException(
+    return AppError(
         status_code=429, detail=THROTTLED_DETAIL, headers={"Retry-After": str(wait)}
     )
 
@@ -91,14 +91,14 @@ async def set_password(
 ) -> PrivacyState:
     """设置或修改隐私密码（首次设置无需旧密码）；成功后立即解锁。"""
     if len(password) < MIN_PASSWORD_LENGTH:
-        raise HTTPException(status_code=422, detail="password too short")
+        raise AppError(status_code=422, detail="password too short")
     throttled = _throttled()
     if throttled is not None:
         raise throttled
     payload = await _load(session)
     if payload.get("hash") and not (current_password and _matches(current_password, payload)):
         privacy_gate.note_failure()
-        raise HTTPException(status_code=403, detail="current password is incorrect")
+        raise AppError(status_code=403, detail="current password is incorrect")
     await SettingsRepository(session).put_json(KEY, _encode(password))
     privacy_gate.unlock()
     privacy_gate.reset_failures()
@@ -117,7 +117,7 @@ async def unlock(session: AsyncSession, password: str) -> PrivacyState:
     payload = await _load(session)
     if not payload.get("hash") or not _matches(password, payload):
         privacy_gate.note_failure()
-        raise HTTPException(status_code=403, detail=INVALID_PASSWORD_DETAIL)
+        raise AppError(status_code=403, detail=INVALID_PASSWORD_DETAIL)
     privacy_gate.unlock()
     privacy_gate.reset_failures()
     return configure_state(True)
@@ -131,15 +131,15 @@ def lock() -> PrivacyState:
 async def require_configured(session: AsyncSession) -> None:
     payload = await _load(session)
     if not payload.get("hash"):
-        raise HTTPException(status_code=409, detail="privacy password is not configured")
+        raise AppError(status_code=409, detail="privacy password is not configured")
 
 
 async def require_unlocked(session: AsyncSession) -> None:
     payload = await _load(session)
     if not payload.get("hash"):
-        raise HTTPException(status_code=409, detail="privacy password is not configured")
+        raise AppError(status_code=409, detail="privacy password is not configured")
     if not privacy_gate.is_unlocked():
-        raise HTTPException(status_code=403, detail="privacy vault is locked")
+        raise AppError(status_code=403, detail="privacy vault is locked")
 
 
 async def batch_private(

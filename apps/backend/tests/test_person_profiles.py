@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sqlite3
 import tempfile
@@ -9,21 +10,15 @@ import unittest
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
-from app.library.api import person_profiles
 from app.main import app
 from app.shared.config import settings
-from app.shared.db import db as db_module
+from app.shared.db.db import connect, get_session
 from app.shared.db.migrations import migrate
 
 _PROFILE_PATH = "/library/persons/{person_id}/profile"
-
-
-def _ensure_profile_router_mounted() -> None:
-    """router.py 由主流程统一挂载；测试独立运行时先补挂，已挂载则跳过。"""
-    paths = {getattr(route, "path", None) for route in app.routes}
-    if _PROFILE_PATH not in paths:
-        app.include_router(person_profiles.router, prefix="/library")
 
 
 class PersonProfileTests(unittest.TestCase):
@@ -33,22 +28,32 @@ class PersonProfileTests(unittest.TestCase):
         self._previous_token = settings.token
         settings.db_path = Path(self._tmpdir.name).resolve() / "person_profiles.db"
         settings.token = ""
-        db_module._engine = None
-        db_module._async_session_factory = None
-        conn = db_module.connect(settings.db_path)
+        conn = connect(settings.db_path)
         try:
             migrate(conn)
         finally:
             conn.close()
-        _ensure_profile_router_mounted()
+        # 不用全局引擎：TestClient 每个请求跑在自己的事件循环里，池化连接会
+        # 跨循环复用并在线程收尾时报 "Event loop is closed"（R4）。NullPool
+        # 让连接随 session 关闭，tearDown 再 dispose 引擎。
+        self.engine = create_async_engine(
+            f"sqlite+aiosqlite:///{settings.db_path.as_posix()}", poolclass=NullPool
+        )
+        self.factory = async_sessionmaker(self.engine, expire_on_commit=False)
+
+        async def _session_override():
+            async with self.factory() as session:
+                yield session
+
+        app.dependency_overrides[get_session] = _session_override
         self.client = TestClient(app)
 
     def tearDown(self) -> None:
         self.client.close()
+        asyncio.run(self.engine.dispose())
+        app.dependency_overrides.pop(get_session, None)
         settings.db_path = self._previous_db
         settings.token = self._previous_token
-        db_module._engine = None
-        db_module._async_session_factory = None
         self._tmpdir.cleanup()
 
     def _insert(self, sql: str, params: tuple = ()) -> int:
@@ -123,6 +128,21 @@ class PersonProfileTests(unittest.TestCase):
         )
         self.assertEqual(put.status_code, 404)
         self.assertEqual(put.json()["message"], "person not found")
+
+    def test_profile_router_is_mounted_once_with_unique_operation_ids(self) -> None:
+        """R5：挂载守卫过去用 app.routes 探测，在 FastAPI 0.141 的惰性 include 下恒 False。
+
+        现在不再手工补挂，直接用主 app 的 OpenAPI：路径存在且 operationId 无重复，
+        等于证明 router 只被 include 了一次。
+        """
+        paths = app.openapi()["paths"]
+        self.assertIn(_PROFILE_PATH, paths)
+        operation_ids = [
+            operation["operationId"]
+            for path_item in paths.values()
+            for operation in path_item.values()
+        ]
+        self.assertEqual(len(operation_ids), len(set(operation_ids)))
 
     def test_links_are_stored_as_json_and_round_trip(self) -> None:
         person_id = self._person("Coser B")

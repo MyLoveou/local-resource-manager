@@ -18,6 +18,7 @@ KIND_SCRAPE = "scrape"
 KIND_IMPORT = "import"
 KIND_AI_INDEX = "ai_index"
 KIND_COVER = "cover"
+KIND_OCR_TEXT = "ocr_text"
 
 QUEUED = "queued"
 RUNNING = "running"
@@ -80,6 +81,20 @@ async def requeue_import(session: AsyncSession, task_id: str) -> bool:
           AND NOT EXISTS (SELECT 1 FROM tasks active WHERE active.kind = tasks.kind
                           AND active.dedupe_key = tasks.dedupe_key AND active.state IN (:queued, :running))
     '''), {'id': task_id, 'kind': KIND_IMPORT, 'queued': QUEUED, 'running': RUNNING,
+           'failed': FAILED, 'cancelled': CANCELLED, 'interrupted': INTERRUPTED})
+    await session.commit()
+    return result.rowcount == 1
+
+
+async def requeue(session: AsyncSession, task_id: str, kind: str) -> bool:
+    """把失败/中断/取消的任务放回队列（同 kind 且有活动任务时不动）。"""
+    result = await session.execute(text('''
+        UPDATE tasks SET state = :queued, done = 0, total = 0, percent = 0, error = NULL,
+                         finished_at = NULL, started_at = NULL
+        WHERE id = :id AND kind = :kind AND state IN (:failed, :cancelled, :interrupted)
+          AND NOT EXISTS (SELECT 1 FROM tasks active WHERE active.kind = tasks.kind
+                          AND active.dedupe_key = tasks.dedupe_key AND active.state IN (:queued, :running))
+    '''), {'id': task_id, 'kind': kind, 'queued': QUEUED, 'running': RUNNING,
            'failed': FAILED, 'cancelled': CANCELLED, 'interrupted': INTERRUPTED})
     await session.commit()
     return result.rowcount == 1

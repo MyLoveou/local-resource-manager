@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     auto_index: bool = True
     auto_ocr: bool = True
     auto_index_interval: int = 30
+    # 定时扫描的兜底对账周期（秒）：库签名没变时跳过整轮 stat/hash，
+    # 但每隔这么久仍强制全量比对一次（防止外部工具原地改文件而 files 表无变化）。
+    auto_index_full_scan_interval: int = 1800
     ollama_auto_start: bool = True
     ai_failure_retention_days: int = 30
     search_exploration_rate: float = 0.15

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fastapi import HTTPException
+from app.shared.errors import AppError
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -136,7 +136,7 @@ class LibrarySearchSortTests(unittest.IsolatedAsyncioTestCase):
     async def test_duration_forbidden_on_image(self) -> None:
         async with self.factory() as session:
             svc = self._svc(session)
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await svc.list_page(
                     ResourceType.IMAGE, ResourceStatus.ACTIVE, 80, 0, ResourceSortField.DURATION, "desc"
                 )

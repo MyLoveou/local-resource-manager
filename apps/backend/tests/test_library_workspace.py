@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from PIL import Image
-from fastapi import HTTPException
+from app.shared.errors import AppError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.application.import_service import ImportService
@@ -95,7 +95,7 @@ class LibraryWorkspaceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([item.title for item in members], ["alpha"])
             listed = await service.list()
             self.assertEqual(listed[0].member_count, 1)
-            with self.assertRaises(HTTPException):
+            with self.assertRaises(AppError):
                 await service.add_item(smart.id, members[0].id)
 
     async def test_tree_depth_cycle_and_delete_protection(self) -> None:
@@ -109,17 +109,17 @@ class LibraryWorkspaceTests(unittest.IsolatedAsyncioTestCase):
             level2 = await categories.create(ResourceType.IMAGE, deep.id, "二级", 0)
             level3 = await categories.create(ResourceType.IMAGE, level2.id, "三级", 0)
             level4 = await categories.create(ResourceType.IMAGE, level3.id, "四级", 0)
-            with self.assertRaises(HTTPException) as depth:
+            with self.assertRaises(AppError) as depth:
                 await categories.create(ResourceType.IMAGE, level4.id, "五级", 0)
             self.assertEqual(depth.exception.status_code, 422)
 
-            with self.assertRaises(HTTPException) as cycle:
+            with self.assertRaises(AppError) as cycle:
                 await categories.patch(
                     root.id, name=None, parent_id=child.id, update_parent=True, sort=None
                 )
             self.assertEqual(cycle.exception.status_code, 409)
 
-            with self.assertRaises(HTTPException) as children:
+            with self.assertRaises(AppError) as children:
                 await categories.delete(root.id)
             self.assertEqual(children.exception.status_code, 409)
 
@@ -247,7 +247,7 @@ class LibraryWorkspaceTests(unittest.IsolatedAsyncioTestCase):
             refreshed = await views.list("image")
             self.assertEqual(refreshed[0].filters.image.include, [root.id])
 
-            with self.assertRaises(HTTPException) as duplicate:
+            with self.assertRaises(AppError) as duplicate:
                 await views.create(SavedViewCreate(
                     scope="image",
                     name="2026 漫展",

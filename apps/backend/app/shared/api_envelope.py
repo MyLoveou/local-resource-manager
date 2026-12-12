@@ -14,12 +14,34 @@ from starlette.responses import FileResponse, Response, StreamingResponse
 
 from app.shared.constants import (
     API_CODE_OK,
+    API_MESSAGE_ERROR,
     API_MESSAGE_OK,
     API_STATUS_ERROR,
     API_STATUS_SUCCESS,
     ENVELOPE_SKIP_PATHS,
 )
+from app.shared.errors import AppError
 from app.shared.log import logger
+
+
+def _detail_message(detail: Any) -> tuple[str, Any]:
+    """从 HTTPException/AppError 的 detail 提取 (message, data)。
+
+    - 字符串 detail：原样当 message，data 为空（旧行为）。
+    - dict detail：**整体原样放进 data**（前端因此能读到 code/name/id 等可恢复
+      语义），message 依次取 detail["message"]、detail["code"]，都没有才兜底。
+    - 其他类型：message 兜底，data 原样。
+    """
+    if isinstance(detail, str):
+        return detail, None
+    if isinstance(detail, dict):
+        message = detail.get("message")
+        if isinstance(message, str) and message:
+            return message, detail
+        code = detail.get("code")
+        if isinstance(code, str) and code:
+            return code, detail
+    return API_MESSAGE_ERROR, detail
 
 
 def success_envelope(data: Any, *, message: str = API_MESSAGE_OK, code: int = API_CODE_OK) -> dict[str, Any]:
@@ -127,12 +149,10 @@ async def wrap_json_envelope(request: Request, call_next):
     if is_envelope(payload):
         return _json_response(payload, response.status_code, headers=headers)
     if response.status_code >= 400:
-        message = "error"
+        message = API_MESSAGE_ERROR
         data: Any = payload
         if isinstance(payload, dict) and "detail" in payload:
-            detail = payload["detail"]
-            message = detail if isinstance(detail, str) else "error"
-            data = None if isinstance(detail, str) else detail
+            message, data = _detail_message(payload["detail"])
         return _json_response(
             error_envelope(message, code=response.status_code, data=data),
             response.status_code,
@@ -142,15 +162,20 @@ async def wrap_json_envelope(request: Request, call_next):
 
 
 async def http_exception_handler(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
-    detail = exc.detail
-    headers = exc.headers
-    if isinstance(detail, str):
-        return _json_response(error_envelope(detail, code=exc.status_code), exc.status_code, headers=headers)
+    message, data = _detail_message(exc.detail)
     return _json_response(
-        error_envelope("error", code=exc.status_code, data=detail),
+        error_envelope(message, code=exc.status_code, data=data),
         exc.status_code,
-        headers=headers,
+        headers=exc.headers,
     )
+
+
+async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
+    """应用层异常 → HTTP：复用 HTTPException 的信封，状态码/detail/headers 不变。"""
+    http_exc = StarletteHTTPException(
+        status_code=exc.status_code, detail=exc.detail, headers=exc.headers
+    )
+    return await http_exception_handler(_request, http_exc)
 
 
 async def validation_exception_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:

@@ -1,13 +1,13 @@
 """时间线备注：全局日期备注与保存时间线备注。"""
 from datetime import datetime
 
-from fastapi import HTTPException
 
 from app.library.domain.models import TimelineNote
 from app.library.infrastructure.repositories import (
     SavedViewRepository,
     TimelineNoteRepository,
 )
+from app.shared.errors import AppError
 
 
 def _clean_optional(value: str | None) -> str | None:
@@ -22,7 +22,7 @@ def _clean_date(value: str) -> str:
     try:
         parsed = datetime.strptime(raw, "%Y-%m-%d")
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail="date must be YYYY-MM-DD") from exc
+        raise AppError(status_code=422, detail="date must be YYYY-MM-DD") from exc
     return parsed.strftime("%Y-%m-%d")
 
 
@@ -43,7 +43,7 @@ class TimelineNoteService:
 
     async def get_saved_view(self, saved_view_id: int) -> TimelineNote | None:
         if await self._saved_views.get(saved_view_id) is None:
-            raise HTTPException(status_code=404, detail="saved view not found")
+            raise AppError(status_code=404, detail="saved view not found")
         return await self._notes.get_saved_view(saved_view_id)
 
     async def upsert_date(
@@ -66,7 +66,7 @@ class TimelineNoteService:
         location_name: str | None,
     ) -> TimelineNote:
         if await self._saved_views.get(saved_view_id) is None:
-            raise HTTPException(status_code=404, detail="saved view not found")
+            raise AppError(status_code=404, detail="saved view not found")
         return await self._upsert(
             None,
             title,
@@ -88,7 +88,7 @@ class TimelineNoteService:
         cleaned_body = _clean_optional(body)
         cleaned_location = _clean_optional(location_name)
         if not cleaned_title and not cleaned_body and not cleaned_location:
-            raise HTTPException(status_code=422, detail="note is empty")
+            raise AppError(status_code=422, detail="note is empty")
         if date is not None:
             return await self._notes.upsert_date(
                 date, cleaned_title, cleaned_body, cleaned_location
@@ -101,11 +101,11 @@ class TimelineNoteService:
     async def delete_date(self, date: str) -> None:
         deleted = await self._notes.delete_date(_clean_date(date))
         if not deleted:
-            raise HTTPException(status_code=404, detail="note not found")
+            raise AppError(status_code=404, detail="note not found")
 
     async def delete_saved_view(self, saved_view_id: int) -> None:
         if await self._saved_views.get(saved_view_id) is None:
-            raise HTTPException(status_code=404, detail="saved view not found")
+            raise AppError(status_code=404, detail="saved view not found")
         deleted = await self._notes.delete_saved_view(saved_view_id)
         if not deleted:
-            raise HTTPException(status_code=404, detail="note not found")
+            raise AppError(status_code=404, detail="note not found")

@@ -33,7 +33,25 @@ from app.shared.maintenance import background_write
 # 作业级上限（秒），只包住纯网络阶段；SCRAPE_JOB_TIMEOUT=0 关闭。
 # 单次 HTTP 另有连接/总时长上限，见 app/scrape/application/http_defaults.py。
 DEFAULT_JOB_TIMEOUT_SEC = 120
-JOB_TIMEOUT_SEC = int(os.getenv("SCRAPE_JOB_TIMEOUT", str(DEFAULT_JOB_TIMEOUT_SEC)))
+
+
+def _env_int(name: str, default: int) -> int:
+    """读整型环境变量：缺失/非法/空串一律回落默认值并告警，不抛异常。
+
+    过去直接 `int(os.getenv(...))`，用户写 `SCRAPE_JOB_TIMEOUT=abc` 会让后端
+    在 import 期抛 ValueError 起不来（R3）。这里保持宽容，日志里能查到坏值。
+    """
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        logger.warning("invalid %s=%r, falling back to %s", name, raw, default)
+        return default
+
+
+JOB_TIMEOUT_SEC = _env_int("SCRAPE_JOB_TIMEOUT", DEFAULT_JOB_TIMEOUT_SEC)
 
 _queue: asyncio.Queue[int] | None = None
 _worker: asyncio.Task[None] | None = None

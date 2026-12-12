@@ -3,12 +3,12 @@ import asyncio
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import HTTPException
 
 import shutil
 
+from app.library.application import export_progress
 from app.library.application.category_service import CategoryService
-from app.library.application.collection_export import export_collection
+from app.library.application.collection_export import clean_export_files, export_collection
 from app.library.application.collection_smart import (
     normalize_collection_rule,
     smart_collection_members,
@@ -21,6 +21,7 @@ from app.library.application.packages.layouts import layout_for
 from app.library.application.packages.purge import purge_package
 from app.library.application.packages.resource_package import ResourcePackage, default_library_store
 from app.library.application.schemas import (
+    CollectionExportProgress,
     CollectionExportResult,
     CoverReplace,
     HomeSummary,
@@ -50,7 +51,7 @@ from app.library.infrastructure.repositories import (
 )
 from app.shared.config import settings
 from app.shared.log import logger
-from app.shared.errors import InvalidStateError
+from app.shared.errors import AppError, InvalidStateError
 from app.shared.fs.file_ops import FileOps
 from app.library.domain.media_types import (
     COVER_EXTENSIONS,
@@ -169,7 +170,7 @@ class LibraryQueryService:
         category_filter = list(dict.fromkeys(category_ids or ([] if category_id is None else [category_id])))
         expanded_category_ids = await self._categories.descendant_ids(category_filter)
         if sort.value not in allowed_sorts(type_):
-            raise HTTPException(status_code=422, detail="sort not allowed")
+            raise AppError(status_code=422, detail="sort not allowed")
         exclude_collected = (
             not include_collected
             and not query
@@ -294,9 +295,9 @@ class LibraryQueryService:
             ids = list(dict.fromkeys(body.category_ids or []))
             categories = [await self._categories.get(category_id) for category_id in ids]
             if any(category is None for category in categories):
-                raise HTTPException(status_code=422, detail="category not found")
+                raise AppError(status_code=422, detail="category not found")
             if any(category.type != existing.type for category in categories if category is not None):
-                raise HTTPException(status_code=422, detail="category type mismatch")
+                raise AppError(status_code=422, detail="category type mismatch")
             await self._resources.set_categories(resource_id, ids, commit=False)
         if "tag_names" in body.model_fields_set:
             await self._resources.replace_tags(resource_id, body.tag_names or [], commit=False)
@@ -320,7 +321,7 @@ class LibraryQueryService:
             character_repo = CharacterRepository(self._resources.session)
             selected = [await character_repo.get(character_id) for character_id in ids]
             if any(character is None for character in selected):
-                raise HTTPException(status_code=422, detail="character not found")
+                raise AppError(status_code=422, detail="character not found")
             await character_repo.set_resources(resource_id, ids, commit=False)
         if "person_ids" in body.model_fields_set:
             ids = list(dict.fromkeys(body.person_ids or []))
@@ -328,7 +329,7 @@ class LibraryQueryService:
             person_repo = PersonRepository(self._resources.session)
             selected = [await person_repo.get(person_id) for person_id in ids]
             if any(person is None for person in selected):
-                raise HTTPException(status_code=422, detail="person not found")
+                raise AppError(status_code=422, detail="person not found")
             await person_repo.set_resources(resource_id, ids, commit=False)
         await self._resources.commit()
         return await self._resources.get(resource_id)
@@ -596,7 +597,7 @@ class SavedViewService:
     async def get(self, view_id: int) -> SavedView:
         view = await self._saved_views.get(view_id)
         if view is None:
-            raise HTTPException(status_code=404, detail="saved view not found")
+            raise AppError(status_code=404, detail="saved view not found")
         return view
 
     async def _validate_filters(self, filters: SavedViewFilters) -> None:
@@ -607,20 +608,20 @@ class SavedViewService:
             ids = list(dict.fromkeys([*rule.include, *rule.exclude]))
             categories = [await self._categories.get(category_id) for category_id in ids]
             if any(category is None for category in categories):
-                raise HTTPException(status_code=422, detail="category not found")
+                raise AppError(status_code=422, detail="category not found")
             if any(category.type != type_ for category in categories if category is not None):
-                raise HTTPException(status_code=422, detail="category type mismatch")
+                raise AppError(status_code=422, detail="category type mismatch")
 
     async def create(self, body: SavedViewCreate) -> SavedView:
         cleaned = body.name.strip()
         if not cleaned:
-            raise HTTPException(status_code=422, detail="name required")
+            raise AppError(status_code=422, detail="name required")
         scope = body.scope
         if "scope" not in body.model_fields_set and body.type is not None:
             scope = body.type.value
         await self._validate_filters(body.filters)
         if await self._saved_views.name_exists(body.kind, scope, cleaned):
-            raise HTTPException(status_code=409, detail="saved view name exists")
+            raise AppError(status_code=409, detail="saved view name exists")
         return await self._saved_views.create(
             kind=body.kind,
             scope=scope,
@@ -634,13 +635,13 @@ class SavedViewService:
         next_name = existing.name if body.name is None else body.name.strip()
         next_scope = body.scope or existing.scope
         if not next_name:
-            raise HTTPException(status_code=422, detail="name required")
+            raise AppError(status_code=422, detail="name required")
         next_filters = body.filters if body.filters is not None else existing.filters
         await self._validate_filters(next_filters)
         if await self._saved_views.name_exists(
             existing.kind, next_scope, next_name, exclude_id=view_id
         ):
-            raise HTTPException(status_code=409, detail="saved view name exists")
+            raise AppError(status_code=409, detail="saved view name exists")
         updated = await self._saved_views.update(
             view_id,
             scope=next_scope,
@@ -654,6 +655,21 @@ class SavedViewService:
     async def delete(self, view_id: int) -> None:
         await self.get(view_id)
         await self._saved_views.delete(view_id)
+
+
+def _progress_schema(run: export_progress.ExportRun) -> CollectionExportProgress:
+    """运行记录 → API DTO（percent 取整，前端直接画进度条）。"""
+    percent = run.percent()
+    return CollectionExportProgress(
+        collection_id=run.collection_id,
+        state=run.state,
+        total=run.total,
+        done=run.done,
+        percent=int(percent or 0),
+        running=run.running,
+        target_dir=run.target_dir,
+        error=run.error,
+    )
 
 
 class CollectionService:
@@ -674,23 +690,23 @@ class CollectionService:
         self, title: str, description: str | None, rule: dict | None = None
     ) -> Collection:
         if not (title or "").strip():
-            raise HTTPException(status_code=422, detail="title required")
+            raise AppError(status_code=422, detail="title required")
         rule = normalize_collection_rule(rule)
         return await self._collections.create(title, description, rule)
 
     async def get(self, collection_id: int) -> Collection:
         collection = await self._collections.get(collection_id)
         if collection is None:
-            raise HTTPException(status_code=404, detail="collection not found")
+            raise AppError(status_code=404, detail="collection not found")
         return collection
 
     async def patch(self, collection_id: int, title: str | None, description: str | None) -> Collection:
         existing = await self._collections.get(collection_id)
         if existing is None:
-            raise HTTPException(status_code=404, detail="collection not found")
+            raise AppError(status_code=404, detail="collection not found")
         next_title = title if title is not None else existing.title
         if not next_title.strip():
-            raise HTTPException(status_code=422, detail="title required")
+            raise AppError(status_code=422, detail="title required")
         next_desc = description if description is not None else existing.description
         updated = await self._collections.rename(collection_id, next_title, next_desc)
         assert updated is not None
@@ -698,7 +714,7 @@ class CollectionService:
 
     async def delete(self, collection_id: int) -> None:
         if not await self._collections.delete(collection_id):
-            raise HTTPException(status_code=404, detail="collection not found")
+            raise AppError(status_code=404, detail="collection not found")
 
     async def members(self, collection_id: int) -> list[Resource]:
         collection = await self.get(collection_id)
@@ -709,13 +725,13 @@ class CollectionService:
     async def _manual(self, collection_id: int) -> Collection:
         collection = await self.get(collection_id)
         if collection.rule:
-            raise HTTPException(status_code=422, detail="smart collection is read-only")
+            raise AppError(status_code=422, detail="smart collection is read-only")
         return collection
 
     async def add_item(self, collection_id: int, resource_id: int) -> None:
         await self._manual(collection_id)
         if await self._resources.get(resource_id) is None:
-            raise HTTPException(status_code=422, detail="resource not found")
+            raise AppError(status_code=422, detail="resource not found")
         await self._collections.add_item(collection_id, resource_id)
 
     async def add_items(self, collection_id: int, resource_ids: list[int]) -> tuple[int, int, int]:
@@ -741,5 +757,53 @@ class CollectionService:
     async def export(self, collection_id: int, target_dir: str) -> CollectionExportResult:
         await self.get(collection_id)
         members = await self.members(collection_id)
-        return await export_collection(self._resources, members, target_dir)
+        try:
+            run = export_progress.begin(collection_id, target_dir)
+        except ExportInProgress:
+            raise AppError(
+                status_code=409,
+                detail={"code": "export_running", "message": "export already running"},
+            ) from None
+        try:
+            result = await export_collection(self._resources, members, target_dir, run)
+        except asyncio.CancelledError:
+            # 客户端断开/请求被取消：复制线程可能已产出一部分文件，补一次清理
+            export_progress.finish(run, export_progress.STATE_CANCELLED)
+            await asyncio.shield(asyncio.to_thread(clean_export_files, list(run.created)))
+            raise
+        except Exception as exc:
+            export_progress.finish(run, export_progress.STATE_FAILED, error=str(exc))
+            raise
+        export_progress.finish(
+            run,
+            export_progress.STATE_CANCELLED if result.cancelled else export_progress.STATE_DONE,
+        )
+        return result
+
+    def export_progress(self, collection_id: int) -> CollectionExportProgress:
+        """查询导出进度；没有记录时返回 idle（前端据此显示未开始）。"""
+        run = export_progress.get(collection_id)
+        if run is None:
+            return CollectionExportProgress(
+                collection_id=collection_id,
+                state=export_progress.STATE_IDLE,
+                total=0,
+                done=0,
+                percent=0,
+                running=False,
+                target_dir="",
+            )
+        return _progress_schema(run)
+
+    async def cancel_export(self, collection_id: int) -> CollectionExportProgress:
+        await self.get(collection_id)
+        run = export_progress.get(collection_id)
+        if run is None or not run.running:
+            raise AppError(
+                status_code=409,
+                detail={"code": "export_not_running", "message": "export not running"},
+            )
+        export_progress.cancel(collection_id)
+        logger.info("合集导出取消: collection=%s", collection_id)
+        return _progress_schema(run)
 

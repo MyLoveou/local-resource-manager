@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,8 +10,16 @@ from pydantic import Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.library.api.novel_common import chapter_overrides, primary_novel
+from app.library.api.novel_common import chapter_overrides, editable_novel, primary_novel
 from app.library.api.novel_rules import apply_rules, load_rules, record_hits
+from app.library.application.novels import NeedsOcr, book_from_pages
+from app.library.application.ocr_jobs import (
+    ENGINE_PDF_IMAGE,
+    PDF_OCR_MAX_PAGES,
+    cached_result,
+    ensure_job,
+    sha256_file,
+)
 from app.shared.db.db import get_session
 from app.shared.media_auth import sign_media_path
 from app.shared.models import ApiModel
@@ -29,6 +38,22 @@ class NovelChapterOut(ApiModel):
     content: str
 
 
+class NovelOcrStateOut(ApiModel):
+    """扫描版 PDF 的后台识别状态；普通文件为 None。"""
+
+    task_id: str | None = None
+    state: str
+    done: int = 0
+    total: int = 0
+    percent: float = 0.0
+    total_pages: int = 0
+    truncated: bool = False
+    failed_pages: list[int] = []
+    cached: bool = False
+    error: str | None = None
+    retryable: bool = False
+
+
 class NovelBookOut(ApiModel):
     resource_id: int
     title: str
@@ -37,6 +62,7 @@ class NovelBookOut(ApiModel):
     content_url: str | None = None
     content_type: str | None = None
     chapters: list[NovelChapterOut]
+    ocr: NovelOcrStateOut | None = None
 
 
 class NovelChapterUpdate(ApiModel):
@@ -58,10 +84,31 @@ def _now() -> str:
 
 async def _read_clean_book(rid: int, session: AsyncSession) -> tuple[object, object, list]:
     book, path = await primary_novel(rid, session)
-    rules = await load_rules(session)
-    cleaned, hits, _ = apply_rules(book.chapters, rules)
-    await record_hits(rid, hits, session)
+    cleaned = await _clean_chapters(rid, book, session)
     return book, path, cleaned
+
+
+async def _clean_chapters(rid: int, book: object, session: AsyncSession) -> list:
+    rules = await load_rules(session)
+    cleaned, hits, _ = apply_rules(book.chapters, rules)  # type: ignore[attr-defined]
+    await record_hits(rid, hits, session)
+    return cleaned
+
+
+def _ocr_state(job: dict) -> NovelOcrStateOut:
+    return NovelOcrStateOut(
+        task_id=job.get('task_id'),
+        state=str(job.get('state') or 'queued'),
+        done=int(job.get('done') or 0),
+        total=int(job.get('total') or 0),
+        percent=float(job.get('percent') or 0.0),
+        total_pages=int(job.get('total_pages') or 0),
+        truncated=bool(job.get('truncated')),
+        failed_pages=[int(index) for index in (job.get('failed_pages') or [])],
+        cached=bool(job.get('cached')),
+        error=job.get('error'),
+        retryable=bool(job.get('retryable')),
+    )
 
 
 async def _apply_chapter_edits(chapters: list, rid: int, session: AsyncSession) -> list[NovelChapterOut]:
@@ -80,9 +127,59 @@ async def _apply_chapter_edits(chapters: list, rid: int, session: AsyncSession) 
 
 
 async def read_novel(rid: int, session: AsyncSession) -> NovelBookOut:
-    book, path, cleaned = await _read_clean_book(rid, session)
+    needs: NeedsOcr | None = None
+    cached_pages: int = 0
+    try:
+        book, path, cleaned = await _read_clean_book(rid, session)
+    except NeedsOcr as exc:
+        needs = exc
+        path = exc.path
+        sha = exc.sha256 or await asyncio.to_thread(sha256_file, path)
+        cached = await cached_result(
+            session,
+            rid,
+            sha,
+            ENGINE_PDF_IMAGE,
+            {'max_pages': PDF_OCR_MAX_PAGES},
+        )
+        if cached is None or cached.failed_pages:
+            job = await ensure_job(
+                session,
+                resource_id=rid,
+                path=path,
+                sha=sha,
+                engine=ENGINE_PDF_IMAGE,
+                params={'max_pages': PDF_OCR_MAX_PAGES},
+                title=f'识别扫描版 PDF：{path.name}',
+            )
+            suffix = path.suffix.lower().lstrip('.')
+            return NovelBookOut(
+                resource_id=rid,
+                title=path.stem,
+                author=None,
+                format=suffix,
+                content_url=sign_media_path(f'/library/resources/{rid}/content'),
+                content_type=CONTENT_TYPES.get(suffix),
+                chapters=[],
+                ocr=_ocr_state(job),
+            )
+        cached_pages = cached.total_pages
+        book = book_from_pages(path, cached.pages)
+        cleaned = await _clean_chapters(rid, book, session)
     chapters = await _apply_chapter_edits(cleaned, rid, session)
     suffix = path.suffix.lower().lstrip('.')
+    ocr = (
+        NovelOcrStateOut(
+            state='done',
+            done=cached_pages,
+            total=cached_pages,
+            percent=100.0,
+            total_pages=cached_pages,
+            cached=True,
+        )
+        if needs is not None
+        else None
+    )
     return NovelBookOut(
         resource_id=rid,
         title=book.title,
@@ -91,6 +188,7 @@ async def read_novel(rid: int, session: AsyncSession) -> NovelBookOut:
         content_url=sign_media_path(f'/library/resources/{rid}/content'),
         content_type=CONTENT_TYPES.get(suffix),
         chapters=chapters,
+        ocr=ocr,
     )
 
 
@@ -106,7 +204,7 @@ async def save_chapter(
     body: NovelChapterUpdate,
     session: AsyncSession = Depends(get_session),
 ) -> NovelChapterOut:
-    book, _ = await primary_novel(rid, session)
+    book, _ = await editable_novel(rid, session)
     if index < 0 or index >= len(book.chapters):
         raise HTTPException(404, '章节不存在')
     title = (body.title or '').strip() or book.chapters[index].title
@@ -140,7 +238,7 @@ async def save_chapter(
 async def reset_chapter(
     rid: int, index: int, session: AsyncSession = Depends(get_session)
 ) -> NovelChapterOut:
-    book, _ = await primary_novel(rid, session)
+    book, _ = await editable_novel(rid, session)
     if index < 0 or index >= len(book.chapters):
         raise HTTPException(404, '章节不存在')
     await session.execute(

@@ -384,6 +384,10 @@ class PhotoBurstsHttpTests(unittest.TestCase):
         self.client = TestClient(app)
 
     def tearDown(self) -> None:
+        # 先关 TestClient 的 portal（结束其事件循环），再 dispose 引擎，
+        # 避免 aiosqlite 连接线程在循环关闭后才被回收（R4）。
+        self.client.close()
+        asyncio.run(self.engine.dispose())
         self._tmp.cleanup()
 
     async def _seed(self) -> None:

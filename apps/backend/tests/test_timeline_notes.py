@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fastapi import HTTPException
+from app.shared.errors import AppError
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -92,6 +92,6 @@ class TimelineNoteTests(unittest.IsolatedAsyncioTestCase):
             service = TimelineNoteService(
                 TimelineNoteRepository(session), SavedViewRepository(session)
             )
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await service.upsert_date("2026-10-18", " ", "  ", None)
             self.assertEqual(ctx.exception.status_code, 422)
