@@ -4,7 +4,7 @@
 > 约束/禁止项见 [浓缩基线](baseline.md) / [openspec/baseline.md](../../openspec/baseline.md)。
 > 历次拍板见 [decisions.md](decisions.md)。
 
-**最后核对**：2026-12-12 · v0.4.4（漫画 MangaDex 刮削与压缩包拆页、AV JavBus 刮削、P1 深度批次收口；comic/model/av capability 已 `ready`；视频 S2/S3、音频进度、漫画章节/卷、游戏存档、设置导入导出/凭证加密/代理/监视排除、智能合集、多站点合并、工作目录文件树已落地）。资源库工作区、照片时间线、合集、角色/扮演者、地图、AI 图片检索与文案、备份恢复、Windows 生产包已实现（D-20261025-01）；下载方向仍为 D-20261007-01（不自建，委托第三方下载器）。仍缺：音频专辑/艺术家与 MusicBrainz、右键菜单/紧凑列表/词表治理、库根路径、发布签名与 E2E。
+**最后核对**：2026-12-12 · v0.4.4（漫画 MangaDex + infra 三源刮削与压缩包拆页、AV JavBus 刮削、P1 深度批次收口；comic/model/av capability 已 `ready`；视频 S2/S3、音频进度、漫画章节/卷、游戏存档、设置导入导出/凭证加密/代理/监视排除、智能合集、多站点合并、工作目录文件树已落地）。资源库工作区、照片时间线、合集、角色/扮演者、地图、AI 图片检索与文案、备份恢复、Windows 生产包已实现（D-20261025-01）；下载方向仍为 D-20261007-01（不自建，委托第三方下载器）。仍缺：音频专辑/艺术家与 MusicBrainz、右键菜单/紧凑列表/词表治理、库根路径、发布签名与 E2E。2026-12-12 审查批次起，本文把「代码已修」与「发布包已实测」分开标注：B1 路由、B2 迁移事务、隐私面、导入短事务、键盘可达性、F7 打包链路均已按工作树核对；infra 渠道冻结后端 `--check-infra` 通过，但 electron-builder 新安装包未重出，见文末「2026-12-12 能力证据表」。
 
 ---
 
@@ -15,7 +15,7 @@
 - 产品一句话：单机桌面工作台的**第一形态**是本地媒体库（图片/视频）；后续在同一壳里扩展工作上下文、模型/游戏等类型，以及设计系统与 AI 资产。
 - 已交付（代码在库内，2026-10-25 完成 Electron 全量手验）：
   - 启动 Electron 窗口；主进程拉起本机 FastAPI；健康检查通过后才开窗。首页按类型计数，并列出进行中工作与最近消费。
-  - 十一种类型（图片/视频/电影/番剧/AV/音频/小说/游戏/模型/漫画/工作目录）都能导入并最低打开：图片查看器（含跨页）、视频与番剧/AV 选集播放、音频 Howler、模型 glTF/GLB/OBJ/FBX/STL 预览、小说/漫画内置阅读器（小说支持 EPUB/PDF/MOBI/AZW3/TXT，PDF 扫描版 OCR 与页批注；漫画支持页书签/章节/卷）。游戏默认只登记路径。
+  - 十一种类型（图片/视频/电影/番剧/AV/音频/小说/游戏/模型/漫画/工作目录）都能导入并最低打开：图片查看器（含跨页）、视频与番剧/AV 选集播放、音频 Howler、模型 glTF/GLB/OBJ/FBX/STL 预览、小说/漫画内置阅读器（小说支持 EPUB/PDF/MOBI/AZW3/TXT，PDF 扫描版 OCR（B1 路由修复后可用；仍为请求内等待，前端 10s 超时，见文末证据表 F8）与页批注；漫画支持页书签/章节/卷）。游戏默认只登记路径。
   - 虚拟网格 + 触底分页；信息栏可保存评分/分类/标签/待办/简介、弹窗编辑、换封面。回收站软删、恢复、彻底删除库内包、批量模式（T10–T16 已手验）。全类型「打开所在位置」。
   - 顶栏导入：选类型与文件/文件夹，复制进库并 sha256 去重。新导入写 `thumbs/grid.webp`；旧资源仍可能拉原图。封面：手选锁定、旁海报、抽帧、音频内嵌、exe/lnk、EPUB/PDF/cbz。图片 EXIF 拍摄时间可手改；机身/镜头/ISO/光圈/快门只读展示（Pillow，不写回文件）。拍摄时间旧库不自动回填（有独立回填接口）。
   - 番剧/AV：作品级 Resource + 季集树（A-min）。整理、字幕组仍 OUT；AV 演员以 `resource_persons` 记录并可写角色名，独立演员页/双列表仍 OUT。
@@ -143,7 +143,7 @@
 ## 2026-12-09 P0/P1 收口与 AV 刮削
 
 - **AV**：本地番号解析（FC2/HEYZO/标准番号）+ JavBus 公开页；`avcode`/`javbus` 双来源，补标题/发行日/片商/导演/类别/演员/封面；导入时可写本地番号元数据；详情有 AV 专属元数据面板；`resource_persons.character` 记录角色名。JavBus 需要可用网络/代理，年龄门或超时回退本地番号。
-- **漫画**：阅读器、页级书签、手动章节页范围、卷号；MangaDex 专用刮削 + Bangumi 兜底，导入后自动入队；CBZ/ZIP、CBT/TAR、CB7/7Z 自动拆页，CBR/RAR 依赖外部 UnRAR；`comic` capability 已 `ready`，默认可见。
+- **漫画**：阅读器、页级书签、手动章节页范围、卷号；MangaDex 专用刮削 + infra 三源（禁漫/E-Hentai/nhentai，只读搜索与详情，不下载章节）+ Bangumi 兜底，导入后自动入队（2026-12-12：冻结后端打包链路已修，`--check-infra` 通过；electron-builder 新安装包未重出，旧 0.4.4 包实测缺渠道，见文末证据表）；CBZ/ZIP、CBT/TAR、CB7/7Z 自动拆页，CBR/RAR 依赖外部 UnRAR；`comic` capability 已 `ready`，默认可见。
 - **模型**：Three.js 预览 glTF/GLB/OBJ/FBX/STL，自动取景、轨道控制、GLTF/FBX 首段动画；capability 已 `ready`。
 - **视频**：S2 上下集/自动连播/空格与方向键/音量/F 快捷键；S3 ffprobe 采集音轨编码/声道/语言，信息栏展示，列表支持编码/音轨/分辨率/时长/码率/帧率筛选。
 - **音频**：播放进度复用 `playback_progress`，打开续播，5 秒/暂停/切歌保存，95% 看完从头。
@@ -153,3 +153,35 @@
 - **元数据**：多站点字段合并（空值不覆盖）、角色/演员结构化、AV/漫画/游戏路由到各自来源。
 - **刮削交互**：搜索中显示加载骨架/进度，不再用空占位；封面缩略图与候选字段对照。
 - **仍缺**：音频专辑/艺术家与 MusicBrainz、音频时间线、右键菜单、紧凑列表、按标签独立浏览、词表统计/删除、库根路径、发布签名、差分更新验证、完整 E2E 与 11 项 Electron 手验。
+
+## 2026-12-12 审查修复批次：能力证据表与口径校正
+
+> 目的：消除 F10（文档漂移）——把「声称已落地」改成「能力 → 状态 → 证据（path:line / 测试名）」。
+> 口径：状态三档 **可用 / 有条件可用 / 未落地**；证据行号取 2026-12-12 工作树（含本批未提交修复）。完整 API 清单见 [api-inventory.md](../architecture/api-inventory.md)。
+> 原则：**代码已写 ≠ 发布包已实测**；未验证的写「未验证」，不写「已完成」。
+
+| 能力 / 修复 | 状态 | 证据（路由 / 测试） | 限制 |
+|---|---|---|---|
+| B1 音频歌词路由 | 可用（修复后） | `library/api/lyrics.py:116`（去 prefix，路径 `/resources/{rid}/lyrics`）；`tests/test_lyrics.py`、`tests/test_http_contract.py::test_b1_endpoints_mounted_once_under_library` | 修复前实际挂载 `/library/library/...`，运行时 404 |
+| B1 扫描版 PDF OCR 路由 | 可用（修复后） | `library/api/novel_ocr.py:26`（`prefix='/novel/ocr'`）、`:39`、`:94`；`tests/test_novel_ocr.py`、`tests/test_pdf_ocr.py`、`tests/test_http_contract.py::test_b1_endpoints_mounted_once_under_library` | 仍为请求内等待（F8）：`novel_ocr.py:144` `asyncio.to_thread` + 前端 `client.ts:34` 超时 10s，大 PDF 首开可能超时 |
+| 路由契约门禁 | 可用 | `tests/test_http_contract.py`（无双 `/library` 前缀、B1 三端点、前端字面路径 ⊆ OpenAPI）；CI `check.yml:124` 跑 `test_http_contract*.py` | 只校验字面路径，动态拼接仍靠类型 |
+| B2 迁移事务 + 升级前快照 | 可用 | `shared/db/migrations.py`（脚本 + `schema_version` 同事务、失败 ROLLBACK；升级前 `backup_database`，快照失败拒绝迁移）；`tests/test_db_migration_transaction.py`（6 条） | 76 条迁移脚本；旧实现已造成漂移的库重放仍会报 duplicate column（现在原子回滚 + 带快照 + 可读错误） |
+| F4 隐私内容守卫 | 可用 | `library/api/resources.py:169`、`:184` 取文件前 `is_visible()`（`repositories_resources.py:377`）；`tests/test_privacy_content_gate.py::test_locked_content_is_404_and_unlocked_is_200` | 锁定态 404 与「文件不存在」同文案，不泄露存在性 |
+| F4 CORS `null` Origin | 可用 | `shared/config.py:24-33` 移除 `null`；新增 `shared/middleware/file_origin.py`（`main.py:302` 注册）；`test_privacy_content_gate.py::test_null_origin_without_token_gets_no_cors_header`、`::test_null_origin_preflight_is_answered` | 打包版 `loadFile()` Origin 为 `null`，仅正确 token / 合法媒体签名放行；dev `localhost:5173` 仍由 CORSMiddleware 放行 |
+| F4 解锁限速 | 可用 | `library/infrastructure/privacy_gate.py`（5 次/30s 窗口、`Retry-After`）；`test_privacy_content_gate.py::test_repeated_failures_back_off` | 未配置与密码错返回同一 403；`lock()` 不重置退避（避免成为绕过口） |
+| F3 导入短事务 + 失败清理 | 可用 | `library/application/import_service.py`（复制/probe 到 `.staging-<token>` 后短事务；`_run_pooled` 用 `asyncio.wait(FIRST_EXCEPTION)` 取消兄弟任务并清理）；`tests/test_import_short_transaction.py`（4 条） | 锁不再覆盖复制/ffprobe；`IntegrityError` → skipped_duplicate，`OSError` → skipped_error |
+| F6 刮削超时 | 可用 | 默认 total 60s / connect 10s（`SCRAPE_HTTP_TIMEOUT` / `SCRAPE_CONNECT_TIMEOUT` 可覆盖）；业务超时 120s（`SCRAPE_JOB_TIMEOUT`，0 关闭）；网络阶段移出 `background_write`；`tests/test_scrape_timeout.py`（6 条） | 需网络未实测真实站点；超时错误文案已统一 |
+| F7 infra 三源渠道 | **有条件可用** | `apps/backend/vendor/infra/*.whl`（core/platforms 0.5.1）+ `requirements.txt`/`requirements.lock` + `packaging/backend.spec` + `scripts/verify-release.mjs --check-infra`；`test_infra_comics.py`（6 passed，t16）、`test_infra_novels.py` | 冻结后端 `--check-infra` 通过；**electron-builder 新安装包未重出**，旧 0.4.4 包实测缺渠道（`verify-release` exit 1）。发布包是否含渠道：未验证 |
+| F9 键盘可达性（打开媒体） | 可用（代码） | `components/PhotoTimeline/index.vue:183-192`（Enter/Space → `open`）、`components/ResourceBrowser/index.vue:22`（补 `@open`）、`views/CollectionDetail/index.vue:112`（补 `@card-open`） | 无组件测试基建（无 @vue/test-utils/jsdom），未补自动化键盘用例；合集/网格键盘「选中」语义仍缺（遗留） |
+| F1/F2 CI 门禁 | 可用 | `.github/workflows/check.yml` 三 job：desktop `:23`、backend-contract `:80`、backend-tests `:142`；`nightly.yml` 已接 e2e | e2e 未在 windows-latest 实跑（t14 未验证）；签名需证书（未配则 warn） |
+
+### 口径校正（同一份数据不同说法时以此为准）
+
+| 项 | 旧口径 | 本次实测 | 证据 |
+|---|---|---|---|
+| SQL 迁移数量 | 151 | **76**（`apps/backend/app/shared/db/migrations/*.sql`）；151 = 76 + `apps/backend/dist/.../migrations` 的 75 个打包副本 | `ls app/shared/db/migrations/*.sql \| wc -l`；`docs/reviews/2026-12-12-audit/00-总览.md` 复核段 |
+| 外键缺最左索引 | 18 列 | **28 个外键子列**（84 张表），含 `resource_tags.tag_id`、`ai_vectors.resource_id`、`consumption_events.resource_id`、`playback_progress.file_id` | `docs/reviews/2026-12-12-audit/09-verification.md` H14（只读核查 `library.db`） |
+| 后端大文件行数 | 1001 / 868 / 1279 / 853 | 审查基线（修复前）**1000 / 745 / 1255 / 773**；当前工作树 1000 / 745 / **1267** / **853** | `wc -l`：`ai/application/service.py`、`library/application/use_cases.py`、`library/infrastructure/repositories_resources.py`、`library/application/import_service.py` |
+| OpenAPI 规模 | — | **222 paths**（工作树） | `python -c "from app.main import app; print(len(app.openapi()['paths']))"` |
+| infra 是否「已随包发布」 | facts.md 旧文暗示已落地 | 代码与冻结后端链路已修；**新安装包未重出**，旧包缺渠道 | `docs/reviews/2026-12-12-audit/06-engineering-process.md`；`scripts/verify-release.mjs --check-infra`；`release-windows.yml` 打包前 preflight |
+

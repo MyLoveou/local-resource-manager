@@ -57,3 +57,6 @@ temp/
 !apps/backend/app/prompts/data/*.json
 
 .dsh/skills/
+
+# AgentTeams 运行时状态（任务/邮箱），不进仓库
+.agent-teams/

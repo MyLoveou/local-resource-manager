@@ -7,7 +7,7 @@
 - `ScrapeJob` / `Candidate` 任务模型；`/scrape/jobs`、候选列表、预览、确认。
 - 视频/番剧：TMDB、B站（按现有适配器）。
 - 番剧：Bangumi。
-- 漫画：MangaDex（首选，标题/作者/标签/封面/简介/状态）+ Bangumi 兜底。
+- 漫画：MangaDex（首选，标题/作者/标签/封面/简介/状态）+ infra 三源（禁漫/E-Hentai/nhentai，本地元数据，只读）+ Bangumi 兜底。
 - 通用：Open Graph 页面抓取、封面/简介/作者等字段候选。
 - 抓取结果可在确认时选择应用哪些字段；封面可单独选择。
 - 失败/无候选有状态与错误信息，不阻塞其他资源。
