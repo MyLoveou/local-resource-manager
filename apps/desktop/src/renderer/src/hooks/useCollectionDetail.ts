@@ -142,6 +142,15 @@ export function useCollectionDetail() {
     }
     selection.select(itemId)
   }
+  /** 键盘 Enter/Space（VirtualGrid 的 card-open）直接打开，不要求先选中 */
+  function onCardOpen(itemId: number | undefined): void {
+    if (itemId === undefined) return
+    const item = members.value.find((row) => row.id === itemId)
+    if (!item) return
+    void openResource(item, {
+      playlist: playlistFor(item.type),
+    })
+  }
   async function removeSelected(): Promise<void> {
     const id = Number(route.params.id)
     const rid = selectedId.value
@@ -352,6 +361,7 @@ export function useCollectionDetail() {
     exportToFolder,
     goBack,
     onCardClick,
+    onCardOpen,
     submitRename,
   }
 }

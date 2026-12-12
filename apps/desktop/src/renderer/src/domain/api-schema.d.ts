@@ -520,7 +520,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/library/library/novel/ocr/engine': {
+  '/library/novel/ocr/engine': {
     parameters: {
       query?: never
       header?: never
@@ -528,7 +528,7 @@ export interface paths {
       cookie?: never
     }
     /** Get Ocr Engine */
-    get: operations['get_ocr_engine_library_library_novel_ocr_engine_get']
+    get: operations['get_ocr_engine_library_novel_ocr_engine_get']
     put?: never
     post?: never
     delete?: never
@@ -537,7 +537,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/library/library/novel/ocr': {
+  '/library/novel/ocr': {
     parameters: {
       query?: never
       header?: never
@@ -547,7 +547,7 @@ export interface paths {
     get?: never
     put?: never
     /** Ocr Novel */
-    post: operations['ocr_novel_library_library_novel_ocr_post']
+    post: operations['ocr_novel_library_novel_ocr_post']
     delete?: never
     options?: never
     head?: never
@@ -706,7 +706,7 @@ export interface paths {
     }
     /**
      * Get Resource Content
-     * @description 流式返回库内 primary 副本。
+     * @description 流式返回库内 primary 副本（锁定态的隐私资源按不存在处理）。
      */
     get: operations['get_resource_content_library_resources__resource_id__content_get']
     put?: never
@@ -726,7 +726,7 @@ export interface paths {
     }
     /**
      * Get Resource File Content
-     * @description 流式返回包内指定文件。
+     * @description 流式返回包内指定文件（锁定态的隐私资源按不存在处理）。
      */
     get: operations['get_resource_file_content_library_resources__resource_id__files__file_id__content_get']
     put?: never
@@ -2386,7 +2386,7 @@ export interface paths {
     patch: operations['reorder_franchise_items_library_franchises__franchise_id__items_order_patch']
     trace?: never
   }
-  '/library/library/resources/{resource_id}/lyrics': {
+  '/library/resources/{resource_id}/lyrics': {
     parameters: {
       query?: never
       header?: never
@@ -2394,7 +2394,7 @@ export interface paths {
       cookie?: never
     }
     /** Get Lyrics */
-    get: operations['get_lyrics_library_library_resources__resource_id__lyrics_get']
+    get: operations['get_lyrics_library_resources__resource_id__lyrics_get']
     put?: never
     post?: never
     delete?: never
@@ -9446,7 +9446,7 @@ export interface operations {
       }
     }
   }
-  get_ocr_engine_library_library_novel_ocr_engine_get: {
+  get_ocr_engine_library_novel_ocr_engine_get: {
     parameters: {
       query?: never
       header?: never
@@ -9466,7 +9466,7 @@ export interface operations {
       }
     }
   }
-  ocr_novel_library_library_novel_ocr_post: {
+  ocr_novel_library_novel_ocr_post: {
     parameters: {
       query?: never
       header?: never
@@ -13860,7 +13860,7 @@ export interface operations {
       }
     }
   }
-  get_lyrics_library_library_resources__resource_id__lyrics_get: {
+  get_lyrics_library_resources__resource_id__lyrics_get: {
     parameters: {
       query?: never
       header?: never

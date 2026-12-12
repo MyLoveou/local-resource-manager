@@ -10,6 +10,8 @@
       :aria-label="photo.title || t('photos2' /* i18n: 照片 */)"
       @click="onClick($event, photo.id)"
       @dblclick="onDblClick($event, photo.id)"
+      @keydown.enter.prevent="onActivate(photo.id)"
+      @keydown.space.prevent="onActivate(photo.id)"
     >
       <img
         v-if="photo.thumbnailPath"
@@ -73,6 +75,14 @@ function onDblClick(event: MouseEvent, id: number): void {
   emit('open', id)
 }
 
+/**
+ * 键盘激活：Enter/Space 走与双击相同的 `open` 路径（WCAG 2.1.1-A）。
+ * 瓦片本身是 `<button>`，已有可用名称（aria-label）与可见焦点环，故不再补 tabindex/role。
+ */
+function onActivate(id: number): void {
+  emit('open', id)
+}
+
 function boxStyle(box: {
   left: number
   top: number
@@ -119,6 +129,14 @@ function durationLabel(seconds: number): string {
 .photo-tile--selected {
   outline: 2px solid var(--sm-color-primary);
   outline-offset: -2px;
+}
+
+/* 键盘聚焦环：与 global.css 的 :focus-visible 保持一致，选中态下也不被覆盖 */
+.photo-tile:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--sm-color-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sm-color-focus-ring);
 }
 
 .photo-tile__img {

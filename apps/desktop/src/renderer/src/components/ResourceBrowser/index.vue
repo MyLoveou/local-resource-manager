@@ -31,6 +31,7 @@
       @near-end="loadMore"
       @load-more="loadMore"
       @card-click="handleCardClick"
+      @open="handleCardOpen"
     />
     <VirtualGrid
       v-else

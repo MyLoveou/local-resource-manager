@@ -115,6 +115,7 @@
       :items="gridItems"
       :selected-ids="selectedId !== null ? [selectedId] : []"
       @card-click="onCardClick"
+      @card-open="onCardOpen"
     />
     <n-modal
       v-model:show="renameOpen"
@@ -191,6 +192,7 @@ const {
   exportToFolder,
   goBack,
   onCardClick,
+  onCardOpen,
   submitRename,
 } = useCollectionDetail()
 
