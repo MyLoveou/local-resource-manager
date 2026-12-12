@@ -84,6 +84,9 @@ try {
     { shell: false }
   )
   run('ffprobe', 'node', [join(ROOT, 'scripts/copy-ffprobe.mjs')])
+  // 冻结产物先自检（infra 渠道/启动/迁移），再进 10 分钟的 electron-builder：
+  // 发布包少渠道、起不来这类问题不该等到打包最后一步才暴露。
+  run('冻结后端自检', 'node', [join(ROOT, 'scripts/verify-release.mjs'), '--backend-only'])
   // electron-builder 生成 NSIS 卸载器时会在输出目录里执行临时安装包；
   // 仓库路径含中文时这一步会失败（exit 2），所以先输出到同盘的 ASCII 目录再搬回。
   const stage = join(dirname(ROOT), '.lrm-release-out')

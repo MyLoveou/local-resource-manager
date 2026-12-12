@@ -38,14 +38,13 @@ jobs:
           python-version: '3.14'
           cache: pip
           cache-dependency-path: |
-            apps/backend/requirements.txt
-            apps/backend/requirements-packaging.txt
+            apps/backend/requirements.lock
+            apps/backend/requirements-dev.lock
 
       - name: Backend venv
         run: |
           python -m venv apps/backend/.venv
-          apps/backend/.venv/Scripts/python -m pip install --upgrade pip
-          apps/backend/.venv/Scripts/pip install -r apps/backend/requirements.txt -r apps/backend/requirements-dev.txt -r apps/backend/requirements-packaging.txt
+          node scripts/install-backend-deps.mjs --python apps/backend/.venv/Scripts/python.exe --dev
 
       - name: Install node deps
         run: pnpm install --frozen-lockfile
@@ -55,6 +54,11 @@ jobs:
         with:
           path: ~\AppData\Local\electron-builder\Cache
           key: electron-builder-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      # 发版前同一道闸：CRLF / 提示词种子未跟踪 / SUBST 短路径。
+      # 这三类是 Windows runner 上最容易到打包最后一步才炸的差异，宁可早 2 分钟失败。
+      - name: CI preflight (CRLF · prompt seed · SUBST short path)
+        run: pnpm preflight:ci
 
       - name: Release
         run: pnpm release:win
