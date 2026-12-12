@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="ps sm-page">
     <header class="ps__top">
       <n-select v-model:value="model" size="small" :options="modelOptions" class="ps__model" />
@@ -124,7 +124,8 @@
           ×
         </button>
         <span class="ps__muted"
-          >{{ pos.length }} {{ t('positive2' /* i18n: 正向 · */) }} {{ neg.length }} 负面 ·
+          >{{ pos.length }} {{ t('positive2' /* i18n: 正向 · */) }} {{ neg.length }}
+          {{ t('negative2' /* i18n: 负面 · */) }}
           {{ modelLabel }}</span
         >
       </div>
@@ -155,6 +156,7 @@ import {
   loadPromptLibrary as getPromptLibrary,
   loadPromptSaves as listPromptSaves,
   loadPromptSettings as getPromptSettings,
+  persistShowNsfw,
   recordPromptHistory as addPromptHistory,
   type PromptHistoryItem,
   type PromptLibrary,
@@ -167,7 +169,6 @@ import PromptComposer from '@/components/PromptComposer/index.vue'
 import PromptStage from '@/components/PromptStage/index.vue'
 import PromptRail from '@/components/PromptRail/index.vue'
 import PromptLibraryDrawer from '@/components/Prompts/PromptLibraryDrawer.vue'
-import { persistShowNsfw } from '@/domain/prompts/settings'
 import { usePromptTransfer } from '@/hooks/usePromptTransfer'
 interface Tag {
   key: string

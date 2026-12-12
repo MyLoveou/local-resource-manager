@@ -17,7 +17,12 @@
         :disabled="busy"
         @update:checked="(checked: boolean) => toggle(collection.id, checked)"
       >
-        {{ collection.title }}（{{ collection.memberCount }}）
+        {{
+          t('collectionWithCount' /* i18n: {title}（{count}） */, {
+            title: collection.title,
+            count: collection.memberCount,
+          })
+        }}
       </n-checkbox>
     </div>
     <div class="info-panel-collection-add">

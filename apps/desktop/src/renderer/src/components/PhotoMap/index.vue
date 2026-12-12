@@ -11,7 +11,7 @@
       <div class="photo-map__cluster-head">
         <strong
           >{{ t('currentLocation' /* i18n: 当前位置 · */) }}
-          {{ t('hardcodedCImageCount' /* i18n: {count} 张 */, { count: clusterCount }) }}</strong
+          {{ t('imageCount' /* i18n: {count} 张 */, { count: clusterCount }) }}</strong
         >
         <div class="photo-map__cluster-actions">
           <n-button text size="tiny" @click="zoomCluster">
@@ -89,7 +89,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { notify } from '@/application/notify'
 import { getPhotoTimeline, resolveLibraryMediaUrl } from '@/infrastructure/http'
 import { viewportBounds, viewportQuery, type ViewportBounds } from './viewport'
-import { openResource } from '@/infrastructure/consume/consumeResource'
+import { openResource } from '@/application/consume/consumeResource'
 import type { SavedViewFilters, TimelineScope } from '@/domain'
 type MapPoint = {
   id: number

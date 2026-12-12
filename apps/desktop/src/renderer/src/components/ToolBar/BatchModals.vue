@@ -235,7 +235,10 @@ const collectionMode = ref<'add' | 'remove'>('add')
 const collectionTitle = ref('')
 const collectionOptions = computed(() =>
   collections.value.map((collection) => ({
-    label: `${collection.title}（${collection.memberCount}）`,
+    label: t('collectionWithCount' /* i18n: {title}（{count}） */, {
+      title: collection.title,
+      count: collection.memberCount,
+    }),
     value: collection.id,
   })),
 )
@@ -295,7 +298,9 @@ async function confirmCollection(): Promise<void> {
         {
           name1: added,
           name2: targetIds.length,
-          name3: extras.length ? `（${extras.join('，')}）` : '',
+          name3: extras.length
+            ? t('parenthesizedText' /* i18n: （{text}） */, { text: extras.join('，') })
+            : '',
         },
       )
       shellBatch.message = summary

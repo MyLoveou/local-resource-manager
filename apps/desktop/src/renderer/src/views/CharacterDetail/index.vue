@@ -1,5 +1,6 @@
 <template>
-  <div v-if="character" class="character-detail">
+  <DetailPlaceholder v-if="!character" :loading="loading" :error="loadError" @retry="load" />
+  <div v-else class="character-detail">
     <EntityDetailHeader
       :name="character.name"
       :cover-url="character.coverPath ? resolveLibraryMediaUrl(character.coverPath) : null"
@@ -79,6 +80,7 @@ import CharacterEditorModal from '@/components/CharacterEditorModal/index.vue'
 import DetailStats from '@/components/DetailStats/index.vue'
 import CollectionCard from '@/components/CollectionCard/index.vue'
 import EntityDetailHeader from '@/components/EntityDetailHeader/index.vue'
+import DetailPlaceholder from '@/components/DetailPlaceholder/index.vue'
 import EntityDetailMergeModal from '@/components/EntityDetailMergeModal/index.vue'
 import PhotoTimeline from '@/components/PhotoTimeline/index.vue'
 import { useCharacterDetail } from '@/hooks/useCharacterDetail'
@@ -86,6 +88,9 @@ import { useCharacterDetail } from '@/hooks/useCharacterDetail'
 const router = useRouter()
 const {
   character,
+  loading,
+  loadError,
+  load,
   collections,
   layout,
   editOpen,

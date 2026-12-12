@@ -30,7 +30,7 @@
 
     <footer v-if="remaining > 0" class="stage__more">
       <button type="button" class="stage__more-btn" @click="$emit('more')">
-        {{ t('loadMore2' /* i18n: 加载更多（还有 */) }} {{ remaining }}）
+        {{ t('loadMore2' /* i18n: 加载更多（还有 {count}） */, { count: remaining }) }}
       </button>
     </footer>
   </section>

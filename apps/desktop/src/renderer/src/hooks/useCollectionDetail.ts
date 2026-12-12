@@ -7,7 +7,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { notify } from '@/application/notify'
 import { getCategoryTree, getTags, resolveCardImageUrl } from '@/infrastructure/http'
-import { openResource } from '@/infrastructure/consume/consumeResource'
+import { openResource } from '@/application/consume/consumeResource'
 import {
   cancelCollectionExport,
   collectionExportProgress,
@@ -38,6 +38,7 @@ export function useCollectionDetail() {
   const collection = ref<Collection | null>(null)
   const members = ref<Resource[]>([])
   const loading = ref(false)
+  const loadError = ref<string | null>(null)
   const renameOpen = ref(false)
   const renameTitle = ref('')
   const renameDescription = ref('')
@@ -121,6 +122,7 @@ export function useCollectionDetail() {
     const id = Number(route.params.id)
     if (!Number.isFinite(id)) return
     loading.value = true
+    loadError.value = null
     try {
       collection.value = await getCollection(id)
       members.value = await collectionMembers(id)
@@ -128,6 +130,7 @@ export function useCollectionDetail() {
       loading.value = false
     } catch (error) {
       loading.value = false
+      loadError.value = t('failedToLoad' /* i18n: 加载失败 */)
       notify.fromError(error, {
         context: t('loadCollections' /* i18n: 读取合集 */),
       })
@@ -425,6 +428,8 @@ export function useCollectionDetail() {
     collection,
     members,
     loading,
+    loadError,
+    load,
     renameOpen,
     renameTitle,
     renameDescription,

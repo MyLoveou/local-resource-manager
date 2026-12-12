@@ -114,7 +114,19 @@
         {{ filteredMembers.length }} / {{ members.length }}
       </span>
     </div>
-    <div v-if="!members.length && !loading" class="collection-detail__empty">
+    <DetailPlaceholder
+      v-if="loading && !collection"
+      :loading="true"
+      class="collection-detail__placeholder"
+    />
+    <DetailPlaceholder
+      v-else-if="loadError && !collection"
+      :loading="false"
+      :error="loadError"
+      class="collection-detail__placeholder"
+      @retry="load"
+    />
+    <div v-else-if="!members.length && !loading" class="collection-detail__empty">
       {{
         t(
           'thisCollectionHasNoMembersYet' /* i18n: 合集还没有成员。在资源的右侧信息栏里「加入合集」。 */,
@@ -179,12 +191,15 @@ import { computed } from 'vue'
 import { NButton, NInput, NModal, NPopconfirm, NProgress, NSelect } from 'naive-ui'
 import VirtualGrid from '@/components/VirtualGrid/index.vue'
 import DetailStats from '@/components/DetailStats/index.vue'
+import DetailPlaceholder from '@/components/DetailPlaceholder/index.vue'
 import { useCollectionDetail } from '@/hooks/useCollectionDetail'
 
 const {
   collection,
   members,
   loading,
+  loadError,
+  load,
   renameOpen,
   renameTitle,
   renameDescription,

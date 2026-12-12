@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { t } from '@/i18n'
+import { formatLocaleDateTime, formatLocaleTime } from '@/domain/datetime'
 import { formatDuration } from '@/domain/format'
 import { useGameStats } from '@/hooks/useGameStats'
 
@@ -16,16 +17,16 @@ const totalText = computed(
 const currentText = computed(() => formatDuration(currentSeconds.value) ?? '0:00')
 const lastText = computed(() => {
   if (!stats.value?.lastPlayedAt) return t('gameNoSessions' /* i18n: 还没有游玩记录 */)
-  return new Date(stats.value.lastPlayedAt).toLocaleString()
+  return formatLocaleDateTime(stats.value.lastPlayedAt)
 })
 const lastEndedText = computed(() =>
-  stats.value?.lastEndedAt ? new Date(stats.value.lastEndedAt).toLocaleString() : '—',
+  stats.value?.lastEndedAt ? formatLocaleDateTime(stats.value.lastEndedAt) : '—',
 )
 const recent = computed(() => stats.value?.sessions.slice(0, 5) ?? [])
 function sessionRange(startedAt: string, endedAt: string | null): string {
-  const start = new Date(startedAt).toLocaleString()
+  const start = formatLocaleDateTime(startedAt)
   return endedAt
-    ? `${start} → ${new Date(endedAt).toLocaleTimeString()}`
+    ? `${start} → ${formatLocaleTime(endedAt)}`
     : `${start} → ${t('gamePlayingNow' /* i18n: 进行中 */)}`
 }
 </script>

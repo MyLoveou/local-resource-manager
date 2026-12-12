@@ -12,7 +12,11 @@
     <button
       class="menu-bar__toggle"
       type="button"
-      :title="isCollapsed ? '展开侧栏' : '收起侧栏'"
+      :title="
+        isCollapsed
+          ? t('expandSidebar' /* i18n: 展开侧栏 */)
+          : t('collapseSidebar' /* i18n: 收起侧栏 */)
+      "
       @click="toggleCollapsed"
     >
       {{ isCollapsed ? '»' : '«' }}
@@ -20,7 +24,7 @@
     <span
       v-if="!isCollapsed"
       class="menu-bar__resize"
-      title="拖动调整侧栏宽度"
+      :title="t('resizeSidebar' /* i18n: 拖动调整侧栏宽度 */)"
       @pointerdown.prevent="startResize"
     />
   </nav>
@@ -29,6 +33,7 @@
 <script setup lang="ts">
 import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { NMenu, type MenuOption } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import type { MenuItem } from '@/domain/menu'
@@ -41,6 +46,7 @@ const props = withDefaults(
   { collapsed: undefined },
 )
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const navRef = ref<HTMLElement | null>(null)

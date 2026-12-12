@@ -78,7 +78,8 @@ function openAuthor(name: string): void {
           <span class="authors__meta">
             {{ t('authorCount' /* i18n: {count} 条 */, { count: author.count }) }}
             <span v-if="author.typeCount > 1" class="authors__types"
-              >· {{ author.typeCount }} 类</span
+              >·
+              {{ t('authorTypeCount' /* i18n: {count} 类 */, { count: author.typeCount }) }}</span
             >
           </span>
         </button>

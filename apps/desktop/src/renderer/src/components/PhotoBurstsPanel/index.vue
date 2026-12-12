@@ -18,7 +18,9 @@
       <section v-for="group in groups" :key="group.burstId" class="bursts__group">
         <div class="bursts__head">
           <strong>{{ group.takenAt.slice(0, 10) }}</strong>
-          <span class="sm-hint">{{ group.count }} 张</span>
+          <span class="sm-hint">{{
+            t('imageCount' /* i18n: {count} 张 */, { count: group.count })
+          }}</span>
         </div>
         <div class="bursts__grid">
           <button

@@ -200,7 +200,7 @@
         </div>
         <p class="photo-timeline__total">
           {{ t('total' /* i18n: 共 */) }}
-          {{ t('hardcodedCImageCount' /* i18n: {count} 张 */, { count: timeline.total }) }}
+          {{ t('imageCount' /* i18n: {count} 张 */, { count: timeline.total }) }}
         </p>
         <div v-if="hasMore || loadingMore" class="photo-timeline__more">
           <span v-if="loadingMore">{{ t('loading' /* i18n: 加载中… */) }}</span>

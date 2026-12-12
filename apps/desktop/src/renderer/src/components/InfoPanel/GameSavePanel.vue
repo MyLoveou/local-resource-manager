@@ -137,6 +137,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { notify } from '@/application/notify'
+import { formatLocaleDateTime } from '@/domain/datetime'
 import {
   useGameSaves,
   type GameDetection,
@@ -259,7 +260,7 @@ function formatSize(size: number): string {
 
 function formatDate(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : formatLocaleDateTime(date)
 }
 
 function openBackupFolder(): void {

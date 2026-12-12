@@ -147,6 +147,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatLocaleDate } from '@/domain/datetime'
 import {
   NButton,
   NCheckbox,
@@ -206,7 +207,7 @@ function formatDate(value: string): string {
   if (!value) return ''
   const date = new Date(value.replace(' ', 'T'))
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString()
+  return formatLocaleDate(date)
 }
 async function refresh(append = false): Promise<void> {
   const current = ++generation

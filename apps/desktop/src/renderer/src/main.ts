@@ -10,8 +10,6 @@ import './ui/themes/default.css'
 import './ui/themes/dark.css'
 import './ui/styles/global.css'
 import './ui/styles/components.css'
-import 'video.js/dist/video-js.css'
-import VueVideoPlayer from 'vue-video-player'
 import { useThemeStore } from './application/stores/theme'
 import { initNotify, notify } from './application/notify'
 import { i18n } from './i18n'
@@ -42,7 +40,7 @@ async function boot(): Promise<void> {
   } catch (err) {
     console.error(err)
   }
-  app.use(router).use(VueVideoPlayer).mount('#app')
+  app.use(router).mount('#app')
 }
 
 void boot()

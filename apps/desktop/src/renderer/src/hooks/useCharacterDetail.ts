@@ -21,6 +21,8 @@ export function useCharacterDetail() {
   const route = useRoute()
   const router = useRouter()
   const character = ref<Character | null>(null)
+  const loading = ref(true)
+  const loadError = ref<string | null>(null)
   const collections = ref<Collection[]>([])
   const allCharacters = ref<Character[]>([])
   const layout = ref<'stream' | 'grid'>('grid')
@@ -42,6 +44,8 @@ export function useCharacterDetail() {
       void router.replace('/characters')
       return
     }
+    loading.value = true
+    loadError.value = null
     try {
       const [detail, cards, options] = await Promise.all([
         getCharacter(id),
@@ -52,10 +56,13 @@ export function useCharacterDetail() {
       collections.value = cards
       allCharacters.value = options
     } catch (error) {
+      // 失败留在本页显示可重试错误态，跳走会让用户丢失重试入口。
+      loadError.value = t('failedToLoad' /* i18n: 加载失败 */)
       notify.fromError(error, {
         context: t('loadCharacter' /* i18n: 读取角色 */),
       })
-      void router.replace('/characters')
+    } finally {
+      loading.value = false
     }
   }
 
@@ -103,6 +110,8 @@ export function useCharacterDetail() {
 
   return {
     character,
+    loading,
+    loadError,
     collections,
     layout,
     editOpen,

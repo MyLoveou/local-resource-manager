@@ -246,7 +246,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NButtonGroup, NCheckbox, NInput, NSpin, NTag } from 'naive-ui'
 import AIInsightPanel from '@/components/AIInsightPanel/index.vue'
-import { openResource } from '@/infrastructure/consume/consumeResource'
+import { openResource } from '@/application/consume/consumeResource'
 import {
   getAISimilar,
   getResource,

@@ -232,7 +232,9 @@
       :title="t('addAnnotation' /* i18n: 添加批注 */)"
       style="width: 420px"
     >
-      <p v-if="selection" class="sm-hint">「{{ selection.text }}」</p>
+      <p v-if="selection" class="sm-hint">
+        {{ t('annotationQuote' /* i18n: 「{text}」 */, { text: selection.text }) }}
+      </p>
       <n-input
         v-model:value="annotationNote"
         type="textarea"
@@ -262,7 +264,9 @@
       </p>
       <ul v-else class="reader__annotation-list">
         <li v-for="item in annotations" :key="item.id">
-          <strong>第 {{ item.chapterIndex + 1 }} 章</strong>
+          <strong>{{
+            t('chapterNumber' /* i18n: 第 {count} 章 */, { count: item.chapterIndex + 1 })
+          }}</strong>
           <span>{{ item.text }}</span>
           <small v-if="item.note">{{ item.note }}</small>
           <n-button size="tiny" quaternary @click="removeAnnotation(item.id)">{{

@@ -26,7 +26,7 @@
       <n-switch v-model:value="providerFlags.bilibili" :disabled="busy" />
       <div>
         <div class="set-modal__provider-name">
-          哔哩哔哩
+          {{ t('bilibili' /* i18n: B 站 */) }}
           <span
             v-if="providerState('bilibili')"
             class="set-modal__provider-state"
@@ -76,7 +76,7 @@
       <n-switch v-model:value="providerFlags.infracomic" :disabled="busy" />
       <div>
         <div class="set-modal__provider-name">
-          漫画（infra）
+          {{ t('infraComicSource' /* i18n: infra 漫画 */) }}
           <span
             v-if="providerState('infracomic')"
             class="set-modal__provider-state"
@@ -94,7 +94,7 @@
       <n-switch v-model:value="providerFlags.mikan" :disabled="busy" />
       <div>
         <div class="set-modal__provider-name">
-          蜜柑
+          {{ t('mikan' /* i18n: 蜜柑 */) }}
           <span
             v-if="providerState('mikan')"
             class="set-modal__provider-state"
@@ -126,7 +126,7 @@
       <n-switch v-model:value="providerFlags.infra" :disabled="busy" />
       <div>
         <div class="set-modal__provider-name">
-          中文网文（infra）
+          {{ t('providerInfraNovelName' /* i18n: 中文网文（infra） */) }}
           <span
             v-if="providerState('infra')"
             class="set-modal__provider-state"
@@ -162,7 +162,7 @@
       <n-switch v-model:value="providerFlags.avcode" :disabled="busy" />
       <div>
         <div class="set-modal__provider-name">
-          AV 番号
+          {{ t('providerAvCodeName' /* i18n: AV 番号 */) }}
           <span
             v-if="providerState('avcode')"
             class="set-modal__provider-state"

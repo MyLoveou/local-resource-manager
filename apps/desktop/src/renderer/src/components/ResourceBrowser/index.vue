@@ -91,7 +91,7 @@ import {
 } from '@/domain'
 import { capabilityFor, photoViewScopeFor } from '@/domain/capabilities'
 import type { ResourceBatchAction } from '@/infrastructure/http'
-import { PlayerByConsume } from '@/infrastructure/consume/players'
+import { PlayerByConsume } from '@/application/consume/players'
 import { useImageViewerStore } from '@/application/stores/imageViewer'
 import { useVideoPlayerStore } from '@/application/stores/videoPlayer'
 import { useAudioPlayerStore } from '@/application/stores/audioPlayer'

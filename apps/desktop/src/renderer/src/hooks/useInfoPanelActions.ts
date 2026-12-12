@@ -13,7 +13,7 @@ import { useVideoPlayerStore } from '@/application/stores/videoPlayer'
 import { useResourceHandle } from '@/hooks/useResourceHandle'
 import { useResourcePrivacy } from '@/hooks/useResourcePrivacy'
 import { useShellActions } from '@/hooks/useShellActions'
-import { openResource } from '@/infrastructure/consume/consumeResource'
+import { openResource } from '@/application/consume/consumeResource'
 import {
   getResource,
   invalidateResourceCache,

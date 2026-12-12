@@ -8,6 +8,7 @@ import {
   getPromptLibrary,
   getPromptSettings,
   listPromptSaves,
+  putPromptSettings,
   type PromptHistoryItem,
   type PromptLibrary,
   type PromptSave,
@@ -35,4 +36,9 @@ export function recordPromptHistory(body: {
   negative: string
 }): Promise<void> {
   return addPromptHistory(body)
+}
+
+/** 提示词设置写回：domain 不再直接依赖 HTTP，页面从 hooks 拿这个入口。 */
+export function persistShowNsfw(value: boolean): Promise<void> {
+  return putPromptSettings({ showNsfw: value })
 }

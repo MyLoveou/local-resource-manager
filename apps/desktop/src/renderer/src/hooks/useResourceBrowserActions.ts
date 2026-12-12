@@ -8,7 +8,7 @@ import {
   type Resource,
   type ResourceType,
 } from '@/domain'
-import { openResource, type ResourceOpenOptions } from '@/infrastructure/consume/consumeResource'
+import { openResource, type ResourceOpenOptions } from '@/application/consume/consumeResource'
 
 type BrowserItem = Resource | CollectionCardData
 

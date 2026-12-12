@@ -21,6 +21,8 @@ export function usePersonDetail() {
   const route = useRoute()
   const router = useRouter()
   const person = ref<Person | null>(null)
+  const loading = ref(true)
+  const loadError = ref<string | null>(null)
   const characters = ref<CharacterBrief[]>([])
   const allPersons = ref<Person[]>([])
   const layout = ref<'stream' | 'grid'>('grid')
@@ -42,6 +44,8 @@ export function usePersonDetail() {
       void router.replace('/persons')
       return
     }
+    loading.value = true
+    loadError.value = null
     try {
       const [detail, roles, options] = await Promise.all([
         getPerson(id),
@@ -52,10 +56,13 @@ export function usePersonDetail() {
       characters.value = roles
       allPersons.value = options
     } catch (error) {
+      // 失败留在本页显示可重试错误态，跳走会让用户丢失重试入口。
+      loadError.value = t('failedToLoad' /* i18n: 加载失败 */)
       notify.fromError(error, {
         context: t('loadCosplayers' /* i18n: 读取扮演者 */),
       })
-      void router.replace('/persons')
+    } finally {
+      loading.value = false
     }
   }
 
@@ -100,6 +107,8 @@ export function usePersonDetail() {
 
   return {
     person,
+    loading,
+    loadError,
     characters,
     layout,
     editOpen,

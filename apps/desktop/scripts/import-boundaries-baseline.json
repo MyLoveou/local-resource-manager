@@ -6,7 +6,6 @@
     "@/application/stores/ai"
   ],
   "apps/desktop/src/renderer/src/components/AI/AISimilarPanel.vue": [
-    "@/infrastructure/consume/consumeResource",
     "@/infrastructure/http"
   ],
   "apps/desktop/src/renderer/src/components/AIInsightPanel/index.vue": [
@@ -54,7 +53,6 @@
     "@/application/stores/modelPreview"
   ],
   "apps/desktop/src/renderer/src/components/PhotoMap/index.vue": [
-    "@/infrastructure/consume/consumeResource",
     "@/infrastructure/http"
   ],
   "apps/desktop/src/renderer/src/components/PhotoTimeline/PhotoRow.vue": [
@@ -62,8 +60,6 @@
   ],
   "apps/desktop/src/renderer/src/components/PhotoTimeline/index.vue": [
     "@/application/stores/library",
-    "@/application/stores/selection",
-    "@/infrastructure/consume/consumeResource",
     "@/infrastructure/http"
   ],
   "apps/desktop/src/renderer/src/components/PromptComposer/index.vue": [
@@ -82,7 +78,6 @@
     "@/application/stores/shellBatch",
     "@/application/stores/videoPlayer",
     "@/application/stores/viewOptions",
-    "@/infrastructure/consume/players",
     "@/infrastructure/http"
   ],
   "apps/desktop/src/renderer/src/components/ScrapeConfirmQueue/ScrapeApplyFields.vue": [
@@ -171,7 +166,6 @@
   ],
   "apps/desktop/src/renderer/src/views/AI/index.vue": [
     "@/application/stores/ai",
-    "@/infrastructure/consume/consumeResource",
     "@/infrastructure/http"
   ]
 }

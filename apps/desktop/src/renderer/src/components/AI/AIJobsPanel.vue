@@ -21,7 +21,7 @@
       </p>
       <p v-if="ai.job.failed" class="sm-hint">
         {{ t('failed' /* i18n: 失败 */) }}
-        {{ t('hardcodedCImageCount' /* i18n: {count} 张 */, { count: ai.job.failed }) }}
+        {{ t('imageCount' /* i18n: {count} 张 */, { count: ai.job.failed }) }}
       </p>
       <p v-if="ai.job.status === 'error'" class="sm-error-text" role="alert">
         {{ ai.job.message }}
@@ -71,6 +71,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NTag } from 'naive-ui'
 import { useAIStore } from '@/application/stores/ai'
+import { formatLocaleDateTime } from '@/domain/datetime'
 
 const { t } = useI18n()
 const ai = useAIStore()
@@ -126,7 +127,7 @@ function jobTitle(kind: string): string {
 
 function formatJobTime(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : formatLocaleDateTime(date)
 }
 </script>
 

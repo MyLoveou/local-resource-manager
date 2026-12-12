@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { t } from '@/i18n'
 import {
   createNovelAnnotation,
   deleteNovelAnnotation,
@@ -150,10 +151,12 @@ export function useNovelAnnotations(resourceId: () => number) {
           }
         }
         if (task.state === 'failed' || task.state === 'cancelled' || task.state === 'interrupted') {
-          throw new Error(task.error || '识别失败，可稍后重试')
+          throw new Error(task.error || t('novelOcrFailed' /* i18n: 识别失败，可稍后重试 */))
         }
       }
-      throw new Error('识别耗时过长，已转入后台；可关闭本窗口稍后在阅读器里继续')
+      throw new Error(
+        t('novelOcrTimeout' /* i18n: 识别耗时过长，已转入后台；可关闭本窗口稍后在阅读器里继续 */),
+      )
     } finally {
       ocrWaiting.value = false
     }

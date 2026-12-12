@@ -1,6 +1,6 @@
 /** 时间线数据摊平成瓦片列表，并派生出图片查看器 / 视频播放器的播放列表。 */
 import { computed, type Ref } from 'vue'
-import { openResource } from '@/infrastructure/consume/consumeResource'
+import { openResource } from '@/application/consume/consumeResource'
 import type { PhotoTile } from '@/domain'
 import type { PhotoTimeline as PhotoTimelineData } from '@/domain'
 

@@ -83,6 +83,14 @@ function commandProblemMessage(problem: CommandTemplateProblem): string {
   if (problem === 'empty') return t('commandIsEmpty' /* i18n: 命令为空 */)
   if (problem === 'missingPlaceholder')
     return t('commandMustIncludePath' /* i18n: 命令须包含 {path} */)
+  if (problem === 'pathHasSpaces')
+    return t(
+      'commandPathHasSpaces' /* i18n: 程序路径含空格时要用英文双引号括起来，例如 "C:\Program Files\mpv\mpv.exe" {path} */,
+    )
+  if (problem === 'quoteUnclosed')
+    return t(
+      'commandQuoteUnclosed' /* i18n: 命令里的引号没有闭合，请成对使用英文双引号，例如 "C:\Program Files\mpv\mpv.exe" {path} */,
+    )
   return t(
     'commandNotAllowed' /* i18n: 该程序或参数不在允许列表内，请到设置 → 消费渠道配置打开方式，改用系统默认或受支持的程序 */,
   )

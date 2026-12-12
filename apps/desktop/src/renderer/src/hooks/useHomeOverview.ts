@@ -12,7 +12,7 @@ import {
   resolveLibraryMediaUrl,
 } from '@/infrastructure/http'
 import type { ResumeItem } from '@/domain/progress'
-import { openResource } from '@/infrastructure/consume/consumeResource'
+import { openResource } from '@/application/consume/consumeResource'
 import type { ConsumptionItem, HomeSummary, Resource, ResourceType, SavedView } from '@/domain'
 import { profileFor } from '@/domain'
 import { formatDuration } from '@/domain/format'

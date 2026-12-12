@@ -9,19 +9,19 @@ import {
   copyPromptSave,
   createPromptSave,
   deletePromptSave,
+  exportPromptLibrary,
+  exportPrompts,
   getPromptLibrary,
+  importPromptLibrary,
+  importPrompts,
   patchPromptSave,
   type PromptLibrary,
   type PromptSave,
 } from '@/infrastructure/http/prompts'
 import { notify } from '@/application/notify'
+import { formatLocaleDateTime } from '@/domain/datetime'
 import { shrinkImage, trimEnd, type PickedTag } from '@/domain/prompts/format'
-import {
-  downloadBackup,
-  downloadLibrary,
-  importBackup,
-  importLibrary,
-} from '@/domain/prompts/transfer'
+import { createPromptTransfer } from '@/domain/prompts/transfer'
 import { t } from '@/i18n'
 
 export function usePromptTransfer(deps: {
@@ -35,6 +35,12 @@ export function usePromptTransfer(deps: {
   library: Ref<PromptLibrary | null>
   loadSaves: () => Promise<void>
 }) {
+  const promptTransfer = createPromptTransfer({
+    exportPrompts,
+    importPrompts,
+    exportPromptLibrary,
+    importPromptLibrary,
+  })
   const saveOpen = ref(false)
   const saveTitle = ref('')
   const saving = ref(false)
@@ -65,7 +71,7 @@ export function usePromptTransfer(deps: {
   }
 
   async function doExport(): Promise<void> {
-    const count = await downloadBackup()
+    const count = await promptTransfer.downloadBackup()
     notify.toast.success(
       count
         ? t('exportedName1ArchiveEntries' /* i18n: 已导出 {name1} 条存档 */, { name1: count })
@@ -81,7 +87,7 @@ export function usePromptTransfer(deps: {
   }
 
   async function doLibraryExport(): Promise<void> {
-    const count = await downloadLibrary().catch(() => -1)
+    const count = await promptTransfer.downloadLibrary().catch(() => -1)
     if (count < 0) notify.toast.error(t('failedToExportBuiltInLibrary' /* i18n: 内置库导出失败 */))
     else
       notify.toast.success(
@@ -96,7 +102,7 @@ export function usePromptTransfer(deps: {
     const file = input.files?.[0]
     if (!file) return
     try {
-      notify.toast.success(await importLibrary(file))
+      notify.toast.success(await promptTransfer.importLibrary(file))
       deps.library.value = await getPromptLibrary()
     } catch (error) {
       const detail = error instanceof Error ? error.message : ''
@@ -115,7 +121,7 @@ export function usePromptTransfer(deps: {
     const file = input.files?.[0]
     if (!file) return
     try {
-      const result = await importBackup(file)
+      const result = await promptTransfer.importBackup(file)
       if (!result.saves && !result.skipped) {
         notify.toast.warning(
           t('theFileContainsNoImportableArchives' /* i18n: 文件里没有可导入的存档 */),
@@ -149,7 +155,7 @@ export function usePromptTransfer(deps: {
   async function doSave(): Promise<void> {
     const title =
       saveTitle.value.trim() ||
-      t('promptName1' /* i18n: 提示词 {name1} */, { name1: new Date().toLocaleString() })
+      t('promptName1' /* i18n: 提示词 {name1} */, { name1: formatLocaleDateTime(new Date()) })
     saving.value = true
     try {
       await createPromptSave({

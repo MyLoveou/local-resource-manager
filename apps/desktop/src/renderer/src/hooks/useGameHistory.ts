@@ -1,5 +1,5 @@
 import client from '@/infrastructure/http/client'
-import { openResource } from '@/infrastructure/consume/consumeResource'
+import { openResource } from '@/application/consume/consumeResource'
 import type { components } from '@/domain/api-schema'
 export type GameLaunch = components['schemas']['GameLaunchSummary']
 export const recentGames = async () =>

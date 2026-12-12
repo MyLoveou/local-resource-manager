@@ -77,7 +77,15 @@ const EDITORS = [
 const LAUNCHERS = ['steam', 'epicgameslauncher', 'goggalaxy', 'battlenet']
 
 export type CommandTemplateProblem =
-  'empty' | 'missingPlaceholder' | 'tooLong' | 'notAllowed' | 'badArgument'
+  | 'empty'
+  | 'missingPlaceholder'
+  | 'tooLong'
+  | 'notAllowed'
+  | 'badArgument'
+  /** 程序路径含空格却没加引号：`C:\Program Files\mpv\mpv.exe` 被空白拆成了两段。 */
+  | 'pathHasSpaces'
+  /** 引号没有闭合：`"C:\Program Files\mpv\mpv.exe --play`。 */
+  | 'quoteUnclosed'
 
 const ALLOWED_COMMANDS: ReadonlySet<string> = new Set([
   ...MEDIA_PLAYERS,
@@ -111,6 +119,8 @@ const MAX_TOKEN_LENGTH = 512
 
 /** 开关形状：`-x`、`--foo`、`--foo=bar`；值里只允许常见字符，不含引号与空白。 */
 const ARG_TOKEN = /^--?[A-Za-z0-9][\w.-]*(?:=[\w.:+/\\-]*)?$/
+/** 占位符只能独占一段，或作为 `--flag={path}` 的右值；`{path}x` 这类拼接会改坏路径。 */
+const PLACEHOLDER_TOKEN = /^(?:--?[\w.-]+=)?\{path\}$/
 
 export type CommandTemplate = {
   /** 程序名或绝对路径，交给 `spawn` 直接执行（不经 shell）。 */
@@ -156,11 +166,89 @@ function hasParentSegment(exe: string): boolean {
   return exe.split(/[\\/]/).includes('..')
 }
 
+type SplitCommand = { exe: string; argSource: string } | { error: CommandTemplateProblem }
+
+/**
+ * 把模板拆成「程序段」和「参数段」，程序段允许用英文引号包住含空格的路径。
+ *
+ * 例如 `"C:\Program Files\mpv\mpv.exe" --play {path}`：
+ * 程序段是整条带空格的路径，参数段是 `--play {path}`。引号只用于**程序段**，
+ * 参数里出现引号仍然按非法参数处理（避免把引号语义带进 spawn 参数）。
+ *
+ * 不带引号、又以 `X:\` / `\\` 开头且完全没有扩展名的第一段，几乎必然是
+ * 「路径里有空格被拆开了」——单独给出 `pathHasSpaces`，不要再落到
+ * `notAllowed`（那会让用户以为程序不在白名单，实际只是少了引号）。
+ * 有扩展名但不是 `.exe`（`mpv.bat`）仍按 `notAllowed` 处理，避免把
+ * 「程序类型不对」误报成「少了引号」。
+ */
+function splitCommand(template: string): SplitCommand {
+  const quote = template[0]
+  if (quote === '"' || quote === "'") {
+    const close = template.indexOf(quote, 1)
+    if (close < 0) return { error: 'quoteUnclosed' }
+    const exe = template.slice(1, close).trim()
+    if (!exe) return { error: 'empty' }
+    const rest = template.slice(close + 1)
+    // 引号后必须跟空白或直接结束：`"mpv"x` 这种粘连是畸形模板，不是合法参数。
+    if (rest !== '' && !/^\s/.test(rest)) return { error: 'badArgument' }
+    return { exe, argSource: rest.trim() }
+  }
+  const match = /^(\S+)(?:\s+([\s\S]*))?$/.exec(template)
+  if (!match?.[1]) return { error: 'empty' }
+  const exe = match[1]
+  // 带盘符/UNC 却连扩展名都没有，基本只剩一种解释：路径里的空格把程序段截断了。
+  // 有扩展名但不是 .exe（`mpv.bat`）仍走 notAllowed，别把「类型不对」说成「少了引号」。
+  if (/^[A-Za-z]:[\\/]|^\\\\/.test(exe) && !extname(exe)) {
+    return { error: 'pathHasSpaces' }
+  }
+  return { exe, argSource: (match[2] ?? '').trim() }
+}
+
+type SplitArgs = { tokens: string[] } | { error: CommandTemplateProblem }
+
+/**
+ * 把参数段拆成 argv 片段，并剥掉「整段被一对英文双引号包住」的外层引号。
+ *
+ * 为什么要剥：`mpv --play "{path}"` 这种写法在 `{path}` 换成真实路径后，argv 里会
+ * 留下字面引号（`"C:\media\a b.mkv"`），播放器打不开文件。引号只用于让模板
+ * 表达「这一段是一个整体」，不进 argv。剥离后含空格的一段仍是单个 argv 元素。
+ *
+ * 不支持半包引号（`--x="a b"`、`"a"b`）：会落到 `badArgument`，避免猜用户意图。
+ */
+function splitArgs(source: string): SplitArgs {
+  const tokens: string[] = []
+  let i = 0
+  while (i < source.length) {
+    if (/\s/.test(source[i])) {
+      i += 1
+      continue
+    }
+    if (source[i] === '"') {
+      const close = source.indexOf('"', i + 1)
+      if (close < 0) return { error: 'quoteUnclosed' }
+      const token = source.slice(i + 1, close)
+      const next = source[close + 1]
+      if (!token || (next !== undefined && !/\s/.test(next))) return { error: 'badArgument' }
+      tokens.push(token)
+      i = close + 1
+      continue
+    }
+    let end = i
+    while (end < source.length && !/\s/.test(source[end])) end += 1
+    const token = source.slice(i, end)
+    if (token.includes('"')) return { error: 'badArgument' }
+    tokens.push(token)
+    i = end
+  }
+  return { tokens }
+}
+
 /**
  * 解析渲染进程传来的命令模板，返回可直接 `spawn` 的程序与参数片段。
  *
- * 形状：`<允许的程序> [开关…] {path}`（按空白拆词，与设置页提示一致，
- * 不支持引号包路径——旧实现同样不支持，这里保持用户可见行为不变）。
+ * 形状：`<允许的程序> [开关…] {path}`。程序是含空格路径时用英文引号包住：
+ * `"C:\Program Files\mpv\mpv.exe" --play {path}`。引号只包程序段；
+ * 参数按空白拆词，`{path}` 单独成段。
  *
  * @param raw 渲染进程传来的 `payload.template`
  * @returns `ok: true` 时可直接执行；`ok: false` 时由调用方按 `problem` 决定文案
@@ -172,12 +260,21 @@ export function parseCommandTemplate(raw: unknown): ParsedCommand {
   if (template.length > MAX_TEMPLATE_LENGTH) return problem('tooLong')
   if (!template.includes('{path}')) return problem('missingPlaceholder')
 
-  const tokens = template.split(/\s+/)
-  if (tokens.length > MAX_TOKENS || tokens.some((token) => token.length > MAX_TOKEN_LENGTH)) {
+  const split = splitCommand(template)
+  if ('error' in split) return problem(split.error)
+
+  const exe = split.exe
+  const args = splitArgs(split.argSource)
+  if ('error' in args) return problem(args.error)
+  const argTokens = args.tokens
+  if (
+    argTokens.length + 1 > MAX_TOKENS ||
+    exe.length > MAX_TOKEN_LENGTH ||
+    argTokens.some((token) => token.length > MAX_TOKEN_LENGTH)
+  ) {
     return problem('tooLong')
   }
 
-  const exe = tokens[0]
   if (!exe) return problem('empty')
   if (/["'`]/.test(exe)) return problem('notAllowed')
 
@@ -193,10 +290,11 @@ export function parseCommandTemplate(raw: unknown): ParsedCommand {
   }
   if (!ALLOWED_COMMANDS.has(normalizeName(exe))) return problem('notAllowed')
 
-  const argTokens = tokens.slice(1)
   for (const token of argTokens) {
-    // {path} 本身由调用方替换成已校验存在的本地文件，放行。
+    // {path} 由调用方替换成已校验存在的本地文件；只允许整段或 `--flag={path}` 形态，
+    // 防止 `{path}x` 把扩展名/后缀拼到真实路径上。
     if (token.includes('{path}')) {
+      if (!PLACEHOLDER_TOKEN.test(token)) return problem('badArgument')
       if (isDangerousArg(token)) return problem('badArgument')
       continue
     }

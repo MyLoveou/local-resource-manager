@@ -1,5 +1,6 @@
 <template>
-  <div v-if="person" class="person-detail">
+  <DetailPlaceholder v-if="!person" :loading="loading" :error="loadError" @retry="load" />
+  <div v-else class="person-detail">
     <EntityDetailHeader
       :name="person.name"
       :cover-url="person.coverPath ? resolveLibraryMediaUrl(person.coverPath) : null"
@@ -131,6 +132,7 @@ import { useRouter } from 'vue-router'
 import { computed, ref, watch } from 'vue'
 import { NButton } from 'naive-ui'
 import EntityDetailHeader from '@/components/EntityDetailHeader/index.vue'
+import DetailPlaceholder from '@/components/DetailPlaceholder/index.vue'
 import DetailStats from '@/components/DetailStats/index.vue'
 import EntityDetailMergeModal from '@/components/EntityDetailMergeModal/index.vue'
 import PersonEditorModal from '@/components/PersonEditorModal/index.vue'
@@ -146,6 +148,9 @@ import type { ResourceType } from '@/domain'
 const router = useRouter()
 const {
   person,
+  loading,
+  loadError,
+  load,
   characters,
   layout,
   editOpen,

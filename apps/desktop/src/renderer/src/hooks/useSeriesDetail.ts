@@ -6,10 +6,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getResource, resolveLibraryMediaUrl } from '@/infrastructure/http'
-import { openResource } from '@/infrastructure/consume/consumeResource'
+import { openResource } from '@/application/consume/consumeResource'
 import { useSelectionStore } from '@/application/stores/selection'
 import { canScrapeResourceType, isSeriesResourceType } from '@/domain'
 import type { Resource } from '@/domain'
+import { layerDepth } from '@/application/stores/overlayLayers'
 import { t } from '@/i18n'
 
 export function useSeriesDetail() {
@@ -105,7 +106,10 @@ export function useSeriesDetail() {
     else void router.push('/library/anime')
   }
   function onKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape') goBack()
+    if (event.key !== 'Escape') return
+    // 有媒体覆盖层打开时，Esc 归覆盖层栈（一次只关一层），不顺手退出页面。
+    if (layerDepth() > 0) return
+    goBack()
   }
   watch(() => route.params.id, load, {
     immediate: true,

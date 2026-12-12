@@ -1,10 +1,16 @@
 /**
- * 分层边界门禁：views/、components/ 与 ui/ 不得新增对 infrastructure 与
- * application/stores 的依赖（UI 层只应依赖 hooks / application 用例 / domain）。
+ * 分层边界门禁。三条规则（RULES）：
+ * 1. views/、components/、ui/ 不得新增对 infrastructure 与 application/stores 的依赖
+ *    （UI 层只应依赖 hooks / application 用例 / domain）；
+ * 2. domain/ 不得依赖 infrastructure（IO）与 application（Vue 状态）；
+ * 3. infrastructure/ 不得依赖 application（含 stores 与 notify）。
+ * hooks/ 是刻意保留的 infrastructure 收口层（HTTP 都从这里进），不在规则内。
  *
  * 存量违规记录在 scripts/import-boundaries-baseline.json（文件 -> 命中模块），
  * 默认检查只报告「不在基线中」的新增违规；基线内条目允许，但会输出计数。
- * 基线只减不增，确需更新时用 --update-baseline 并在评审中说明理由。
+ * 基线只减不增，且只允许 UI 层进基线；domain / infrastructure 的命中必须清零，
+ * --update-baseline 遇到它们会直接失败，避免反向依赖被合法化。
+ * 确需更新 UI 基线时用 --update-baseline 并在评审中说明理由。
  *
  * 用法：
  *   node scripts/check-import-boundaries.mjs                   检查（非 0 退出 = 新增违规）
@@ -20,13 +26,40 @@ import { parse } from 'vue/compiler-sfc'
 const DESKTOP = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REPO = resolve(DESKTOP, '..', '..')
 const RENDERER = join(DESKTOP, 'src', 'renderer', 'src')
-const SCAN_DIRS = ['views', 'components', 'ui'].map((name) => join(RENDERER, name))
 const BASELINE = join(DESKTOP, 'scripts', 'import-boundaries-baseline.json')
 const UPDATE = process.argv.includes('--update-baseline')
 const baseRevision = process.env.IMPORT_BOUNDARY_BASE_SHA
 const EXTENSIONS = new Set(['.vue', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])
 
-const forbiddenLayers = ['infrastructure', 'application/stores']
+/**
+ * 分层规则（层 -> 禁止依赖的目录）：
+ * - ui（views/components/ui）只依赖 hooks / application 用例 / domain；
+ * - domain 是纯规则层，不得依赖 IO（infrastructure）或 Vue 应用状态（application）；
+ * - infrastructure 是适配层，不得反向依赖 application（含 stores 与 notify）。
+ * hooks 是刻意保留的 infrastructure 收口层（HTTP 都从这里进），不在此列。
+ * 只有 ui 层允许存量进基线；domain / infrastructure 的命中必须当场清零，
+ * 防止 `--update-baseline` 把新的反向依赖合法化。
+ */
+const RULES = [
+  {
+    layer: 'ui',
+    dirs: ['views', 'components', 'ui'].map((name) => join(RENDERER, name)),
+    forbidden: ['infrastructure', 'application/stores'],
+    allowBaseline: true,
+  },
+  {
+    layer: 'domain',
+    dirs: [join(RENDERER, 'domain')],
+    forbidden: ['infrastructure', 'application'],
+    allowBaseline: false,
+  },
+  {
+    layer: 'infrastructure',
+    dirs: [join(RENDERER, 'infrastructure')],
+    forbidden: ['application'],
+    allowBaseline: false,
+  },
+]
 
 function resolveSpecifier(file, spec) {
   if (spec.startsWith('@/')) return resolve(RENDERER, spec.slice(2))
@@ -50,7 +83,7 @@ function walk(dir, out = []) {
   return out
 }
 
-function forbiddenSpecifiers(file, text) {
+function forbiddenSpecifiers(file, text, forbidden) {
   const hits = new Set()
   function visit(node) {
     let specifier
@@ -67,7 +100,7 @@ function forbiddenSpecifiers(file, text) {
       const resolved = resolveSpecifier(file, specifier.text)
       if (resolved) {
         const path = relative(RENDERER, resolved).replaceAll('\\', '/')
-        if (forbiddenLayers.some((layer) => path === layer || path.startsWith(`${layer}/`))) {
+        if (forbidden.some((layer) => path === layer || path.startsWith(`${layer}/`))) {
           hits.add(`@/${path}`)
         }
       }
@@ -95,12 +128,19 @@ function forbiddenSpecifiers(file, text) {
 
 function scan() {
   const violations = new Map()
-  for (const dir of SCAN_DIRS) {
-    for (const file of walk(dir)) {
-      const hits = forbiddenSpecifiers(file, readFileSync(file, 'utf8'))
-      if (hits.length === 0) continue
-      const rel = relative(REPO, file).replaceAll('\\', '/')
-      violations.set(rel, hits)
+  for (const rule of RULES) {
+    for (const dir of rule.dirs) {
+      for (const file of walk(dir)) {
+        const hits = forbiddenSpecifiers(file, readFileSync(file, 'utf8'), rule.forbidden)
+        if (hits.length === 0) continue
+        const rel = relative(REPO, file).replaceAll('\\', '/')
+        const previous = violations.get(rel)
+        violations.set(rel, {
+          layer: rule.layer,
+          allowBaseline: rule.allowBaseline,
+          hits: new Set([...(previous?.hits ?? []), ...hits]),
+        })
+      }
     }
   }
   return violations
@@ -120,22 +160,45 @@ function sortedObject(map) {
   return out
 }
 
-function countEntries(map) {
+function countHits(map) {
   let total = 0
-  for (const modules of map.values()) total += modules.length
+  for (const value of map.values()) {
+    total += value instanceof Set ? value.size : value.hits.size
+  }
   return total
 }
 
+const LAYER_LABELS = {
+  ui: 'UI 层（views/components/ui）',
+  domain: 'domain 层',
+  infrastructure: 'infrastructure 层',
+}
+
 const current = scan()
+const baselineCandidates = new Map(
+  [...current]
+    .filter(([, entry]) => entry.allowBaseline)
+    .map(([file, entry]) => [file, entry.hits]),
+)
+const hard = [...current].filter(([, entry]) => !entry.allowBaseline)
 
 if (UPDATE) {
+  if (hard.length > 0) {
+    console.error(
+      '[import-boundaries] FAIL：domain / infrastructure 层的违规不能写入基线，请先清零：',
+    )
+    for (const [file, entry] of hard) {
+      for (const spec of entry.hits) console.error(`  - [${entry.layer}] ${file} -> ${spec}`)
+    }
+    process.exit(1)
+  }
   const previous = readBaseline()
-  const next = sortedObject(current)
+  const next = sortedObject(baselineCandidates)
   writeFileSync(BASELINE, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
   const before = Object.keys(previous).length
   const after = Object.keys(next).length
   console.log(
-    `[import-boundaries] 基线已重写：${after} 个文件 / ${countEntries(current)} 条命中（原 ${before} 个文件）`,
+    `[import-boundaries] 基线已重写：${after} 个文件 / ${countHits(baselineCandidates)} 条命中（原 ${before} 个文件）`,
   )
   if (before > 0 && after > before) {
     console.warn(
@@ -167,44 +230,44 @@ if (baseRevision) {
   }
 }
 const added = []
-for (const [file, modules] of current) {
-  const allowed = new Set(baseline[file] ?? [])
-  for (const spec of modules) {
-    if (!allowed.has(spec)) added.push({ file, spec })
+for (const [file, entry] of current) {
+  // 只有 UI 层允许用基线豁免；domain / infrastructure 的命中一律算新增。
+  const allowed = entry.allowBaseline ? new Set(baseline[file] ?? []) : new Set()
+  for (const spec of entry.hits) {
+    if (!allowed.has(spec)) added.push({ file, spec, layer: entry.layer })
   }
 }
 
 const addedFiles = [...new Set(added.map((item) => item.file))].sort()
 const stale = []
 for (const [file, modules] of Object.entries(baseline)) {
-  const now = new Set(current.get(file) ?? [])
+  const now = current.get(file)?.hits
   for (const spec of modules) {
-    if (!now.has(spec)) stale.push({ file, spec })
+    if (!now?.has(spec)) stale.push({ file, spec })
   }
 }
 
 const baselineFiles = Object.keys(baseline).length
-const baselineEntries = countEntries(
-  new Map(Object.entries(baseline).map(([file, modules]) => [file, modules])),
-)
+const baselineEntries = Object.values(baseline).reduce((sum, modules) => sum + modules.length, 0)
 
 if (added.length > 0) {
   console.error('[import-boundaries] FAIL：检测到新增跨层依赖')
   for (const file of addedFiles) {
     console.error(`  - ${file}`)
     for (const item of added.filter((entry) => entry.file === file)) {
-      console.error(`      + ${item.spec}`)
+      console.error(`      + [${LAYER_LABELS[item.layer]}] ${item.spec}`)
     }
   }
   console.error(
-    'views/components/ui 不得新增对 infrastructure 或 application/stores 的依赖；' +
-      '请改走 hooks / application 用例 / domain，详见 docs/standards/coding-conventions.md「分层边界」。',
+    'ui 不得依赖 infrastructure / application/stores；domain 不得依赖 infrastructure / application；' +
+      'infrastructure 不得依赖 application（含 stores）。' +
+      '请改走 hooks / application 用例 / domain / 注入端口，详见 docs/standards/coding-conventions.md「分层边界」。',
   )
   process.exit(1)
 }
 
 console.log(
-  `[import-boundaries] OK：扫描 ${current.size} 个违规文件 / ${countEntries(current)} 条命中，` +
+  `[import-boundaries] OK：扫描 ${current.size} 个违规文件 / ${countHits(current)} 条命中，` +
     `均在基线内（基线 ${baselineFiles} 个文件 / ${baselineEntries} 条）`,
 )
 if (stale.length > 0) {

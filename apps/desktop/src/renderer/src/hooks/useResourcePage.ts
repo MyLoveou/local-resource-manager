@@ -19,7 +19,7 @@ import type {
   ResourceStatus,
   ResourceType,
 } from '@/domain'
-import { emptyMediaFilter, mediaFilterParams } from '@/domain'
+import { appendUniqueItems, emptyMediaFilter, mediaFilterParams, newItemsOnly } from '@/domain'
 import { isResourceSortKey } from '@/domain/libraryTypes'
 
 const DEFAULT_LIMIT = 80
@@ -135,8 +135,11 @@ export function useResourcePage(options: {
           private: onlyPrivate.value || undefined,
           includeTotal: !append,
           ...mediaParams.value,
+          // 混排与普通 keyset 都优先游标；服务端没给游标时退回 offset，
+          // 免得「加载更多」又请求一次首页。
+          offset: append && cursorKey === undefined ? items.value.length : undefined,
           afterKey: append ? cursorKey : undefined,
-          afterId: append ? cursorId : undefined,
+          afterId: append && cursorKey !== undefined ? cursorId : undefined,
         },
         request.signal,
       )
@@ -144,11 +147,7 @@ export function useResourcePage(options: {
       if (page.total !== null && page.total !== undefined) total.value = page.total
       hasMore.value = page.hasMore
       if (append) {
-        const seen = new Set(items.value.map((item) => item.id))
-        items.value = [
-          ...items.value,
-          ...page.items.filter((item) => item.id !== undefined && !seen.has(item.id)),
-        ]
+        items.value = appendUniqueItems(items.value, page.items)
       } else {
         items.value = page.items
       }
@@ -212,10 +211,9 @@ export function useResourcePage(options: {
       if (id !== requestId) return
       if (page.total !== null && page.total !== undefined) total.value = page.total
       hasMore.value = page.hasMore
-      const seen = new Set(items.value.map((item) => item.id))
-      const fresh = page.items.filter((item) => item.id !== undefined && !seen.has(item.id))
-      if (fresh.length) {
-        items.value = [...fresh, ...items.value]
+      const unseen = newItemsOnly(items.value, page.items)
+      if (unseen.length) {
+        items.value = [...unseen, ...items.value]
       }
     } catch (err) {
       if (isCancelled(err) || id !== requestId) return
