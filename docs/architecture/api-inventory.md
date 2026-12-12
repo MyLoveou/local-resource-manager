@@ -65,3 +65,17 @@
 - **infra 新安装包未实测**：冻结后端已通过 `--check-infra`，`electron-builder` 未重出安装包（t16 未验证①）。
 - **e2e 未在 windows-latest 实跑**：nightly 已接 `pnpm --filter desktop test:e2e`，但 Electron 会话未在 CI 实际验证（t14 未验证）。
 - **未联网**：所有 provider（TMDB/Bangumi/JavBus/MangaDex/infra 等）只验证了代码路径与解析单测，未验证真实站点可用性。
+
+## 五、前端分层门禁覆盖（F13 子集，2026-12-12）
+
+`apps/desktop/scripts/check-import-boundaries.mjs`（`pnpm check:import-boundaries`，已挂在 `pnpm check:desktop` → CI `check.yml` 与 nightly/release）：
+
+| 层 | 禁止依赖 | 基线 |
+|---|---|---|
+| `views/`、`components/`、`ui/` | `@/infrastructure/**`、`@/application/stores/**` | 存量 41 文件 / 87 条，仅此层可豁免 |
+| `domain/` | `@/infrastructure/**`、`@/application/**` | 不可写基线（新增即失败） |
+| `infrastructure/` | `@/application/**` | 不可写基线（新增即失败） |
+
+本批已清零 domain→infrastructure（`domain/prompts/settings.ts` 删除、`transfer.ts` 改端口注入）与 infrastructure→stores（`infrastructure/consume/*` 迁至 `application/consume/`）。hooks 层仍是 HTTP 收口层，未纳入规则。
+
+剩余长期债：后端 `library/api` 层 33 个文件仍直接 import `infrastructure`（F13 后端半），按总览标注「长期」继续挂账，不在本批范围。
