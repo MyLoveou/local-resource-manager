@@ -208,6 +208,12 @@ def _result_payload(outcome: OcrOutcome, *, failed_pages: list[int] | None = Non
     }
 
 
+def _failed_pages_reason(outcome: OcrOutcome) -> str:
+    head = ', '.join(str(index + 1) for index in outcome.failed_pages[:10])
+    suffix = '…' if len(outcome.failed_pages) > 10 else ''
+    return f'部分页识别失败：{len(outcome.failed_pages)}/{outcome.total_pages} 页（第 {head}{suffix} 页）'
+
+
 def _remember(task_id: str, outcome: OcrOutcome) -> None:
     while len(_partial) >= MAX_PARTIAL_RESULTS:
         _partial.pop(next(iter(_partial)))
@@ -346,7 +352,7 @@ async def run_job(task_id: str) -> None:
         _partial.pop(task_id, None)
         logger.warning('OCR 任务失败 %s: %s', task_id, exc)
         async with factory() as session:
-            await tasks.fail(session, task_id, str(exc))
+            await tasks.fail(session, task_id, f'{type(exc).__name__}: {exc}')
         return
     monitor.cancel()
     if outcome.failed_pages:
@@ -363,6 +369,10 @@ async def run_job(task_id: str) -> None:
         )
         if not outcome.failed_pages:
             await _write_cache(session, resource_id, sha, engine, params, outcome)
+        else:
+            # 部分页失败的结果只在内存里给本次会话看；原因必须落库，
+            # 否则进程重启后前端只看到一个「done 但没有正文」的任务。
+            await tasks.note_error(session, task_id, _failed_pages_reason(outcome))
         await tasks.finish(session, task_id)
 
 
@@ -414,6 +424,9 @@ async def job_state(session: AsyncSession, task_id: str) -> dict[str, Any] | Non
     params = dict(payload.get('params') or {})
     done = int(row['done'] or 0)
     total = int(row['total'] or 0)
+    # 重启后内存里的部分结果没了，但 error 还在——有 error 就说明这次结果不完整，
+    # 用户仍可以重试。判据与 tasks.requeue / tasks_api._to_out 同源，避免「有重试按钮却回 409」。
+    retryable = tasks.is_retryable(state, row['error'], kind=KIND_OCR_TEXT)
     out: dict[str, Any] = {
         'task_id': task_id,
         'engine': engine,
@@ -428,7 +441,7 @@ async def job_state(session: AsyncSession, task_id: str) -> dict[str, Any] | Non
         'truncated': False,
         'failed_pages': [],
         'cached': False,
-        'retryable': state in {tasks.FAILED, tasks.INTERRUPTED, tasks.CANCELLED},
+        'retryable': retryable,
     }
     if state != tasks.DONE:
         return out

@@ -50,7 +50,7 @@ from app.library.infrastructure.repositories_export import ExportSource, ExportS
 from app.library.infrastructure.repositories_files import ResourceFileWriterMixin
 from app.library.infrastructure.repositories_series import attach_series_tree
 from app.library.infrastructure.resource_query import (
-    PHOTO_VIEW_TYPE_VALUES, apply_privacy, filter_resources, resource_keyset_clause,
+    PHOTO_VIEW_TYPE_VALUES, apply_privacy, filter_resources, mixed_page_stmt, resource_keyset_clause,
     resource_sort_expr,
 )
 from app.library.infrastructure.privacy_gate import is_unlocked
@@ -1183,12 +1183,21 @@ class ResourceRepository(ExportSourceMixin, TimelineReadMixin, ResourceFileWrite
         offset: int,
         exclude_collected: bool = False,
         include_total: bool = True,
-    ) -> tuple[list[object], int | None, bool]:
-        """全库混排（无过滤时）：active 资源 + 合集按时间倒序，offset 分页。
+        *,
+        after_ts: str | None = None,
+        after_kind: str | None = None,
+        after_id: int | None = None,
+    ) -> tuple[list[object], int | None, bool, tuple[str, str, int] | None]:
+        """全库混排（无过滤时）：active 资源 + 合集按时间倒序。
 
         返回条目：Resource（领域模型）或合集卡 dict（cardType=collection）。
         exclude_collected=True 时资源部分不含已归集到合集的成员。
         include_total=False 时跳过全量 count，total 返回 None。
+
+        翻页用 keyset 游标 ``(ts, kind, rid)``：三者都给时按游标取下一页，
+        否则退回 offset 分页（首屏）。返回值第 4 项是当前页末条的游标，
+        供上层生成 ``next_key``/``next_id``；调用方不要用 offset 翻混排，
+        资源与合集同秒同 id 会漂移。
         """
         resource_rows = apply_privacy(
             select(
@@ -1216,15 +1225,12 @@ class ResourceRepository(ExportSourceMixin, TimelineReadMixin, ResourceFileWrite
         if include_total:
             total = int(await self._session.scalar(select(func.count()).select_from(union)) or 0)
         rows = (await self._session.execute(
-            select(union.c.kind, union.c.rid)
-            .order_by(union.c.ts.desc(), union.c.rid.desc())
-            .limit(limit + 1)
-            .offset(offset)
+            mixed_page_stmt(union, limit, offset, after_ts, after_kind, after_id)
         )).all()
         has_more = len(rows) > limit
         rows = rows[:limit]
-        resource_ids = [int(rid) for kind, rid in rows if kind == "resource"]
-        collection_ids = [int(rid) for kind, rid in rows if kind == "collection"]
+        resource_ids = [int(rid) for kind, rid, _ts in rows if kind == "resource"]
+        collection_ids = [int(rid) for kind, rid, _ts in rows if kind == "collection"]
         resources: dict[int, ResourceRow] = {}
         if resource_ids:
             loaded = await self._session.scalars(
@@ -1238,7 +1244,7 @@ class ResourceRepository(ExportSourceMixin, TimelineReadMixin, ResourceFileWrite
             )
             collections = {int(row.id): row for row in loaded_collections}
         items: list[object] = []
-        for kind, rid in rows:
+        for kind, rid, _ts in rows:
             if kind == "resource":
                 row = resources.get(int(rid))
                 if row is not None and row.status == ResourceStatus.ACTIVE.value:
@@ -1266,4 +1272,7 @@ class ResourceRepository(ExportSourceMixin, TimelineReadMixin, ResourceFileWrite
                     cid = int(item["id"])
                     item["memberCount"] = counts.get(cid, 0)
                     item["previewThumbnails"] = previews.get(cid, [])
-        return items, total, has_more
+        cursor = (
+            (str(rows[-1][2]), str(rows[-1][0]), int(rows[-1][1])) if rows else None
+        )
+        return items, total, has_more, cursor

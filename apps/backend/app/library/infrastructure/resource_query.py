@@ -191,6 +191,40 @@ def resource_keyset_clause(sort_expr, order: str, after_key: str, after_id: int)
         return or_(and_(sort_expr.is_not(None), or_(value_cmp, same)), sort_expr.is_(None))
     return or_(and_(sort_expr.is_not(None), or_(value_cmp, same)), sort_expr.is_(None))
 
+
+def mixed_page_stmt(
+    union,
+    limit: int,
+    offset: int,
+    after_ts: str | None,
+    after_kind: str | None,
+    after_id: int | None,
+):
+    """混排页查询：游标齐全走 keyset，否则 offset。
+
+    排序必须与游标比较同序：``ts DESC, rid DESC, kind DESC``。资源 id 与
+    合集 id 各自自增，同秒同 id 时只能靠 ``kind`` 定序，否则相邻页会漏行或重行。
+    """
+    stmt = (
+        select(union.c.kind, union.c.rid, union.c.ts)
+        .order_by(union.c.ts.desc(), union.c.rid.desc(), union.c.kind.desc())
+        .limit(limit + 1)
+    )
+    if after_ts is not None and after_kind is not None and after_id is not None:
+        return stmt.where(
+            or_(
+                union.c.ts < after_ts,
+                and_(union.c.ts == after_ts, union.c.rid < after_id),
+                and_(
+                    union.c.ts == after_ts,
+                    union.c.rid == after_id,
+                    union.c.kind < after_kind,
+                ),
+            )
+        )
+    return stmt.offset(offset)
+
+
 def has_taken_date(date_value: str | None):
     conditions = [
         FileRow.resource_id == ResourceRow.id,

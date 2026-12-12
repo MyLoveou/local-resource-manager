@@ -30,6 +30,40 @@ SUPERSEDED = "superseded"
 
 ACTIVE_STATES = (QUEUED, RUNNING)
 RETENTION_DAYS = 7
+# 进程重启时统一给「上次没跑完」的任务写一句人话，否则前端只能显示 interrupted
+INTERRUPTED_REASON = "进程重启，任务被中断"
+# 同一 dedupe_key 只能有一个活动行；原批次里多出来的那几条会走到这里
+SUPERSEDED_REASON = "同一任务重复排队，已取消"
+# 「可重试」判据的唯一来源：requeue / tasks_api._to_out / ocr_jobs.job_state 都从这里取，
+# 免得三个入口各写一套把「已有重试按钮但接口回 409」这类矛盾再放出来。
+RETRYABLE_STATES = (FAILED, INTERRUPTED, CANCELLED)
+
+
+def is_retryable(state: str | None, error: str | None, *, kind: str | None = None) -> bool:
+    """失败类终态可重试；OCR 行 done 但带 error 也属「结果不完整」，同样可重试。"""
+    if state in RETRYABLE_STATES:
+        return True
+    return state == DONE and kind == KIND_OCR_TEXT and bool(error)
+
+
+def retryable_sql(alias: str = "") -> str:
+    """`is_retryable` 的 SQL 形态；绑定参数 :failed/:interrupted/:cancelled/:done/:ocr_kind。"""
+    col = f"{alias}." if alias else ""
+    return (
+        f"({col}state IN (:failed, :interrupted, :cancelled)"
+        f" OR ({col}state = :done AND {col}kind = :ocr_kind AND {col}error IS NOT NULL))"
+    )
+
+
+def _retryable_params() -> dict[str, str]:
+    return {
+        "failed": FAILED,
+        "interrupted": INTERRUPTED,
+        "cancelled": CANCELLED,
+        "done": DONE,
+        "ocr_kind": KIND_OCR_TEXT,
+    }
+
 
 
 def _now() -> str:
@@ -74,28 +108,31 @@ async def create(
 
 
 async def requeue_import(session: AsyncSession, task_id: str) -> bool:
-    result = await session.execute(text('''
+    result = await session.execute(text(f'''
         UPDATE tasks SET state = :queued, done = 0, total = 0, percent = 0, error = NULL,
                          finished_at = NULL, started_at = NULL
-        WHERE id = :id AND kind = :kind AND state IN (:failed, :cancelled, :interrupted)
+        WHERE id = :id AND kind = :kind AND {retryable_sql()}
           AND NOT EXISTS (SELECT 1 FROM tasks active WHERE active.kind = tasks.kind
                           AND active.dedupe_key = tasks.dedupe_key AND active.state IN (:queued, :running))
     '''), {'id': task_id, 'kind': KIND_IMPORT, 'queued': QUEUED, 'running': RUNNING,
-           'failed': FAILED, 'cancelled': CANCELLED, 'interrupted': INTERRUPTED})
+           **_retryable_params()})
     await session.commit()
     return result.rowcount == 1
 
 
 async def requeue(session: AsyncSession, task_id: str, kind: str) -> bool:
-    """把失败/中断/取消的任务放回队列（同 kind 且有活动任务时不动）。"""
-    result = await session.execute(text('''
+    """把可重试的任务放回队列（同 kind 且有活动任务时不动）。
+
+    可重试 = 失败/中断/取消，或 OCR 行 done 但带 error（部分页失败，结果不完整）。
+    """
+    result = await session.execute(text(f'''
         UPDATE tasks SET state = :queued, done = 0, total = 0, percent = 0, error = NULL,
                          finished_at = NULL, started_at = NULL
-        WHERE id = :id AND kind = :kind AND state IN (:failed, :cancelled, :interrupted)
+        WHERE id = :id AND kind = :kind AND {retryable_sql()}
           AND NOT EXISTS (SELECT 1 FROM tasks active WHERE active.kind = tasks.kind
                           AND active.dedupe_key = tasks.dedupe_key AND active.state IN (:queued, :running))
     '''), {'id': task_id, 'kind': kind, 'queued': QUEUED, 'running': RUNNING,
-           'failed': FAILED, 'cancelled': CANCELLED, 'interrupted': INTERRUPTED})
+           **_retryable_params()})
     await session.commit()
     return result.rowcount == 1
 
@@ -155,6 +192,18 @@ async def fail(session: AsyncSession, task_id: str, reason: str) -> None:
     await session.commit()
 
 
+async def note_error(session: AsyncSession, task_id: str, reason: str) -> None:
+    """只写失败原因、不改状态：用于「做完了但有问题」（部分页失败）这类非终态信息。
+
+    前端轮询 `GET /tasks/{id}` 时读到的 error 就是这条；重启后依然在表里。
+    """
+    await session.execute(
+        text("UPDATE tasks SET error = :error WHERE id = :id"),
+        {"error": reason[:300], "id": task_id},
+    )
+    await session.commit()
+
+
 async def cancel(session: AsyncSession, task_id: str) -> None:
     await session.execute(
         text(
@@ -190,11 +239,12 @@ async def recover_on_startup(session: AsyncSession) -> dict[str, int]:
     try:
         result = await session.execute(
             text(
-                "UPDATE tasks SET state = :interrupted, heartbeat_at = :now"
+                "UPDATE tasks SET state = :interrupted,"
+                " error = COALESCE(error, :reason), heartbeat_at = :now"
                 " WHERE state = :running OR (state = :queued AND kind = :import_kind)"
             ),
             {"interrupted": INTERRUPTED, "running": RUNNING, "queued": QUEUED,
-             "import_kind": KIND_IMPORT, "now": _now()},
+             "import_kind": KIND_IMPORT, "reason": INTERRUPTED_REASON, "now": _now()},
         )
         await session.commit()
         interrupted = result.rowcount or 0
@@ -215,8 +265,11 @@ async def recover_on_startup(session: AsyncSession) -> dict[str, int]:
                 key = row["dedupe_key"] or row["id"]
                 if key in seen:
                     await session.execute(
-                        text("UPDATE tasks SET state = :cancelled WHERE id = :id"),
-                        {"cancelled": CANCELLED, "id": row["id"]},
+                        text(
+                            "UPDATE tasks SET state = :cancelled,"
+                            " error = COALESCE(error, :reason) WHERE id = :id"
+                        ),
+                        {"cancelled": CANCELLED, "reason": SUPERSEDED_REASON, "id": row["id"]},
                     )
                     superseded += 1
                     continue

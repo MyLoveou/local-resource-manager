@@ -15,7 +15,12 @@ from app.library.application.collection_smart import (
 )
 from app.library.application.covers import CoverNotAllowedError, attach_cover_image
 from app.library.application.export_naming import export_name
-from app.library.application.list_query import allowed_sorts, normalize_q
+from app.library.application.list_query import (
+    allowed_sorts,
+    format_mixed_cursor,
+    normalize_q,
+    parse_mixed_cursor,
+)
 from app.library.application.media_probe import normalize_taken_at
 from app.library.application.packages.layouts import layout_for
 from app.library.application.packages.purge import purge_package
@@ -176,30 +181,41 @@ class LibraryQueryService:
             and not query
             and (status is None or status == ResourceStatus.ACTIVE)
         )
-        # 全库混排：type 为空、无任何过滤、默认排序时，资源与合集按时间混排（offset 分页）
+        # 全库混排：type 为空、无任何过滤、默认排序时，资源与合集按时间混排。
+        # 翻页用 keyset 游标（next_key="<ts>|<kind>" + next_id=rid），不能退 offset：
+        # 前端 loadMore 不传 offset，退回就等于反复取首页。
+        mixed_cursor = parse_mixed_cursor(after_key)
         mixed_ok = (
             type_ is None
             and (status is None or status == ResourceStatus.ACTIVE)
             and not query and not tags and category_id is None and not category_ids
             and not uncategorized and sort.value == "createdAt" and order == "desc"
-            and after_key is None and taken_date is None and not untimed
+            and taken_date is None and not untimed
             and timeline_visible is None and not timeline_media and map_visible is None
             and not map_only and not character_ids and not person_ids and not private
             and (media is None or not media.active)
+            and (after_key is None or (mixed_cursor is not None and after_id is not None))
         )
         if mixed_ok:
-            items, total, has_more = await self._resources.list_mixed(
+            keyset = mixed_cursor is not None and after_id is not None
+            items, total, has_more, cursor = await self._resources.list_mixed(
                 limit,
-                offset,
+                0 if keyset else offset,
                 exclude_collected=exclude_collected,
                 include_total=include_total,
+                after_ts=mixed_cursor[0] if keyset else None,
+                after_kind=mixed_cursor[1] if keyset else None,
+                after_id=after_id if keyset else None,
             )
+            next_cursor = bool(has_more and cursor is not None)
             return ResourcePage(
                 items=items,
                 total=total,
                 limit=limit,
-                offset=offset,
+                offset=0 if keyset else offset,
                 has_more=has_more,
+                next_key=format_mixed_cursor(cursor) if next_cursor else None,
+                next_id=cursor[2] if next_cursor else None,
             )
         fetch = limit + 1
         cursor_key = after_key
@@ -759,7 +775,7 @@ class CollectionService:
         members = await self.members(collection_id)
         try:
             run = export_progress.begin(collection_id, target_dir)
-        except ExportInProgress:
+        except export_progress.ExportInProgress:
             raise AppError(
                 status_code=409,
                 detail={"code": "export_running", "message": "export already running"},

@@ -22,6 +22,8 @@ from app.tasks_api.ai_activity import ai_activity
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
+# OCR 任务可以从任务中心重试：payload 里已经存了文件路径与参数，重排即可。
+
 
 class TaskOut(ApiModel):
     id: str
@@ -92,6 +94,7 @@ def _to_out(row: dict) -> TaskOut:
             (row["kind"] == tasks.KIND_SCRAPE and row["state"] == tasks.FAILED
              and scrape_job_id(row.get("dedupe_key")) is not None)
             or _resumable_import(row) is not None
+            or tasks.is_retryable(row["state"], row.get("error"), kind=row["kind"])
         ),
         attempts=row.get("attempts") or 0,
         error=row.get("error"),
@@ -174,4 +177,22 @@ async def retry_task(
         if await retry_failed_task(session, job_id, task_id):
             await enqueue_job(job_id)
             return _to_out({**row, "state": tasks.QUEUED, "percent": None, "error": None})
+    if row["kind"] == tasks.KIND_OCR_TEXT and tasks.is_retryable(
+        row["state"], row.get("error"), kind=row["kind"]
+    ):
+        from app.library.application import ocr_jobs
+
+        if await ocr_jobs.retry_job(session, task_id):
+            return _to_out(
+                {
+                    **row,
+                    "state": tasks.QUEUED,
+                    "done": 0,
+                    "total": 0,
+                    "percent": 0,
+                    "started_at": None,
+                    "finished_at": None,
+                    "error": None,
+                }
+            )
     raise HTTPException(status_code=409, detail="请从对应功能重新运行任务")
