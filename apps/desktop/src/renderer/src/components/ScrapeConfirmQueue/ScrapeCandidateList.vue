@@ -68,6 +68,8 @@ const SOURCE_LABEL: Record<string, string> = {
   mikan: t('mikan' /* i18n: 蜜柑 */),
   bilibili: t('bilibili' /* i18n: B 站 */),
   tmdb: 'TMDB',
+  mangadex: 'MangaDex',
+  infracomic: t('infraComicSource' /* i18n: infra 漫画 */),
   avcode: t('avcodeSource' /* i18n: 本地番号 */),
   javbus: 'JavBus',
   og: t('web' /* i18n: 网页 */),

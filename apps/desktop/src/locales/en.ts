@@ -519,6 +519,8 @@ export default {
   providerMangaDexHint: 'Manga titles, authors, tags and covers',
   providerMikanHint: 'Anime resource search',
   providerInfraHint: 'Local metadata for Fanqie, Qidian and Ciweimao',
+  providerInfraComicHint: 'Local metadata for JM, E-Hentai and nhentai',
+  infraComicSource: 'infra comics',
   providerGoogleBooksHint: 'Novel metadata and description',
   providerOpenLibraryHint: 'Novel metadata (stronger for English books)',
   providerReady: 'Ready',

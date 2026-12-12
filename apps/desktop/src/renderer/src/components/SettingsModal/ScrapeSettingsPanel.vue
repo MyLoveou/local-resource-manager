@@ -73,6 +73,24 @@
       </div>
     </div>
     <div class="set-modal__provider">
+      <n-switch v-model:value="providerFlags.infracomic" :disabled="busy" />
+      <div>
+        <div class="set-modal__provider-name">
+          漫画（infra）
+          <span
+            v-if="providerState('infracomic')"
+            class="set-modal__provider-state"
+            :data-state="providerState('infracomic')"
+          >
+            {{ providerLabel('infracomic') }}
+          </span>
+        </div>
+        <div class="sm-hint">
+          {{ t('providerInfraComicHint' /* i18n: 禁漫、E-Hentai、nhentai 的本地元数据 */) }}
+        </div>
+      </div>
+    </div>
+    <div class="set-modal__provider">
       <n-switch v-model:value="providerFlags.mikan" :disabled="busy" />
       <div>
         <div class="set-modal__provider-name">
@@ -240,6 +258,7 @@ const providerFlags = ref({
   bilibili: true,
   bangumi: true,
   mangadex: true,
+  infracomic: true,
   mikan: true,
   googlebooks: true,
   infra: true,
@@ -291,6 +310,7 @@ watch(
       bilibili: view?.scrape.providers?.bilibili ?? true,
       bangumi: view?.scrape.providers?.bangumi ?? true,
       mangadex: view?.scrape.providers?.mangadex ?? true,
+      infracomic: view?.scrape.providers?.infracomic ?? true,
       mikan: view?.scrape.providers?.mikan ?? true,
       googlebooks: view?.scrape.providers?.googlebooks ?? true,
       infra: view?.scrape.providers?.infra ?? true,

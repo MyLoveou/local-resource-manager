@@ -7,6 +7,16 @@
 
 ## 有效决策
 
+### D-20261212-02 · 漫画元数据接入 infra 三源，MangaDex 保持首选
+
+- 日期：2026-12-12
+- 场景：漫画只有 MangaDex + Bangumi 两个来源，禁漫/E-Hentai/nhentai 的作品拿不到标题、简介、标签、分类与封面；infra 已提供这三个源的只读搜索与详情。
+- **决定**：新增内置 provider `infracomic`，复用本地 `infra.platforms.comics` 做搜索与作品详情（不下载章节/页面），key 形如 `infracomic:{platform}:{id}`，E-Hentai 把搜索返回的 `raw.token` 编入 key 并在详情回传；COMIC 路由 `mangadex → infracomic → bangumi`。
+- **为何**：MangaDex 的作者/别名/状态字段更全，保留首选；infra 补齐三个成人向源且只读，不引入章节下载与正文存储；独立 provider id 让 `provider_for_key` 与设置开关按渠道生效。
+- **不选**：把 MangaDex 并入 infra（重复候选、丢字段）；直接抓漫画站点（页面结构、限速与登录成本高）；接入章节下载。
+- **落点**：`apps/backend/app/scrape/application/providers/infra_comics.py`、`providers/__init__.py`、`ScrapeSettingsPanel.vue`、`tests/test_infra_comics.py`
+- 状态：有效（2026-12-12；infra_comics 6 tests + 相关 11 tests passed；真实搜索 10 条、详情与封面下载成功）。E-Hentai 搜索依赖 infra 上游 selector（`table.itr` 在当前搜索页不存在）返回 0 条，待上游修复。
+
 ### D-20261210-01 · 列表省略总数，provider 清单暴露就绪态
 
 - 日期：2026-12-10
