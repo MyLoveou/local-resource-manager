@@ -21,12 +21,14 @@ class Settings(BaseSettings):
     port: int = 8000
     token: str = ""  # 进程间鉴权 token；为空表示未启用鉴权（见 shared/middleware/auth.py）
     db_path: Path = BACKEND_DIR / "data" / "library.db"  # SQLite 单文件
-    # CORS 允许源：仅在本地渲染进程 origin；生产 Electron file:// 的 Origin 为 null。
-    # 不使用 "*"，避免任意网页发起跨源请求。
+    # CORS 允许源：只放行本地开发态 vite 渲染源。
+    # 不使用 "*"；也不放行 "null" —— file:// / 沙箱 iframe / data: 页面都能发出
+    # "null"，放行它等于对任意本地网页开放。生产态 Electron 用 loadFile 加载渲染页
+    # （Origin 为 "null"），由 shared/middleware/file_origin.py 逐请求放行已带
+    # token / 媒体签名的请求。
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "null",
     ]
     # 常驻监视：资源类型("image"/"video"…) → 源目录列表；一个类型可多个目录，同一目录可多类型。
     # env 用 JSON 对象：BACKEND_WATCH_DIRS='{"image":["D:\\Pics"],"video":["D:\\Videos","E:\\Videos"]}'

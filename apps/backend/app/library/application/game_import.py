@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from app.library.application.game_detect import detect_game
+from app.library.application.game_detect import GameDetection, detect_game
 
 
 def _map_to_game_root(path: Path, source_root: Path, game_root: Path) -> Path:
@@ -18,10 +18,16 @@ def autoconfigure_game(
     source_root: Path,
     game_root: Path,
     launch: Path | None,
+    *,
+    detection: GameDetection | None = None,
 ) -> dict[str, object]:
-    """识别游戏目录并生成可编辑的初始配置；失败时保持游戏可导入。"""
+    """识别游戏目录并生成可编辑的初始配置；失败时保持游戏可导入。
+
+    `detection` 允许调用方在写事务外先扫描（目录树可能很大），事务内只做路径映射。
+    """
     try:
-        detection = detect_game(source_root)
+        if detection is None:
+            detection = detect_game(source_root)
     except OSError:
         return {}
 

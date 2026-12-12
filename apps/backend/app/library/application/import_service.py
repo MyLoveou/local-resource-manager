@@ -56,6 +56,7 @@ from app.library.domain.models import (
     StorageKind,
 )
 
+from app.library.application.import_batch import ImportBatchFailed as ImportBatchFailed, run_batch
 from app.library.application.import_rules import load_rules
 
 
@@ -197,7 +198,7 @@ class ImportService:
                 job.done += 1
                 await asyncio.sleep(0)
 
-        await asyncio.gather(*(one(path) for path in candidates))
+        await run_batch(candidates, one)
 
     async def _run_series(
         self,
@@ -233,6 +234,15 @@ class ImportService:
         else:
             raise RuntimeError("ImportService needs resources or session_factory")
         job.done = 1
+
+    async def _discard_failed(
+        self, resources: ResourceRepository, package: ResourcePackage,
+    ) -> None:
+        """失败清理：回滚未提交的行，删掉暂存/正式包目录。"""
+        try:
+            await resources.rollback()
+        finally:
+            await asyncio.to_thread(self._ops.remove_tree, package.root)
 
     async def _ingest_one(
         self,
@@ -281,8 +291,34 @@ class ImportService:
                     if parsed_name.ep is not None:
                         bili["ep"] = parsed_name.ep
                     extra["bilibili"] = bili
-        package: ResourcePackage | None = None
+        # 先复制到暂存目录并完成 ffprobe，写库事务只包住建行/改名的短片段（F3）。
+        package = ResourcePackage(
+            self._store_root,
+            type_,
+            0,
+            self._ops,
+            cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
+            staging=True,
+        )
+        staging_root = package.root.resolve()
+        video_duration: float | None = None
         try:
+            job.phase = "copy"
+            staged_paths = await asyncio.to_thread(layout.place_primary, package, source)
+            probed_by_role: dict[str, ProbeFields] = {}
+            sizes: dict[str, int] = {}
+            for role, dest in staged_paths.items():
+                probed = ProbeFields()
+                if role == FILE_ROLE_PRIMARY:
+                    job.phase = "probe"
+                    probed = await asyncio.to_thread(self._probe, type_, dest)
+                    video_duration = probed.duration
+                probed_by_role[role] = probed
+                sizes[role] = (
+                    size if role == FILE_ROLE_PRIMARY
+                    else (await asyncio.to_thread(dest.stat)).st_size
+                )
+            # 短写事务：建资源 → 暂存目录改名为正式包目录 → 写文件行，一次提交。
             resource = await resources.create(
                 Resource(
                     type=type_,
@@ -301,32 +337,20 @@ class ImportService:
                 commit=False,
             )
             assert resource.id is not None
-            package = ResourcePackage(
-                self._store_root,
-                type_,
-                resource.id,
-                self._ops,
-                cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
-            )
-            job.phase = "copy"
-            role_paths = await asyncio.to_thread(layout.place_primary, package, source)
-            video_duration: float | None = None
+            package.promote(resource.id)
+            role_paths = {
+                role: package.root / dest.relative_to(staging_root)
+                for role, dest in staged_paths.items()
+            }
             for role, dest in role_paths.items():
-                probed = ProbeFields()
-                if role == FILE_ROLE_PRIMARY:
-                    probed = await asyncio.to_thread(self._probe, type_, dest)
-                    video_duration = probed.duration
-                file_size = size
-                if role != FILE_ROLE_PRIMARY:
-                    file_size = (await asyncio.to_thread(dest.stat)).st_size
                 await resources.add_file(
                     resource.id,
                     path=str(dest),
                     sha256=digest if role == FILE_ROLE_PRIMARY else None,
-                    size=file_size,
+                    size=sizes[role],
                     format_=dest.suffix.lower().lstrip("."),
                     role=role,
-                    **probe_file_fields(probed),
+                    **probe_file_fields(probed_by_role[role]),
                     commit=False,
                 )
             cover = package.resolve_cover(role_paths)
@@ -335,49 +359,51 @@ class ImportService:
                 await resources.update(resource.id, resource, commit=False)
             await ImportOrganization(category_ids, tag_names).apply(resources, resource.id)
             await resources.commit()
-            job.imported += 1
-            job.phase = "cover"
-            primary = role_paths.get(FILE_ROLE_PRIMARY)
-            await apply_ingest_cover(
-                resources,
-                resource,
-                package,
-                type_,
-                role_paths=role_paths,
-                source_file=source,
-                video_path=primary if type_ in SINGLE_VIDEO_TYPES else None,
-                video_duration=video_duration if type_ in SINGLE_VIDEO_TYPES else None,
-                audio_path=primary if type_ == ResourceType.AUDIO else None,
-            )
-            job.phase = "thumb"
-            await try_register_thumbnail(resources, resource.id, package, type_, role_paths)
-            await suggest_after_ingest(
-                resources, job_id=getattr(job, "id", None), resource_id=resource.id,
-                type_=type_, source_name=source.name, dir_name=source.parent.name,
-            )
-            job.phase = "index"
-            if parsed_name is not None and parsed_name.bv:
-                # 文件名带 BV：直接按 BV 获取元数据（监视与手动导入一致）
-                from app.scrape.application.enqueue import enqueue_search_after_import
-
-                await enqueue_search_after_import(
-                    resources.session, resource.id, type_, query=parsed_name.bv
-                )
-            elif auto_scrape:
-                from app.scrape.application.enqueue import enqueue_search_after_import
-
-                await enqueue_search_after_import(resources.session, resource.id, type_)
         except IntegrityError:
-            await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
+            await self._discard_failed(resources, package)
             job.skipped_duplicate += 1
+            return
         except OSError as exc:
-            await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
+            await self._discard_failed(resources, package)
             logger.warning("导入跳过 %s: %s", source, exc)
             job.skipped_error += 1
+            return
+        except BaseException:
+            # 未预期异常 / 取消：清理暂存目录并回滚，交给批次层中止整批。
+            await self._discard_failed(resources, package)
+            raise
+        job.imported += 1
+        job.phase = "cover"
+        primary = role_paths.get(FILE_ROLE_PRIMARY)
+        await apply_ingest_cover(
+            resources,
+            resource,
+            package,
+            type_,
+            role_paths=role_paths,
+            source_file=source,
+            video_path=primary if type_ in SINGLE_VIDEO_TYPES else None,
+            video_duration=video_duration if type_ in SINGLE_VIDEO_TYPES else None,
+            audio_path=primary if type_ == ResourceType.AUDIO else None,
+        )
+        job.phase = "thumb"
+        await try_register_thumbnail(resources, resource.id, package, type_, role_paths)
+        await suggest_after_ingest(
+            resources, job_id=getattr(job, "id", None), resource_id=resource.id,
+            type_=type_, source_name=source.name, dir_name=source.parent.name,
+        )
+        job.phase = "index"
+        if parsed_name is not None and parsed_name.bv:
+            # 文件名带 BV：直接按 BV 获取元数据（监视与手动导入一致）
+            from app.scrape.application.enqueue import enqueue_search_after_import
+
+            await enqueue_search_after_import(
+                resources.session, resource.id, type_, query=parsed_name.bv
+            )
+        elif auto_scrape:
+            from app.scrape.application.enqueue import enqueue_search_after_import
+
+            await enqueue_search_after_import(resources.session, resource.id, type_)
 
     async def plan_series(
         self,
@@ -467,9 +493,35 @@ class ImportService:
             job.done += 1
             report_hash(job, explained.message, len(hashes), len(plan))
 
-        await verify_source(confirmed, job)
-        package: ResourcePackage | None = None
+        # 先复制+探测（写事务之外），失败只需删暂存目录；写库只剩一次短事务。
+        package = ResourcePackage(
+            self._store_root,
+            type_,
+            0,
+            self._ops,
+            cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
+            staging=True,
+        )
+        staging_root = package.root.resolve()
+        prepared: list[tuple[PlannedItem, str, int, str, Path, ProbeFields]] = []
+        copied_bytes = 0
+        bytes_total = sum(size for _, _, size in hashes) or 1
         try:
+            job.phase = "copy"
+            for index, (item, digest, size) in enumerate(hashes):
+                report = copy_reporter(job, explained.message, index, len(hashes), copied_bytes, bytes_total)
+                dest = await asyncio.to_thread(package.put_relative, item.src, item.dest_rel, report)
+                copied_bytes += size
+                job.phase = "probe"
+                probed = await asyncio.to_thread(self._probe, type_, dest)
+                if index == 0:
+                    role = FILE_ROLE_PRIMARY
+                elif item.kind == "extra":
+                    role = FILE_ROLE_EXTRA
+                else:
+                    role = FILE_ROLE_EPISODE
+                prepared.append((item, digest, size, role, dest, probed))
+            await verify_source(confirmed, job)
             resource = await resources.create(
                 Resource(
                     type=type_,
@@ -483,33 +535,13 @@ class ImportService:
             assert resource.id is not None
             if type_ is ResourceType.AV:
                 await apply_av_import(resource, root, resources)
-            package = ResourcePackage(
-                self._store_root,
-                type_,
-                resource.id,
-                self._ops,
-                cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
-            )
-            job.phase = "copy"
+            package.promote(resource.id)
             season_ids: dict[int, int] = {}
             role_paths: dict[str, Path] = {}
             episode_files: list[tuple[int, int, Path, float | None]] = []
             episode_sources: dict[Path, Path] = {}
-            copied_bytes = 0
-            bytes_total = sum(size for _, _, size in hashes) or 1
-            for index, (item, digest, size) in enumerate(hashes):
-                report = copy_reporter(job, explained.message, index, len(hashes), copied_bytes, bytes_total)
-                dest = await asyncio.to_thread(package.put_relative, item.src, item.dest_rel, report)
-                copied_bytes += size
-                job.phase = "probe"
-                probed = await asyncio.to_thread(self._probe, type_, dest)
-                if index == 0:
-                    role = FILE_ROLE_PRIMARY
-                    role_paths[FILE_ROLE_PRIMARY] = dest
-                elif item.kind == "extra":
-                    role = FILE_ROLE_EXTRA
-                else:
-                    role = FILE_ROLE_EPISODE
+            for index, (item, digest, size, role, staged_dest, probed) in enumerate(prepared):
+                dest = package.root / staged_dest.relative_to(staging_root)
                 file_row = await resources.add_file(
                     resource.id,
                     path=str(dest),
@@ -552,63 +584,61 @@ class ImportService:
                         commit=False,
                     )
             await organization.apply(resources, resource.id)
-            await verify_source(confirmed, job)
             await resources.commit()
-            job.imported += 1
-            job.phase = "cover"
-            first_ep = min(episode_files, default=None)
-            await apply_ingest_cover(
-                resources,
-                resource,
-                package,
-                type_,
-                role_paths=role_paths,
-                source_root=root,
-                episode_path=None if first_ep is None else first_ep[2],
-                episode_duration=None if first_ep is None else first_ep[3],
-            )
-            job.phase = "thumb"
-            await try_register_thumbnail(resources, resource.id, package, type_, role_paths)
-            if not confirmed:
-                await suggest_after_ingest(
-                    resources, job_id=getattr(job, "id", None), resource_id=resource.id,
-                    type_=type_, source_name=root.name, dir_name=root.name,
-                )
-            job.phase = "index"
-            try:
-                from app.library.application.series_assets import (
-                    generate_episode_covers,
-                    register_subtitles,
-                )
-
-                await register_subtitles(resources._session, resources, resource.id, root, episode_sources)
-                job.phase = "cover"
-                await generate_episode_covers(
-                    resources._session, resources, resource.id, on_step=lambda: advance(job)
-                )
-                job.percent = 100.0
-            except Exception as exc:  # noqa: BLE001 - 封面/字幕失败不影响导入
-                logger.warning("系列封面/字幕生成失败 resource=%s: %s", resource.id, exc)
-            if auto_scrape:
-                from app.scrape.application.enqueue import enqueue_search_after_import
-
-                await enqueue_search_after_import(resources._session, resource.id, type_)
         except ChangedImportSource:
-            await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
+            await self._discard_failed(resources, package)
             raise
         except IntegrityError:
-            await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
+            await self._discard_failed(resources, package)
             job.skipped_duplicate += 1
+            return
         except OSError as exc:
-            await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
+            await self._discard_failed(resources, package)
             logger.warning("系列导入跳过 %s: %s", root, exc)
             job.skipped_error += 1
+            return
+        except BaseException:
+            await self._discard_failed(resources, package)
+            raise
+        job.imported += 1
+        job.phase = "cover"
+        first_ep = min(episode_files, default=None)
+        await apply_ingest_cover(
+            resources,
+            resource,
+            package,
+            type_,
+            role_paths=role_paths,
+            source_root=root,
+            episode_path=None if first_ep is None else first_ep[2],
+            episode_duration=None if first_ep is None else first_ep[3],
+        )
+        job.phase = "thumb"
+        await try_register_thumbnail(resources, resource.id, package, type_, role_paths)
+        if not confirmed:
+            await suggest_after_ingest(
+                resources, job_id=getattr(job, "id", None), resource_id=resource.id,
+                type_=type_, source_name=root.name, dir_name=root.name,
+            )
+        job.phase = "index"
+        try:
+            from app.library.application.series_assets import (
+                generate_episode_covers,
+                register_subtitles,
+            )
+
+            await register_subtitles(resources._session, resources, resource.id, root, episode_sources)
+            job.phase = "cover"
+            await generate_episode_covers(
+                resources._session, resources, resource.id, on_step=lambda: advance(job)
+            )
+            job.percent = 100.0
+        except Exception as exc:  # noqa: BLE001 - 封面/字幕失败不影响导入
+            logger.warning("系列封面/字幕生成失败 resource=%s: %s", resource.id, exc)
+        if auto_scrape:
+            from app.scrape.application.enqueue import enqueue_search_after_import
+
+            await enqueue_search_after_import(resources._session, resource.id, type_)
 
     async def _run_package(
         self,
@@ -680,20 +710,45 @@ class ImportService:
         storage: StorageKind,
     ) -> None:
         launch_src = await asyncio.to_thread(find_launch, root)
-        package: ResourcePackage | None = None
-        try:
-            digest: str | None = None
-            size: int | None = None
-            launch_store: Path | None = None
-            if launch_src is not None:
+        digest: str | None = None
+        size: int | None = None
+        if launch_src is not None:
+            try:
                 digest, size = await asyncio.to_thread(hash_file, launch_src)
-                indexed_path = normalize_path(launch_src)
-                if storage == StorageKind.INDEXED and await resources.file_exists_by_path(indexed_path):
-                    job.skipped_duplicate += 1
-                    return
-                if digest and await resources.file_exists_by_sha256(digest):
-                    job.skipped_duplicate += 1
-                    return
+            except OSError as exc:
+                await resources.rollback()
+                logger.warning("游戏导入跳过 %s: %s", root, exc)
+                job.skipped_error += 1
+                return
+            indexed_path = normalize_path(launch_src)
+            if storage == StorageKind.INDEXED and await resources.file_exists_by_path(indexed_path):
+                job.skipped_duplicate += 1
+                return
+            if digest and await resources.file_exists_by_sha256(digest):
+                job.skipped_duplicate += 1
+                return
+        detection = None
+        if type_ == ResourceType.GAME:
+            # 引擎识别要遍历安装目录，必须在写事务外完成。
+            from app.library.application.game_detect import detect_game
+
+            try:
+                detection = await asyncio.to_thread(detect_game, root)
+            except OSError:
+                detection = None
+        package = ResourcePackage(
+            self._store_root,
+            type_,
+            0,
+            self._ops,
+            cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
+            staging=True,
+        )
+        try:
+            job.phase = "copy"
+            if storage == StorageKind.OWNED:
+                # 整树复制（最慢的一段）不持有写事务。
+                await asyncio.to_thread(copy_tree_filtered, self._ops, root, package.root)
             resource = await resources.create(
                 Resource(
                     type=type_,
@@ -705,28 +760,22 @@ class ImportService:
                 commit=False,
             )
             assert resource.id is not None
-            package = ResourcePackage(
-                self._store_root,
-                type_,
-                resource.id,
-                self._ops,
-                cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
-            )
-            job.phase = "copy"
+            package.promote(resource.id)
             role_paths: dict[str, Path] = {}
-            if storage == StorageKind.OWNED:
-                await asyncio.to_thread(copy_tree_filtered, self._ops, root, package.root)
-                if launch_src is not None:
+            launch_store: Path | None = None
+            if launch_src is not None:
+                if storage == StorageKind.OWNED:
                     launch_store = package.root / launch_src.relative_to(root)
-            else:
-                if launch_src is not None:
+                else:
                     launch_store = launch_src
             if type_ == ResourceType.GAME:
                 auto_root = package.root if storage == StorageKind.OWNED else root.resolve()
                 auto = await asyncio.to_thread(
-                    autoconfigure_game, root, auto_root, launch_store
+                    autoconfigure_game, root, auto_root, launch_store, detection=detection
                 )
                 resource.extra = {**auto, "importSourcePath": str(root.resolve())}
+                # 之前这里只改内存对象，行不会更新；显式写回。
+                await resources.update(resource.id, resource, commit=False)
             if launch_store is not None:
                 path_value = (
                     normalize_path(launch_store)
@@ -744,30 +793,28 @@ class ImportService:
                 )
                 role_paths[FILE_ROLE_PRIMARY] = launch_store
             await resources.commit()
-            job.imported += 1
-            job.phase = "cover"
-            await apply_ingest_cover(
-                resources,
-                resource,
-                package,
-                type_,
-                role_paths=role_paths,
-                source_root=root,
-                launch_path=launch_store,
-            )
-            job.phase = "thumb"
-            await try_register_thumbnail(resources, resource.id, package, type_, role_paths)
         except IntegrityError:
-            await resources.rollback()
-            if package is not None and storage == StorageKind.OWNED:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
-            elif package is not None and storage == StorageKind.INDEXED:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
+            await self._discard_failed(resources, package)
             job.skipped_duplicate += 1
+            return
         except OSError as exc:
-            await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(self._ops.remove_tree, package.root)
+            await self._discard_failed(resources, package)
             logger.warning("游戏导入跳过 %s: %s", root, exc)
             job.skipped_error += 1
-
+            return
+        except BaseException:
+            await self._discard_failed(resources, package)
+            raise
+        job.imported += 1
+        job.phase = "cover"
+        await apply_ingest_cover(
+            resources,
+            resource,
+            package,
+            type_,
+            role_paths=role_paths,
+            source_root=root,
+            launch_path=launch_store,
+        )
+        job.phase = "thumb"
+        await try_register_thumbnail(resources, resource.id, package, type_, role_paths)

@@ -26,6 +26,10 @@
     "app.library.infrastructure.import_job_store",
     "app.library.infrastructure.repositories"
   ],
+  "app/library/application/ingest/comic_import.py": [
+    "app.library.infrastructure.import_job_store",
+    "app.library.infrastructure.repositories"
+  ],
   "app/library/application/ingest/organization.py": [
     "app.library.infrastructure.repositories"
   ],
@@ -97,6 +101,12 @@
   ],
   "app/library/api/franchises.py": [
     "app.library.infrastructure.repositories_franchises"
+  ],
+  "app/library/api/game_detect.py": [
+    "app.library.infrastructure.repositories"
+  ],
+  "app/library/api/game_restore.py": [
+    "app.library.infrastructure.repositories"
   ],
   "app/library/api/game_saves.py": [
     "app.library.infrastructure.repositories"

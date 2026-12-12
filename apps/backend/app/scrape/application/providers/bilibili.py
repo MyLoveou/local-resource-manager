@@ -10,6 +10,7 @@ import httpx
 
 from app.scrape.application.images import normalize_https, unique_https
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
+from app.scrape.application.http_defaults import http_timeout
 from app.library.domain.models import WorkCatalog
 
 _API = "https://api.bilibili.com/x/web-interface/view"
@@ -76,7 +77,7 @@ async def resolve_query_ids(text: str, client: httpx.AsyncClient | None = None) 
     if host not in _SAFE_HOSTS:
         return []
     own = client is None
-    http = client or httpx.AsyncClient(timeout=20.0, follow_redirects=True, headers=_HEADERS)
+    http = client or httpx.AsyncClient(timeout=http_timeout(), follow_redirects=True, headers=_HEADERS)
     try:
         res = await http.get(text.strip())
         final = str(res.url)
@@ -190,7 +191,7 @@ class BilibiliProvider(MetadataProvider):
             params["aid"] = aid
         else:
             raise RuntimeError("缺少稿件 id")
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_HEADERS)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_HEADERS)
         own = self._client is None
         try:
             res = await client.get(_API, params=params)
@@ -207,7 +208,7 @@ class BilibiliProvider(MetadataProvider):
                 await client.aclose()
 
     async def _keyword_search(self, keyword: str) -> list[SearchHit]:
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_HEADERS)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_HEADERS)
         own = self._client is None
         try:
             res = await client.get(

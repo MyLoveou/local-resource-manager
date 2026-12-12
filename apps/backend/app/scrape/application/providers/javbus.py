@@ -15,9 +15,9 @@ import httpx
 from app.library.domain.av_metadata import AvMetadata, merge_catalog, parse_av_name
 from app.library.domain.models import WorkCatalog
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
+from app.scrape.application.http_defaults import http_timeout
 
 BASE_URL = "https://www.javbus.com"
-_TIMEOUT = 20.0
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -154,7 +154,7 @@ async def _fetch(code: str) -> str:
     for _attempt in range(2):
         try:
             async with httpx.AsyncClient(
-                headers=_HEADERS, timeout=_TIMEOUT, follow_redirects=True
+                headers=_HEADERS, timeout=http_timeout(), follow_redirects=True
             ) as client:
                 response = await client.get(f"{BASE_URL}/{code}")
             response.raise_for_status()

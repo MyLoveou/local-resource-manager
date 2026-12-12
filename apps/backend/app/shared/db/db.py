@@ -11,7 +11,7 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.shared.config import settings
-from app.shared.db.migrations import migrate
+from app.shared.db.migrations import MigrationError, migrate, pending_versions
 
 _engine = None
 _async_session_factory: async_sessionmaker[AsyncSession] | None = None
@@ -87,11 +87,39 @@ def ensure_db() -> bool:
 
 
 def _apply_pending_migrations() -> int:
-    conn = connect()
+    """补跑未应用的迁移；既有库在升级前先自动快照，快照失败则拒绝迁移。"""
+    db_path = settings.db_path.resolve()
+    conn = connect(db_path)
     try:
-        return migrate(conn)
+        if not pending_versions(conn):
+            return 0
+        snapshot = None
+        if database_file_ready(db_path):
+            snapshot = _snapshot_before_migration(db_path)
+        try:
+            return migrate(conn)
+        except MigrationError as exc:
+            if snapshot is not None:
+                raise MigrationError(f"{exc}；迁移前快照：{snapshot}") from exc
+            raise
     finally:
         conn.close()
+
+
+def _snapshot_before_migration(db_path: Path) -> Path:
+    """升级既有库前调用现有备份实现生成快照；失败则中止，绝不带病迁移。"""
+    from app.settings.application.service import backup_database
+    from app.shared.log import logger
+
+    try:
+        result = backup_database(db_path)
+    except Exception as exc:  # noqa: BLE001 - 快照失败必须拦住迁移
+        raise MigrationError(
+            f"迁移前自动快照失败，已拒绝迁移（数据库未改动）：{exc}"
+        ) from exc
+    path = Path(result.path)
+    logger.info("迁移前自动快照：%s", path)
+    return path
 
 
 def init_db() -> None:

@@ -1,5 +1,7 @@
 """通用资源包：{store}/{type}/{id}/ 与角色文件。"""
 
+import os
+import uuid
 from pathlib import Path
 
 from app.shared.fs.file_ops import FileOps
@@ -31,16 +33,44 @@ class ResourcePackage:
         file_ops: FileOps,
         *,
         cover_falls_back_to_primary: bool,
+        staging: bool = False,
     ) -> None:
         self._store_root = store_root
         self._type = type_
         self._resource_id = resource_id
         self._ops = file_ops
         self.cover_falls_back_to_primary = cover_falls_back_to_primary
+        # 暂存模式：资源行还没拿到 id 时先复制到 {store}/{type}/.staging-<token>/，
+        # 写库事务里再 promote() 改名为正式目录，避免把文件复制/探测包进写事务。
+        self._staging = uuid.uuid4().hex if staging else None
 
     @property
     def root(self) -> Path:
+        if self._staging is not None:
+            return self._store_root / self._type.value / f".staging-{self._staging}"
         return self._store_root / self._type.value / str(self._resource_id)
+
+    @property
+    def is_staging(self) -> bool:
+        """是否仍指向暂存目录（尚未 promote 到资源 id）。"""
+        return self._staging is not None
+
+    def promote(self, resource_id: int) -> Path:
+        """把暂存目录改名为正式包目录并绑定资源 id；返回正式根。
+
+        改名是同一 store 内的元数据操作，放在写事务里也不会长时间持锁。
+        """
+        if self._staging is None:
+            self._resource_id = resource_id
+            return self.root
+        staged = self.root
+        self._staging = None
+        self._resource_id = resource_id
+        final = self.root
+        if staged.exists():
+            final.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(staged, final)
+        return final
 
     @property
     def purge_root(self) -> Path:

@@ -19,7 +19,7 @@ try:  # pragma: no cover - requirements 已声明；打包缺依赖时退化为�
 except ImportError:  # pragma: no cover
     mutagen = None  # type: ignore[assignment]
 
-router = APIRouter(prefix='/library', tags=['library'])
+router = APIRouter(tags=['library'])
 
 _MAX_BYTES = 512 * 1024
 _SIDECARS = ('.lrc', '.vtt')

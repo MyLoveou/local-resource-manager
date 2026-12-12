@@ -9,6 +9,7 @@ import httpx
 
 from app.scrape.application.images import unique_https
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
+from app.scrape.application.http_defaults import http_timeout
 from app.settings.application.secrets import bangumi_token
 from app.library.domain.models import WorkCatalog
 
@@ -63,7 +64,7 @@ class BangumiProvider(MetadataProvider):
         q = query.strip()
         if not q:
             return []
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=self._headers())
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers())
         own = self._client is None
         try:
             # 贴的是条目链接/id 时直接取那一条，不再猜关键词
@@ -118,7 +119,7 @@ class BangumiProvider(MetadataProvider):
         parts = key.split(":")
         if len(parts) != 2 or parts[0] != "bangumi" or not parts[1].isdigit():
             raise RuntimeError("无效 Bangumi 键")
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=self._headers())
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers())
         own = self._client is None
         try:
             return await self._subject(client, parts[1])

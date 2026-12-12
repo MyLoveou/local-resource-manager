@@ -43,6 +43,7 @@ from app.shared.runtime_paths import set_library_root
 from app.shared.utils.watch_manager import watch_manager
 from app.shared.utils.watch_bridge import watch_bridge
 from app.shared.middleware.auth import require_token
+from app.shared.middleware.file_origin import allow_file_origin
 from app.shared.middleware.logging import log_requests
 from app.shared.middleware.maintenance import guard_writes
 from app.shared.proxy import apply_system_proxy
@@ -177,7 +178,10 @@ async def lifespan(_: FastAPI):
         else:
             logger.info("已连接数据库 %s", db_path)
         if not settings.token:
-            logger.warning("BACKEND_TOKEN 未配置：本次启动不校验鉴权（仅限本机开发）")
+            logger.warning(
+                "BACKEND_TOKEN 未配置：本次启动不校验鉴权（仅限本机开发）；"
+                "未设置 API token，null-Origin 放行已关闭（file:// 渲染页需设置 token）"
+            )
         factory = get_session_factory()
         jobs.set_persister(_persist_ai_job)
         async with factory() as session:
@@ -294,6 +298,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# 生产态渲染页 file://（Origin: "null"）不能进 cors_origins：任何网页的沙箱
+# iframe / data: 页面同样发 "null"。改由本中间件按「请求已带 token / 媒体签名」
+# 逐请求放行。必须注册在 CORS 之后 = 更外层，先拿到响应再补 CORS 头。
+app.middleware("http")(allow_file_origin)
 
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)

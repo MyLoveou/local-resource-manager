@@ -80,7 +80,12 @@ class BilibiliParseTests(unittest.TestCase):
                 ResourceType.GAME,
                 ResourceType.COMIC,
             }
-            auto_scrape = type_ in {ResourceType.VIDEO, ResourceType.ANIME, ResourceType.MOVIE}
+            auto_scrape = type_ in {
+                ResourceType.VIDEO,
+                ResourceType.ANIME,
+                ResourceType.MOVIE,
+                ResourceType.COMIC,
+            }
             with self.subTest(resource_type=type_):
                 self.assertEqual(is_scrapeable(type_), supported)
                 self.assertEqual(enqueue_after_import(type_), auto_scrape)

@@ -6,6 +6,8 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
+from app.scrape.application.http_defaults import http_timeout
+
 _POSTER_HOSTS = frozenset(
     {
         "image.tmdb.org",
@@ -112,7 +114,7 @@ async def fetch_poster_bytes(url: str) -> tuple[bytes, str]:
     target = public_image_url(url)
     if not target:
         raise RuntimeError("封面地址不允许")
-    async with httpx.AsyncClient(timeout=30.0, follow_redirects=False, headers=POSTER_HEADERS) as client:
+    async with httpx.AsyncClient(timeout=http_timeout(), follow_redirects=False, headers=POSTER_HEADERS) as client:
         current = target
         for _ in range(5):
             async with client.stream("GET", current, headers=_image_headers(current)) as res:

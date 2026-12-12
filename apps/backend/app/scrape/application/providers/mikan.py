@@ -10,6 +10,7 @@ import httpx
 
 from app.scrape.application.images import normalize_https, unique_https
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
+from app.scrape.application.http_defaults import http_timeout
 from app.settings.application.secrets import mikan_base_url
 from app.shared.log import logger
 
@@ -122,7 +123,7 @@ class MikanProvider(MetadataProvider):
         if not q:
             return []
         base = mikan_base_url()
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=self._headers(), follow_redirects=True)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers(), follow_redirects=True)
         own = self._client is None
         try:
             res = await client.get(f"{base}/Home/Search", params={"searchstr": q})
@@ -138,7 +139,7 @@ class MikanProvider(MetadataProvider):
             raise RuntimeError("无效蜜柑键")
         ident = parts[1]
         base = mikan_base_url()
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=self._headers(), follow_redirects=True)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers(), follow_redirects=True)
         own = self._client is None
         try:
             res = await client.get(f"{base}/Home/Bangumi/{ident}")

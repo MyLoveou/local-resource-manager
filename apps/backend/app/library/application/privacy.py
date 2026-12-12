@@ -25,6 +25,10 @@ if TYPE_CHECKING:
 KEY = "privacy"
 MIN_PASSWORD_LENGTH = 6
 
+# 解锁失败对外只有一句话：不区分「尚未设置密码」与「密码错误」。
+INVALID_PASSWORD_DETAIL = "password is incorrect"
+THROTTLED_DETAIL = "too many attempts, try again later"
+
 # OWASP 推荐的低成本参数：N=2^14, r=8, p=1，单次约 40ms，足够挡住离线爆破。
 _SCRYPT = {"n": 16384, "r": 8, "p": 1, "dklen": 32}
 
@@ -72,27 +76,50 @@ async def state(session: AsyncSession) -> PrivacyState:
     return configure_state(bool(payload.get("hash")))
 
 
+def _throttled() -> HTTPException | None:
+    """退避窗口内直接拒绝；返回 429（带 Retry-After），否则 None。"""
+    wait = privacy_gate.retry_after()
+    if not wait:
+        return None
+    return HTTPException(
+        status_code=429, detail=THROTTLED_DETAIL, headers={"Retry-After": str(wait)}
+    )
+
+
 async def set_password(
     session: AsyncSession, password: str, current_password: str | None = None
 ) -> PrivacyState:
     """设置或修改隐私密码（首次设置无需旧密码）；成功后立即解锁。"""
     if len(password) < MIN_PASSWORD_LENGTH:
         raise HTTPException(status_code=422, detail="password too short")
+    throttled = _throttled()
+    if throttled is not None:
+        raise throttled
     payload = await _load(session)
     if payload.get("hash") and not (current_password and _matches(current_password, payload)):
+        privacy_gate.note_failure()
         raise HTTPException(status_code=403, detail="current password is incorrect")
     await SettingsRepository(session).put_json(KEY, _encode(password))
     privacy_gate.unlock()
+    privacy_gate.reset_failures()
     return configure_state(True)
 
 
 async def unlock(session: AsyncSession, password: str) -> PrivacyState:
+    """校验密码后解锁。
+
+    未设置密码与密码错误返回同一条 403（不泄露隐私库是否存在）；连续失败
+    达到阈值后进入进程内退避，期间直接 429，不做任何密码比较。
+    """
+    throttled = _throttled()
+    if throttled is not None:
+        raise throttled
     payload = await _load(session)
-    if not payload.get("hash"):
-        raise HTTPException(status_code=409, detail="privacy password is not configured")
-    if not _matches(password, payload):
-        raise HTTPException(status_code=403, detail="password is incorrect")
+    if not payload.get("hash") or not _matches(password, payload):
+        privacy_gate.note_failure()
+        raise HTTPException(status_code=403, detail=INVALID_PASSWORD_DETAIL)
     privacy_gate.unlock()
+    privacy_gate.reset_failures()
     return configure_state(True)
 
 

@@ -10,6 +10,7 @@ import httpx
 
 from app.library.domain.models import WorkCatalog
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
+from app.scrape.application.http_defaults import http_timeout
 
 _UA = {"User-Agent": "SourceManager/0.4.4 (local library; metadata scrape)"}
 _API = "https://api.mangadex.org"
@@ -183,7 +184,7 @@ class MangaDexProvider(MetadataProvider):
         q = query.strip()
         if not q:
             return []
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_UA)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_UA)
         own = self._client is None
         try:
             res = await client.get(
@@ -226,7 +227,7 @@ class MangaDexProvider(MetadataProvider):
         prefix, _, ident = key.partition(":")
         if prefix != "mangadex" or not ident:
             raise RuntimeError("无效 MangaDex 键")
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_UA)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_UA)
         own = self._client is None
         try:
             res = await client.get(

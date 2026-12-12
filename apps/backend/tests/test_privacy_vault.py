@@ -120,11 +120,18 @@ class PrivacyVaultTests(unittest.IsolatedAsyncioTestCase):
             await privacy.unlock(session, "right-pass")
             self.assertTrue(privacy_gate.is_unlocked())
 
-    async def test_unlock_on_unconfigured_vault_409(self) -> None:
+    async def test_unlock_on_unconfigured_vault_is_indistinguishable(self) -> None:
+        # 未设置密码与密码错误必须同一条 403：不泄露隐私库是否存在
         async with self.factory() as session:
             with self.assertRaises(HTTPException) as ctx:
                 await privacy.unlock(session, "whatever")
-        self.assertEqual(ctx.exception.status_code, 409)
+            await privacy.set_password(session, "right-pass")
+            privacy.lock()
+            with self.assertRaises(HTTPException) as ctx2:
+                await privacy.unlock(session, "wrong-pass")
+        self.assertEqual(ctx.exception.status_code, 403)
+        self.assertEqual(ctx.exception.status_code, ctx2.exception.status_code)
+        self.assertEqual(ctx.exception.detail, ctx2.exception.detail)
 
     async def test_change_password_requires_current(self) -> None:
         async with self.factory() as session:

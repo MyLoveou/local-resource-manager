@@ -56,8 +56,26 @@ async def ingest_comic(
         if await resources.file_exists_by_sha256(digest):
             job.skipped_duplicate += 1
             return
-        package: ResourcePackage | None = None
+        # 复制页面（写事务之外）→ 一次短事务写资源与文件行（F3）。
+        package = ResourcePackage(
+            store_root,
+            type_,
+            0,
+            ops,
+            cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
+            staging=True,
+        )
+        staging_root = package.root.resolve()
+        prepared: list[tuple[Path, int]] = []
         try:
+            job.phase = "copy"
+            for index, src in enumerate(pages):
+                rel = f"pages/{index + 1:03d}{src.suffix.lower()}"
+                dest = await asyncio.to_thread(package.put_relative, src, rel)
+                page_size = size
+                if index != 0:
+                    page_size = await asyncio.to_thread(lambda p=dest: p.stat().st_size)
+                prepared.append((dest, page_size))
             resource = await resources.create(
                 Resource(
                     type=type_,
@@ -69,24 +87,13 @@ async def ingest_comic(
                 commit=False,
             )
             assert resource.id is not None
-            package = ResourcePackage(
-                store_root,
-                type_,
-                resource.id,
-                ops,
-                cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
-            )
-            job.phase = "copy"
+            package.promote(resource.id)
             role_paths: dict[str, Path] = {}
-            for index, src in enumerate(pages):
-                rel = f"pages/{index + 1:03d}{src.suffix.lower()}"
-                dest = await asyncio.to_thread(package.put_relative, src, rel)
+            for index, (staged_dest, page_size) in enumerate(prepared):
+                dest = package.root / staged_dest.relative_to(staging_root)
                 role = FILE_ROLE_PRIMARY if index == 0 else FILE_ROLE_PAGE
                 if index == 0:
                     role_paths[FILE_ROLE_PRIMARY] = dest
-                page_size = size
-                if index != 0:
-                    page_size = (await asyncio.to_thread(dest.stat)).st_size
                 await resources.add_file(
                     resource.id,
                     path=str(dest),
@@ -97,29 +104,33 @@ async def ingest_comic(
                     commit=False,
                 )
             await resources.commit()
-            job.imported += 1
-            job.phase = "cover"
-            await apply_ingest_cover(
-                resources,
-                resource,
-                package,
-                type_,
-                role_paths=role_paths,
-                source_root=root,
-            )
-            job.phase = "thumb"
-            await try_register_thumbnail(resources, resource.id, package, type_, role_paths)
         except IntegrityError:
             await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(ops.remove_tree, package.root)
+            await asyncio.to_thread(ops.remove_tree, package.root)
             job.skipped_duplicate += 1
+            return
         except OSError as exc:
             await resources.rollback()
-            if package is not None:
-                await asyncio.to_thread(ops.remove_tree, package.root)
+            await asyncio.to_thread(ops.remove_tree, package.root)
             logger.warning("漫画导入跳过 %s: %s", root, exc)
             job.skipped_error += 1
+            return
+        except BaseException:
+            await resources.rollback()
+            await asyncio.to_thread(ops.remove_tree, package.root)
+            raise
+        job.imported += 1
+        job.phase = "cover"
+        await apply_ingest_cover(
+            resources,
+            resource,
+            package,
+            type_,
+            role_paths=role_paths,
+            source_root=root,
+        )
+        job.phase = "thumb"
+        await try_register_thumbnail(resources, resource.id, package, type_, role_paths)
     except OSError as exc:
         logger.warning("漫画导入跳过 %s: %s", root, exc)
         job.skipped_error += 1

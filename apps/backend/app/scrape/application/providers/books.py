@@ -10,6 +10,7 @@ import httpx
 
 from app.library.domain.models import WorkCatalog
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
+from app.scrape.application.http_defaults import http_timeout
 
 _UA = {"User-Agent": "SourceManager/0.1 (local library; metadata scrape)"}
 _TAGS = re.compile(r"<[^>]+>")
@@ -63,7 +64,7 @@ class GoogleBooksProvider(MetadataProvider):
         q = query.strip()
         if not q:
             return []
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_UA)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_UA)
         own = self._client is None
         try:
             res = await client.get(
@@ -103,7 +104,7 @@ class GoogleBooksProvider(MetadataProvider):
         prefix, _, ident = key.partition(":")
         if prefix != "googlebooks" or not ident:
             raise RuntimeError("无效 Google Books 键")
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_UA)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_UA)
         own = self._client is None
         try:
             res = await client.get(f"https://www.googleapis.com/books/v1/volumes/{quote(ident)}")
@@ -158,7 +159,7 @@ class OpenLibraryProvider(MetadataProvider):
         q = query.strip()
         if not q:
             return []
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_UA)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_UA)
         own = self._client is None
         try:
             # Open Library 的 q 至少要求 3 个字符，短中文书名（如“三体”）会被 422。
@@ -201,7 +202,7 @@ class OpenLibraryProvider(MetadataProvider):
         prefix, _, ident = key.partition(":")
         if prefix != "openlibrary" or not ident.startswith("/works/"):
             raise RuntimeError("无效 Open Library 键")
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_UA)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_UA)
         own = self._client is None
         try:
             res = await client.get(f"https://openlibrary.org{ident}.json")

@@ -170,8 +170,10 @@ async def get_resource_content(
     resource_id: int,
     repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
 ) -> FileResponse:
-    """流式返回库内 primary 副本。"""
+    """流式返回库内 primary 副本（锁定态的隐私资源按不存在处理）。"""
     resources, _ = repos
+    if not await resources.is_visible(resource_id):
+        raise HTTPException(status_code=404, detail="file not found")
     row = await resources.get_file_by_role(resource_id, "primary")
     if row is None:
         raise HTTPException(status_code=404, detail="file not found")
@@ -184,8 +186,10 @@ async def get_resource_file_content(
     file_id: int,
     repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
 ) -> FileResponse:
-    """流式返回包内指定文件。"""
+    """流式返回包内指定文件（锁定态的隐私资源按不存在处理）。"""
     resources, _ = repos
+    if not await resources.is_visible(resource_id):
+        raise HTTPException(status_code=404, detail="file not found")
     row = await resources.get_file(resource_id, file_id)
     if row is None:
         raise HTTPException(status_code=404, detail="file not found")

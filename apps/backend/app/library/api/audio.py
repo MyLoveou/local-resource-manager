@@ -42,7 +42,10 @@ async def audio_tracks(
     file_id: int,
     session: AsyncSession = Depends(get_session),
 ) -> list[AudioTrackItem]:
-    row = await ResourceRepository(session).get_file(resource_id, file_id)
+    resources = ResourceRepository(session)
+    if not await resources.is_visible(resource_id):
+        raise HTTPException(status_code=404, detail="file not found")
+    row = await resources.get_file(resource_id, file_id)
     if row is None:
         raise HTTPException(status_code=404, detail="file not found")
     tracks = await asyncio.to_thread(list_audio_tracks, Path(str(row.path)))
@@ -66,7 +69,10 @@ async def audio_stream(
     index: int,
     session: AsyncSession = Depends(get_session),
 ) -> FileResponse:
-    row = await ResourceRepository(session).get_file(resource_id, file_id)
+    resources = ResourceRepository(session)
+    if not await resources.is_visible(resource_id):
+        raise HTTPException(status_code=404, detail="file not found")
+    row = await resources.get_file(resource_id, file_id)
     if row is None:
         raise HTTPException(status_code=404, detail="file not found")
     target = await ensure_remuxed_async(

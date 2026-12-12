@@ -23,7 +23,7 @@ from app.library.application.ocr import (
 from app.shared.db.db import get_session
 from app.shared.models import StrictApiModel
 
-router = APIRouter(tags=['library'])
+router = APIRouter(prefix='/novel/ocr', tags=['library'])
 
 DOWNLOAD_URL = 'https://github.com/UB-Mannheim/tesseract/wiki'
 
@@ -36,7 +36,7 @@ class OcrEngine(StrictApiModel):
     download_url: str = DOWNLOAD_URL
 
 
-@router.get('/library/novel/ocr/engine')
+@router.get('/engine')
 async def get_ocr_engine() -> OcrEngine:
     path = shutil.which('tesseract')
     if path is None:
@@ -91,7 +91,7 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-@router.post('/library/novel/ocr')
+@router.post('')
 async def ocr_novel(
     payload: OcrRequest, session: AsyncSession = Depends(get_session)
 ) -> OcrResult:

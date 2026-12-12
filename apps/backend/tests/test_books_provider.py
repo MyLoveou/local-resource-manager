@@ -141,7 +141,9 @@ class AuthorFallbackTest(unittest.TestCase):
         from app.scrape.application.providers import providers_for
 
         names = [type(provider).__name__ for provider in providers_for(ResourceType.NOVEL)]
-        self.assertEqual(names, ["GoogleBooksProvider", "OpenLibraryProvider"])
+        self.assertEqual(
+            names, ["InfraNovelProvider", "GoogleBooksProvider", "OpenLibraryProvider"]
+        )
 
     def test_author_and_original_work_count_as_author(self) -> None:
         catalog = WorkCatalog(

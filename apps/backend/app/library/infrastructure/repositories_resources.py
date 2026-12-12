@@ -374,6 +374,18 @@ class ResourceRepository(TimelineReadMixin, ResourceFileWriterMixin):
             return None
         return await self._hydrate(row)
 
+    async def is_visible(self, resource_id: int) -> bool:
+        """该资源当前是否对外可见。
+
+        与列表/详情共用 `apply_privacy` 这一道门：自身 private 或所属分类
+        （含祖先分类）private 的资源，在锁定态一律视为不可见。文件字节流
+        （/content、音轨）据此返回 404，避免绕过列表过滤直接按 id 取原片。
+        """
+        if is_unlocked():
+            return True
+        stmt = apply_privacy(select(ResourceRow.id).where(ResourceRow.id == resource_id))
+        return (await self._session.scalar(stmt)) is not None
+
     async def set_private(self, ids: list[int], private: bool) -> list[int]:
         """把资源移入（private=True）或移出隐私库；返回命中的 id。"""
         if not ids:

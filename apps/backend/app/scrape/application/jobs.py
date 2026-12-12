@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +30,18 @@ class ScrapeError(Exception):
     def __init__(self, message: str, status_code: int = 400) -> None:
         super().__init__(message)
         self.status_code = status_code
+
+
+@dataclass(frozen=True)
+class SearchTarget:
+    """网络阶段需要的只读上下文：已水合的 Resource + 查询词。
+
+    单独成对象是为了让队列在跑外部 HTTP 之前就把写事务和写门放掉：
+    网络阶段只读这个快照，不再碰 session。
+    """
+
+    resource: Resource
+    query: str | None
 
 
 async def create_or_reuse_job(
@@ -85,27 +98,78 @@ def _bili_blob(resource: Resource, job_query: str | None) -> str:
 
 
 async def run_search(session: AsyncSession, job_id: int) -> ScrapeJob:
+    """一次性执行：准备 → 网络 → 落库。
+
+    队列走的是下面拆开的三段（见 queue.py），把外部 HTTP 放在迁移/备份写门之外；
+    这里保留单入口给 API 与既有调用方，行为与拆分前一致。
+    """
+    target = await prepare_search(session, job_id)
+    repo = ScrapeRepository(session)
+    if target is None:
+        result = await repo.get_job(job_id)
+        assert result is not None
+        return result
+    try:
+        hits = await search_hits(target)
+    except Exception as exc:  # noqa: BLE001 - 单渠道/整体失败都落 failed
+        return await fail_search(session, job_id, str(exc) or "搜索失败")
+    return await finish_search(session, job_id, hits)
+
+
+async def prepare_search(session: AsyncSession, job_id: int) -> SearchTarget | None:
+    """阶段一（短写事务）：校验任务并标记 running，返回网络阶段所需的只读上下文。
+
+    返回 None 表示所属资源已不存在（任务已就地标成 failed）。
+    """
     repo = ScrapeRepository(session)
     job = await repo.get_job(job_id)
     if job is None or job.id is None:
         raise ScrapeError("任务不存在", 404)
-    resources = ResourceRepository(session)
-    resource = await resources.get(job.resource_id)
+    resource = await ResourceRepository(session).get(job.resource_id)
     if resource is None:
         job.fail("资源不存在")
         await repo.save_job(job)
-        return job
+        return None
     if job.status == ScrapeJobStatus.RUNNING:
         job.status = ScrapeJobStatus.QUEUED
     job.start()
     await repo.save_job(job)
+    return SearchTarget(resource=resource, query=job.query)
+
+
+async def search_hits(target: SearchTarget) -> list[SearchHit]:
+    """阶段二（纯网络）：不持有 session，也不持有迁移/备份写门。"""
+    return await _search_channels(target.resource, target.query)
+
+
+async def finish_search(
+    session: AsyncSession, job_id: int, hits: list[SearchHit]
+) -> ScrapeJob:
+    """阶段三（短写事务）：落候选并标记完成。"""
+    repo = ScrapeRepository(session)
+    job = await repo.get_job(job_id)
+    if job is None or job.id is None:
+        raise ScrapeError("任务不存在", 404)
     try:
-        hits = await _search_channels(resource, job.query)
         await repo.replace_candidates(job.id, hits)
         job.finish(len(hits))
         await repo.save_job(job)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - 写失败也要落 failed，不能留 running
         job.fail(str(exc) or "搜索失败")
+        await repo.save_job(job)
+    result = await repo.get_job(job_id)
+    assert result is not None
+    return result
+
+
+async def fail_search(session: AsyncSession, job_id: int, reason: str) -> ScrapeJob:
+    """阶段三（失败路径）：把任务落成 failed，保证不会卡在 running 挡住后续任务。"""
+    repo = ScrapeRepository(session)
+    job = await repo.get_job(job_id)
+    if job is None or job.id is None:
+        raise ScrapeError("任务不存在", 404)
+    if not job.is_terminal:
+        job.fail(reason)
         await repo.save_job(job)
     result = await repo.get_job(job_id)
     assert result is not None

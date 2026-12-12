@@ -6,6 +6,7 @@ import httpx
 
 from app.scrape.application.images import unique_https
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
+from app.scrape.application.http_defaults import http_timeout
 from app.settings.application.secrets import tmdb_api_key
 from app.library.domain.models import WorkCatalog
 
@@ -24,7 +25,7 @@ class TmdbProvider(MetadataProvider):
         q = query.strip()
         if not q:
             return []
-        client = self._client or httpx.AsyncClient(timeout=20.0)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout())
         own = self._client is None
         try:
             hits: list[SearchHit] = []
@@ -63,7 +64,7 @@ class TmdbProvider(MetadataProvider):
         if len(parts) != 3 or parts[0] != "tmdb" or parts[1] not in ("movie", "tv") or not parts[2].isdigit():
             raise RuntimeError("无效 TMDB 键")
         media, ident = parts[1], parts[2]
-        client = self._client or httpx.AsyncClient(timeout=20.0)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout())
         own = self._client is None
         try:
             res = await client.get(
