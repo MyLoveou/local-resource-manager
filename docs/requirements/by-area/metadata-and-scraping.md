@@ -8,6 +8,7 @@
 - 视频/番剧：TMDB、B站（按现有适配器）。
 - 番剧：Bangumi。
 - 漫画：MangaDex（首选，标题/作者/标签/封面/简介/状态）+ infra 三源（禁漫/E-Hentai/nhentai，本地元数据，只读）+ Bangumi 兜底。
+  - 发布口径（2026-12-12）：infra 渠道随包依赖 `apps/backend/vendor/infra/*.whl`；用源码/冻结后端的 `--check-infra` 与 `scripts/verify-release.mjs` 判定是否真的在包里（证据见 [facts.md](../../product/facts.md) 证据表 F7）。设置页目前只列渠道文案（`SettingsModal/ScrapeSettingsPanel.vue:89`），**不区分该渠道在本包是否可用**——包内缺失时渠道静默消失，属残留风险。
 - 通用：Open Graph 页面抓取、封面/简介/作者等字段候选。
 - 抓取结果可在确认时选择应用哪些字段；封面可单独选择。
 - 失败/无候选有状态与错误信息，不阻塞其他资源。

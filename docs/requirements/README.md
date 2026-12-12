@@ -34,6 +34,8 @@
 | 发布与质量 | [release-and-quality.md](by-area/release-and-quality.md) | Windows 打包、更新、CI、测试门禁、已知限制 |
 | 非目标与边界 | [non-goals.md](by-area/non-goals.md) | 明确不做/暂不做，防止需求膨胀 |
 
+> 2026-12-12 审查修复批注：上表「infra 漫画源」与 [comic.md](by-type/comic.md)、[metadata-and-scraping.md](by-area/metadata-and-scraping.md) 的漫画刮削行只表示**代码已实现**（`git show 8626620` 与 `77ed530`）；随打包发布依赖 `apps/backend/vendor/infra/*.whl` 进包，旧 0.4.4 安装包实测缺渠道，口径与证据见 [facts.md](../product/facts.md) 证据表 F7 三行（依赖锁定 / 发布校验 / `--check-infra` 判定）。三处文案在 `c844e89` 由实现者改动，此注为补充声明。
+
 ## 3. 状态标记
 
 - **已实现**：有代码、有测试或已有手工验收记录。

@@ -4,7 +4,7 @@
 > 约束/禁止项见 [浓缩基线](baseline.md) / [openspec/baseline.md](../../openspec/baseline.md)。
 > 历次拍板见 [decisions.md](decisions.md)。
 
-**最后核对**：2026-12-12 · v0.4.4（漫画 MangaDex + infra 三源刮削与压缩包拆页、AV JavBus 刮削、P1 深度批次收口；comic/model/av capability 已 `ready`；视频 S2/S3、音频进度、漫画章节/卷、游戏存档、设置导入导出/凭证加密/代理/监视排除、智能合集、多站点合并、工作目录文件树已落地）。资源库工作区、照片时间线、合集、角色/扮演者、地图、AI 图片检索与文案、备份恢复、Windows 生产包已实现（D-20261025-01）；下载方向仍为 D-20261007-01（不自建，委托第三方下载器）。仍缺：音频专辑/艺术家与 MusicBrainz、右键菜单/紧凑列表/词表治理、库根路径、发布签名与 E2E。2026-12-12 审查批次起，本文把「代码已修」与「发布包已实测」分开标注：B1 路由、B2 迁移事务、隐私面、导入短事务、键盘可达性、F7 打包链路均已按工作树核对；infra 渠道冻结后端 `--check-infra` 通过，但 electron-builder 新安装包未重出，见文末「2026-12-12 能力证据表」。
+**最后核对**：2026-12-12 · v0.4.4（漫画 MangaDex + infra 三源刮削与压缩包拆页、AV JavBus 刮削、P1 深度批次收口；comic/model/av capability 已 `ready`；视频 S2/S3、音频进度、漫画章节/卷、游戏存档、设置导入导出/凭证加密/代理/监视排除、智能合集、多站点合并、工作目录文件树已落地）。资源库工作区、照片时间线、合集、角色/扮演者、地图、AI 图片检索与文案、备份恢复、Windows 生产包已实现（D-20261025-01）；下载方向仍为 D-20261007-01（不自建，委托第三方下载器）。仍缺：音频专辑/艺术家与 MusicBrainz、右键菜单/紧凑列表/词表治理、库根路径、代码签名（E2E 已有 4 个 spec，仅 nightly 跑、未在 runner 实跑验证）。2026-12-12 审查批次起，本文把「代码已修」与「发布包已实测」分开标注：B1 路由、B2 迁移事务、隐私面、导入短事务、键盘可达性、F7 打包链路均已按工作树核对；infra 渠道冻结后端 `--check-infra` 通过，但 electron-builder 新安装包未重出，见文末「2026-12-12 能力证据表」。
 
 ---
 
@@ -172,6 +172,9 @@
 | F3 导入短事务 + 失败清理 | 可用 | `library/application/import_service.py`（复制/probe 到 `.staging-<token>` 后短事务；`_run_pooled` 用 `asyncio.wait(FIRST_EXCEPTION)` 取消兄弟任务并清理）；`tests/test_import_short_transaction.py`（4 条） | 锁不再覆盖复制/ffprobe；`IntegrityError` → skipped_duplicate，`OSError` → skipped_error |
 | F6 刮削超时 | 可用 | 默认 total 60s / connect 10s（`SCRAPE_HTTP_TIMEOUT` / `SCRAPE_CONNECT_TIMEOUT` 可覆盖）；业务超时 120s（`SCRAPE_JOB_TIMEOUT`，0 关闭）；网络阶段移出 `background_write`；`tests/test_scrape_timeout.py`（6 条） | 需网络未实测真实站点；超时错误文案已统一 |
 | F7 infra 三源渠道 | **有条件可用** | `apps/backend/vendor/infra/*.whl`（core/platforms 0.5.1）+ `requirements.txt`/`requirements.lock` + `packaging/backend.spec` + `scripts/verify-release.mjs --check-infra`；`test_infra_comics.py`（6 passed，t16）、`test_infra_novels.py` | 冻结后端 `--check-infra` 通过；**electron-builder 新安装包未重出**，旧 0.4.4 包实测缺渠道（`verify-release` exit 1）。发布包是否含渠道：未验证 |
+| F7 依赖锁定与安装口径 | 可用 | `apps/backend/requirements.lock`（78 行运行时）/`requirements-dev.lock`（87 行 test 依赖）；`scripts/install-backend-deps.mjs`（CI/release 唯一安装入口，`--check` 离线比对锁文件，`--dev` 装 test 依赖；有 `uv` 走 `uv pip sync`，否则 `pip install -r`）；`apps/backend/vendor/infra/*.whl` 由脚本直接装，不从 PyPI 解析 | 锁文件是 2026-12-12 一次性冻结（未接 dependabot 自动更新）；`install-backend-deps.mjs --dev` 会把开发机 venv 的 editable infra 换成 wheel 版，恢复命令见 `apps/backend/vendor/infra/README.md` |
+| F7 发布校验（真实安装包） | **有条件可用** | `scripts/verify-release.mjs`：产物齐全 → `latest.yml`/blockmap → `tag ↔ package.json` 版本 → 签名（`Get-AuthenticodeSignature`） → 安装 NSIS → 启动 Electron 冒烟 → 安装后的后端 `--check-infra`/`/health` → 卸载残留；2026-12-12 对 0.4.4 产物实测：安装 OK、Electron 冒烟 OK（进程存活且写日志）、卸载无残留、blockmap OK、签名 NotSigned（warn） | 默认需 20 分钟 electron 构建才产新包；无 tag 时该项 warn；卸载器异步收尾，脚本轮询 15s 等进程消失 |
+| F7 `--check-infra` 判定口径 | 可用 | `apps/backend/run_server.py:_check_infra()`：5 个渠道模块 import 自检 + `editable` 标记（PEP 610 `direct_url.json`，回退按是否在 `site-packages`）+ 冻结包要求 infra 位于 `_MEIPASS`；源码态实测 `editable: true` 且 stderr 告警，冻结后端实测 `ok: true`、5 模块 true | `editable: true` 只证明源码态可用，**不能**当发布包证据；发布证据须对冻结产物跑 `verify-release --backend-only` |
 | F9 键盘可达性（打开媒体） | 可用（代码） | `components/PhotoTimeline/index.vue:183-192`（Enter/Space → `open`）、`components/ResourceBrowser/index.vue:22`（补 `@open`）、`views/CollectionDetail/index.vue:112`（补 `@card-open`） | 无组件测试基建（无 @vue/test-utils/jsdom），未补自动化键盘用例；合集/网格键盘「选中」语义仍缺（遗留） |
 | F1/F2 CI 门禁 | 可用 | `.github/workflows/check.yml` 三 job：desktop `:23`、backend-contract `:80`、backend-tests `:142`；`nightly.yml` 已接 e2e | e2e 未在 windows-latest 实跑（t14 未验证）；签名需证书（未配则 warn） |
 
@@ -179,8 +182,8 @@
 
 | 项 | 旧口径 | 本次实测 | 证据 |
 |---|---|---|---|
-| SQL 迁移数量 | 151 | **76**（`apps/backend/app/shared/db/migrations/*.sql`）；151 = 76 + `apps/backend/dist/.../migrations` 的 75 个打包副本 | `ls app/shared/db/migrations/*.sql \| wc -l`；`docs/reviews/2026-12-12-audit/00-总览.md` 复核段 |
-| 外键缺最左索引 | 18 列 | **28 个外键子列**（84 张表），含 `resource_tags.tag_id`、`ai_vectors.resource_id`、`consumption_events.resource_id`、`playback_progress.file_id` | `docs/reviews/2026-12-12-audit/09-verification.md` H14（只读核查 `library.db`） |
+| SQL 迁移数量 | 151 | **79**（`apps/backend/app/shared/db/migrations/*.sql`，批 2 新增 0078/0079/0080）；dist 打包副本 75 未重建（151 = 原 76 + 75） | `ls app/shared/db/migrations/*.sql \| wc -l`；`docs/reviews/2026-12-12-audit/00-总览.md` 复核段 |
+| 外键缺最左索引 | 18 列 | 基线 **21 条真缺口**（29 含 rowid 别名；84 张表），含 `resource_tags.tag_id`、`ai_index_version_*` 的 `resource_id`、`consumption_events.resource_id`、`timeline_notes.saved_view_id`；0078 补 16 + 0080 补 5，测试 `test_fk_indexes.py` 改为全库枚举断言 | `docs/reviews/2026-12-12-audit/13-batch2-f11-rerun.md`（复核枚举/EQP） |
 | 后端大文件行数 | 1001 / 868 / 1279 / 853 | 审查基线（修复前）**1000 / 745 / 1255 / 773**；当前工作树 1000 / 745 / **1267** / **853** | `wc -l`：`ai/application/service.py`、`library/application/use_cases.py`、`library/infrastructure/repositories_resources.py`、`library/application/import_service.py` |
 | OpenAPI 规模 | — | **222 paths**（工作树） | `python -c "from app.main import app; print(len(app.openapi()['paths']))"` |
 | infra 是否「已随包发布」 | facts.md 旧文暗示已落地 | 代码与冻结后端链路已修；**新安装包未重出**，旧包缺渠道 | `docs/reviews/2026-12-12-audit/06-engineering-process.md`；`scripts/verify-release.mjs --check-infra`；`release-windows.yml` 打包前 preflight |

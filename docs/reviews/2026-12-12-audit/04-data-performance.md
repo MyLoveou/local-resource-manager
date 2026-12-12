@@ -4,7 +4,7 @@
 - 审查日期：2026-12-12
 - 审查员：data-perf-auditor（AgentTeams 成员）
 - 审查性质：只读审查。未修改任何源码/测试/配置，未 commit/stash，未跑全量测试，未启动常驻服务；现有库只做**副本**读取（未对 `apps/backend/data/library.db` 写入）
-- 结论摘要：Blocker 0 / **High 4** / Medium 9 / Low 6。后端查询路径在 50k 资源下仍可接受（首屏 6.6ms、深页 279ms、搜索 101ms），**真正的风险集中在写入侧与常驻后台**：导入写事务跨越文件复制与 ffprobe（并发写 5.5s 后硬失败）、迁移不可重放且无迁移前自动备份、30s 一轮的全量扫描 + 逐文件 stat、18 个外键子列缺最左索引（级联删除慢 ~50×）。
+- 结论摘要：Blocker 0 / **High 4** / Medium 9 / Low 6。后端查询路径在 50k 资源下仍可接受（首屏 6.6ms、深页 279ms、搜索 101ms），**真正的风险集中在写入侧与常驻后台**：导入写事务跨越文件复制与 ffprobe（并发写 5.5s 后硬失败）、迁移不可重放且无迁移前自动备份、30s 一轮的全量扫描 + 逐文件 stat、21 个外键子列缺最左索引（0078 补 16 + 0080 补 5，级联删除慢 ~50×）。
 
 ---
 
@@ -72,12 +72,14 @@
 - **建议**：把"待处理集合"变成增量式——新增 `image_ai_queue`/`resources.ai_scanned_at` 或复用 `updated_at > last_scan` 游标，只在导入/编辑后入队；`pending_ocr/pending_inputs` 的路径存在性检查由"每次全量 stat"改为"记录时校验 + 失败重试队列"；对 1 万+ 图片给出 `auto_index_interval` 的下限或退避策略。
 - **置信度**：高（读码确证；成本为按当前真实库线性外推）。
 
-#### H4 · 18 个外键子列缺"最左列索引"，级联删除慢约 50×
+#### H4 · 21 个外键子列缺"最左列索引"，级联删除慢约 50×
 
-- **证据**：从迁移后的库 `sqlite_master` 全量推导（含 `CREATE INDEX` 与内联 `PRIMARY KEY/UNIQUE` 的最左列）：**18 个** `REFERENCES ... (id)` 子列无最左索引。影响较大的有：`ai_index_version_vectors.resource_id`、`ai_index_version_hashes.resource_id`、`consumption_events.resource_id`、`image_ai_results.resource_id`（该表有）、`episodes.file_id`/`episodes.cover_file_id`、`extras.file_id`、`episode_files.file_id`、`resource_tags.tag_id`、`prompt_saves.resource_id`、`prompt_history.save_id`、`novel_rule_hits.rule_id`、`download_tasks.target_resource_id`。注意 `ai_index_version_attributes` 的 PK 是 `(version_id, resource_id, feature)`，`resource_id` 不是最左列，级联删除同样退化为全表扫。
+- **证据（复核后重算，2026-12-12 二轮）**：对全量迁移后的空库做 `PRAGMA foreign_key_list × index_list` 枚举，口径为"索引列前缀 == 外键子列（按 FK 顺序）"，partial 索引不算覆盖。**基线（0078 之前）真缺口 21 条**（若连 rowid 别名也算则是 29 条）：`ai_index_version_attributes/hashes/vectors.resource_id`（PK 首列是 `version_id`，顺序不匹配）、`resource_tags.tag_id`、`novel_rule_hits.rule_id`、`episodes.file_id`/`cover_file_id`、`extras.file_id`/`cover_file_id`、`episode_files.file_id`、`franchises.cover_file_id`、`seasons.cover_file_id`、`categories.parent_id`、`consumption_events.resource_id`、`download_tasks.target_resource_id`、`prompt_saves.resource_id`、`prompt_history.save_id`、`ai_search_feedback.resource_id`、`persons/characters.cover_resource_id`、`timeline_notes.saved_view_id`（只有 `WHERE scope='saved_view'` 的 partial 索引，FK 校验用不上）。
+- **已修**：`0078_fk_leftmost_indexes.sql` 补 16 条；二轮发现复合主键顺序不匹配的 5 条仍缺，`0080_fk_leftmost_indexes_2.sql` 补齐（含本报告量化的 `ai_index_version_attributes.resource_id`）。复测：全库枚举缺口 **0**，`EXPLAIN QUERY PLAN` 全部 `USING COVERING INDEX`，真实库副本上 0080 耗时 8.8ms、二次 `migrate()` applied=0。
+- **不建的 8 条**：`ai_documents/ai_hashes/ai_vectors/comic_progress/novel_progress/person_profiles/playback_progress/ai_subtitle_sources` 的外键子列就是单列 `INTEGER PRIMARY KEY`（rowid 别名），等值查找走 `SEARCH ... USING INTEGER PRIMARY KEY`；实测 2000 父/2000 子级联删除：rowid 子表 **2.6ms** ≈ 有索引 5.5ms，无索引 127.9ms，再建普通索引只会多一棵重复 B 树、放大写入。
 - **量化（实测，5 万资源副本 + 100 万行 `ai_index_version_attributes`）**：删除**单个**资源 `174.1ms / 281.6ms / 303.0ms`；加上 `resource_id` 索引后 `6.1ms / 3.2ms / 3.0ms` → **约 50×**。真实库该表当前 4,408 行（208 资源 ⇒ 21 属性/资源），5 万资源即约 **105 万行**；`ai_vectors` 189 行已达 387KB（≈2KB/向量），5 万资源 ≈ 100MB，`ai_index_version_vectors` 同量级。
 - **影响**：`foreign_keys=ON` 下，删除/清空回收站（一次 1,000 条）从"约 3–6s"变成"约 3–5 分钟"（1000 × ~200ms，线性外推），且每条删除是独立写事务，期间还会持续与 H2 的写冲突叠加。
-- **建议**：对 `resource_id`/`file_id`/`save_id` 这类高基数外键补 `CREATE INDEX`（新迁移一次性补齐）；长表（`ai_index_version_*`、`consumption_events`）的 FK 上索引是硬需求；批量删除改为单事务 + `DELETE ... WHERE id IN (...)`。
+- **建议**：对 `resource_id`/`file_id`/`save_id` 这类高基数外键补 `CREATE INDEX`（已在 0078/0080 一次性补齐）；长表（`ai_index_version_*`、`consumption_events`）的 FK 上索引是硬需求；批量删除改为单事务 + `DELETE ... WHERE id IN (...)`；后续新增带 FK 的表必须在同一迁移里给子列建索引，`tests/test_fk_indexes.py` 已改为"全库枚举缺口必须为空"的计算式断言，可拦住回归。
 - **置信度**：高（实测 + DDL 全量枚举）。
 
 ### Medium
@@ -218,7 +220,7 @@
 
 - **结论方向一致**：10k 舒适、50k 后端"可接受"（我的首屏 6.6ms/深页 279ms/搜索 101ms 与文档 76/134/205ms 同量级，差异来自合成数据的标题长度、隐私 CTE 与索引分布）。
 - **§7 勾选状态可信**：4 项"已做"均能在代码中定位到实现（见 L6）。
-- **文档缺的**：容量文档只讨论"读侧 + UI 渲染"，**完全没有覆盖写侧**——H1（迁移不可重放、无迁移前备份）、H2（长写事务 + 5.5s 锁超时）、H3（30s 全量 stat 扫描）、H4（18 个外键子列缺索引导致级联删除 50×）这四条才是"库越大越难用"的主因，且都在 §2 表格之外。
+- **文档缺的**：容量文档只讨论"读侧 + UI 渲染"，**完全没有覆盖写侧**——H1（迁移不可重放、无迁移前备份）、H2（长写事务 + 5.5s 锁超时）、H3（30s 全量 stat 扫描）、H4（21 个外键子列缺索引导致级联删除 50×）这四条才是"库越大越难用"的主因，且都在 §2 表格之外。
 - **舒适容量修正**：读侧仍可维持"2k–5k 舒适 / 1 万可用 / 5 万需专项"；但**写侧（导入、删除、升级）在大库上会更早出问题**——迁移在 50k 库上每个重建表脚本要搬 5 万行（静态推断，空库已 4.6s/76 脚本），删除 1000 个资源在 H4 不修的前提下约 3–5 分钟。
 
 ### 3.3 值得肯定的部分（避免只列问题）
@@ -248,7 +250,7 @@
 ## 5. 总体结论
 
 1. 读侧（列表/搜索/时间线/地图视口）在 50k 资源下仍可用，文档 §7/§8 的"已优化"声明与代码一致；主要读侧残留是**搜索仍是全表扫 + 逐行子查询**（101ms/50k）与深 offset（279ms）。
-2. 写侧才是短板：迁移不可重放且无迁移前自动备份（崩溃即永久起不来）、导入写事务跨文件复制与 ffprobe（并发写 5.5s 后硬失败且进度静默）、18 个外键子列缺索引（级联删除慢 ~50×）。
+2. 写侧才是短板：迁移不可重放且无迁移前自动备份（崩溃即永久起不来）、导入写事务跨文件复制与 ffprobe（并发写 5.5s 后硬失败且进度静默）、21 个外键子列缺索引（0078/0080 已补齐，级联删除慢 ~50×）。
 3. 常驻开销被低估：`auto_index_loop` 默认 30s 一轮全量 join + 3N 次 stat/sha256，`watch-revision` 3s 轮询 1,200 次/小时。
 4. 首屏时序由后端启动决定（`import app.main` 1.59s，迁移 +4.6s，窗口在后端就绪后才创建，最坏 15s 才提示失败）；入口 chunk 5.86MB 属可优化项而非主因。
 5. 建议优先修 H1（备份 + 事务化迁移）、H2（把复制/探测移出事务）、H4（补 FK 索引），再处理 H3 与 M1/M4。

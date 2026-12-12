@@ -138,7 +138,7 @@
 | F8 | High | 扫描版 PDF 首开在请求线程同步 OCR（≤200 页、无缓存、无 `to_thread`），前端 10s 必断——**B1 修好后立刻显形** | 07 F-02 |
 | F9 | High | 键盘无法打开媒体：`PhotoRow.vue:3-14` 无双击等价键；`CollectionDetail/index.vue:112` 的 `VirtualGrid` 未接 `@card-open`（`VirtualGrid:21` emit 无人消费），WCAG 2.1.1 A | 05 H-01 |
 | F10 | High | 文档与代码双向漂移且无证据列（`facts.md:7/18` 声称 infra 刮削与 PDF OCR 已落地，实测 404 / 发布缺依赖）——正是 F1/F8 长期隐身的机制 | 07 F-04 + 06 F2（文档面） |
-| F11 | Medium | 后台持续负载与写侧性能债：`auto_index` 默认 30s 全量扫 + 逐图 stat/sha256；28 个外键子列缺最左索引（扩容前必做） | 04 H3 + 04 H4 |
+| F11 | Medium | 后台持续负载与写侧性能债：`auto_index` 默认 30s 全量扫 + 逐图 stat/sha256；基线 21 个外键子列缺最左索引（29 含 rowid 别名，扩容前必做；0078+0080 已补齐） | 04 H3 + 04 H4 |
 | F12 | Medium | IPC/命令执行面过宽：`runCommand` 的 exe 由渲染层决定、无白名单（当前无 XSS 通道，属加固项） | 03 H-1 |
 | F13 | Medium | 分层债实体化：`library/api` 33/49 文件直连 infra、`shared↔library` 环、上帝类（实测 4 处行数）、前端 `domain→infra`/`infra→stores` 违规 | 01 H2 + 01 H3 + 01 H4 + 01 H5（违规实例） |
 | F14 | Medium | 合集导出只导主文件、无进度/取消，用户重试产生第二份拷贝 | 07 F-03 |
@@ -163,7 +163,7 @@
 | 8 | **扫描版 PDF 的 OCR 后台化**（与 #1 同批，否则修完 #1 立刻撞这条） | `novels.py:307/326-329`、`pdf_ocr.py:11-12`、`api/novels.py:82-97`、`client.ts:34` | 复用 `tasks` 基础设施；`GET /novel` 返回三态 + 进度；结果按 sha256 落 `novel_ocr_cache`；OCR 至少 `to_thread` | **M**（2–3d） |
 | 9 | **补齐键盘可达性并加 a11y 回归** | `PhotoRow.vue:3-14`、`CollectionDetail/index.vue:110-118`、`VirtualGrid/index.vue:21` | 瓦片加 Enter/Space；`VirtualGrid` 接 `@card-open`；e2e 加一条纯键盘用例（Tab→Enter 打开阅读器） | **S**（0.5d） |
 | 10 | **给文档加"证据列"，并把"已落地"绑定到可执行验证** | `facts.md:7/18`、`功能完成度审计:36/71/91`、`收尾清单:101` | 能力表每行加 `path:line` + 测试名；CI 校验文档引用路径存在；"已实现"必须能指向一条 API/E2E 验证 | **M**（1–2d，一次性） |
-| 11 | **扩容前清掉写侧债** | `main.py:106-121` + `config.py:34-36`；`image_source.py:31-51`；实测 28 个外键子列缺索引 | `auto_index` 改增量（按 `updated_at`/指纹水位）；给 28 个子列补最左索引（先测 10 万行合成库迁移耗时） | **M**（1–2d） |
+| 11 | **扩容前清掉写侧债** | `main.py:106-121` + `config.py:34-36`；`image_source.py:31-51`；实测基线 21 个外键子列缺索引（29 含 rowid 别名） | `auto_index` 改增量（按 `updated_at`/指纹水位）；给 28 个子列补最左索引（先测 10 万行合成库迁移耗时） | **M**（1–2d） |
 | 12 | **定位收敛：容量主张与功能广度必须二选一**（定位风险） | 容量文档 2,000–5,000 舒适 / 50,000 不建议 vs 11 类型 + AI；`facts.md` 能力表 11 类全 ready | 按 08 的 Now/Next/Later 收敛：把"工作目录/书签/提示词/追更/健康/地图/时间线"里非核心的降级为"不承诺"；**并把写侧 F3/F11 补进容量文档 §5 扩容顺序**（现文档只覆盖读侧） | **L**（决策成本 > 编码成本） |
 
 ---

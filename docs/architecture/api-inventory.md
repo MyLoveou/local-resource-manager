@@ -55,8 +55,8 @@
 
 | 项 | 旧口径 | 本次实测口径 | 证据 |
 |---|---|---|---|
-| SQL 迁移数量 | 151（含 `dist` 打包副本） | `apps/backend/app/shared/db/migrations/*.sql` = **76**；`apps/backend/dist/source-manager-backend/_internal/app/shared/db/migrations` 另有 75 个副本，151 = 76 + 75 | `ls apps/backend/app/shared/db/migrations/*.sql \| wc -l`；`00-总览.md` 复核段 |
-| 外键缺最左索引 | 18 列 | **28 个外键子列**（84 张表；含 `resource_tags.tag_id`、`ai_vectors.resource_id`、`consumption_events.resource_id`、`playback_progress.file_id`） | `docs/reviews/2026-12-12-audit/09-verification.md` H14（只读核查 `library.db`） |
+| SQL 迁移数量 | 151（含 `dist` 打包副本） | `apps/backend/app/shared/db/migrations/*.sql` = **79**（批 2 新增 0078/0079/0080）；`dist` 另有 75 个未重建副本，151 = 原 76 + 75 | `ls apps/backend/app/shared/db/migrations/*.sql \| wc -l`；`00-总览.md` 复核段 |
+| 外键缺最左索引 | 18 列 | 基线 **21 条真缺口**（29 含 rowid 别名；84 张表）；0078 补 16 + 0080 补 5，`tests/test_fk_indexes.py` 全库枚举断言 | `docs/reviews/2026-12-12-audit/13-batch2-f11-rerun.md` |
 | 后端大文件行数 | 1001 / 868 / 1279 / 853 | 审查基线（修复前）**1000 / 745 / 1255 / 773**；当前工作树（含本批修复）1000 / 745 / **1267** / **853** | `wc -l`：`ai/application/service.py`、`library/application/use_cases.py`、`library/infrastructure/repositories_resources.py`、`library/application/import_service.py` |
 
 ## 四、已知缺口（不在本清单「可用」范围内）

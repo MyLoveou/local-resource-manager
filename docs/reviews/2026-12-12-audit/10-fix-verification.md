@@ -240,6 +240,13 @@ CI 结构核对（`check.yml`）：3 个 job —— `desktop`（:23）、`backen
 | R7 | 低 | 源码态 `--check-infra` 解析到 `D:\Project\infra`（editable）；只有冻结包才证明 vendored | §3.7 两条输出对照 | 不要把源码态 `--check-infra` 当作"发布包正确"的证据；verify-release 必须用 `--backend-only` 跑冻结产物 |
 | R8 | 信息 | `docs/requirements/*` 3 处 1 行口径改动未在实现者交付说明中声明 | §5 | 补入变更说明，避免文档改动来源不明 |
 
+> **2026-12-12 追加（R7/R8 已修，不回改上表原始判定）**
+>
+> - **R7**：`apps/backend/run_server.py:_check_infra()` 增加 `editable` 字段与 `warnings`，stderr 显式告警「editable=true 只证明源码态可用，不能作为发布包证据」；判定先后为 PEP 610 `direct_url.json` 的 `dir_info.editable`、回退比较 `infra.__file__` 是否在解释器 `site-packages` 下；冻结包口径加严——`frozen` 且 infra 不在 `_MEIPASS` 下 → `ok:false`。
+>   实测（本次）：源码态 `node apps/backend/run_server.py --check-infra | head -1` → `{"ok": true, "infra": "D:\\Project\\infra\\infra-core\\src\\infra\\__init__.py", "editable": true, "warnings": [...], "modules": {...5 个 true}, "errors": []}`（exit 0）；PyInstaller 重建后冻结产物 `apps/backend/dist/source-manager-backend/source-manager-backend.exe --check-infra` → `"editable": false`、`ok: true`、5 渠道 true。
+> - **R8**：`docs/product/facts.md` 证据表补三行（F7 依赖锁定与安装口径 / 发布校验真实安装包 / `--check-infra` 判定口径）；`docs/requirements/README.md` 增「修复批注」（三处文案改动来源 + 代码已实现≠随包发布）；`by-area/metadata-and-scraping.md`、`by-type/comic.md` 的漫画刮削行补「infra 需随包、旧 0.4.4 包缺渠道」口径，并写明设置页不区分渠道可用性（残留风险）。
+> - 验证：`pnpm preflight:ci` 通过（换行/提示词种子/backend.spec/SUBST 四项）；`python -m py_compile run_server.py` 通过。
+
 ---
 
 ## 8. 结论
