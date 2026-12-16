@@ -84,6 +84,7 @@ function isSelected(itemId: number): boolean {
 }
 
 const focusIndex = ref(0)
+const items = computed(() => props.items ?? [])
 
 watch(
   () => items.value.length,
@@ -147,8 +148,6 @@ watch(
   },
   { immediate: true },
 )
-
-const items = computed(() => props.items ?? [])
 
 const columns = computed(() => {
   const inner = layoutWidth.value - PADDING * 2
