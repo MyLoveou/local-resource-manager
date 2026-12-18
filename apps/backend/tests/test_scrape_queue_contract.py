@@ -85,3 +85,32 @@ class WorkerStartRecoveryTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(order, ["recover", "loop"])
             self.assertEqual(queue.get_nowait(), 11)
             await scrape_queue.stop_scrape_worker()
+
+    async def test_terminal_job_does_not_pay_throttle_sleep(self) -> None:
+        """重复入队/已终态的旧 id 不应再各睡 0.25s（恢复入队翻倍的性能回归）。"""
+        queue: asyncio.Queue[int] = asyncio.Queue()
+        sessions = MagicMock()
+        with (
+            patch.object(scrape_queue, "_queue", queue),
+            patch.object(scrape_queue, "get_session_factory", return_value=sessions),
+            patch.object(scrape_queue, "_run_job", AsyncMock(return_value=False)),
+            patch.object(scrape_queue.asyncio, "sleep", AsyncMock()) as sleep,
+        ):
+            worker = asyncio.create_task(scrape_queue._worker_loop())
+            try:
+                queue.put_nowait(7)
+                await asyncio.wait_for(queue.join(), timeout=2)
+                self.assertEqual(sleep.await_count, 0)
+            finally:
+                worker.cancel()
+                await asyncio.gather(worker, return_exceptions=True)
+
+    def test_main_does_not_recover_before_worker(self) -> None:
+        """启动补偿只能由 _worker_main 做一次：main.py 不要再直接 recover_unfinished。"""
+        from pathlib import Path
+
+        source = (
+            Path(__file__).resolve().parents[1] / "app" / "main.py"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("await recover_unfinished()", source)
+        self.assertNotIn("recover_unfinished, start_scrape_worker", source)

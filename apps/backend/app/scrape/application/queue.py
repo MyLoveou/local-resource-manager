@@ -127,8 +127,12 @@ async def _finish_task(
         await _close_task(task_id, reason or "刮削失败")
 
 
-async def _run_job(session, job_id: int) -> None:
-    """跑完一个作业：三段式，任何出口都不会把任务留在 running。"""
+async def _run_job(session, job_id: int) -> bool:
+    """跑完一个作业：三段式，任何出口都不会把任务留在 running。
+
+    返回是否真的处理了作业。已终态/不存在的作业（重复入队的旧 id）返回 False，
+    调用方不应再为它睡节流间隔。
+    """
     task_id: str | None = None
     status: ScrapeJobStatus | None = None
     reason = ""
@@ -136,7 +140,7 @@ async def _run_job(session, job_id: int) -> None:
         async with background_write():
             job = await ScrapeRepository(session).get_job(job_id)
             if job is None or job.is_terminal:
-                return
+                return False
             task_id = await claim_task(session, job)
             target = await prepare_search(session, job_id)
 
@@ -174,6 +178,7 @@ async def _run_job(session, job_id: int) -> None:
             await _mark_failed(job_id, reason)
         status = ScrapeJobStatus.FAILED
     await _finish_task(session, task_id, status, reason)
+    return True
 
 
 async def _worker_loop() -> None:
@@ -183,8 +188,9 @@ async def _worker_loop() -> None:
         try:
             factory = get_session_factory()
             async with factory() as session:
-                await _run_job(session, job_id)
-                await asyncio.sleep(0.25)
+                processed = await _run_job(session, job_id)
+                if processed:
+                    await asyncio.sleep(0.25)
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - 未预期异常也要收尾，不中断队列
@@ -229,11 +235,20 @@ async def stop_scrape_worker() -> None:
 
 
 async def recover_unfinished() -> None:
+    """把上次没跑完的 queued/running 作业补进内存队列。
+
+    只在 worker 启动时（_worker_main）调用一次：main 不再重复调用，否则同一批
+    unfinished 会被入队两遍（队列翻倍，空跑终态作业还各睡 0.25s）。
+    队列无界，put_nowait 不会挂起；避免逐个 await 的协程开销。
+    """
     from app.scrape.infrastructure.repo import ScrapeRepository
 
     factory = get_session_factory()
     async with factory() as session:
         repo = ScrapeRepository(session)
         ids = await repo.list_unfinished_ids()
+    if not ids:
+        return
+    queue = scrape_queue()
     for job_id in ids:
-        await enqueue_job(job_id)
+        queue.put_nowait(job_id)

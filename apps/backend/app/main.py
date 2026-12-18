@@ -28,7 +28,7 @@ from app.library.infrastructure.repositories import ResourceRepository
 from app.library.infrastructure.seed import replace_remote_demo_covers
 from app.scrape.api.router import router as scrape_router
 from app.settings.api.router import router as settings_router
-from app.scrape.application.queue import recover_unfinished, start_scrape_worker, stop_scrape_worker
+from app.scrape.application.queue import start_scrape_worker, stop_scrape_worker
 from app.scrape.application.task_recovery import reconcile_tasks as reconcile_scrape_tasks
 from app.shared.api_envelope import (
     app_error_handler,
@@ -247,7 +247,8 @@ async def lifespan(_: FastAPI):
             await _tasks.recover_on_startup(_session)
             await reconcile_scrape_tasks(_session)
             await recover_image_work(_session)
-        await recover_unfinished()
+        # 刮削队列的启动补偿只在 _worker_main 里做一次（它会在开跑前 recover_unfinished）。
+        # 这里不要再直接调用，否则同一批 unfinished 会被重复入队（队列翻倍 + 每个空跑多睡 0.25s）。
         start_scrape_worker()
         auto_index_task = (
             asyncio.create_task(_auto_index_loop(factory))
