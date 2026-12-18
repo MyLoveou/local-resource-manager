@@ -31,7 +31,7 @@
 - 工具行：48 高，左侧搜索（最大 420），右侧主动作；筛选行 44 高，细线分隔，不抢内容。
 - 资源卡：白纸面 + 1px 细边 + 3:4 封面 + 13 标题；悬停只变边框；选中用 `primary-soft` 底 + 2px 左缘；角标在封面右上。
 - 信息栏：300 宽，标题 14，行标签 12 muted、值 12；分组用 1px 细线，不用卡片套卡片。
-- 弹窗：宽度只用 480 / 640 / 800 三档；标题 14、正文 13、底部按钮右对齐；破坏性操作红色在左。
+- 弹窗：宽度只用 480 / 640 / 800 三档（`--sm-dialog-width-sm/md/lg`），通过 `.sm-dialog--sm/md/lg` 施加，不允许在 `n-modal` 上另写宽度；窄视口按 `min(档位, 100vw - 32px)` 收口。`n-drawer` 是侧栏，不按弹窗档位。标题 14、正文 13、底部按钮右对齐；破坏性操作红色在左。
 - 空态：一行说明 + 一个主动作；不用插画。
 - 错误态：一行「做什么失败了」+ 可选「查看日志」；不展示异常类名和堆栈。
 
@@ -51,6 +51,7 @@
 - `sm-toolbar` / `sm-toolbar__search`
 - `sm-filterbar`
 - `sm-eyebrow` / `sm-index` / `sm-num`
+- `sm-dialog--sm` / `sm-dialog--md` / `sm-dialog--lg`
 - `sm-inspector` / `sm-inspector__section` / `sm-inspector__title` / `sm-inspector__row` / `sm-inspector__label` / `sm-inspector__value`
 
 基元定义在 `apps/desktop/src/renderer/src/ui/styles/global.css` 与 `components.css`，页面不要重复实现。
