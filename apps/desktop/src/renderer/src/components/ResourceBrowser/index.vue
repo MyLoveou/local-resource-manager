@@ -18,7 +18,10 @@
         {{ t('retry' /* i18n: 重试 */) }}
       </button>
     </div>
-    <EmptyGuide v-else-if="!loading && total === 0" :hint="resolvedEmptyHint" />
+    <EmptyGuide
+      v-else-if="!loading && items.length === 0 && (total === 0 || !hasMore)"
+      :hint="resolvedEmptyHint"
+    />
     <JustifiedMediaGrid
       v-else-if="useJustified"
       class="resource-browser__grid"
@@ -56,7 +59,7 @@
         </button>
         <span v-else-if="!hasMore && total > 0"
           >{{ t('allLoaded' /* i18n: 已加载全部 */) }}
-          {{ t('hardcodedCItemCount' /* i18n: {count} 项 */, { count: total }) }}</span
+          {{ t('itemCount' /* i18n: {count} 项 */, { count: total }) }}</span
         >
       </template>
     </VirtualGrid>

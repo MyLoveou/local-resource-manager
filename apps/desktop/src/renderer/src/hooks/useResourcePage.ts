@@ -54,9 +54,12 @@ export function useResourcePage(options: {
   const error = ref<unknown>(null)
 
   let requestId = 0
+  // 只在筛选/排序/刷新首页时递增；翻页（append）不改变总数归属，不能用来作废 total。
+  let totalGeneration = 0
   let inflight: Promise<void> | null = null
   let inflightAppend = false
   let active: AbortController | null = null
+  let totalActive: AbortController | null = null
   let cursorKey: string | undefined
   let cursorId: number | undefined
   const limit = options.limit ?? DEFAULT_LIMIT
@@ -93,6 +96,50 @@ export function useResourcePage(options: {
     return name === 'AbortError' || name === 'CanceledError'
   }
 
+  /** 列表筛选/排序参数（不含分页与 includeTotal）。 */
+  function filterQuery() {
+    return {
+      type: type.value,
+      status: status.value,
+      sort: sort.value,
+      order: order.value,
+      q: q.value.trim() || undefined,
+      tagIds: tagIds.value.length ? tagIds.value : undefined,
+      characterIds: characterIds.value.length ? characterIds.value : undefined,
+      personIds: personIds.value.length ? personIds.value : undefined,
+      categoryIds: categoryIds.value.length ? categoryIds.value : undefined,
+      uncategorized: uncategorized.value,
+      includeCollected: includeCollected.value,
+      takenDate: takenDate.value,
+      untimed: untimed.value,
+      timelineVisible: timelineVisible.value,
+      timelineMedia: timelineMedia.value,
+      private: onlyPrivate.value || undefined,
+      ...mediaParams.value,
+    }
+  }
+
+  /**
+   * 总数按需取：首屏先不带 includeTotal 拿分页行，渲染后再单独补一次
+   * （limit=1 + includeTotal=true），把全量 count 移出首屏关键路径。
+   * 只有同一列表代次（reset/refreshTop 才推进）的结果才生效；失败不影响列表。
+   */
+  async function refreshTotal(generation: number): Promise<void> {
+    totalActive?.abort()
+    const request = new AbortController()
+    totalActive = request
+    try {
+      const page = await getResources(
+        { ...filterQuery(), limit: 1, includeTotal: true },
+        request.signal,
+      )
+      if (generation !== totalGeneration) return
+      if (page.total !== null && page.total !== undefined) total.value = page.total
+    } catch (err) {
+      if (isCancelled(err)) return
+    }
+  }
+
   async function fetchPage(append: boolean): Promise<void> {
     const run = runFetch(append)
     inflight = run
@@ -109,6 +156,7 @@ export function useResourcePage(options: {
 
   async function runFetch(append: boolean): Promise<void> {
     const id = ++requestId
+    const generation = append ? totalGeneration : ++totalGeneration
     const request = beginRequest()
     loading.value = true
     loadingMore.value = append
@@ -116,25 +164,9 @@ export function useResourcePage(options: {
     try {
       const page = await getResources(
         {
-          type: type.value,
-          status: status.value,
+          ...filterQuery(),
           limit,
-          sort: sort.value,
-          order: order.value,
-          q: q.value.trim() || undefined,
-          tagIds: tagIds.value.length ? tagIds.value : undefined,
-          characterIds: characterIds.value.length ? characterIds.value : undefined,
-          personIds: personIds.value.length ? personIds.value : undefined,
-          categoryIds: categoryIds.value.length ? categoryIds.value : undefined,
-          uncategorized: uncategorized.value,
-          includeCollected: includeCollected.value,
-          takenDate: takenDate.value,
-          untimed: untimed.value,
-          timelineVisible: timelineVisible.value,
-          timelineMedia: timelineMedia.value,
-          private: onlyPrivate.value || undefined,
-          includeTotal: !append,
-          ...mediaParams.value,
+          includeTotal: false,
           // 混排与普通 keyset 都优先游标；服务端没给游标时退回 offset，
           // 免得「加载更多」又请求一次首页。
           offset: append && cursorKey === undefined ? items.value.length : undefined,
@@ -154,6 +186,7 @@ export function useResourcePage(options: {
       const last = items.value[items.value.length - 1]
       cursorKey = page.nextKey ?? undefined
       cursorId = page.nextId ?? last?.id
+      if (!append) void refreshTotal(generation)
     } catch (err) {
       if (isCancelled(err) || id !== requestId) return
       error.value = err
@@ -174,37 +207,24 @@ export function useResourcePage(options: {
     hasMore.value = true
     cursorKey = undefined
     cursorId = undefined
+    totalActive?.abort()
     await fetchPage(false)
   }
 
   /** 监视导入软刷新：重拉首页，只把新项插到列表头部，保留浏览位置。 */
   async function refreshTop(): Promise<void> {
     const id = ++requestId
+    const generation = ++totalGeneration
     const request = beginRequest()
+    totalActive?.abort()
     loading.value = true
     error.value = null
     try {
       const page = await getResources(
         {
-          type: type.value,
-          status: status.value,
+          ...filterQuery(),
           limit,
-          sort: sort.value,
-          order: order.value,
-          q: q.value.trim() || undefined,
-          tagIds: tagIds.value.length ? tagIds.value : undefined,
-          characterIds: characterIds.value.length ? characterIds.value : undefined,
-          personIds: personIds.value.length ? personIds.value : undefined,
-          categoryIds: categoryIds.value.length ? categoryIds.value : undefined,
-          uncategorized: uncategorized.value,
-          includeCollected: includeCollected.value,
-          takenDate: takenDate.value,
-          untimed: untimed.value,
-          timelineVisible: timelineVisible.value,
-          timelineMedia: timelineMedia.value,
-          private: onlyPrivate.value || undefined,
-          includeTotal: true,
-          ...mediaParams.value,
+          includeTotal: false,
         },
         request.signal,
       )
@@ -215,6 +235,7 @@ export function useResourcePage(options: {
       if (unseen.length) {
         items.value = [...unseen, ...items.value]
       }
+      void refreshTotal(generation)
     } catch (err) {
       if (isCancelled(err) || id !== requestId) return
       error.value = err
@@ -240,6 +261,7 @@ export function useResourcePage(options: {
 
   onBeforeUnmount(() => {
     active?.abort()
+    totalActive?.abort()
   })
 
   const library = useLibraryStore()

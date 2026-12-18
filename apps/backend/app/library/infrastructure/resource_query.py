@@ -59,20 +59,6 @@ def _fts_phrase(q: str) -> str:
     return '"' + q.replace('"', '""') + '"'
 
 
-def _fts_text_hit(q: str):
-    """FTS5 trigram match over title/author/description/synopsis.
-
-    Renders ``resources.id IN (SELECT rowid FROM resource_fts WHERE resource_fts MATCH :q)``.
-    """
-    return ResourceRow.id.in_(
-        select(_RESOURCE_FTS.c.rowid).where(
-            text("resource_fts MATCH :resource_fts_q").bindparams(
-                resource_fts_q=_fts_phrase(q)
-            )
-        )
-    )
-
-
 def _file_agg(expr):
     return select(expr).where(FileRow.resource_id == ResourceRow.id).correlate(ResourceRow).scalar_subquery()
 
@@ -120,53 +106,62 @@ def resource_sort_expr(sort: str):
     }
     return mapping.get(sort, ResourceRow.created_at)
 
-def _search_filter(stmt, q: str | None, tag_ids: list[int] | None):
+def _search_hit_ids(q: str):
+    """一次文本搜索命中的资源 id 集合（文本/分类/标签/文件名 四路并集）。
+
+    用集合式 ``IN (SELECT ... UNION ALL SELECT ...)`` 代替 ``or_(text_hit,
+    cat_hit, tag_hit, file_hit)`` 的相关子查询：SQLite 对每个分支只求值一次，
+    再用结果去探测 ``resources``（rowid / 主键），不再为每个候选行重复跑
+    FTS MATCH、标签/分类 JOIN 和文件 LIKE。外层 ``id IN (...)`` 对重复 id
+    天然幂等，所以并集用 ``UNION ALL`` 省掉去重排序。
+
+    各路条件与改造前的 EXISTS 版本逐条一致：
+    - 文本：``len(q.strip()) >= 3`` 走 FTS（trigram）短语；否则回退 LIKE；
+    - 分类/标签：``lower(name) LIKE pattern``；
+    - 文件：``lower(path)`` / ``lower(coalesce(format, ''))`` LIKE，
+      纯数字且命中清晰度档位时再加宽/高相等。
+    """
     from app.library.application.list_query import CLARITY_PX, like_pattern
 
-    if q:
-        pattern = like_pattern(q)
-        file_conds = [
-            func.lower(FileRow.path).like(pattern, escape="\\"),
-            func.lower(func.coalesce(FileRow.format, "")).like(pattern, escape="\\"),
-        ]
-        if q.isdigit() and int(q) in CLARITY_PX:
-            file_conds.append(or_(FileRow.width == int(q), FileRow.height == int(q)))
-        file_hit = exists(
-            select(FileRow.id).where(FileRow.resource_id == ResourceRow.id, or_(*file_conds))
-        )
-        tag_hit = exists(
-            select(ResourceTagRow.resource_id)
-            .join(TagRow, TagRow.id == ResourceTagRow.tag_id)
-            .where(
-                ResourceTagRow.resource_id == ResourceRow.id,
-                func.lower(TagRow.name).like(pattern, escape="\\"),
+    pattern = like_pattern(q)
+    file_conds = [
+        func.lower(FileRow.path).like(pattern, escape="\\"),
+        func.lower(func.coalesce(FileRow.format, "")).like(pattern, escape="\\"),
+    ]
+    if q.isdigit() and int(q) in CLARITY_PX:
+        file_conds.append(or_(FileRow.width == int(q), FileRow.height == int(q)))
+    file_ids = select(FileRow.resource_id).where(or_(*file_conds))
+    tag_ids_stmt = (
+        select(ResourceTagRow.resource_id)
+        .join(TagRow, TagRow.id == ResourceTagRow.tag_id)
+        .where(func.lower(TagRow.name).like(pattern, escape="\\"))
+    )
+    cat_ids_stmt = (
+        select(ResourceCategoryRow.resource_id)
+        .join(CategoryRow, CategoryRow.id == ResourceCategoryRow.category_id)
+        .where(func.lower(CategoryRow.name).like(pattern, escape="\\"))
+    )
+    if len(q.strip()) >= FTS_MIN_Q:
+        text_ids = select(_RESOURCE_FTS.c.rowid).where(
+            text("resource_fts MATCH :resource_fts_q").bindparams(
+                resource_fts_q=_fts_phrase(q.strip())
             )
         )
-        cat_hit = exists(
-            select(ResourceCategoryRow.resource_id)
-            .join(CategoryRow, CategoryRow.id == ResourceCategoryRow.category_id)
-            .where(
-                ResourceCategoryRow.resource_id == ResourceRow.id,
-                func.lower(CategoryRow.name).like(pattern, escape="\\"),
-            )
-        )
-        if len(q.strip()) >= FTS_MIN_Q:
-            text_hit = _fts_text_hit(q.strip())
-        else:
-            text_hit = or_(
+    else:
+        text_ids = select(ResourceRow.id).where(
+            or_(
                 func.lower(ResourceRow.title).like(pattern, escape="\\"),
                 func.lower(func.coalesce(ResourceRow.author, "")).like(pattern, escape="\\"),
                 func.lower(func.coalesce(ResourceRow.description, "")).like(pattern, escape="\\"),
                 func.lower(func.coalesce(ResourceRow.synopsis, "")).like(pattern, escape="\\"),
             )
-        stmt = stmt.where(
-            or_(
-                text_hit,
-                cat_hit,
-                tag_hit,
-                file_hit,
-            )
         )
+    return text_ids.union_all(cat_ids_stmt, tag_ids_stmt, file_ids)
+
+
+def _search_filter(stmt, q: str | None, tag_ids: list[int] | None):
+    if q:
+        stmt = stmt.where(ResourceRow.id.in_(_search_hit_ids(q)))
     for tag_id in tag_ids or []:
         stmt = stmt.where(
             exists(
@@ -178,7 +173,7 @@ def _search_filter(stmt, q: str | None, tag_ids: list[int] | None):
         )
     return stmt
 
-def resource_keyset_clause(sort_expr, order: str, after_key: str, after_id: int):
+def resource_keyset_clause(sort_expr, order: str, after_key: str | int | float, after_id: int):
     from app.library.application.list_query import NULL_CURSOR
 
     is_desc = order == "desc"

@@ -133,6 +133,105 @@ class LibrarySearchSortTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(page.items[0].title, "small")
             self.assertEqual(page.items[-1].title, "empty")
 
+    async def test_size_sort_preagg_matches_file_sum_and_keeps_keyset_pages(self) -> None:
+        """体积排序预聚合（GROUP BY + LEFT JOIN）与相关 SUM 子查询结果一致。
+
+        覆盖：多文件求和、并列按 id 定序、size=NULL / 无文件都排最后，
+        以及预聚合列上的 keyset 游标（含 __null__ 游标）跨页不重不漏。
+        """
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            svc = self._svc(session)
+
+            async def make(title: str):
+                return await repo.create(
+                    Resource(type=ResourceType.IMAGE, title=title, status=ResourceStatus.ACTIVE)
+                )
+
+            async def attach(row, *sizes):
+                for index, size in enumerate(sizes):
+                    await repo.add_file(
+                        row.id,
+                        path=str(self.root / f"{row.title}-{index}.jpg"),
+                        sha256=None,
+                        size=size,
+                        format_="jpg",
+                        role="primary",
+                    )
+
+            multi = await make("multi")
+            await attach(multi, 5, 7)  # 12
+            single = await make("single")
+            await attach(single, 20)  # 20
+            empty = await make("empty")  # 无文件 -> SUM 为 NULL
+            null_size = await make("null-size")
+            await attach(null_size, None)  # SUM 为 NULL
+            tie = await make("tie")
+            await attach(tie, 10, 10)  # 20，与 single 并列
+            zero = await make("zero")
+            await attach(zero, 0)  # 0 不是 NULL
+
+            expected_size = {
+                multi.id: 12,
+                single.id: 20,
+                empty.id: None,
+                null_size.id: None,
+                tie.id: 20,
+                zero.id: 0,
+            }
+
+            for order in ("desc", "asc"):
+                full = await svc.list_page(
+                    ResourceType.IMAGE,
+                    ResourceStatus.ACTIVE,
+                    100,
+                    0,
+                    ResourceSortField.SIZE,
+                    order,
+                    include_total=True,
+                )
+                if order == "desc":
+                    ordered = sorted(
+                        [item.id for item in full.items],
+                        key=lambda rid: (
+                            expected_size[rid] is None,
+                            -(expected_size[rid] or 0),
+                            -rid,
+                        ),
+                    )
+                else:
+                    ordered = sorted(
+                        [item.id for item in full.items],
+                        key=lambda rid: (
+                            expected_size[rid] is None,
+                            expected_size[rid] or 0,
+                            rid,
+                        ),
+                    )
+                self.assertEqual([item.id for item in full.items], ordered, order)
+                self.assertEqual(full.total, len(expected_size))
+
+                seen: list[int] = []
+                after_key: str | None = None
+                after_id: int | None = None
+                for _ in range(10):
+                    page = await svc.list_page(
+                        ResourceType.IMAGE,
+                        ResourceStatus.ACTIVE,
+                        2,
+                        0,
+                        ResourceSortField.SIZE,
+                        order,
+                        after_key=after_key,
+                        after_id=after_id,
+                        include_total=False,
+                    )
+                    seen.extend(item.id for item in page.items)
+                    if not page.has_more:
+                        break
+                    after_key, after_id = page.next_key, page.next_id
+                self.assertEqual(seen, ordered, f"keyset {order}")
+
     async def test_duration_forbidden_on_image(self) -> None:
         async with self.factory() as session:
             svc = self._svc(session)
