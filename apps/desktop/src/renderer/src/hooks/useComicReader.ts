@@ -30,8 +30,12 @@ export function useComicReader(resourceId: () => number) {
     pageUrl,
     addBookmark,
     removeBookmark,
+    updateBookmarkNote,
     addChapter,
     removeChapter,
+    autoSplitChapters,
+    setVolumeCover,
+    clearVolumeCover,
   } = useComic()
 
   const readerId = computed(resourceId)
@@ -46,18 +50,28 @@ export function useComicReader(resourceId: () => number) {
   const restoredFrom = ref(0)
   const {
     busy: bookmarkBusy,
+    splitHint,
     toggleCurrentBookmark,
     removeBookmarkItem,
+    saveCurrentNote,
+    updateBookmarkNoteItem,
     addChapterItem,
     removeChapterItem,
+    autoSplitItem,
+    setVolumeCoverItem,
+    clearVolumeCoverItem,
   } = useComicPanelActions({
     resourceId: readerId,
     currentPage: current,
     book,
     addBookmark,
     removeBookmark,
+    updateBookmarkNote,
     addChapter,
     removeChapter,
+    autoSplitChapters,
+    setVolumeCover,
+    clearVolumeCover,
     failureMessage: t('operationFailed' /* i18n: 操作失败 */),
   })
   const failed = ref(new Set<number>())
@@ -233,7 +247,10 @@ export function useComicReader(resourceId: () => number) {
     if (mode.value === 'scroll') void nextTick(() => scrollToPage(current.value, false))
   }
 
-  watch(readerId, (id) => void open(id))
+  watch(readerId, (id) => {
+    splitHint.value = ''
+    void open(id)
+  })
 
   onMounted(async () => {
     window.addEventListener('keydown', onKey)
@@ -267,6 +284,7 @@ export function useComicReader(resourceId: () => number) {
     failed,
     viewport,
     bookmarkBusy,
+    splitHint,
     total,
     modes,
     fitOptions,
@@ -288,7 +306,12 @@ export function useComicReader(resourceId: () => number) {
     toggleFullscreen,
     toggleCurrentBookmark,
     removeBookmarkItem,
+    saveCurrentNote,
+    updateBookmarkNoteItem,
     addChapterItem,
     removeChapterItem,
+    autoSplitItem,
+    setVolumeCoverItem,
+    clearVolumeCoverItem,
   }
 }

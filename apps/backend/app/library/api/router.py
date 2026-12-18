@@ -9,6 +9,7 @@ from app.library.api import (
     characters,
     collections,
     comics,
+    comics_depth,
     episode_edit,
     episode_extra,
     episode_files,
@@ -53,6 +54,7 @@ router.include_router(health.router)
 router.include_router(health_deep.router)
 router.include_router(bookmarks.router)
 router.include_router(comics.router)
+router.include_router(comics_depth.router)
 router.include_router(novel_annotations.router)
 router.include_router(novel_ocr.router)
 router.include_router(overview.router)

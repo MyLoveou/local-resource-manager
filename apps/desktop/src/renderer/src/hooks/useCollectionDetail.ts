@@ -26,6 +26,7 @@ import type {
 import type { CategoryNode, Collection, Resource, ResourceType } from '@/domain'
 import { RESOURCE_TYPE_LABEL, flattenCategoryTree } from '@/domain'
 import { resolveSelectionIntent } from '@/domain'
+import { collectionComics } from '@/domain/comicCollection'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore } from '@/application/stores/library'
 import { t } from '@/i18n'
@@ -55,6 +56,7 @@ export function useCollectionDetail() {
     }[]
   >([])
   const types = computed(() => [...new Set(members.value.map((item) => item.type))])
+  const comicEntries = computed(() => collectionComics(members.value))
   const typeTabs = computed(() => [
     {
       label: t('all' /* i18n: 全部 */),
@@ -253,6 +255,16 @@ export function useCollectionDetail() {
   function goBack(): void {
     void router.push('/collections')
   }
+  function readComicsSequentially(): void {
+    const id = Number(route.params.id)
+    const first = comicEntries.value[0]
+    if (!Number.isFinite(id) || !first) return
+    void router.push({
+      name: 'ComicReader',
+      params: { id: first.id },
+      query: { collection: String(id) },
+    })
+  }
   const exporting = ref(false)
   const exportProgress = ref<CollectionExportProgress | null>(null)
   let progressTimer: ReturnType<typeof setInterval> | null = null
@@ -441,6 +453,7 @@ export function useCollectionDetail() {
     categoryOptions,
     tagOptions,
     types,
+    comicEntries,
     typeTabs,
     filteredMembers,
     gridItems,
@@ -453,6 +466,7 @@ export function useCollectionDetail() {
     exportToFolder,
     cancelExport,
     goBack,
+    readComicsSequentially,
     onCardClick,
     onCardOpen,
     submitRename,

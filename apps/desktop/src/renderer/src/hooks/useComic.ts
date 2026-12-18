@@ -1,23 +1,31 @@
 /** 漫画阅读：加载页列表、恢复并持久化当前页。 */
 import { ref } from 'vue'
 import {
-  createComicChapter,
+  autoSplitComicChapters,
   deleteComicBookmark,
+  createComicChapter,
   deleteComicChapter,
+  deleteComicVolumeCover,
   getComic,
+  putComicVolumeCover,
   putComicProgress,
   resetComicProgress,
+  updateComicBookmark,
   upsertComicBookmark,
   type ComicBook,
+  type ComicAutoSplitResult,
 } from '@/infrastructure/http/comics'
 import { mapHttpError } from '@/application/notify/mapHttpError'
 import { resolveLibraryMediaUrl } from '@/infrastructure/http/mediaUrl'
+import { autoVolumeCover, normalizeComicNote, withVolumeCover } from '@/domain/comicReading'
 
 export type {
   ComicBook,
   ComicBookmark,
   ComicChapter,
+  ComicAutoSplitResult,
   ComicPage,
+  ComicVolumeCover,
 } from '@/infrastructure/http/comics'
 
 export function useComic() {
@@ -35,7 +43,9 @@ export function useComic() {
     book.value = null
     try {
       const next = await getComic(resourceId)
-      if (current === generation) book.value = next
+      if (current === generation) {
+        book.value = { ...next, volumeCovers: next.volumeCovers ?? [] }
+      }
     } catch (caught) {
       if (current === generation) error.value = mapHttpError(caught).description ?? ''
     } finally {
@@ -88,7 +98,9 @@ export function useComic() {
   async function addBookmark(resourceId: number, page: number, note?: string): Promise<void> {
     const bookmark = await upsertComicBookmark(resourceId, page, note)
     if (book.value?.resourceId !== resourceId) return
-    const rest = book.value.bookmarks.filter((item) => item.id !== bookmark.id)
+    const rest = book.value.bookmarks.filter(
+      (item) => item.id !== bookmark.id && item.page !== bookmark.page,
+    )
     book.value.bookmarks = [...rest, bookmark].sort((a, b) => a.page - b.page)
   }
 
@@ -96,6 +108,19 @@ export function useComic() {
     await deleteComicBookmark(resourceId, bookmarkId)
     if (book.value?.resourceId !== resourceId) return
     book.value.bookmarks = book.value.bookmarks.filter((item) => item.id !== bookmarkId)
+  }
+
+  async function updateBookmarkNote(
+    resourceId: number,
+    bookmarkId: number,
+    note: string | null,
+  ): Promise<void> {
+    const bookmark = await updateComicBookmark(resourceId, bookmarkId, normalizeComicNote(note))
+    if (book.value?.resourceId !== resourceId) return
+    book.value.bookmarks = [
+      ...book.value.bookmarks.filter((item) => item.id !== bookmark.id),
+      bookmark,
+    ].sort((a, b) => a.page - b.page)
   }
 
   async function addChapter(
@@ -118,6 +143,33 @@ export function useComic() {
     book.value.chapters = book.value.chapters.filter((item) => item.id !== chapterId)
   }
 
+  async function autoSplitChapters(
+    resourceId: number,
+    chunkSize?: number | null,
+  ): Promise<ComicAutoSplitResult> {
+    const result = await autoSplitComicChapters(resourceId, chunkSize)
+    if (book.value?.resourceId === resourceId) {
+      book.value.chapters = result.chapters
+      book.value.volumeCovers = result.volumeCovers ?? book.value.volumeCovers
+    }
+    return result
+  }
+
+  async function setVolumeCover(resourceId: number, volume: number, page: number): Promise<void> {
+    const cover = await putComicVolumeCover(resourceId, volume, page)
+    if (book.value?.resourceId !== resourceId) return
+    book.value.volumeCovers = withVolumeCover(book.value.volumeCovers ?? [], cover)
+  }
+
+  async function clearVolumeCover(resourceId: number, volume: number): Promise<void> {
+    await deleteComicVolumeCover(resourceId, volume)
+    if (book.value?.resourceId !== resourceId) return
+    const automatic = autoVolumeCover(book.value.chapters, book.value.pages, volume)
+    book.value.volumeCovers = automatic
+      ? withVolumeCover(book.value.volumeCovers ?? [], automatic)
+      : (book.value.volumeCovers ?? []).filter((item) => item.volume !== volume)
+  }
+
   function pageUrl(resourceId: number, fileId: number): string {
     return resolveLibraryMediaUrl(`/library/resources/${resourceId}/files/${fileId}/content`)
   }
@@ -133,7 +185,11 @@ export function useComic() {
     pageUrl,
     addBookmark,
     removeBookmark,
+    updateBookmarkNote,
     addChapter,
     removeChapter,
+    autoSplitChapters,
+    setVolumeCover,
+    clearVolumeCover,
   }
 }

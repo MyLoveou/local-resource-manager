@@ -8,6 +8,19 @@
         {{ t('rename' /* i18n: 重命名 */) }}
       </n-button>
       <n-button
+        v-if="comicEntries.length"
+        size="small"
+        type="primary"
+        secondary
+        @click="readComicsSequentially"
+      >
+        {{
+          t('comicCollectionRead' /* i18n: 连续阅读漫画（{count}） */, {
+            count: comicEntries.length,
+          })
+        }}
+      </n-button>
+      <n-button
         v-if="!isSmart"
         size="small"
         :disabled="selectedId === null"
@@ -211,6 +224,7 @@ const {
   categoryOptions,
   tagOptions,
   types,
+  comicEntries,
   typeTabs,
   filteredMembers,
   gridItems,
@@ -223,6 +237,7 @@ const {
   exportToFolder,
   cancelExport,
   goBack,
+  readComicsSequentially,
   onCardClick,
   onCardOpen,
   submitRename,

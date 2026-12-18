@@ -28,10 +28,10 @@ def normalize_path(path: Path) -> str:
 _SIDECAR_STEM_EXTENSIONS: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".webp"})
 
 
-def natural_key(path: Path) -> list[int | str]:
-    """文件名自然序（数字按数值）。"""
-    parts = re.split(r"(\d+)", path.name.lower())
-    return [int(p) if p.isdigit() else p for p in parts]
+def natural_key(path: Path) -> list[tuple[int, int | str]]:
+    """路径自然序（数字按数值，数字段排在文本段前，避免混型比较报错）。"""
+    parts = re.split(r"(\d+)", path.as_posix().lower())
+    return [(0, int(p)) if p.isdigit() else (1, p) for p in parts if p != ""]
 
 
 def _natural_key(path: Path) -> list[int | str]:
@@ -80,9 +80,9 @@ def find_launch(root: Path) -> Path | None:
 
 
 def comic_pages(root: Path) -> list[Path]:
-    """一层或递归收集图片，自然序。"""
+    """一层或递归收集图片，按相对路径自然序（多章目录不会按同名页交错）。"""
     pages = [p for p in iter_files(root) if p.suffix.lower() in IMAGE_EXTENSIONS]
-    pages.sort(key=_natural_key)
+    pages.sort(key=lambda path: _natural_key(path.relative_to(root)))
     return pages
 
 

@@ -30,6 +30,26 @@ export interface ComicChapter {
   volume?: number | null
 }
 
+export interface ComicVolumeCover {
+  volume: number
+  page: number
+  fileId: number
+  explicit: boolean
+}
+
+export type ComicAutoSplitMode = 'chapters' | 'fallback' | 'none'
+
+export interface ComicAutoSplitResult {
+  mode: ComicAutoSplitMode
+  reason?: 'no_source_names' | 'no_markers' | 'order_conflict' | null
+  detected: number
+  created: number
+  skipped: number
+  pages: number
+  chapters: ComicChapter[]
+  volumeCovers: ComicVolumeCover[]
+}
+
 export interface ComicBook {
   resourceId: number
   title: string
@@ -37,6 +57,7 @@ export interface ComicBook {
   progress: ComicProgress
   bookmarks: ComicBookmark[]
   chapters: ComicChapter[]
+  volumeCovers: ComicVolumeCover[]
 }
 
 export async function getComic(resourceId: number): Promise<ComicBook> {
@@ -72,6 +93,18 @@ export async function deleteComicBookmark(resourceId: number, bookmarkId: number
   await client.delete(`/library/resources/${resourceId}/comic/bookmarks/${bookmarkId}`)
 }
 
+export async function updateComicBookmark(
+  resourceId: number,
+  bookmarkId: number,
+  note: string | null,
+): Promise<ComicBookmark> {
+  const { data } = await client.patch<ComicBookmark>(
+    `/library/resources/${resourceId}/comic/bookmarks/${bookmarkId}`,
+    { note },
+  )
+  return data
+}
+
 export async function createComicChapter(
   resourceId: number,
   title: string,
@@ -88,4 +121,31 @@ export async function createComicChapter(
 
 export async function deleteComicChapter(resourceId: number, chapterId: number): Promise<void> {
   await client.delete(`/library/resources/${resourceId}/comic/chapters/${chapterId}`)
+}
+
+export async function autoSplitComicChapters(
+  resourceId: number,
+  chunkSize?: number | null,
+): Promise<ComicAutoSplitResult> {
+  const { data } = await client.post<ComicAutoSplitResult>(
+    `/library/resources/${resourceId}/comic/chapters/auto-split`,
+    chunkSize == null ? {} : { chunkSize },
+  )
+  return data
+}
+
+export async function putComicVolumeCover(
+  resourceId: number,
+  volume: number,
+  page: number,
+): Promise<ComicVolumeCover> {
+  const { data } = await client.put<ComicVolumeCover>(
+    `/library/resources/${resourceId}/comic/volume-covers/${volume}`,
+    { page },
+  )
+  return data
+}
+
+export async function deleteComicVolumeCover(resourceId: number, volume: number): Promise<void> {
+  await client.delete(`/library/resources/${resourceId}/comic/volume-covers/${volume}`)
 }

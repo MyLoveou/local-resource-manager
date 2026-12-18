@@ -11,7 +11,11 @@ from pathlib import Path
 
 from PIL import Image
 
-from app.library.application.ingest.comic_archive import extract_comic_archive, is_comic_archive
+from app.library.application.ingest.comic_archive import (
+    extract_comic_archive,
+    is_comic_archive,
+    read_page_manifest,
+)
 
 
 def _png(color: tuple[int, int, int]) -> bytes:
@@ -39,6 +43,10 @@ class ComicArchiveTest(unittest.TestCase):
                 bundle.writestr("notes.txt", "ignore")
             pages = extract_comic_archive(archive, root / "out")
             self._assert_pages(pages, 2)
+            self.assertEqual(
+                read_page_manifest(root / "out"),
+                ["folder/page-2.png", "folder/page-10.png"],
+            )
             self.assertIs(is_comic_archive(archive), True)
             self.assertIs(is_comic_archive(root / "notes.txt"), False)
 

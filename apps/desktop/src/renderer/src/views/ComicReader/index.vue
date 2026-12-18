@@ -2,7 +2,12 @@
   <div class="comic">
     <header class="comic__bar">
       <n-button size="small" quaternary @click="back">
-        ‹ {{ t('backToLibrary' /* i18n: 返回资源库 */) }}
+        ‹
+        {{
+          collectionId !== null
+            ? t('comicBackToCollection' /* i18n: 返回合集 */)
+            : t('backToLibrary' /* i18n: 返回资源库 */)
+        }}
       </n-button>
       <strong class="comic__title" :title="book?.title">{{
         book?.title || t('comicReader' /* i18n: 漫画阅读 */)
@@ -52,14 +57,22 @@
       <ComicBookmarkPanel
         :bookmarks="book?.bookmarks ?? []"
         :chapters="book?.chapters ?? []"
+        :volume-covers="book?.volumeCovers ?? []"
         :total-pages="book?.pages.length ?? 0"
         :current-page="current"
         :busy="bookmarkBusy"
+        :split-hint="splitHint"
+        :page-url="coverUrl"
         @toggle="toggleCurrentBookmark"
         @remove="removeBookmarkItem"
         @select="go"
         @add-chapter="addChapterItem"
         @remove-chapter="removeChapterItem"
+        @auto-split="autoSplitItem"
+        @set-volume-cover="setVolumeCoverItem"
+        @clear-volume-cover="clearVolumeCoverItem"
+        @save-note="saveCurrentNote"
+        @update-note="updateBookmarkNoteItem"
       />
       <n-button size="small" quaternary @click="toggleFullscreen">
         {{
@@ -67,6 +80,38 @@
         }}
       </n-button>
     </header>
+
+    <div v-if="inCollection" class="comic__collection" role="status">
+      <span class="comic__collection-progress">
+        {{
+          t('comicCollectionProgress' /* i18n: 合集连读 · 第 {index} / {count} 本 */, {
+            index: collectionPosition + 1,
+            count: collectionCount,
+          })
+        }}
+      </span>
+      <span v-if="atBookEnd" class="comic__collection-done">
+        {{ t('comicCollectionBookDone' /* i18n: 已读完本书 */) }}
+      </span>
+      <n-button
+        v-if="nextComicEntry"
+        size="tiny"
+        :type="atBookEnd ? 'primary' : 'default'"
+        @click="openNext"
+      >
+        {{
+          t('comicCollectionNext' /* i18n: 下一本：{title} */, {
+            title: nextComicEntry.title,
+          })
+        }}
+      </n-button>
+      <span v-else-if="collectionAtLast && atBookEnd" class="comic__collection-done">
+        {{ t('comicCollectionLastDone' /* i18n: 已是合集最后一本 */) }}
+      </span>
+      <button type="button" class="comic__link" @click="backToCollection">
+        {{ t('comicBackToCollection' /* i18n: 返回合集 */) }}
+      </button>
+    </div>
 
     <div v-if="total > 1" class="comic__slider">
       <n-slider v-model:value="current" :min="0" :max="total - 1" :step="1" :tooltip="false" />
@@ -197,11 +242,13 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { NButton, NSelect, NSlider, NSpin } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
 import ComicBookmarkPanel from '@/components/ComicBookmarkPanel/index.vue'
 import { useComicReader } from '@/hooks/useComicReader'
+import { useComicCollectionReader } from '@/hooks/useComicCollectionReader'
 
 const route = useRoute()
 const router = useRouter()
@@ -219,6 +266,7 @@ const {
   failed,
   viewport,
   bookmarkBusy,
+  splitHint,
   total,
   modes,
   fitOptions,
@@ -241,11 +289,40 @@ const {
   toggleFullscreen,
   toggleCurrentBookmark,
   removeBookmarkItem,
+  saveCurrentNote,
+  updateBookmarkNoteItem,
   addChapterItem,
   removeChapterItem,
+  autoSplitItem,
+  setVolumeCoverItem,
+  clearVolumeCoverItem,
 } = useComicReader(() => Number(route.params.id))
 
+const collectionId = computed<number | null>(() => {
+  const raw = Array.isArray(route.query.collection)
+    ? route.query.collection[0]
+    : route.query.collection
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return null
+  const id = Number(raw)
+  return id > 0 ? id : null
+})
+const {
+  position: collectionPosition,
+  active: inCollection,
+  count: collectionCount,
+  next: nextComicEntry,
+  atLast: collectionAtLast,
+  openNext,
+  backToCollection,
+} = useComicCollectionReader(
+  () => collectionId.value,
+  () => resourceId.value,
+)
+const atBookEnd = computed(() => total.value > 0 && current.value >= total.value - 1)
+const coverUrl = (fileId: number): string => pageUrl(resourceId.value, fileId)
+
 function back(): void {
+  if (collectionId.value !== null && backToCollection()) return
   void router.push('/library/comic')
 }
 </script>
@@ -323,6 +400,23 @@ function back(): void {
   font-size: var(--sm-font-sm);
   color: var(--sm-color-text-muted);
   background: var(--sm-color-bg-muted);
+}
+.comic__collection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sm-space-2);
+  padding: var(--sm-space-1) var(--sm-space-3);
+  border-bottom: 1px solid var(--sm-color-border);
+  background: var(--sm-color-bg-muted);
+  font-size: var(--sm-font-sm);
+  color: var(--sm-color-text-muted);
+}
+.comic__collection-progress {
+  font-variant-numeric: tabular-nums;
+}
+.comic__collection-done {
+  color: var(--sm-color-accent);
 }
 .comic__link {
   border: none;

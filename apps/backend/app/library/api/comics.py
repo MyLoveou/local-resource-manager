@@ -46,6 +46,13 @@ class ComicChapterOut(ApiModel):
     volume: int | None = None
 
 
+class ComicVolumeCoverOut(ApiModel):
+    volume: int
+    page: int
+    file_id: int
+    explicit: bool
+
+
 class ComicBookOut(ApiModel):
     resource_id: int
     title: str
@@ -53,6 +60,7 @@ class ComicBookOut(ApiModel):
     progress: ComicProgressOut
     bookmarks: list[ComicBookmarkOut] = Field(default_factory=list)
     chapters: list[ComicChapterOut] = Field(default_factory=list)
+    volume_covers: list[ComicVolumeCoverOut] = Field(default_factory=list)
 
 
 class ComicProgressIn(StrictApiModel):
@@ -164,6 +172,55 @@ async def _chapters(rid: int, session: AsyncSession) -> list[ComicChapterOut]:
     ]
 
 
+async def _volume_covers(
+    rid: int, pages: list[ComicPageOut], session: AsyncSession
+) -> list[ComicVolumeCoverOut]:
+    """卷封面：显式选择优先（file 仍属于本漫画页），否则取该卷首章起始页。"""
+    if not pages:
+        return []
+    rows = (
+        await session.execute(
+            text(
+                'SELECT volume, start_page FROM comic_chapters '
+                'WHERE resource_id = :rid AND volume IS NOT NULL ORDER BY volume, start_page'
+            ),
+            {'rid': rid},
+        )
+    ).all()
+    first_pages: dict[int, int] = {}
+    for row in rows:
+        volume = int(row.volume)
+        if volume not in first_pages:
+            first_pages[volume] = int(row.start_page)
+    if not first_pages:
+        return []
+    explicit_rows = (
+        await session.execute(
+            text('SELECT volume, file_id FROM comic_volume_covers WHERE resource_id = :rid'),
+            {'rid': rid},
+        )
+    ).all()
+    explicit = {int(row.volume): int(row.file_id) for row in explicit_rows}
+    page_by_file = {page.file_id: page for page in pages}
+    covers: list[ComicVolumeCoverOut] = []
+    for volume in sorted(first_pages):
+        chosen = page_by_file.get(explicit.get(volume, -1))
+        if chosen is not None:
+            covers.append(
+                ComicVolumeCoverOut(
+                    volume=volume, page=chosen.index, file_id=chosen.file_id, explicit=True
+                )
+            )
+            continue
+        page = pages[min(max(first_pages[volume], 0), len(pages) - 1)]
+        covers.append(
+            ComicVolumeCoverOut(
+                volume=volume, page=page.index, file_id=page.file_id, explicit=False
+            )
+        )
+    return covers
+
+
 async def read_comic(rid: int, session: AsyncSession) -> ComicBookOut:
     row = await _comic_row(rid, session)
     pages = await _pages(rid, session)
@@ -180,13 +237,15 @@ async def read_comic(rid: int, session: AsyncSession) -> ComicBookOut:
     if saved is not None:
         current = min(max(int(saved.current_page), 0), len(pages) - 1)
         completed = bool(saved.completed)
+    chapters = await _chapters(rid, session)
     return ComicBookOut(
         resource_id=rid,
         title=row.title,
         pages=pages,
         progress=_progress_out(current, len(pages), completed),
         bookmarks=await _bookmarks(rid, session),
-        chapters=await _chapters(rid, session),
+        chapters=chapters,
+        volume_covers=await _volume_covers(rid, pages, session),
     )
 
 
@@ -253,14 +312,16 @@ async def upsert_comic_bookmark(
         raise HTTPException(404, '漫画没有可阅读的页面')
     if body.page < 0 or body.page >= len(pages):
         raise HTTPException(422, '页码超出范围')
+    note_provided = 'note' in body.model_fields_set
     note = (body.note or '').strip()[:200] or None
     await session.execute(
         text(
             'INSERT INTO comic_bookmarks (resource_id, page, note) '
             'VALUES (:rid, :page, :note) '
-            'ON CONFLICT(resource_id, page) DO UPDATE SET note = excluded.note'
+            'ON CONFLICT(resource_id, page) DO UPDATE SET note = '
+            'CASE WHEN :note_provided THEN excluded.note ELSE comic_bookmarks.note END'
         ),
-        {'rid': rid, 'page': body.page, 'note': note},
+        {'rid': rid, 'page': body.page, 'note': note, 'note_provided': int(note_provided)},
     )
     await session.commit()
     row = (

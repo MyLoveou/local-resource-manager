@@ -1,5 +1,5 @@
 <template>
-  <n-popover trigger="click" placement="bottom-end" style="width: 260px">
+  <n-popover trigger="click" placement="bottom-end" style="width: 320px">
     <template #trigger>
       <n-button size="small" quaternary>
         {{ t('comicBookmarks' /* i18n: 书签 */) }}
@@ -7,68 +7,54 @@
       </n-button>
     </template>
     <div class="comic-bookmarks">
-      <div class="comic-bookmarks__section">
-        <span>{{ t('comicChapters' /* i18n: 章节 */) }}</span>
+      <ComicChapterPanel
+        :chapters="chapters"
+        :volume-covers="volumeCovers"
+        :total-pages="totalPages"
+        :busy="busy"
+        :split-hint="splitHint"
+        :page-url="pageUrl"
+        @select="(page: number) => emit('select', page)"
+        @add-chapter="
+          (title: string, startPage: number, endPage: number, volume: number | null) =>
+            emit('add-chapter', title, startPage, endPage, volume)
+        "
+        @remove-chapter="(chapterId: number) => emit('remove-chapter', chapterId)"
+        @auto-split="(chunkSize: number | null) => emit('auto-split', chunkSize)"
+        @set-volume-cover="(volume: number) => emit('set-volume-cover', volume)"
+        @clear-volume-cover="(volume: number) => emit('clear-volume-cover', volume)"
+      />
+
+      <div class="comic-bookmarks__head comic-bookmarks__head--notes">
+        <span>
+          {{ t('comicCurrentPageNote' /* i18n: 当前页笔记 */) }} ·
+          {{ t('comicBookmarkPage' /* i18n: 第 {page} 页 */, { page: currentPage + 1 }) }}
+        </span>
       </div>
-      <div class="comic-chapters__form">
-        <n-input-number
-          v-model:value="chapterVolume"
+      <n-input
+        v-model:value="noteDraft"
+        type="textarea"
+        size="small"
+        :autosize="{ minRows: 2, maxRows: 4 }"
+        :maxlength="200"
+        show-count
+        :placeholder="t('comicNotePlaceholder' /* i18n: 写下这一页的备注… */)"
+      />
+      <div class="comic-bookmarks__note-actions">
+        <n-button size="tiny" :loading="busy" :disabled="!noteDirty" @click="saveCurrentNote">
+          {{ t('save' /* i18n: 保存 */) }}
+        </n-button>
+        <n-button
+          v-if="noteDraft.trim()"
           size="tiny"
-          :min="1"
-          :placeholder="t('comicVolume' /* i18n: 卷 */)"
-          style="width: 54px"
-        />
-        <n-input
-          v-model:value="chapterTitle"
-          size="tiny"
-          style="width: 100%"
-          :placeholder="t('comicChapterTitle' /* i18n: 章节名 */)"
-        />
-        <n-input-number
-          v-model:value="chapterStart"
-          size="tiny"
-          :min="1"
-          :max="totalPages"
-          style="width: 72px"
-        />
-        <n-input-number
-          v-model:value="chapterEnd"
-          size="tiny"
-          :min="1"
-          :max="totalPages"
-          style="width: 72px"
-        />
-        <n-button size="tiny" :disabled="!chapterTitle.trim()" @click="addChapter">
-          {{ t('comicAddChapter' /* i18n: 新建章节 */) }}
+          quaternary
+          :disabled="busy"
+          @click="clearCurrentNote"
+        >
+          {{ t('comicClearNote' /* i18n: 清空 */) }}
         </n-button>
       </div>
-      <p v-if="!chapters.length" class="comic-bookmarks__empty">
-        {{ t('comicNoChapters' /* i18n: 还没有章节 */) }}
-      </p>
-      <div
-        v-for="chapter in chapters"
-        :key="chapter.id"
-        class="comic-bookmarks__row"
-        @click="emit('select', chapter.startPage)"
-      >
-        <span>
-          <em v-if="chapter.volume" class="comic-bookmarks__range">
-            {{ t('comicVolumeShort' /* i18n: 第 {volume} 卷 ·  */, { volume: chapter.volume }) }}
-          </em>
-          {{ chapter.title }}
-          <em class="comic-bookmarks__range"
-            >{{ chapter.startPage + 1 }}–{{ chapter.endPage + 1 }}</em
-          >
-        </span>
-        <button
-          type="button"
-          class="comic-bookmarks__remove"
-          :aria-label="t('comicRemoveChapter' /* i18n: 删除章节 */)"
-          @click.stop="emit('remove-chapter', chapter.id)"
-        >
-          ×
-        </button>
-      </div>
+
       <div class="comic-bookmarks__head">
         <span>{{ t('comicBookmarks' /* i18n: 书签 */) }}</span>
         <n-button size="tiny" :loading="busy" @click="emit('toggle')">
@@ -88,32 +74,79 @@
         class="comic-bookmarks__row"
         @click="emit('select', item.page)"
       >
-        <span>{{ t('comicBookmarkPage' /* i18n: 第 {page} 页 */, { page: item.page + 1 }) }}</span>
-        <button
-          type="button"
-          class="comic-bookmarks__remove"
-          :aria-label="t('comicRemoveBookmark' /* i18n: 取消当前页书签 */)"
-          @click.stop="emit('remove', item.id)"
-        >
-          ×
-        </button>
+        <div class="comic-bookmarks__item">
+          <span class="comic-bookmarks__page">
+            {{ t('comicBookmarkPage' /* i18n: 第 {page} 页 */, { page: item.page + 1 }) }}
+          </span>
+          <div v-if="editingId === item.id" class="comic-bookmarks__edit" @click.stop>
+            <n-input
+              v-model:value="editingDraft"
+              type="textarea"
+              size="tiny"
+              :autosize="{ minRows: 1, maxRows: 3 }"
+              :maxlength="200"
+              :placeholder="t('comicNotePlaceholder' /* i18n: 写下这一页的备注… */)"
+            />
+            <div class="comic-bookmarks__edit-actions">
+              <n-button size="tiny" :loading="busy" @click="saveEdit">
+                {{ t('save' /* i18n: 保存 */) }}
+              </n-button>
+              <n-button
+                v-if="item.note"
+                size="tiny"
+                quaternary
+                :disabled="busy"
+                @click="clearEdit(item)"
+              >
+                {{ t('comicClearNote' /* i18n: 清空 */) }}
+              </n-button>
+              <n-button size="tiny" quaternary @click="cancelEdit">
+                {{ t('cancel' /* i18n: 取消 */) }}
+              </n-button>
+            </div>
+          </div>
+          <p v-else-if="item.note" class="comic-bookmarks__note">{{ item.note }}</p>
+        </div>
+        <div v-if="editingId !== item.id" class="comic-bookmarks__actions" @click.stop>
+          <button
+            type="button"
+            class="comic-bookmarks__action"
+            :aria-label="t('comicEditNote' /* i18n: 编辑笔记 */)"
+            @click="startEdit(item)"
+          >
+            {{ t('comicEditNote' /* i18n: 编辑笔记 */) }}
+          </button>
+          <button
+            type="button"
+            class="comic-bookmarks__remove"
+            :aria-label="t('comicRemoveBookmark' /* i18n: 取消当前页书签 */)"
+            @click="emit('remove', item.id)"
+          >
+            ×
+          </button>
+        </div>
       </div>
     </div>
   </n-popover>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { NButton, NInput, NInputNumber, NPopover } from 'naive-ui'
+import { computed, ref, watch } from 'vue'
+import { NButton, NInput, NPopover } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
-import type { ComicBookmark, ComicChapter } from '@/hooks/useComic'
+import ComicChapterPanel from '@/components/ComicChapterPanel/index.vue'
+import { normalizeComicNote } from '@/domain/comicReading'
+import type { ComicBookmark, ComicChapter, ComicVolumeCover } from '@/hooks/useComic'
 
 const props = defineProps<{
   bookmarks: ComicBookmark[]
   chapters: ComicChapter[]
+  volumeCovers: ComicVolumeCover[]
   totalPages: number
   currentPage: number
   busy: boolean
+  splitHint: string
+  pageUrl: (fileId: number) => string
 }>()
 const emit = defineEmits<{
   toggle: []
@@ -121,21 +154,62 @@ const emit = defineEmits<{
   select: [page: number]
   'add-chapter': [title: string, startPage: number, endPage: number, volume: number | null]
   'remove-chapter': [chapterId: number]
+  'auto-split': [chunkSize: number | null]
+  'set-volume-cover': [volume: number]
+  'clear-volume-cover': [volume: number]
+  'save-note': [note: string]
+  'update-note': [bookmarkId: number, note: string | null]
 }>()
 const { t } = useI18n()
 const current = computed(() => props.bookmarks.find((item) => item.page === props.currentPage))
-const chapterTitle = ref('')
-const chapterVolume = ref<number | null>(null)
-const chapterStart = ref(1)
-const chapterEnd = ref(1)
+const noteDraft = ref(current.value?.note ?? '')
+const editingId = ref<number | null>(null)
+const editingDraft = ref('')
 
-function addChapter(): void {
-  const title = chapterTitle.value.trim()
-  if (!title) return
-  const start = Math.min(chapterStart.value, chapterEnd.value) - 1
-  const end = Math.max(chapterStart.value, chapterEnd.value) - 1
-  emit('add-chapter', title, start, end, chapterVolume.value)
-  chapterTitle.value = ''
+const normalizedDraft = computed(() => normalizeComicNote(noteDraft.value))
+const noteDirty = computed(() => normalizedDraft.value !== (current.value?.note ?? null))
+
+watch(
+  () => [props.currentPage, current.value?.note] as const,
+  () => {
+    noteDraft.value = current.value?.note ?? ''
+  },
+)
+watch(
+  () => props.bookmarks.map((item) => item.id),
+  (ids) => {
+    if (editingId.value !== null && !ids.includes(editingId.value)) cancelEdit()
+  },
+)
+
+function saveCurrentNote(): void {
+  emit('save-note', noteDraft.value)
+}
+
+function clearCurrentNote(): void {
+  noteDraft.value = ''
+  emit('save-note', '')
+}
+
+function startEdit(item: ComicBookmark): void {
+  editingId.value = item.id
+  editingDraft.value = item.note ?? ''
+}
+
+function cancelEdit(): void {
+  editingId.value = null
+  editingDraft.value = ''
+}
+
+function saveEdit(): void {
+  if (editingId.value === null) return
+  emit('update-note', editingId.value, normalizeComicNote(editingDraft.value))
+  cancelEdit()
+}
+
+function clearEdit(item: ComicBookmark): void {
+  emit('update-note', item.id, null)
+  cancelEdit()
 }
 </script>
 
@@ -144,6 +218,8 @@ function addChapter(): void {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  max-height: 72vh;
+  overflow-y: auto;
 }
 
 .comic-bookmarks__head {
@@ -155,25 +231,17 @@ function addChapter(): void {
   font-size: var(--sm-font-sm);
 }
 
-.comic-bookmarks__section {
-  margin: 6px 0 2px;
-  color: var(--sm-color-text-muted);
-  font-size: var(--sm-font-xs);
+.comic-bookmarks__head--notes {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--sm-color-border);
 }
 
-.comic-chapters__form {
+.comic-bookmarks__note-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 4px;
-  margin-bottom: 4px;
-}
-
-.comic-bookmarks__range {
-  margin-left: 4px;
-  color: var(--sm-color-text-muted);
-  font-style: normal;
-  font-size: var(--sm-font-xs);
+  margin: 4px 0 6px;
 }
 
 .comic-bookmarks__empty {
@@ -184,7 +252,7 @@ function addChapter(): void {
 
 .comic-bookmarks__row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   padding: 4px 6px;
@@ -196,6 +264,56 @@ function addChapter(): void {
   &:hover {
     background: var(--sm-color-bg-muted);
   }
+}
+
+.comic-bookmarks__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.comic-bookmarks__page {
+  color: var(--sm-color-text);
+}
+
+.comic-bookmarks__note {
+  margin: 0;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.comic-bookmarks__edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: auto;
+}
+
+.comic-bookmarks__edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.comic-bookmarks__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.comic-bookmarks__action {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--sm-color-accent);
+  font-size: var(--sm-font-xs);
+  cursor: pointer;
 }
 
 .comic-bookmarks__remove {

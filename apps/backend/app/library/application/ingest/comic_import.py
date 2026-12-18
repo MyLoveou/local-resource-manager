@@ -7,10 +7,16 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from app.library.application.covers import apply_ingest_cover
-from app.library.application.ingest.comic_archive import extract_comic_archive, is_comic_archive
+from app.library.application.ingest.comic_archive import (
+    archive_page_names,
+    extract_comic_archive,
+    is_comic_archive,
+    read_page_manifest,
+)
 from app.library.application.ingest.fingerprint import hash_file
 from app.library.application.ingest.placement import comic_pages
 from app.library.application.packages import ResourcePackage
@@ -23,6 +29,21 @@ from app.library.infrastructure.import_job_store import ImportJobState
 from app.library.infrastructure.repositories import ResourceRepository
 from app.shared.fs.file_ops import FileOps
 from app.shared.log import logger
+
+
+def recover_comic_source_names(root: Path) -> list[str] | None:
+    """从仍可读的导入源恢复页原始相对名（旧库没有 comic_page_sources 时用）。"""
+    try:
+        if root.is_dir():
+            pages = comic_pages(root)
+            return [page.relative_to(root).as_posix() for page in pages] or None
+        if is_comic_archive(root):
+            return archive_page_names(root) or None
+        if root.is_file():
+            return [root.name]
+    except OSError:
+        return None
+    return None
 
 
 async def ingest_comic(
@@ -40,10 +61,13 @@ async def ingest_comic(
         if is_comic_archive(root):
             archive_dir = Path(tempfile.mkdtemp(prefix="sm-comic-"))
             pages = await asyncio.to_thread(extract_comic_archive, root, archive_dir)
+            source_names = await asyncio.to_thread(read_page_manifest, archive_dir)
         elif root.is_file():
             pages = [root]
+            source_names = [root.name]
         else:
             pages = await asyncio.to_thread(comic_pages, root)
+            source_names = [page.relative_to(root).as_posix() for page in pages]
         if not pages:
             job.skipped_error += 1
             return
@@ -103,6 +127,15 @@ async def ingest_comic(
                     role=role,
                     commit=False,
                 )
+            if source_names is not None and len(source_names) == len(prepared):
+                for index, name in enumerate(source_names):
+                    await resources.session.execute(
+                        text(
+                            'INSERT OR REPLACE INTO comic_page_sources '
+                            '(resource_id, page_index, name) VALUES (:rid, :index, :name)'
+                        ),
+                        {'rid': resource.id, 'index': index, 'name': name},
+                    )
             await resources.commit()
         except IntegrityError:
             await resources.rollback()
