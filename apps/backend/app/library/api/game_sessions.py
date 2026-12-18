@@ -14,6 +14,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.infrastructure.orm import FileRow, GameSessionRow, ResourceRow
@@ -226,7 +227,13 @@ async def _detect_external(db: AsyncSession, now: datetime) -> int:
                 source="launch",
             )
         )
-        await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError:
+            # 并发路径（例如用户同时点了开始）已经插入了开放会话；部分唯一索引
+            # 拦下第二条（审查 02-M5）。回滚后跳过即可，下一轮会复用它。
+            await db.rollback()
+            continue
         started += 1
     return started
 
@@ -286,22 +293,35 @@ async def start_game(
         source = "manual"
     await _game_row(db, rid)
     now = _now()
+    for _ in range(3):
+        existing = await _open_session(db, rid)
+        if existing is not None:
+            if not await _close_stale(db, existing, now):
+                existing.last_seen_at = _iso(now)
+                await db.commit()
+                return _out(existing, now)
+        row = GameSessionRow(
+            resource_id=rid,
+            started_at=_iso(now),
+            last_seen_at=_iso(now),
+            source=source,
+        )
+        db.add(row)
+        try:
+            await db.commit()
+        except IntegrityError:
+            # 并发「开始游戏」抢先插入了同一资源的开放会话（M5 部分唯一索引）；
+            # 回滚后回退到复用分支，绝不留下第二条开放会话。
+            await db.rollback()
+            continue
+        await db.refresh(row)
+        return _out(row, now)
     existing = await _open_session(db, rid)
     if existing is not None:
-        if not await _close_stale(db, existing, now):
-            existing.last_seen_at = _iso(now)
-            await db.commit()
-            return _out(existing, now)
-    row = GameSessionRow(
-        resource_id=rid,
-        started_at=_iso(now),
-        last_seen_at=_iso(now),
-        source=source,
-    )
-    db.add(row)
-    await db.commit()
-    await db.refresh(row)
-    return _out(row, now)
+        existing.last_seen_at = _iso(now)
+        await db.commit()
+        return _out(existing, now)
+    raise HTTPException(status_code=409, detail="开始游戏失败，请重试")
 
 
 @router.post("/resources/{rid}/game-sessions/heartbeat", response_model=GameSessionOut)

@@ -116,6 +116,15 @@ class RelocateTests(unittest.TestCase):
             conn.close()
         self.assertEqual(source, str(target / "library/image/1/primary.jpg"))
 
+    def test_relocate_copies_secrets_key(self) -> None:
+        key = bytes(range(32))
+        (self.source / ".secrets.key").write_bytes(key)
+        target = self.root / "moved"
+        relocate_data(self.source / "library.db", target)
+        copied = target / ".secrets.key"
+        self.assertTrue(copied.is_file())
+        self.assertEqual(copied.read_bytes(), key)
+
     def test_rejects_non_empty_target(self) -> None:
         target = self.root / "busy"
         target.mkdir()

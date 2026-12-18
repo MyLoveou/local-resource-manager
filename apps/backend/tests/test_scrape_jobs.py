@@ -8,12 +8,21 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.application.covers.origin import COVER_ORIGIN_USER, merge_cover_origin
 from app.library.infrastructure.repositories import ResourceRepository
-from app.scrape.application.jobs import ScrapeError, create_or_reuse_job, run_search, select_candidate
+from app.scrape.application.jobs import (
+    ScrapeError,
+    create_or_reuse_job,
+    finish_search,
+    prepare_search,
+    run_search,
+    select_candidate,
+)
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
+from app.scrape.domain.models import ScrapeJobStatus
 from app.scrape.infrastructure.repo import ScrapeRepository
 from app.shared.db.migrations import migrate
 from app.library.domain.models import (
@@ -83,6 +92,31 @@ class ScrapeJobsTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(fresh.scrape_pending)
             cands = await ScrapeRepository(session).list_candidates(job.id)
             self.assertEqual(len(cands), 1)
+
+    async def test_finish_search_saves_failed_when_finish_save_raises(self) -> None:
+        """M1：finish() 已把内存态置 DONE 后 save_job 失败，不能再 fail() 撞状态机。"""
+        async with self.factory() as session:
+            created = await self._video(session)
+            job = await create_or_reuse_job(session, created.id)
+            await prepare_search(session, job.id)
+            real_save = ScrapeRepository.save_job
+            calls = {"n": 0}
+
+            async def flaky_save(repo: ScrapeRepository, value) -> None:
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    raise OperationalError(
+                        "UPDATE scrape_jobs", {}, Exception("database is locked")
+                    )
+                await real_save(repo, value)
+
+            with patch.object(ScrapeRepository, "save_job", flaky_save):
+                result = await finish_search(session, job.id, [])
+            self.assertEqual(calls["n"], 2)
+            self.assertEqual(result.status, ScrapeJobStatus.FAILED)
+            self.assertIn("locked", result.error or "")
+            saved = await ScrapeRepository(session).get_job(job.id)
+            self.assertEqual(saved.status, ScrapeJobStatus.FAILED)
 
     async def test_select_overwrites_title_and_unions_tags(self) -> None:
         async with self.factory() as session:

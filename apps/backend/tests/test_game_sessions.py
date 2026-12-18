@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.api import game_sessions
@@ -147,6 +148,55 @@ class GameSessionTests(unittest.IsolatedAsyncioTestCase):
             with patch.object(game_sessions, "_process_running", return_value=True):
                 self.assertEqual(await game_sessions._detect_external(db, now), 1)
                 self.assertEqual(await game_sessions._detect_external(db, now), 0)
+            stats = await game_sessions.game_stats(rid, db)
+        self.assertTrue(stats.active)
+        self.assertEqual(stats.session_count, 1)
+
+    async def test_start_game_reuses_session_after_concurrent_insert(self) -> None:
+        """M5：先查后插撞上并发已插入的行时，IntegrityError 回退为复用开放会话。"""
+        rid = await self._game()
+        async with self.factory() as db:
+            first = await game_sessions.start_game(rid, db)
+        real_open = game_sessions._open_session
+        calls = {"n": 0}
+
+        async def racing_open(session, resource_id):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return None
+            return await real_open(session, resource_id)
+
+        async with self.factory() as db:
+            with patch.object(game_sessions, "_open_session", side_effect=racing_open):
+                second = await game_sessions.start_game(rid, db)
+            self.assertEqual(second.id, first.id)
+            self.assertEqual(calls["n"], 2)
+            rows = list(
+                (
+                    await db.execute(
+                        select(GameSessionRow).where(GameSessionRow.ended_at.is_(None))
+                    )
+                ).scalars()
+            )
+            self.assertEqual(len(rows), 1)
+
+    async def test_detect_external_survives_concurrent_open_session(self) -> None:
+        """M5：外部启动检测的插入撞唯一索引时回滚跳过，不中断轮询。"""
+        rid = await self._game()
+        now = datetime.now(UTC)
+        async with self.factory() as db:
+            await game_sessions.start_game(rid, db)
+
+        async def no_open_session(session, resource_id):
+            return None
+
+        async with self.factory() as db:
+            with (
+                patch.object(game_sessions, "_open_session", side_effect=no_open_session),
+                patch.object(game_sessions, "_process_running", return_value=True),
+            ):
+                started = await game_sessions._detect_external(db, now)
+            self.assertEqual(started, 0)
             stats = await game_sessions.game_stats(rid, db)
         self.assertTrue(stats.active)
         self.assertEqual(stats.session_count, 1)

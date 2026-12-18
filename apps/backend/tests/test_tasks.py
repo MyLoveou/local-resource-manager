@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, patch
 
 from app.ai.application.jobs import JobManager
 from app.library.api import imports as import_api
+from app.library.application.schemas import ImportCreate
 from app.library.infrastructure.import_job_store import ImportJobStore
 from app.scrape.application.task_recovery import claim_task, reconcile_tasks, retry_failed_task
 from app.scrape.infrastructure.repo import ScrapeRepository
@@ -124,6 +125,32 @@ class TasksTests(unittest.IsolatedAsyncioTestCase):
             row, = await tasks.list_tasks(session)
             self.assertEqual((row['id'], row['state'], row['attempts']), (task_id, tasks.DONE, 2))
 
+    async def test_cancelled_import_task_is_cancelled_at_boundary(self) -> None:
+        """M2：导入取消在边界落 tasks.cancel，晚到的 finish 不能把它改回 done。"""
+        store = ImportJobStore()
+        job = await store.create_if_idle()
+        assert job is not None
+        body = ImportCreate.model_validate(
+            {"type": "image", "sourceKind": "file", "paths": [__file__]}
+        )
+
+        async def cancel_at_boundary(job, *_args, **_kwargs) -> None:
+            job.cancel_requested = True
+
+        with (
+            patch.object(import_api, "job_store", store),
+            patch.object(import_api, "get_session_factory", return_value=self.factory),
+            patch.object(import_api.ImportService, "run", side_effect=cancel_at_boundary),
+        ):
+            await import_api._execute(job, body)
+        self.assertEqual(job.status, "cancelled")
+        async with self.factory() as session:
+            row, = await tasks.list_tasks(session)
+            self.assertEqual(row["state"], tasks.CANCELLED)
+            await tasks.finish(session, row["id"])
+            row, = await tasks.list_tasks(session)
+            self.assertEqual(row["state"], tasks.CANCELLED)
+
     async def test_finished_task_allows_new_one(self) -> None:
         async with self.factory() as session:
             first = await tasks.create(
@@ -159,6 +186,41 @@ class TasksTests(unittest.IsolatedAsyncioTestCase):
             row = (await tasks.list_tasks(session))[0]
             self.assertEqual(row["state"], tasks.FAILED)
             self.assertIn("超时", row["error"])
+
+    async def test_terminal_task_is_not_overwritten_by_late_transitions(self) -> None:
+        """M2：finish/fail/cancel 只能从 queued/running 进入终态，不得覆盖已有终态。"""
+        async with self.factory() as session:
+            done = await tasks.create(session, kind=tasks.KIND_SCRAPE, title="done")
+            await tasks.start(session, done)
+            await tasks.finish(session, done)
+            await tasks.fail(session, done, "late failure")
+            await tasks.cancel(session, done)
+            rows = {row["id"]: row for row in await tasks.list_tasks(session)}
+            self.assertEqual(rows[done]["state"], tasks.DONE)
+            self.assertIsNone(rows[done]["error"])
+
+            cancelled = await tasks.create(
+                session, kind=tasks.KIND_IMPORT, title="cancelled"
+            )
+            await tasks.start(session, cancelled)
+            await tasks.cancel(session, cancelled)
+            await tasks.finish(session, cancelled)
+            await tasks.fail(session, cancelled, "late failure")
+            rows = {row["id"]: row for row in await tasks.list_tasks(session)}
+            self.assertEqual(rows[cancelled]["state"], tasks.CANCELLED)
+            self.assertIsNone(rows[cancelled]["error"])
+
+    async def test_recover_retires_cover_ghost_tasks(self) -> None:
+        """M7：无生产者/消费者的 cover 历史行不再入队，直接取消。"""
+        async with self.factory() as session:
+            running = await tasks.create(session, kind="cover", title="old cover")
+            await tasks.start(session, running)
+            queued = await tasks.create(session, kind="cover", title="queued cover")
+            result = await tasks.recover_on_startup(session)
+            rows = {row["id"]: row for row in await tasks.list_tasks(session)}
+            self.assertEqual(rows[running]["state"], tasks.CANCELLED)
+            self.assertEqual(rows[queued]["state"], tasks.CANCELLED)
+            self.assertEqual(result["requeued"], 0)
 
     async def test_prune_removes_old_terminal_only(self) -> None:
         async with self.factory() as session:

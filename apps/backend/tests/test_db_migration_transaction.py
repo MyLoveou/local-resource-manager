@@ -136,12 +136,13 @@ class MigrationAtomicityTests(unittest.TestCase):
         """全部真实脚本在空库上一次性提交成功，二次执行为 0。"""
         scripts = {p.name for p in MIGRATIONS_DIR.glob("*.sql")}
         expected = len(scripts)
-        # 版本号 0001..0080（0056 历史上被合并删除），当前共 79 个真实脚本
-        self.assertGreaterEqual(expected, 78)
+        # 版本号 0001..0081（0056 历史上被合并删除），当前共 80 个真实脚本
+        self.assertGreaterEqual(expected, 79)
         self.assertIn("0077_category_privacy.sql", scripts)
         self.assertIn("0078_fk_leftmost_indexes.sql", scripts)
         self.assertIn("0079_ai_scan_state.sql", scripts)
         self.assertIn("0080_fk_leftmost_indexes_2.sql", scripts)
+        self.assertIn("0081_game_sessions_open_unique.sql", scripts)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "library.db"
             conn = sqlite3.connect(path)
@@ -153,6 +154,61 @@ class MigrationAtomicityTests(unittest.TestCase):
                 self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
                 self.assertEqual(
                     conn.execute("PRAGMA integrity_check").fetchone()[0], "ok"
+                )
+            finally:
+                conn.close()
+
+    def test_game_sessions_open_unique_dedupes_existing_rows(self) -> None:
+        """M5：老库上的重复开放会话先被关闭，再建部分唯一索引并拒绝新的重复行。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "library.db"
+            conn = sqlite3.connect(path)
+            conn.row_factory = sqlite3.Row
+            try:
+                _apply_sqlite_pragmas(conn)
+                migrate(conn)
+                # 退回到 0081 之前，并人为制造同一资源的两条 ended_at IS NULL 会话
+                conn.execute("DROP INDEX uq_game_sessions_open_resource")
+                conn.execute("DELETE FROM schema_version WHERE version = 81")
+                conn.execute(
+                    "INSERT INTO resources(id, type, title) VALUES (1, 'game', 'g')"
+                )
+                conn.execute(
+                    "INSERT INTO game_sessions"
+                    " (id, resource_id, started_at, last_seen_at, ended_at, duration_seconds, source)"
+                    " VALUES (1, 1, '2026-01-01T00:00:00+00:00', '2026-01-01T00:10:00+00:00',"
+                    "         NULL, 0, 'manual')"
+                )
+                conn.execute(
+                    "INSERT INTO game_sessions"
+                    " (id, resource_id, started_at, last_seen_at, ended_at, duration_seconds, source)"
+                    " VALUES (2, 1, '2026-01-01T00:05:00+00:00', '2026-01-01T00:20:00+00:00',"
+                    "         NULL, 0, 'manual')"
+                )
+                conn.commit()
+
+                self.assertEqual(migrate(conn), 1)
+                rows = conn.execute(
+                    "SELECT id, ended_at, duration_seconds FROM game_sessions ORDER BY id"
+                ).fetchall()
+                self.assertEqual(rows[0]["ended_at"], "2026-01-01T00:10:00+00:00")
+                self.assertEqual(rows[0]["duration_seconds"], 600)
+                self.assertIsNone(rows[1]["ended_at"])
+
+                with self.assertRaises(sqlite3.IntegrityError):
+                    conn.execute(
+                        "INSERT INTO game_sessions"
+                        " (resource_id, started_at, last_seen_at, ended_at, duration_seconds, source)"
+                        " VALUES (1, '2026-01-01T00:30:00+00:00',"
+                        "         '2026-01-01T00:30:00+00:00', NULL, 0, 'launch')"
+                    )
+                conn.rollback()
+                index = conn.execute(
+                    "SELECT name, \"unique\" FROM pragma_index_list('game_sessions')"
+                ).fetchall()
+                self.assertIn(
+                    ("uq_game_sessions_open_resource", 1),
+                    {(row["name"], row["unique"]) for row in index},
                 )
             finally:
                 conn.close()

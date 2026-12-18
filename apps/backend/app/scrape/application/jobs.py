@@ -155,8 +155,14 @@ async def finish_search(
         job.finish(len(hits))
         await repo.save_job(job)
     except Exception as exc:  # noqa: BLE001 - 写失败也要落 failed，不能留 running
-        job.fail(str(exc) or "搜索失败")
-        await repo.save_job(job)
+        # finish() 已把内存态改成 done 后 save_job 才失败时，直接 fail() 会抛
+        # InvalidStateError 逃出队列（审查 02-M1）。先回滚并重读持久化状态，
+        # 只有仍未终态时才落 failed。
+        await session.rollback()
+        current = await repo.get_job(job_id)
+        if current is not None and not current.is_terminal:
+            current.fail(str(exc) or "搜索失败")
+            await repo.save_job(current)
     result = await repo.get_job(job_id)
     assert result is not None
     return result

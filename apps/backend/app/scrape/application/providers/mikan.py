@@ -12,7 +12,9 @@ from app.scrape.application.images import normalize_https, unique_https
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
 from app.scrape.application.http_defaults import http_timeout
 from app.settings.application.secrets import mikan_base_url
+from app.shared.errors import DownloadError
 from app.shared.log import logger
+from app.shared.utils.ssrf import validate_http_url
 
 _UA = {"User-Agent": "SourceManager/0.1 (local library; metadata scrape)"}
 # 搜索结果整块：标题和海报都在 <a> 内部，不能只看锚文本
@@ -111,6 +113,14 @@ def parse_bangumi_page(html: str, ident: str, base: str) -> tuple[str, str | Non
     return title, poster, bgm
 
 
+def _request_base() -> str:
+    """读取并校验蜜柑基址：可导入设置/环境变量覆盖，发请求前必须过 SSRF 校验。"""
+    try:
+        return validate_http_url(mikan_base_url()).rstrip("/")
+    except DownloadError as exc:
+        raise DownloadError(f"蜜柑地址不可用：{exc}", 400) from exc
+
+
 class MikanProvider(MetadataProvider):
     def __init__(self, client: httpx.AsyncClient | None = None) -> None:
         self._client = client
@@ -118,15 +128,38 @@ class MikanProvider(MetadataProvider):
     def _headers(self) -> dict[str, str]:
         return dict(_UA)
 
+    async def _get(
+        self,
+        client: httpx.AsyncClient,
+        url: str,
+        *,
+        params: dict[str, str] | None = None,
+    ) -> httpx.Response:
+        """手动跟随重定向并逐跳校验，避免公网基址 302 到内网。"""
+        current = url
+        for _ in range(5):
+            res = await client.get(current, params=params, follow_redirects=False)
+            if res.status_code not in {301, 302, 303, 307, 308}:
+                return res
+            location = res.headers.get("location")
+            if not location:
+                raise RuntimeError("蜜柑地址重定向缺少目标")
+            try:
+                current = validate_http_url(urljoin(current, location))
+            except DownloadError as exc:
+                raise DownloadError(f"蜜柑地址重定向不可用：{exc}", 400) from exc
+            params = None
+        raise RuntimeError("蜜柑地址重定向过多")
+
     async def search(self, query: str) -> list[SearchHit]:
         q = query.strip()
         if not q:
             return []
-        base = mikan_base_url()
-        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers(), follow_redirects=True)
+        base = _request_base()
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers(), follow_redirects=False)
         own = self._client is None
         try:
-            res = await client.get(f"{base}/Home/Search", params={"searchstr": q})
+            res = await self._get(client, f"{base}/Home/Search", params={"searchstr": q})
             res.raise_for_status()
             return parse_search_hits(res.text, q, base)
         finally:
@@ -138,11 +171,11 @@ class MikanProvider(MetadataProvider):
         if len(parts) != 2 or parts[0] != "mikan" or not parts[1].isdigit():
             raise RuntimeError("无效蜜柑键")
         ident = parts[1]
-        base = mikan_base_url()
-        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers(), follow_redirects=True)
+        base = _request_base()
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers(), follow_redirects=False)
         own = self._client is None
         try:
-            res = await client.get(f"{base}/Home/Bangumi/{ident}")
+            res = await self._get(client, f"{base}/Home/Bangumi/{ident}")
             res.raise_for_status()
             title, poster, bgm_id = parse_bangumi_page(res.text, ident, base)
         finally:

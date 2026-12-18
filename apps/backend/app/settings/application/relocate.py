@@ -33,7 +33,8 @@ from app.shared.runtime_paths import library_root
 
 DB_NAME = "library.db"
 DATA_DIRS = ("library", "models", "ai-failures", "backups", "downloads")
-DATA_FILES = ("prompt-library.json",)
+# `.secrets.key` 必须随库迁移，否则新位置解密旧凭证会静默失败。
+DATA_FILES = ("prompt-library.json", ".secrets.key")
 _ACTIVE_TASKS_SQL = "SELECT COUNT(*) FROM tasks WHERE state IN ('queued', 'running')"
 _ACTIVE_AI_JOBS_SQL = "SELECT COUNT(*) FROM ai_jobs WHERE status IN ('queued', 'running')"
 _CHUNK = 4 * 1024 * 1024

@@ -56,3 +56,32 @@ class QueueContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             scrape_queue.DEFAULT_JOB_TIMEOUT_SEC, scrape_queue.JOB_TIMEOUT_SEC
         )
+
+
+class WorkerStartRecoveryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_worker_start_recovers_jobs_queued_before_worker_existed(self) -> None:
+        """M6：worker 启动前落库的 queued job 由启动补偿扫描捞回，不依赖直接入队。"""
+        order: list[str] = []
+        queue: asyncio.Queue[int] = asyncio.Queue()
+
+        async def recover() -> None:
+            order.append("recover")
+            queue.put_nowait(11)
+
+        async def worker_loop() -> None:
+            order.append("loop")
+
+        with (
+            patch.object(scrape_queue, "_queue", queue),
+            patch.object(scrape_queue, "_worker", None),
+            patch.object(scrape_queue, "recover_unfinished", recover),
+            patch.object(scrape_queue, "_worker_loop", worker_loop),
+        ):
+            scrape_queue.start_scrape_worker()
+            for _ in range(50):
+                if order == ["recover", "loop"]:
+                    break
+                await asyncio.sleep(0.01)
+            self.assertEqual(order, ["recover", "loop"])
+            self.assertEqual(queue.get_nowait(), 11)
+            await scrape_queue.stop_scrape_worker()

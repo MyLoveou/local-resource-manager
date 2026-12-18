@@ -52,6 +52,8 @@ from app.settings.application.secrets import (
     tmdb_api_key,
 )
 from app.shared.config import resolve_log_dir
+from app.shared.errors import DownloadError
+from app.shared.utils.ssrf import validate_http_url
 from app.settings.domain.constants import (
     KEY_BANGUMI,
     KEY_MIKAN,
@@ -409,9 +411,11 @@ async def pathc_system_settings(
     return await get_view(session, db_path, backend_version)
 
 def _assert_http_url(url: str) -> None:
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        raise SettingsError("蜜柑地址须为 HTTP(S) URL", 400)
+    """保存/导入时提前拒绝非法基址；请求时 provider 还会再校验一次（防绕过与 DNS 变化）。"""
+    try:
+        validate_http_url(url)
+    except DownloadError as exc:
+        raise SettingsError(f"蜜柑地址不可用：{exc}", 400) from exc
 
 
 def backup_dir(db_path: Path) -> Path:

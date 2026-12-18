@@ -61,11 +61,6 @@ def _assert_public_host(host: str) -> None:
 
 
 def _blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    return bool(
-        ip.is_private
-        or ip.is_loopback
-        or ip.is_link_local
-        or ip.is_multicast
-        or ip.is_reserved
-        or ip.is_unspecified
-    )
+    # is_global 同时覆盖 private/loopback/link-local/reserved/unspecified 与
+    # CGNAT(100.64/10)、基准测试段等 is_private 未覆盖的非公网地址。
+    return not ip.is_global

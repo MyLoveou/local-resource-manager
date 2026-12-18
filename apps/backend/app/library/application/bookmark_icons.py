@@ -56,7 +56,7 @@ def _is_public_host(host: str) -> bool:
             ip = ipaddress.ip_address(address)
         except ValueError:
             return False
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+        if not ip.is_global:
             return False
     return bool(infos)
 
@@ -101,4 +101,3 @@ def load_icon(host: str) -> tuple[bytes, str] | None:
         return None
     path.write_bytes(data)
     return data, kind
-

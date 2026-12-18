@@ -15,6 +15,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.api import imports as imports_api
@@ -195,6 +196,26 @@ class ImportShortTransactionTests(_Fixture):
         async with self.factory() as session:
             repo = ResourceRepository(session)
             self.assertEqual(await repo.count(), 1)
+
+    async def test_retry_exhaustion_removes_uncommitted_package(self) -> None:
+        """M3：写库重试耗尽后，已落盘的未提交包目录必须清掉。"""
+        src = self._png("a.png")
+        service = ImportService(
+            session_factory=self.factory, store_root=self.store, file_ops=self.ops, workers=1
+        )
+        service._probe = lambda type_, path: ProbeFields()  # type: ignore[assignment]
+        job = ImportJobState(id="m3-1")
+        locked = OperationalError("UPDATE resources", {}, Exception("database is locked"))
+        with mock.patch.object(
+            ResourceRepository, "commit", new=mock.AsyncMock(side_effect=locked)
+        ) as commit:
+            await service.run(job, ResourceType.IMAGE, "file", [str(src)])
+        self.assertEqual(commit.await_count, 4)
+        self.assertEqual((job.imported, job.skipped_error), (0, 1))
+        self.assertEqual(self._package_dirs(), [])
+        self.assertEqual(self._staging_dirs(), [])
+        async with self.factory() as session:
+            self.assertEqual(await ResourceRepository(session).count(), 0)
 
 
 if __name__ == "__main__":

@@ -199,10 +199,19 @@ def worker_is_running() -> bool:
     return _worker is not None and not _worker.done()
 
 
+async def _worker_main() -> None:
+    """启动 worker 前先补捞一次：worker 尚未运行时入队的 queued job 不会丢（审查 02-M6）。"""
+    try:
+        await recover_unfinished()
+    except Exception:  # noqa: BLE001 - 补偿失败仍要启动 worker 消费内存队列
+        logger.exception("刮削队列启动补偿失败")
+    await _worker_loop()
+
+
 def start_scrape_worker() -> None:
     global _worker
     if _worker is None or _worker.done():
-        _worker = asyncio.create_task(_worker_loop())
+        _worker = asyncio.create_task(_worker_main())
 
 
 async def stop_scrape_worker() -> None:

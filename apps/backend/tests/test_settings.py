@@ -20,7 +20,7 @@ from app.settings.application.schemas import (
     SettingsImport,
     SystemSettingPatch,
 )
-from app.settings.application.secrets import invalidate_secret_cache, tmdb_api_key
+from app.settings.application.secrets import invalidate_secret_cache, mikan_base_url, tmdb_api_key
 from app.settings.application.service import (
     backup_database,
     backup_library,
@@ -30,11 +30,32 @@ from app.settings.application.service import (
     pathc_system_settings,
 )
 from app.settings.application.transfer import export_settings, import_settings
-from app.settings.application.restore import prepare_restore
+from app.settings.application.restore import apply_pending_restore, prepare_restore
 from app.settings.application import restore as restore_module
 from app.shared.db.migrations import migrate
 from app.shared import config
 from app.shared.runtime_paths import set_library_root
+
+
+def _forge_uncompressed_size(archive: Path, member: str, size: int) -> None:
+    """把 zip 本地头与中央目录里某成员的 file_size 改成伪造值（其余字节不动）。"""
+    import struct
+
+    raw = bytearray(archive.read_bytes())
+    with zipfile.ZipFile(archive) as zipped:
+        info = zipped.getinfo(member)
+    struct.pack_into("<I", raw, info.header_offset + 22, size)
+    name = member.encode("utf-8")
+    offset = 0
+    while True:
+        offset = raw.find(b"PK\x01\x02", offset)
+        assert offset != -1
+        name_len = struct.unpack_from("<H", raw, offset + 28)[0]
+        if bytes(raw[offset + 46:offset + 46 + name_len]) == name:
+            struct.pack_into("<I", raw, offset + 24, size)
+            break
+        offset += 4
+    archive.write_bytes(raw)
 
 
 class SettingsTests(unittest.IsolatedAsyncioTestCase):
@@ -126,6 +147,28 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
                 "0.0.0",
             )
             self.assertEqual(tmdb_api_key(), "imported-key-5678")
+
+    async def test_patch_rejects_private_mikan_base(self) -> None:
+        async with self.factory() as session:
+            with self.assertRaises(SettingsError) as ctx:
+                await patch_scrape(
+                    session,
+                    ScrapeSettingsPatch(mikan_base_url="http://127.0.0.1:8999"),
+                    self.db_path,
+                    "0.0.0",
+                )
+            self.assertIn("蜜柑地址不可用", str(ctx.exception))
+
+    async def test_import_rejects_private_mikan_base(self) -> None:
+        async with self.factory() as session:
+            with self.assertRaises(SettingsError):
+                await import_settings(
+                    session,
+                    SettingsImport(version=1, secrets={"mikan": "http://192.168.1.10:8080"}),
+                    self.db_path,
+                    "0.0.0",
+                )
+            self.assertEqual(mikan_base_url(), "https://mikanani.kas.pub")
 
     async def test_network_roundtrip(self) -> None:
         async with self.factory() as session:
@@ -276,3 +319,90 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(restore_module, "_MAX_UNCOMPRESSED_BYTES", 512):
             with self.assertRaises(SettingsError):
                 prepare_restore(self.db_path, archive)
+
+    def test_prepare_restore_counts_actual_bytes_not_declared_size(self) -> None:
+        """M4：伪造中央目录 file_size 也绕不过流式实际字节上限。"""
+        archive = self.root / "forged-size.zip"
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
+            zipped.write(self.db_path, "library.db")
+            zipped.writestr("library/big.bin", b"x" * 4096)
+        _forge_uncompressed_size(archive, "library/big.bin", 1)
+        db_size = self.db_path.stat().st_size
+        with patch.object(restore_module, "_MAX_UNCOMPRESSED_BYTES", db_size + 64):
+            with self.assertRaises(SettingsError) as caught:
+                prepare_restore(self.db_path, archive)
+        self.assertIn("过大", str(caught.exception))
+        self.assertFalse((self.root / restore_module.PENDING_DIR).exists())
+
+    def test_apply_restore_failure_removes_half_copied_library(self) -> None:
+        """M4：原库不存在时，回滚也必须清掉 copytree 留下的半拷贝目录。"""
+        archive = self.root / "restore.zip"
+        with zipfile.ZipFile(archive, "w") as zipped:
+            zipped.write(self.db_path, "library.db")
+            zipped.writestr("library/a.bin", b"new")
+        library = self.root / "library"
+        self.assertFalse(library.exists())
+        pending = prepare_restore(self.db_path, archive)
+        conn = sqlite3.connect(self.db_path)
+        try:
+            conn.execute(
+                "INSERT OR REPLACE INTO settings(key, value) VALUES ('old.marker', 'keep')"
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        def broken_copytree(src, dst, *args, **kwargs):
+            Path(dst).mkdir(parents=True, exist_ok=True)
+            (Path(dst) / "half.bin").write_bytes(b"half")
+            raise OSError("disk full")
+
+        with patch.object(restore_module.shutil, "copytree", side_effect=broken_copytree):
+            with self.assertRaises(OSError):
+                apply_pending_restore(self.db_path)
+        self.assertFalse(library.exists())
+        self.assertTrue(pending.is_dir())
+        conn = sqlite3.connect(self.db_path)
+        try:
+            marker = conn.execute(
+                "SELECT value FROM settings WHERE key = 'old.marker'"
+            ).fetchone()
+        finally:
+            conn.close()
+        self.assertEqual(marker, ("keep",))
+
+    def test_apply_restore_updates_setting_before_copying_library(self) -> None:
+        """M4：先写新库的 library_path，再复制 library 文件。"""
+        archive = self.root / "restore.zip"
+        with zipfile.ZipFile(archive, "w") as zipped:
+            zipped.write(self.db_path, "library.db")
+            zipped.writestr("library/a.bin", b"new")
+        prepare_restore(self.db_path, archive)
+        calls: list[str] = []
+        real_update = restore_module._update_library_setting
+        real_copytree = restore_module.shutil.copytree
+
+        def track_update(*args, **kwargs):
+            calls.append("setting")
+            return real_update(*args, **kwargs)
+
+        def track_copytree(*args, **kwargs):
+            calls.append("library")
+            return real_copytree(*args, **kwargs)
+
+        with (
+            patch.object(restore_module, "_update_library_setting", side_effect=track_update),
+            patch.object(restore_module.shutil, "copytree", side_effect=track_copytree),
+        ):
+            self.assertTrue(apply_pending_restore(self.db_path))
+        self.assertEqual(calls, ["setting", "library"])
+        library = self.root / "library"
+        self.assertEqual((library / "a.bin").read_bytes(), b"new")
+        conn = sqlite3.connect(self.db_path)
+        try:
+            raw = conn.execute(
+                "SELECT value FROM settings WHERE key = 'system.settings'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(json.loads(raw)["library_path"], str(library))

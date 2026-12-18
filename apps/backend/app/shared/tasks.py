@@ -14,10 +14,11 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.shared.log import logger
+
 KIND_SCRAPE = "scrape"
 KIND_IMPORT = "import"
 KIND_AI_INDEX = "ai_index"
-KIND_COVER = "cover"
 KIND_OCR_TEXT = "ocr_text"
 
 QUEUED = "queued"
@@ -170,26 +171,48 @@ async def progress(
     await session.commit()
 
 
-async def finish(session: AsyncSession, task_id: str) -> None:
-    await session.execute(
+async def _set_terminal(
+    session: AsyncSession,
+    task_id: str,
+    target: str,
+    assignments: str,
+    params: dict[str, Any],
+) -> None:
+    """仅允许 queued/running → 终态；晚到的终态写入不得覆盖已有结果。"""
+    result = await session.execute(
         text(
-            "UPDATE tasks SET state = :state, percent = 100, finished_at = :now,"
-            " heartbeat_at = :now WHERE id = :id"
+            f"UPDATE tasks SET {assignments}"
+            " WHERE id = :id AND state IN (:queued, :running)"
         ),
-        {"state": DONE, "now": _now(), "id": task_id},
+        {**params, "id": task_id, "queued": QUEUED, "running": RUNNING},
     )
+    if result.rowcount != 1:
+        await session.rollback()
+        logger.warning(
+            "忽略任务终态写入（任务不存在或已结束）id=%s -> %s", task_id, target
+        )
+        return
     await session.commit()
+
+
+async def finish(session: AsyncSession, task_id: str) -> None:
+    await _set_terminal(
+        session,
+        task_id,
+        DONE,
+        "state = :state, percent = 100, finished_at = :now, heartbeat_at = :now",
+        {"state": DONE, "now": _now()},
+    )
 
 
 async def fail(session: AsyncSession, task_id: str, reason: str) -> None:
-    await session.execute(
-        text(
-            "UPDATE tasks SET state = :state, error = :error, finished_at = :now,"
-            " heartbeat_at = :now WHERE id = :id"
-        ),
-        {"state": FAILED, "error": reason[:300], "now": _now(), "id": task_id},
+    await _set_terminal(
+        session,
+        task_id,
+        FAILED,
+        "state = :state, error = :error, finished_at = :now, heartbeat_at = :now",
+        {"state": FAILED, "error": reason[:300], "now": _now()},
     )
-    await session.commit()
 
 
 async def note_error(session: AsyncSession, task_id: str, reason: str) -> None:
@@ -205,13 +228,13 @@ async def note_error(session: AsyncSession, task_id: str, reason: str) -> None:
 
 
 async def cancel(session: AsyncSession, task_id: str) -> None:
-    await session.execute(
-        text(
-            "UPDATE tasks SET state = :state, finished_at = :now WHERE id = :id"
-        ),
-        {"state": CANCELLED, "now": _now(), "id": task_id},
+    await _set_terminal(
+        session,
+        task_id,
+        CANCELLED,
+        "state = :state, finished_at = :now",
+        {"state": CANCELLED, "now": _now()},
     )
-    await session.commit()
 
 
 async def list_tasks(session: AsyncSession, *, states: tuple[str, ...] | None = None) -> list[dict]:
@@ -249,7 +272,22 @@ async def recover_on_startup(session: AsyncSession) -> dict[str, int]:
         await session.commit()
         interrupted = result.rowcount or 0
 
-        for kind in (KIND_SCRAPE, KIND_COVER):
+        # 历史遗留的 cover 任务没有生产者/消费者（审查 02-M7）：不再入队，直接落
+        # cancelled，免得任务中心永久显示排队中/已中断且重试 409。
+        await session.execute(
+            text(
+                "UPDATE tasks SET state = :cancelled,"
+                " finished_at = COALESCE(finished_at, :now),"
+                " error = COALESCE(error, :reason)"
+                " WHERE kind = 'cover'"
+                " AND state IN (:queued, :running, :interrupted)"
+            ),
+            {"cancelled": CANCELLED, "now": _now(),
+             "reason": "该任务类型已停用，已取消",
+             "queued": QUEUED, "running": RUNNING, "interrupted": INTERRUPTED},
+        )
+
+        for kind in (KIND_SCRAPE,):
             rows = (
                 await session.execute(
                     text(
