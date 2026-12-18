@@ -188,3 +188,11 @@
 | OpenAPI 规模 | — | **222 paths**（工作树） | `python -c "from app.main import app; print(len(app.openapi()['paths']))"` |
 | infra 是否「已随包发布」 | facts.md 旧文暗示已落地 | 代码与冻结后端链路已修；**新安装包未重出**，旧包缺渠道 | `docs/reviews/2026-12-12-audit/06-engineering-process.md`；`scripts/verify-release.mjs --check-infra`；`release-windows.yml` 打包前 preflight |
 
+
+## 2026-12-17 功能审查与方向确认
+
+- **图像人脸识别**：未实现（无 face detection/embedding/聚类）；现有的是 YOLOv8n 人数检测（ai/infrastructure/person_detector.py，只数人框）、Chinese-CLIP 语义向量/以图搜图、dHash、OCR/WD14/VLM 文案。人脸识别仅 P2/P3 候选（todo.md:127、image-similarity/设计.md、photo-management-next/需求.md R4）。见 docs/reviews/2026-12-17-functional-review.md。
+- **游戏存档备份**：每游戏 zip 快照（手动 + 启动前自动 + 恢复前自动），存 <backup_dir>/game-saves/<resourceId>/；缺口（无保留策略、自动备份失败静默、恢复 2GB 上限用声明大小等）已列审查报告并排下一批（D-20261217-04）。
+- **顶栏入口分离**（D-20261217-01）：搜索框只做资源搜索（改名「搜索资源」）；独立命令面板 Ctrl/Cmd+K 全局接管（含输入框），MVP=导航首页/11 类型、导入、设置、主题、打开 AI 入口；AI 保持独立入口。设计已定稿：docs/requirements/features/topbar-entry-separation/。
+- **游戏路径选择化**（D-20261217-02）：GameSavePanel 三处路径字段改系统选择器；识别结果的存档目录/工作目录/启动项候选都有「采用」按钮；设计已定稿：docs/requirements/features/game-path-picker/。
+- **漫画**（D-20261217-03）：自动刮削保持三源自动（含 18+）；低危 provider 边界缺陷与 consume_kind 漂移排下一批修复。当前无阻断级缺陷（f53a5b3 已修 VirtualGrid TDZ）。
