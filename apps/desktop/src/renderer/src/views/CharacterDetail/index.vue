@@ -59,9 +59,10 @@
       v-model:source-id="mergeSourceId"
       :title="t('mergeCharacters' /* i18n: 合并角色 */)"
       :hint="
-        t('mergeAnotherCharacterInto' /* i18n: 将另一个角色合并到「 */) +
-        character.name +
-        t('hardcodedBMergeCharacterSuffix' /* i18n: 」，资源关联和别名会转移，来源角色删除。 */)
+        t(
+          'mergeCharacterIntoHint' /* i18n: 将另一个角色合并到「{name}」，资源关联和别名会转移，来源角色删除。 */,
+          { name: character.name },
+        )
       "
       :placeholder="t('selectACharacterToMerge' /* i18n: 选择要合并的角色 */)"
       :options="mergeOptions"

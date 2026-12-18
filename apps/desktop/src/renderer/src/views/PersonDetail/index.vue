@@ -114,9 +114,10 @@
       v-model:source-id="mergeSourceId"
       :title="t('mergeCosplayer' /* i18n: 合并扮演者 */)"
       :hint="
-        t('mergeAnotherCosplayerInto' /* i18n: 将另一个扮演者合并到「 */) +
-        person.name +
-        t('hardcodedBMergeCosplayerSuffix' /* i18n: 」，资源关联和别名会转移。 */)
+        t(
+          'mergeCosplayerIntoHint' /* i18n: 将另一个扮演者合并到「{name}」，资源关联和别名会转移。 */,
+          { name: person.name },
+        )
       "
       :placeholder="t('selectACosplayerToMerge' /* i18n: 选择要合并的扮演者 */)"
       :options="mergeOptions"

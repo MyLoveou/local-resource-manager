@@ -131,9 +131,9 @@
     />
     <n-modal
       v-model:show="renameOpen"
+      class="sm-dialog--sm"
       preset="card"
       :title="t('editEpisodeNumber' /* i18n: 修改集号 */)"
-      style="width: 320px"
     >
       <form class="episode-list__rename" @submit.prevent="submitRename">
         <label
@@ -156,9 +156,9 @@
     </n-modal>
     <n-modal
       v-model:show="groupOpen"
+      class="sm-dialog--sm"
       preset="card"
       :title="t('editSubtitleGroup' /* i18n: 字幕组 */)"
-      style="width: 360px"
     >
       <form class="episode-list__rename" @submit.prevent="submitGroup">
         <label

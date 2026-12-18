@@ -1,9 +1,9 @@
 <template>
   <n-modal
+    class="sm-dialog--md"
     :show="show"
     preset="card"
     :title="t('aiAssistant' /* i18n: AI 助手 */)"
-    style="width: 640px"
     @update:show="emit('update:show', $event)"
   >
     <div class="assistant">

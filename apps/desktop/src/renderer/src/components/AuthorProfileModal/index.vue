@@ -61,10 +61,10 @@ async function submit(): Promise<void> {
 
 <template>
   <n-modal
+    class="sm-dialog--sm"
     :show="show"
     preset="card"
     :title="t('authorProfile' /* i18n: 作者资料 */)"
-    style="width: 460px"
     @update:show="emit('update:show', $event)"
   >
     <div class="author-profile-form">

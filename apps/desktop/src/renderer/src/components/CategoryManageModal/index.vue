@@ -1,9 +1,9 @@
 <template>
   <n-modal
+    class="sm-dialog--sm"
     :show="show"
     preset="card"
     :title="t('manageCategories' /* i18n: 管理分类 */)"
-    style="width: 480px"
     :header-style="{ fontSize: 'var(--sm-font-md)' }"
     :content-style="{ fontSize: 'var(--sm-font-base)' }"
     :mask-closable="false"

@@ -1,9 +1,9 @@
 <template>
   <n-modal
+    class="sm-dialog--md"
     :show="show"
     preset="card"
     :title="t('personProfile' /* i18n: 人物资料 */)"
-    style="width: 520px"
     @update:show="emit('update:show', $event)"
   >
     <div class="profile-form">

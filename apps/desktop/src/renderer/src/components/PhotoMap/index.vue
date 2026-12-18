@@ -91,6 +91,7 @@ import { getPhotoTimeline, resolveLibraryMediaUrl } from '@/infrastructure/http'
 import { viewportBounds, viewportQuery, type ViewportBounds } from './viewport'
 import { openResource } from '@/application/consume/consumeResource'
 import type { SavedViewFilters, TimelineScope } from '@/domain'
+import { createCityIndex, type CityIndex, type CityRecord } from '@/domain/cityIndex'
 type MapPoint = {
   id: number
   kind: 'image' | 'video'
@@ -98,14 +99,6 @@ type MapPoint = {
   lat: number
   lng: number
   thumb: string | null
-}
-type CityRecord = {
-  city: string
-  province: string
-  country: string
-  iso2: string
-  lat: number
-  lng: number
 }
 type CityGroup = {
   key: string
@@ -132,7 +125,7 @@ const cityGroups = ref<CityGroup[]>([])
 const citiesLoading = ref(true)
 const placesCollapsed = ref(false)
 const selectedPlaceKey = ref<string | null>(null)
-let cityIndex: CityRecord[] | null = null
+let cityIndex: CityIndex | null = null
 let map: L.Map | null = null
 let clusterGroup: L.MarkerClusterGroup | null = null
 let currentCluster: L.MarkerCluster | null = null
@@ -221,30 +214,14 @@ function fitToPoints(): void {
     maxZoom: 12,
   })
 }
-function nearestCity(lat: number, lng: number): CityRecord | null {
-  if (!cityIndex?.length) return null
-  const cosLat = Math.cos((lat * Math.PI) / 180)
-  let best: CityRecord | null = null
-  let bestDistance = Number.POSITIVE_INFINITY
-  for (const city of cityIndex) {
-    const dLat = lat - city.lat
-    const dLng = (lng - city.lng) * cosLat
-    const distance = dLat * dLat + dLng * dLng
-    if (distance < bestDistance) {
-      bestDistance = distance
-      best = city
-    }
-  }
-  return best
-}
 function buildCityGroups(): void {
-  if (!cityIndex?.length || points.value.length === 0) {
+  if (!cityIndex || points.value.length === 0) {
     cityGroups.value = []
     return
   }
   const groups = new Map<string, CityGroup>()
   for (const point of points.value) {
-    const city = nearestCity(point.lat, point.lng)
+    const city = cityIndex.nearest(point.lat, point.lng)
     if (!city) continue
     const key = `${city.iso2}|${city.province}|${city.city}`
     let group = groups.get(key)
@@ -298,10 +275,12 @@ async function loadCityIndex(): Promise<void> {
         cityMapping?: CityRecord[]
       }
     }
-    cityIndex = moduleData.cityMapping ?? moduleData.default?.cityMapping ?? []
+    const cities: CityRecord[] = moduleData.cityMapping ?? moduleData.default?.cityMapping ?? []
+    // 索引只建一次；之后每个点的最近城市查询不再全量扫描 7,329 个城市
+    cityIndex = createCityIndex(cities)
     buildCityGroups()
   } catch {
-    cityIndex = []
+    cityIndex = null
     cityGroups.value = []
   } finally {
     citiesLoading.value = false

@@ -1,54 +1,59 @@
 <template>
   <div class="info-panel-footer">
     <div class="info-panel-actions">
-      <n-button size="small" :loading="saving" :disabled="!dirty" @click="emit('save')">
+      <n-button
+        size="small"
+        :loading="state.saving"
+        :disabled="!state.dirty"
+        @click="actions.save()"
+      >
         {{ t('save' /* i18n: 保存 */) }}
       </n-button>
       <n-button
-        v-if="canRebuildThumbnail"
+        v-if="state.canRebuildThumbnail"
         size="small"
-        :loading="thumbnailBusy"
-        @click="emit('rebuild-thumbnail')"
+        :loading="state.thumbnailBusy"
+        @click="actions.rebuildThumbnail()"
       >
         {{ t('rebuildThumbnails' /* i18n: 重建缩略图 */) }}
       </n-button>
       <n-input
-        v-if="needsScrapeQuery"
+        v-if="state.needsScrapeQuery"
         size="small"
-        :placeholder="scrapeQueryPlaceholder"
-        :value="scrapeQuery"
+        :placeholder="state.scrapeQueryPlaceholder"
+        :value="state.scrapeQuery"
         style="width: 220px"
-        @update:value="emit('update:scrape-query', $event)"
+        @update:value="actions.updateScrapeQuery($event)"
       />
       <n-button
-        v-if="isShellOpen"
+        v-if="state.isShellOpen"
         size="small"
-        :disabled="!canShellOpen || shellBusy"
-        @click="emit('open-default')"
+        :disabled="!state.canShellOpen || state.shellBusy"
+        @click="actions.openDefault()"
       >
-        {{ shellActionLabel }}
+        {{ state.shellActionLabel }}
       </n-button>
-      <n-button size="small" @click="emit('edit')">
+      <n-button size="small" @click="actions.edit()">
         {{ t('edit' /* i18n: 编辑 */) }}
       </n-button>
       <n-dropdown
-        v-if="moreOptions.length > 0"
+        v-if="state.moreOptions.length > 0"
         trigger="click"
-        :options="moreOptions"
-        @select="emit('more', $event)"
+        :options="state.moreOptions"
+        @select="actions.more($event)"
       >
         <n-button size="small">
           {{ t('more' /* i18n: 更多 */) }}
         </n-button>
       </n-dropdown>
       <n-popconfirm
-        v-if="resourceStatus !== 'trashed'"
+        v-if="state.resourceStatus !== 'trashed'"
         :positive-text="t('confirm' /* i18n: 确认 */)"
         :negative-text="t('cancel' /* i18n: 取消 */)"
-        @positive-click="emit('delete')"
+        @positive-click="actions.delete()"
       >
         <template #trigger>
-          <n-button size="small" type="error" :disabled="deleting" ghost>
+          <n-button size="small" type="error" :disabled="state.deleting" ghost>
             {{ t('moveToTrash' /* i18n: 移到回收站 */) }}
           </n-button>
         </template>
@@ -58,31 +63,31 @@
         v-else
         :positive-text="t('confirm' /* i18n: 确认 */)"
         :negative-text="t('cancel' /* i18n: 取消 */)"
-        @positive-click="emit('restore')"
+        @positive-click="actions.restore()"
       >
         <template #trigger>
-          <n-button size="small" :disabled="deleting">
+          <n-button size="small" :disabled="state.deleting">
             {{ t('restore' /* i18n: 恢复 */) }}
           </n-button>
         </template>
         {{ t('hardcodedAConfirmRestoreBody' /* i18n: 从回收站恢复这个资源。 */) }}
       </n-popconfirm>
       <n-popconfirm
-        v-if="resourceStatus === 'trashed'"
+        v-if="state.resourceStatus === 'trashed'"
         :positive-text="t('deletePermanently' /* i18n: 彻底删除 */)"
         :negative-text="t('cancel' /* i18n: 取消 */)"
-        @positive-click="emit('purge')"
+        @positive-click="actions.purge()"
       >
         <template #trigger>
-          <n-button size="small" type="error" :disabled="deleting" ghost>
+          <n-button size="small" type="error" :disabled="state.deleting" ghost>
             {{ t('deletePermanently' /* i18n: 彻底删除 */) }}
           </n-button>
         </template>
         {{ t('hardcodedAConfirmPurgeBody' /* i18n: 彻底删除会移除库内文件，且不可撤销。 */) }}
       </n-popconfirm>
     </div>
-    <p v-if="errorMessage" class="info-panel-error">
-      {{ errorMessage }}
+    <p v-if="state.errorMessage" class="info-panel-error">
+      {{ state.errorMessage }}
     </p>
   </div>
 </template>
@@ -92,36 +97,11 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 import { NButton, NDropdown, NInput, NPopconfirm } from 'naive-ui'
-import type { DropdownOption } from 'naive-ui'
+import type { InfoPanelFooterActions, InfoPanelFooterState } from './types'
 
 defineProps<{
-  saving: boolean
-  dirty: boolean
-  canRebuildThumbnail: boolean
-  thumbnailBusy: boolean
-  needsScrapeQuery: boolean
-  scrapeQueryPlaceholder: string
-  scrapeQuery: string
-  isShellOpen: boolean
-  canShellOpen: boolean
-  shellBusy: boolean
-  shellActionLabel: string
-  moreOptions: DropdownOption[]
-  deleting: boolean
-  resourceStatus: string
-  errorMessage: string
-}>()
-
-const emit = defineEmits<{
-  save: []
-  'rebuild-thumbnail': []
-  'update:scrape-query': [value: string]
-  'open-default': []
-  edit: []
-  more: [key: string | number]
-  delete: []
-  restore: []
-  purge: []
+  state: InfoPanelFooterState
+  actions: InfoPanelFooterActions
 }>()
 </script>
 

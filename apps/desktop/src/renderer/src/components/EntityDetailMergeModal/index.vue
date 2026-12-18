@@ -1,5 +1,5 @@
 <template>
-  <n-modal v-model:show="show" preset="card" :title="title" style="width: 440px">
+  <n-modal v-model:show="show" class="sm-dialog--sm" preset="card" :title="title">
     <p class="entity-detail-merge__hint">{{ hint }}</p>
     <n-select v-model:value="sourceId" filterable :placeholder="placeholder" :options="options" />
     <template #footer>

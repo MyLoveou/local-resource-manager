@@ -50,10 +50,10 @@ async function save(): Promise<void> {
 
 <template>
   <n-modal
+    class="sm-dialog--sm"
     :show="show"
     preset="card"
     :title="t('editExtra' /* i18n: 编辑特典 */)"
-    style="width: 360px"
     @update:show="emit('update:show', $event)"
   >
     <div class="extra-edit">

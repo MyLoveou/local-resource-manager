@@ -98,8 +98,8 @@
     </div>
     <n-modal
       v-model:show="show"
+      class="sm-dialog--sm"
       preset="card"
-      style="width: min(480px, 90vw)"
       :title="id === null ? t('bookmarkAdd' /* i18n: 添加书签 */) : t('edit' /* i18n: 编辑 */)"
     >
       <form class="workspace-form" @submit.prevent="run(submit)">
@@ -122,8 +122,8 @@
     </n-modal>
     <n-modal
       v-model:show="groupRenameOpen"
+      class="sm-dialog--sm"
       preset="card"
-      style="width: min(420px, 90vw)"
       :title="t('renameGroup' /* i18n: 重命名分组 */)"
     >
       <n-input

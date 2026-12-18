@@ -1,9 +1,9 @@
 <template>
   <n-modal
+    class="sm-dialog--sm"
     :show="show"
     preset="card"
     :title="t('addToCollection' /* i18n: 加入合集 */)"
-    style="width: 360px"
     :mask-closable="!busy"
     :close-on-esc="!busy"
     @update:show="emit('update:show', $event)"

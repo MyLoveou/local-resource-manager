@@ -1,11 +1,6 @@
-import {
-  attachDesktopWindow,
-  hideOnLogin,
-  registerDesktopBehavior,
-  showDesktopWindow,
-} from './infrastructure/desktopBehavior'
+import { registerDesktopBehavior, showDesktopWindow } from './infrastructure/desktopBehavior'
 import { t } from './i18n'
-import { app, BrowserWindow, Menu, ipcMain, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { basename, isAbsolute, join } from 'path'
 import { cpSync, existsSync, mkdirSync, readFileSync } from 'fs'
 import { restartServices, startServices, stopServices } from './infrastructure/services/index'
@@ -13,6 +8,8 @@ import { registerShellOpenIpc } from './infrastructure/shellOpen'
 import { registerThemeCssIpc } from './infrastructure/themeCss'
 import { initUpdater, registerUpdateIpc } from './infrastructure/services/update'
 import { initMainLog, log } from './log'
+import { renderSplashHtml, type SplashCopy } from './infrastructure/startup/splash'
+import { createMainWindow, loadRenderer } from './infrastructure/mainWindow'
 import { loadDataRoot, saveDataRoot } from './infrastructure/store/dataLocation'
 import {
   bootstrapFile,
@@ -40,19 +37,13 @@ initAppRoot(defaultUserData)
 
 /** 尽早初始化，否则启动失败写不进日志，渲染进程也无法用 electron-log */
 initMainLog()
-const BACKEND_FAILED = {
-  level: 'error' as const,
-  title: t('failedToStartBackendService' /* i18n: 后端服务启动失败 */),
-  description: t('checkTheLogs' /* i18n: 请查看日志 */),
-  duration: 0,
-}
 const BACKEND_STOPPED = {
   level: 'error' as const,
   title: t('backendServiceStopped' /* i18n: 后端服务已停止 */),
   description: t('checkTheLogsThenReopenThe' /* i18n: 请查看日志后重新打开应用 */),
   duration: 0,
 }
-function broadcastNotify(payload: typeof BACKEND_FAILED): void {
+function broadcastNotify(payload: typeof BACKEND_STOPPED): void {
   for (const win of BrowserWindow.getAllWindows()) {
     const send = (): void => {
       win.webContents.send('app:notify', payload)
@@ -337,36 +328,108 @@ function registerReaderIpc(): void {
   })
 }
 
-function createWindow(): void {
-  const win = new BrowserWindow({
-    show: !hideOnLogin(),
-    width: 1280,
-    height: 800,
-    minWidth: 960,
-    minHeight: 600,
-    title: 'Source Manager',
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-      contextIsolation: true,
-      // 通过命令行参数把后端地址/token 传给 preload（比 process.env 可靠）
-      additionalArguments: [`--backend-url=${backendUrl}`, `--backend-token=${backendToken}`],
-    },
-  })
-  if (process.env['ELECTRON_DEVTOOLS'] === '1') {
-    win.webContents.openDevTools()
-  }
-  // 隐藏顶部菜单栏
-  attachDesktopWindow(win)
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  win.webContents.on('will-navigate', (event) => event.preventDefault())
-  Menu.setApplicationMenu(null)
-  if (process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'))
+/** 后端已就绪时的正式窗口（重启后端换地址、activate 等既有路径） */
+function createWindow(): BrowserWindow {
+  const win = createMainWindow({ backendUrl, backendToken })
+  loadRenderer(win)
+  return win
+}
+
+type StartupPhase = 'idle' | 'starting' | 'ready' | 'failed'
+let startupPhase: StartupPhase = 'idle'
+let startupError = ''
+let startupWindow: BrowserWindow | null = null
+let quitting = false
+
+function splashCopy(): SplashCopy {
+  return {
+    appName: 'Source Manager',
+    loadingTitle: t('startingBackendService' /* i18n: 正在启动后端服务… */),
+    loadingHint: t(
+      'startupMayTakeAWhile' /* i18n: 首次启动或升级数据库可能需要一些时间，请稍候。 */,
+    ),
+    errorTitle: t('failedToStartBackendService' /* i18n: 后端服务启动失败 */),
+    errorHint: t('checkTheLogs' /* i18n: 请查看日志 */),
+    retryLabel: t('retry' /* i18n: 重试 */),
   }
 }
+
+/** 在后端启动期间把加载/错误页装进主窗口（就绪后同一窗口再导航到正式 UI） */
+function showSplash(win: BrowserWindow, phase: StartupPhase, detail = ''): void {
+  if (win.isDestroyed() || win.webContents.isDestroyed()) return
+  const html =
+    phase === 'failed'
+      ? renderSplashHtml({ phase: 'error', copy: splashCopy(), message: detail })
+      : renderSplashHtml({ phase: 'loading', copy: splashCopy() })
+  void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
+}
+
+/** 先开窗显示加载页；后端在 beginStartup 里后台启动，窗口不再等 startServices */
+function createStartupWindow(): BrowserWindow {
+  const win = createMainWindow({ backendUrl, backendToken, showOnFirstPaint: true })
+  startupWindow = win
+  win.on('closed', () => {
+    if (startupWindow === win) startupWindow = null
+  })
+  showSplash(win, startupPhase, startupError)
+  return win
+}
+
+function registerStartupIpc(): void {
+  // 加载页的“重试”按钮：只允许从失败态重新拉起，启动中/已就绪时重复点击无效
+  ipcMain.handle('app:startup-retry', (): boolean => {
+    if (startupPhase !== 'failed') return false
+    void beginStartup()
+    return true
+  })
+  // preload 在每次文档加载时同步取当前连接信息。主窗口先开加载页、后端就绪后才
+  // 加载正式 UI，创建窗口时的 additionalArguments 还是占位地址，不能再作为唯一来源。
+  ipcMain.on('app:get-backend-connection', (event) => {
+    event.returnValue = { baseUrl: backendUrl, token: backendToken }
+  })
+}
+
+async function beginStartup(): Promise<void> {
+  if (startupPhase === 'starting' || startupPhase === 'ready') return
+  const retrying = startupPhase === 'failed'
+  startupPhase = 'starting'
+  startupError = ''
+  // 初次启动时 createStartupWindow 已经装了加载页；只有重试需要把错误页换回加载页
+  if (retrying && startupWindow && !startupWindow.isDestroyed()) {
+    showSplash(startupWindow, 'starting')
+  }
+  try {
+    log.info('[main] starting backend…')
+    const backend = await startServices()
+    backendUrl = backend.baseURL
+    backendToken = backend.token
+    log.info('[main] backend ready', backend.baseURL)
+    backend.watchExit(() => {
+      log.error('[main] backend exited unexpectedly')
+      broadcastNotify(BACKEND_STOPPED)
+    })
+    startupPhase = 'ready'
+    initUpdater()
+    const win = startupWindow
+    startupWindow = null
+    if (win && !win.isDestroyed()) {
+      loadRenderer(win)
+    } else if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow()
+    }
+  } catch (err) {
+    if (quitting) return
+    log.error('[main] failed to start', err)
+    startupError = err instanceof Error ? err.message : String(err)
+    startupPhase = 'failed'
+    initUpdater()
+    // 窗口还在：留在窗口内显示可读错误 + 重试按钮（不再只靠系统通知）
+    if (startupWindow && !startupWindow.isDestroyed()) {
+      showSplash(startupWindow, 'failed', startupError)
+    }
+  }
+}
+
 const primaryInstance = !app.isPackaged || app.requestSingleInstanceLock()
 if (!primaryInstance) app.quit()
 else app.on('second-instance', showDesktopWindow)
@@ -378,6 +441,7 @@ app.whenReady().then(async () => {
   registerReaderIpc()
   registerThemeCssIpc()
   registerUpdateIpc()
+  registerStartupIpc()
   // 统一根目录或迁移位置上的库文件不见了（拔盘、目录被删）：宁可停下，也不要在
   // 新位置静默建一个空库，让用户以为数据丢了。
   const dataRoot = getAppRoot() ?? loadDataRoot()
@@ -397,31 +461,23 @@ app.whenReady().then(async () => {
     app.quit()
     return
   }
-  try {
-    log.info('[main] data root', dataRoot ?? '(default)')
-    log.info('[main] starting backend…')
-    const backend = await startServices()
-    backendUrl = backend.baseURL
-    backendToken = backend.token
-    log.info('[main] backend ready', backend.baseURL)
-    backend.watchExit(() => {
-      log.error('[main] backend exited unexpectedly')
-      broadcastNotify(BACKEND_STOPPED)
-    })
-    createWindow()
-    initUpdater()
-  } catch (err) {
-    log.error('[main] failed to start', err)
-    createWindow()
-    initUpdater()
-    broadcastNotify(BACKEND_FAILED)
-  }
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
+  log.info('[main] data root', dataRoot ?? '(default)')
   app.on('will-quit', () => {
+    quitting = true
     log.info('[main] stopping services')
     void stopServices()
+  })
+  // 先创建窗口显示加载页，再在后台启动后端：冷启动（首次升级迁移更久）期间不再白屏
+  createStartupWindow()
+  void beginStartup()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length > 0) return
+    if (startupPhase === 'ready') createWindow()
+    else if (startupPhase === 'failed') createStartupWindow()
+    else {
+      createStartupWindow()
+      void beginStartup()
+    }
   })
 })
 app.on('window-all-closed', () => {

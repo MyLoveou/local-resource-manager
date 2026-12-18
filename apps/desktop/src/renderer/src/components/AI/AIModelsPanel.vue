@@ -155,17 +155,11 @@
       </p>
     </template>
     <template v-else>
-      <p class="sm-hint">
-        {{ t('downloadAVisionModelRecommended' /* i18n: 下载视觉模型。推荐 */) }}
-        <code>qwen2.5vl:3b</code
-        >{{
-          t(
-            'hardcodedAVisionModelHint' /* i18n: （中文、视觉、约 3.2GB）；也可输入其他 Ollama 视觉模型，例如 */,
-          )
-        }}
-        <code>qwen2.5vl:7b</code>{{ t('hardcodedAListSeparator' /* i18n: 、 */)
-        }}<code>llava:7b</code>{{ t('hardcodedASentencePeriod' /* i18n: 。 */) }}
-      </p>
+      <i18n-t keypath="visionModelHint" tag="p" class="sm-hint" scope="global">
+        <template #recommended><code>qwen2.5vl:3b</code></template>
+        <template #example1><code>qwen2.5vl:7b</code></template>
+        <template #example2><code>llava:7b</code></template>
+      </i18n-t>
       <div class="sm-form-row">
         <span class="sm-form-row__label">{{ t('downloadModel' /* i18n: 下载模型 */) }}</span>
         <div class="sm-actions">

@@ -1,9 +1,9 @@
 <template>
   <n-modal
+    class="sm-dialog--lg"
     :show="show"
     preset="card"
     :title="t('importSuggestions' /* i18n: 导入建议 */)"
-    style="width: 760px"
     @update:show="onShow"
   >
     <div class="review">

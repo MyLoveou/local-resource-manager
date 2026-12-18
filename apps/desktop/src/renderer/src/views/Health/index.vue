@@ -175,9 +175,9 @@ const checks = computed(() =>
 
     <n-modal
       v-model:show="issuesOpen"
+      class="sm-dialog--md"
       preset="card"
       :title="t('healthIssues' /* i18n: 查看全部 */)"
-      style="width: 560px"
     >
       <p v-if="!issues.length" class="sm-hint">
         {{ t('healthNoIssues' /* i18n: 暂无问题条目 */) }}
@@ -198,9 +198,9 @@ const checks = computed(() =>
 
     <n-modal
       v-model:show="duplicatesOpen"
+      class="sm-dialog--md"
       preset="card"
       :title="t('healthDuplicates' /* i18n: 重复标题 */)"
-      style="width: 560px"
     >
       <p v-if="!duplicateGroups.length" class="sm-hint">
         {{ t('healthNoDuplicates' /* i18n: 没有重复标题 */) }}

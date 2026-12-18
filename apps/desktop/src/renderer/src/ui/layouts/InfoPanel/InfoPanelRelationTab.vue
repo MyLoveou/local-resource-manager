@@ -6,7 +6,12 @@
     <div class="info-panel-label">
       {{ t('rating' /* i18n: 评分 */) }}
     </div>
-    <n-rate allow-half :count="5" :value="rating" @update:value="emit('update:rating', $event)" />
+    <n-rate
+      allow-half
+      :count="5"
+      :value="draft.ratingStars"
+      @update:value="actions.setRating($event)"
+    />
     <div class="info-panel-label">
       {{ t('category' /* i18n: 分类 */) }}
     </div>
@@ -14,24 +19,24 @@
       multiple
       filterable
       clearable
-      :options="categoryOptions"
-      :value="categoryIds"
-      @update:value="(value: number[]) => emit('update:category-ids', value ?? [])"
+      :options="state.categoryOptions"
+      :value="draft.categoryIds"
+      @update:value="(value: number[]) => actions.setCategoryIds(value ?? [])"
     />
     <div class="info-panel-label">
       {{ t('tagsEnterToAdd' /* i18n: 标签（Enter 添加） */) }}
     </div>
     <div class="info-panel-tags">
-      <n-tag v-for="name in tagNames" :key="name" closable @close="emit('remove-tag', name)">
+      <n-tag v-for="name in draft.tagNames" :key="name" closable @close="actions.removeTag(name)">
         {{ name }}
       </n-tag>
       <n-input
-        :value="tagInput"
+        :value="draft.tagInput"
         :placeholder="t('enterTag' /* i18n: 输入标签 */)"
         size="small"
         style="width: 120px"
-        @update:value="emit('update:tag-input', $event)"
-        @keydown.enter.prevent="emit('commit-tag')"
+        @update:value="actions.setTagInput($event)"
+        @keydown.enter.prevent="actions.commitTag()"
       />
     </div>
     <div class="info-panel-label">
@@ -41,10 +46,10 @@
       multiple
       filterable
       clearable
-      :options="characterOptions"
-      :value="characterIds"
-      :loading="characterBusy"
-      @update:value="(value: number[]) => emit('update:characters', value ?? [])"
+      :options="state.characterOptions"
+      :value="state.characterIds"
+      :loading="state.characterBusy"
+      @update:value="(value: number[]) => actions.updateCharacters(value ?? [])"
     />
     <div class="info-panel-label">
       {{ t('actors' /* i18n: 扮演者 */) }}
@@ -53,18 +58,18 @@
       multiple
       filterable
       clearable
-      :options="personOptions"
-      :value="personIds"
-      :loading="personBusy"
-      @update:value="(value: number[]) => emit('update:persons', value ?? [])"
+      :options="state.personOptions"
+      :value="state.personIds"
+      :loading="state.personBusy"
+      @update:value="(value: number[]) => actions.updatePersons(value ?? [])"
     />
-    <template v-if="resourceType === 'av' && personRoles.length">
+    <template v-if="state.resourceType === 'av' && state.personRoles.length">
       <div class="info-panel-label">
         {{ t('personRole' /* i18n: 人物角色 */) }}
       </div>
       <div class="info-panel-roles">
         <div
-          v-for="person in personRoles"
+          v-for="person in state.personRoles"
           :key="`${person.id}:${person.character ?? ''}`"
           class="info-panel-role-row"
         >
@@ -73,18 +78,18 @@
             size="tiny"
             :default-value="person.character ?? ''"
             :placeholder="t('characterName' /* i18n: 角色名 */)"
-            :disabled="roleBusy"
+            :disabled="state.roleBusy"
             style="width: 108px"
-            @change="(value: string) => emit('update:person-character', person.id, value || null)"
+            @change="(value: string) => actions.setCharacter(person.id, value || null)"
           />
           <n-select
             size="tiny"
             clearable
             :value="person.role ?? null"
             :options="roleOptions"
-            :disabled="roleBusy"
+            :disabled="state.roleBusy"
             style="width: 96px"
-            @update:value="(value: string | null) => emit('update:person-role', person.id, value)"
+            @update:value="(value: string | null) => actions.setRole(person.id, value)"
           />
         </div>
       </div>
@@ -98,23 +103,12 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 import { NInput, NRate, NSelect, NTag } from 'naive-ui'
-import type { PersonBrief } from '@/domain'
+import type { InfoPanelDraft, InfoPanelRelationActions, InfoPanelRelationState } from './types'
 
 defineProps<{
-  rating: number
-  categoryOptions: { label: string; value: number }[]
-  categoryIds: number[]
-  tagNames: string[]
-  tagInput: string
-  characterOptions: { label: string; value: number }[]
-  characterIds: number[]
-  characterBusy: boolean
-  personOptions: { label: string; value: number }[]
-  personIds: number[]
-  personBusy: boolean
-  personRoles: PersonBrief[]
-  roleBusy: boolean
-  resourceType?: string
+  draft: InfoPanelDraft
+  state: InfoPanelRelationState
+  actions: InfoPanelRelationActions
 }>()
 
 const roleOptions = computed(() => [
@@ -123,18 +117,6 @@ const roleOptions = computed(() => [
   { label: t('roleStudio' /* i18n: 厂牌 */), value: 'studio' },
   { label: t('roleOther' /* i18n: 其他 */), value: 'other' },
 ])
-
-const emit = defineEmits<{
-  'update:rating': [value: number]
-  'update:category-ids': [value: number[]]
-  'update:tag-input': [value: string]
-  'remove-tag': [name: string]
-  'commit-tag': []
-  'update:characters': [value: number[]]
-  'update:persons': [value: number[]]
-  'update:person-role': [personId: number, role: string | null]
-  'update:person-character': [personId: number, character: string | null]
-}>()
 </script>
 
 <style scoped lang="less">

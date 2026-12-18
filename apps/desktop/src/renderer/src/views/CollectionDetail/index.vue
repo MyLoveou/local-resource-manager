@@ -146,9 +146,9 @@
     />
     <n-modal
       v-model:show="renameOpen"
+      class="sm-dialog--sm"
       preset="card"
       :title="t('rename' /* i18n: 重命名 */)"
-      style="width: 480px"
       :header-style="{ fontSize: 'var(--sm-font-md)' }"
       :content-style="{ fontSize: 'var(--sm-font-base)' }"
     >

@@ -16,68 +16,20 @@
       <div class="info-panel-body">
         <InfoPanelDetailTab
           v-if="inspectorTab === 'detail'"
+          :key="resource.id"
           :resource="resource"
           :season="selection.season ?? resource.seasons?.[0]?.seasonNumber ?? 1"
-          :synopsis="draft.synopsis"
-          :description="draft.description"
-          :author="draft.author"
-          :taken-at-local="draft.takenAtLocal"
-          :todo-input="todoInput"
-          :todo-busy="todoBusy"
-          :note-title="noteTitle"
-          :note-content="noteContent"
-          :note-busy="noteBusy"
-          :work-notes="workNotes"
-          :timeline-busy="timelineBusy"
-          :map-busy="mapBusy"
-          :audio-track-count="audioTrackCount"
-          :av-busy="avBusy"
-          @refresh="reloadResource"
-          @recognize-av="recognizeAvMetadata"
-          @update:season="selection.selectSeason"
-          @update:synopsis="draft.synopsis = $event"
-          @update:description="draft.description = $event"
-          @update:author="draft.author = $event"
-          @update:taken-at-local="draft.takenAtLocal = $event"
-          @open-viewer="openViewerFromCover"
-          @toggle-timeline="toggleTimeline"
-          @toggle-map="toggleMap"
-          @update:todo-input="todoInput = $event"
-          @todo-add-enter="onTodoAddEnter"
-          @todo-rename-enter="onTodoRenameEnter"
-          @todo-rename-blur="renameTodoFromEvent"
-          @toggle-todo="toggleTodo"
-          @remove-todo="removeTodoRow"
-          @update:note-title="noteTitle = $event"
-          @update:note-content="noteContent = $event"
-          @add-note="addNote"
-          @remove-note="removeNote"
+          :draft="draft"
+          :todos="todosState"
+          :state="detailState"
+          :actions="detailActions"
         />
         <InfoPanelRelationTab
           v-else-if="inspectorTab === 'relation'"
-          :rating="draft.ratingStars"
-          :category-options="categoryOptions"
-          :category-ids="draft.categoryIds"
-          :tag-names="draft.tagNames"
-          :tag-input="draft.tagInput"
-          :character-options="characterOptions"
-          :character-ids="characterIds"
-          :character-busy="characterBusy"
-          :person-options="personOptions"
-          :person-ids="personIds"
-          :person-busy="personBusy"
-          :person-roles="personRoles"
-          :role-busy="roleBusy"
-          :resource-type="resource?.type"
-          @update:person-role="setRole"
-          @update:person-character="setCharacter"
-          @update:rating="draft.ratingStars = $event"
-          @update:category-ids="draft.categoryIds = $event"
-          @update:tag-input="draft.tagInput = $event"
-          @remove-tag="removeTag"
-          @commit-tag="commitTagInput"
-          @update:characters="(value) => void updateCharacters(value)"
-          @update:persons="(value) => void updatePersons(value)"
+          :key="resource.id"
+          :draft="draft"
+          :state="relationState"
+          :actions="relationActions"
         />
         <InfoPanelAITab
           v-else
@@ -89,33 +41,7 @@
           @tags-applied="reloadResource"
         />
       </div>
-      <InfoPanelFooter
-        v-if="inspectorTab !== 'ai'"
-        :saving="saving"
-        :dirty="dirty"
-        :can-rebuild-thumbnail="isImage"
-        :thumbnail-busy="thumbnailBusy"
-        :needs-scrape-query="wantsScrapeQuery"
-        :scrape-query-placeholder="scrapeQueryPlaceholder"
-        :scrape-query="scrapeQuery"
-        :is-shell-open="isShellOpen"
-        :can-shell-open="canShellOpen"
-        :shell-busy="shellBusy"
-        :shell-action-label="shellActionLabel"
-        :more-options="moreOptions"
-        :deleting="deleting"
-        :resource-status="resource.status"
-        :error-message="errorMessage"
-        @save="savePanel"
-        @rebuild-thumbnail="rebuildCurrentThumbnail"
-        @update:scrape-query="scrapeQuery = $event"
-        @open-default="onOpenDefault"
-        @edit="openModal"
-        @more="onMoreSelect"
-        @delete="handleDelete"
-        @restore="handleRestore"
-        @purge="handlePurge"
-      />
+      <InfoPanelFooter v-if="inspectorTab !== 'ai'" :state="footerState" :actions="footerActions" />
       <EditResourceModal
         :show="editOpen"
         :draft="draft"
@@ -179,6 +105,15 @@ import { storeToRefs } from 'pinia'
 import { FILE_ROLE } from '@/domain'
 import { capabilityFor } from '@/domain/capabilities'
 import type { CategoryNode, Resource } from '@/domain'
+import type {
+  InfoPanelDetailActions,
+  InfoPanelDetailState,
+  InfoPanelFooterActions,
+  InfoPanelFooterState,
+  InfoPanelRelationActions,
+  InfoPanelRelationState,
+  InfoPanelTodosState,
+} from './types'
 const selection = useSelectionStore()
 const library = useLibraryStore()
 const categoryStore = useCategoryTreeStore()
@@ -308,6 +243,115 @@ const {
 })
 let loadGen = 0
 const audioTrackCount = ref(0)
+const todosState = computed<InfoPanelTodosState>(() => ({
+  input: todoInput.value,
+  busy: todoBusy.value,
+  noteTitle: noteTitle.value,
+  noteContent: noteContent.value,
+  noteBusy: noteBusy.value,
+  notes: workNotes.value,
+}))
+const detailState = computed<InfoPanelDetailState>(() => ({
+  timelineBusy: timelineBusy.value,
+  mapBusy: mapBusy.value,
+  audioTrackCount: audioTrackCount.value,
+  avBusy: avBusy.value,
+}))
+const detailActions: InfoPanelDetailActions = {
+  refresh: () => void reloadResource(),
+  recognizeAv: () => void recognizeAvMetadata(),
+  selectSeason: (value) => selection.selectSeason(value),
+  setSynopsis: (value) => {
+    draft.synopsis = value
+  },
+  setDescription: (value) => {
+    draft.description = value
+  },
+  setAuthor: (value) => {
+    draft.author = value
+  },
+  setTakenAtLocal: (value) => {
+    draft.takenAtLocal = value
+  },
+  openViewer: openViewerFromCover,
+  toggleTimeline: (value) => void toggleTimeline(value),
+  toggleMap: (value) => void toggleMap(value),
+  setTodoInput: (value) => {
+    todoInput.value = value
+  },
+  todoAddEnter: onTodoAddEnter,
+  todoRenameEnter: onTodoRenameEnter,
+  todoRenameBlur: renameTodoFromEvent,
+  toggleTodo: (todo, done) => void toggleTodo(todo, done),
+  removeTodo: (todo) => void removeTodoRow(todo),
+  setNoteTitle: (value) => {
+    noteTitle.value = value
+  },
+  setNoteContent: (value) => {
+    noteContent.value = value
+  },
+  addNote: () => void addNote(),
+  removeNote: (id) => void removeNote(id),
+}
+const relationState = computed<InfoPanelRelationState>(() => ({
+  categoryOptions: categoryOptions.value,
+  characterOptions: characterOptions.value,
+  characterIds: characterIds.value,
+  characterBusy: characterBusy.value,
+  personOptions: personOptions.value,
+  personIds: personIds.value,
+  personBusy: personBusy.value,
+  personRoles: personRoles.value,
+  roleBusy: roleBusy.value,
+  resourceType: resource.value?.type,
+}))
+const relationActions: InfoPanelRelationActions = {
+  setRating: (value) => {
+    draft.ratingStars = value
+  },
+  setCategoryIds: (value) => {
+    draft.categoryIds = value
+  },
+  setTagInput: (value) => {
+    draft.tagInput = value
+  },
+  removeTag,
+  commitTag: commitTagInput,
+  updateCharacters: (value) => void updateCharacters(value),
+  updatePersons: (value) => void updatePersons(value),
+  setRole: (personId, role) => void setRole(personId, role),
+  setCharacter: (personId, character) => void setCharacter(personId, character),
+}
+const footerState = computed<InfoPanelFooterState>(() => ({
+  saving: saving.value,
+  dirty: dirty.value,
+  canRebuildThumbnail: isImage.value,
+  thumbnailBusy: thumbnailBusy.value,
+  needsScrapeQuery: wantsScrapeQuery.value,
+  scrapeQueryPlaceholder: scrapeQueryPlaceholder.value,
+  scrapeQuery: scrapeQuery.value,
+  isShellOpen: isShellOpen.value,
+  canShellOpen: canShellOpen.value,
+  shellBusy: shellBusy.value,
+  shellActionLabel: shellActionLabel.value,
+  moreOptions: moreOptions.value,
+  deleting: deleting.value,
+  resourceStatus: resource.value?.status ?? '',
+  errorMessage: errorMessage.value,
+}))
+const footerActions: InfoPanelFooterActions = {
+  save: () => void savePanel(),
+  rebuildThumbnail: () => void rebuildCurrentThumbnail(),
+  updateScrapeQuery: (value) => {
+    scrapeQuery.value = value
+  },
+  openDefault: onOpenDefault,
+  edit: openModal,
+  more: onMoreSelect,
+  delete: () => void handleDelete(),
+  restore: () => void handleRestore(),
+  purge: () => void handlePurge(),
+}
 
 // 多音轨是视频才有的信息；ffprobe 现查，失败就当作 1 条（不显示）
 watch(
@@ -507,22 +551,6 @@ onMounted(() => {
   padding-top: var(--sm-space-2);
 }
 
-.info-panel-ai-empty {
-  color: var(--sm-color-text-muted);
-  font-size: 12px;
-  line-height: 1.6;
-
-  p {
-    margin: 8px 0 12px;
-  }
-}
-
-.info-panel-ai-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .info-panel-body :deep(.n-input),
 .info-panel-body :deep(.n-select),
 .info-panel-body :deep(.n-base-selection) {
@@ -541,62 +569,5 @@ onMounted(() => {
 
 .info-panel-empty {
   color: var(--sm-color-text-muted);
-}
-
-.info-panel-characters {
-  margin-top: 8px;
-}
-
-.info-panel-season {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
-}
-
-.info-panel-episode {
-  display: block;
-  width: 100%;
-  text-align: left;
-  font-size: 12px;
-  padding: 6px 8px;
-  border: 1px solid var(--sm-color-border);
-  border-radius: var(--sm-radius-control);
-  background: var(--sm-color-bg-surface);
-  color: var(--sm-color-text);
-  cursor: pointer;
-}
-
-.info-panel-episode:hover {
-  background: var(--sm-color-bg-page);
-}
-
-.info-panel-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  margin-top: 4px;
-  min-width: 0;
-}
-
-.info-panel-tags :deep(.n-tag) {
-  max-width: 100%;
-  height: auto;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.info-panel-error {
-  color: #b91c1c;
-  margin: 8px 0 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.info-panel-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 </style>

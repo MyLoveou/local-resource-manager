@@ -2,14 +2,16 @@ import { prepareDesktopQuit } from '../desktopBehavior'
 import { t } from '../../i18n'
 /**
  * 应用更新（electron-updater）：检查 → 下载 → 重启安装。
- * 仅打包态启用；开发态返回 unsupported（可用 UPDATE_FEED_URL 联调）。
+ * 仅打包态启用；开发态返回 unsupported（联调需同时设置 UPDATE_FEED_URL 与
+ * UPDATE_FEED_URL_ALLOW_CUSTOM=1，且地址必须是 https）。
  */
 import { app, BrowserWindow, ipcMain } from 'electron'
-import { existsSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { dirname, join } from 'path'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateInfo } from 'electron-updater'
 import { log } from '../../log'
+import { hasSignedPublisher, resolveUpdateFeed, type UpdateFeedPolicy } from './updatePolicy'
 export type UpdatePhase =
   | 'idle'
   | 'checking'
@@ -40,12 +42,56 @@ let initialized = false
 function isInstalledBuild(): boolean {
   return app.isPackaged && existsSync(join(dirname(process.execPath), 'installed.marker'))
 }
-function updateSupported(): boolean {
-  return isInstalledBuild() || Boolean(process.env.UPDATE_FEED_URL)
-}
 function unsupportedMessage(): string {
   if (!app.isPackaged) return t('autoUpdateIsSupportedOnlyIn' /* i18n: 仅安装版支持自动更新 */)
   return t('forThePortableVersionDownloadThe' /* i18n: 绿色版请下载新版本手动替换 */)
+}
+function feedRejectedMessage(): string {
+  return t(
+    'updateFeedUrlRejected' /* i18n: UPDATE_FEED_URL 已被忽略：仅支持 https 地址，且需同时设置 UPDATE_FEED_URL_ALLOW_CUSTOM=1 */,
+  )
+}
+function publisherMissingMessage(): string {
+  return t(
+    'updatePublisherNotConfigured' /* i18n: 当前安装未配置更新签名发布者，已停用自动更新，请从发布页手动下载新版本 */,
+  )
+}
+
+/** 安装包的 app-update.yml 由 electron-builder 生成；没有 publisherName 就不允许自动更新 */
+function installedPublisherConfigured(): boolean {
+  try {
+    const config = readFileSync(join(process.resourcesPath, 'app-update.yml'), 'utf8')
+    return hasSignedPublisher(config)
+  } catch {
+    return false
+  }
+}
+
+interface UpdateBlocker {
+  phase: 'unsupported' | 'error'
+  message: string
+}
+
+function updateBlocker(feed: UpdateFeedPolicy): UpdateBlocker | null {
+  const installed = isInstalledBuild()
+  if (!installed && !feed.url) {
+    return feed.rejected
+      ? { phase: 'error', message: feedRejectedMessage() }
+      : { phase: 'unsupported', message: unsupportedMessage() }
+  }
+  // electron-updater 在 app-update.yml 没 publisherName 时会静默跳过签名校验；
+  // 没有配置发布者（即没有代码签名）的安装包直接停用更新，避免 fail-open。
+  if (installed && !installedPublisherConfigured()) {
+    return { phase: 'error', message: publisherMissingMessage() }
+  }
+  return null
+}
+function logRejectedFeed(feed: UpdateFeedPolicy): void {
+  if (feed.rejected) {
+    log.warn(
+      `[update] UPDATE_FEED_URL ignored (${feed.rejected}); require https without credentials and UPDATE_FEED_URL_ALLOW_CUSTOM=1`,
+    )
+  }
 }
 function broadcast(): void {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -122,11 +168,11 @@ function errorMessage(error: unknown): string {
   return t('failedToCheckForUpdatesTry' /* i18n: 检查更新失败，请稍后重试 */)
 }
 export async function checkForUpdates(): Promise<UpdateStatus> {
-  if (!updateSupported()) {
-    setStatus({
-      phase: 'unsupported',
-      message: unsupportedMessage(),
-    })
+  const feed = resolveUpdateFeed(process.env)
+  const blocker = updateBlocker(feed)
+  if (blocker) {
+    logRejectedFeed(feed)
+    setStatus({ ...blocker })
     return status
   }
   setStatus({
@@ -146,6 +192,13 @@ export async function checkForUpdates(): Promise<UpdateStatus> {
 }
 export async function downloadUpdate(): Promise<UpdateStatus> {
   if (status.phase !== 'available') return status
+  const feed = resolveUpdateFeed(process.env)
+  const blocker = updateBlocker(feed)
+  if (blocker) {
+    logRejectedFeed(feed)
+    setStatus({ ...blocker })
+    return status
+  }
   setStatus({
     phase: 'downloading',
     percent: undefined,
@@ -166,6 +219,11 @@ export async function downloadUpdate(): Promise<UpdateStatus> {
 }
 export function installUpdate(): void {
   if (status.phase !== 'downloaded') return
+  const blocker = updateBlocker(resolveUpdateFeed(process.env))
+  if (blocker) {
+    setStatus({ ...blocker })
+    return
+  }
   log.info('[update] quit and install', status.version)
   prepareDesktopQuit()
   autoUpdater.quitAndInstall(false, true)
@@ -181,20 +239,29 @@ export function registerUpdateIpc(): void {
 export function initUpdater(): void {
   if (initialized) return
   initialized = true
-  if (!updateSupported()) {
-    status.phase = 'unsupported'
-    status.message = unsupportedMessage()
+  const feed = resolveUpdateFeed(process.env)
+  const blocker = updateBlocker(feed)
+  if (blocker) {
+    logRejectedFeed(feed)
+    if (blocker.phase === 'error') log.error('[update] auto-update disabled', blocker.message)
+    status.phase = blocker.phase
+    status.message = blocker.message
     return
   }
+  logRejectedFeed(feed)
   autoUpdater.logger = log
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = true
   autoUpdater.allowPrerelease = false
   autoUpdater.allowDowngrade = false
-  if (process.env.UPDATE_FEED_URL) {
+  // 注意：verifyUpdateCodeSignature 在 electron-updater 6 里是“自定义校验函数”的 setter，
+  // 赋 true 会把内部函数替换成布尔值并在下载时抛错。Windows 默认校验器由 NsisUpdater
+  // 自带：只要 app-update.yml 有 publisherName 就会在下载后校验 Authenticode 主体；
+  // 上面的 updateBlocker 已保证缺少 publisherName 时不会发起更新。
+  if (feed.url) {
     autoUpdater.setFeedURL({
       provider: 'generic',
-      url: process.env.UPDATE_FEED_URL,
+      url: feed.url,
     })
   }
   autoUpdater.on('checking-for-update', () => {

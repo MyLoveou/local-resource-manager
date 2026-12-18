@@ -204,8 +204,8 @@
 
     <n-modal
       v-model:show="editorOpen"
+      class="sm-dialog--lg"
       preset="card"
-      style="width: min(760px, 92vw)"
       :title="t('editChapter' /* i18n: 编辑本章 */)"
     >
       <n-input
@@ -228,9 +228,9 @@
 
     <n-modal
       v-model:show="annotationOpen"
+      class="sm-dialog--sm"
       preset="card"
       :title="t('addAnnotation' /* i18n: 添加批注 */)"
-      style="width: 420px"
     >
       <p v-if="selection" class="sm-hint">
         {{ t('annotationQuote' /* i18n: 「{text}」 */, { text: selection.text }) }}
@@ -255,9 +255,9 @@
 
     <n-modal
       v-model:show="annotationsOpen"
+      class="sm-dialog--md"
       preset="card"
       :title="t('annotations' /* i18n: 批注 */)"
-      style="width: 520px"
     >
       <p v-if="!annotations.length" class="sm-hint">
         {{ t('annotationsEmpty' /* i18n: 还没有批注 */) }}
@@ -278,9 +278,9 @@
 
     <n-modal
       v-model:show="ocrOpen"
+      class="sm-dialog--sm"
       preset="card"
       :title="t('ocrEngine' /* i18n: OCR 引擎 */)"
-      style="width: 420px"
     >
       <p v-if="ocrLoading" class="sm-hint">{{ t('loading' /* i18n: 加载中… */) }}</p>
       <template v-else-if="ocr">
@@ -303,9 +303,9 @@
 
     <n-modal
       v-model:show="ocrExtractOpen"
+      class="sm-dialog--lg"
       preset="card"
       :title="t('extractText' /* i18n: 提取文本 */)"
-      style="width: 760px"
     >
       <p class="sm-hint">
         {{ t('ocrExtractHint' /* i18n: 仅扫描版 PDF/图片需要；本机需安装 Tesseract 与语言包 */) }}

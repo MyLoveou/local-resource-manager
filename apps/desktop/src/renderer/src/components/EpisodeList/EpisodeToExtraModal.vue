@@ -53,10 +53,10 @@ async function submit(): Promise<void> {
 
 <template>
   <n-modal
+    class="sm-dialog--sm"
     :show="show"
     preset="card"
     :title="t('batchToExtra' /* i18n: 批量转为特典 */)"
-    style="width: 480px"
     @update:show="emit('update:show', $event)"
   >
     <div class="to-extra">

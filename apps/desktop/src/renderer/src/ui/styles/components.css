@@ -99,6 +99,23 @@
   gap: var(--sm-space-2);
 }
 
+/*
+ * 弹窗宽度三档：480 / 640 / 800；窄视口两侧各留 16px。
+ * 带 `.n-modal` 提高特异性：naive-ui 的 `.n-card { width: 100% }` 后注入，
+ * 同特异性会覆盖这里。宽度的唯一来源是 --sm-dialog-width-* 令牌。
+ */
+.n-modal.sm-dialog--sm {
+  width: min(var(--sm-dialog-width-sm), calc(100vw - 32px));
+}
+
+.n-modal.sm-dialog--md {
+  width: min(var(--sm-dialog-width-md), calc(100vw - 32px));
+}
+
+.n-modal.sm-dialog--lg {
+  width: min(var(--sm-dialog-width-lg), calc(100vw - 32px));
+}
+
 /* 细滚动条，避免默认滚动条破坏纸面观感。 */
 * {
   scrollbar-color: var(--sm-color-border-strong) transparent;

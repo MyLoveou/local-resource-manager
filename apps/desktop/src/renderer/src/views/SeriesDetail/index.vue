@@ -71,8 +71,8 @@
 
     <n-modal
       v-model:show="editOpen"
+      class="sm-dialog--sm"
       preset="card"
-      style="width: 480px"
       :title="t('editSeriesInfo' /* i18n: 编辑系列资料 */)"
     >
       <div class="series-detail__form">

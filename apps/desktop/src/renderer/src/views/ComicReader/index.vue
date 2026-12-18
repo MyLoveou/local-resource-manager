@@ -46,7 +46,7 @@
       >
         {{ direction === 'rtl' ? '←' : '→' }}
       </n-button>
-      <n-button size="small" quaternary @click="thumbsOpen = !thumbsOpen">
+      <n-button size="small" quaternary @click="toggleThumbs">
         {{ t('thumbnails' /* i18n: 页面缩略图 */) }}
       </n-button>
       <ComicBookmarkPanel
@@ -79,7 +79,7 @@
       <button type="button" class="comic__link" @click="restart">
         {{ t('startFromBeginning' /* i18n: 从头开始 */) }}
       </button>
-      <button type="button" class="comic__link" @click="restoredFrom = 0">
+      <button type="button" class="comic__link" @click="dismissResume">
         {{ t('dismiss' /* i18n: 关闭 */) }}
       </button>
     </div>
@@ -197,18 +197,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NButton, NSelect, NSlider, NSpin } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
 import ComicBookmarkPanel from '@/components/ComicBookmarkPanel/index.vue'
-import { useComic } from '@/hooks/useComic'
-import { useComicPanelActions } from '@/hooks/useComicPanelActions'
-import type { ComicPage } from '@/hooks/useComic'
-
-type Mode = 'single' | 'double' | 'scroll'
-type Fit = 'contain' | 'width' | 'height'
-type Direction = 'rtl' | 'ltr'
+import { useComicReader } from '@/hooks/useComicReader'
 
 const route = useRoute()
 const router = useRouter()
@@ -216,255 +209,45 @@ const {
   book,
   loading,
   error,
-  load,
-  save,
-  flush,
-  reset,
+  current,
+  mode,
+  fit,
+  direction,
+  thumbsOpen,
+  fullscreen,
+  restoredFrom,
+  failed,
+  viewport,
+  bookmarkBusy,
+  total,
+  modes,
+  fitOptions,
+  spread,
+  resourceId,
   pageUrl,
-  addBookmark,
-  removeBookmark,
-  addChapter,
-  removeChapter,
-} = useComic()
-
-const resourceId = computed(() => Number(route.params.id))
-const current = ref(0)
-const mode = ref<Mode>(readMode())
-const fit = ref<Fit>(readFit())
-const direction = ref<Direction>(readDirection())
-const thumbsOpen = ref(false)
-const fullscreen = ref(false)
-const restoredFrom = ref(0)
-const {
-  busy: bookmarkBusy,
+  go,
+  setMode,
+  setPageEl,
+  onScroll,
+  markFailed,
+  retryPage,
+  restart,
+  reload,
+  sideDisabled,
+  sideStep,
+  toggleDirection,
+  toggleThumbs,
+  dismissResume,
+  toggleFullscreen,
   toggleCurrentBookmark,
   removeBookmarkItem,
   addChapterItem,
   removeChapterItem,
-} = useComicPanelActions({
-  resourceId,
-  currentPage: current,
-  book,
-  addBookmark,
-  removeBookmark,
-  addChapter,
-  removeChapter,
-  failureMessage: t('operationFailed' /* i18n: 操作失败 */),
-})
-const failed = ref(new Set<number>())
-const viewport = ref<HTMLElement | null>(null)
-const pageEls: (HTMLElement | null)[] = []
-let ready = false
-let syncing = false
-let scrollDriven = false
-let scrollRaf = 0
-
-const modes = computed<{ value: Mode; label: string }[]>(() => [
-  { value: 'single', label: t('singlePage' /* i18n: 单页 */) },
-  { value: 'double', label: t('doublePage' /* i18n: 双页 */) },
-  { value: 'scroll', label: t('continuousScroll' /* i18n: 连续滚动 */) },
-])
-const fitOptions = computed(() => [
-  { label: t('fitPage' /* i18n: 适应页面 */), value: 'contain' },
-  { label: t('fitWidth' /* i18n: 适应宽度 */), value: 'width' },
-  { label: t('fitHeight' /* i18n: 适应高度 */), value: 'height' },
-])
-const total = computed(() => book.value?.pages.length ?? 0)
-const spread = computed<ComicPage[]>(() => {
-  const pages = book.value?.pages ?? []
-  if (mode.value !== 'double') return pages[current.value] ? [pages[current.value]] : []
-  const list = [pages[current.value], pages[current.value + 1]].filter(
-    (page): page is ComicPage => page != null,
-  )
-  return direction.value === 'rtl' ? list.reverse() : list
-})
-
-function readMode(): Mode {
-  const value = localStorage.getItem('comic:mode')
-  return value === 'double' || value === 'scroll' ? value : 'single'
-}
-function readFit(): Fit {
-  const value = localStorage.getItem('comic:fit')
-  return value === 'width' || value === 'height' ? value : 'contain'
-}
-function readDirection(): Direction {
-  return localStorage.getItem('comic:direction') === 'ltr' ? 'ltr' : 'rtl'
-}
+} = useComicReader(() => Number(route.params.id))
 
 function back(): void {
   void router.push('/library/comic')
 }
-function goTo(index: number): void {
-  const next = Math.min(Math.max(index, 0), Math.max(total.value - 1, 0))
-  current.value = next
-}
-function step(delta: number): void {
-  const size = mode.value === 'double' ? 2 : 1
-  goTo(current.value + delta * size)
-}
-function sideOffset(side: -1 | 1): number {
-  return direction.value === 'rtl' ? -side : side
-}
-function sideStep(side: -1 | 1): void {
-  step(sideOffset(side))
-}
-function sideDisabled(side: -1 | 1): boolean {
-  const size = mode.value === 'double' ? 2 : 1
-  const next = current.value + sideOffset(side) * size
-  return next < 0 || next > Math.max(total.value - 1, 0)
-}
-function go(index: number): void {
-  goTo(index)
-}
-function setMode(value: Mode): void {
-  mode.value = value
-  localStorage.setItem('comic:mode', value)
-  if (value === 'scroll') void nextTick(() => scrollToPage(current.value, false))
-}
-function toggleDirection(): void {
-  direction.value = direction.value === 'rtl' ? 'ltr' : 'rtl'
-  localStorage.setItem('comic:direction', direction.value)
-}
-function setPageEl(el: unknown, index: number): void {
-  pageEls[index] = (el as HTMLElement | null) ?? null
-}
-function scrollToPage(index: number, smooth: boolean): void {
-  const el = pageEls[index]
-  if (!el) return
-  syncing = true
-  el.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' })
-  window.setTimeout(
-    () => {
-      syncing = false
-    },
-    smooth ? 450 : 60,
-  )
-}
-function onScroll(): void {
-  if (mode.value !== 'scroll' || syncing || !viewport.value) return
-  if (scrollRaf) return
-  scrollRaf = requestAnimationFrame(() => {
-    scrollRaf = 0
-    const host = viewport.value
-    if (!host) return
-    const line = host.getBoundingClientRect().top + host.clientHeight * 0.35
-    let found = 0
-    pageEls.forEach((el, index) => {
-      if (el && el.getBoundingClientRect().top <= line) found = index
-    })
-    if (found !== current.value) {
-      scrollDriven = true
-      current.value = found
-    }
-  })
-}
-function markFailed(index: number): void {
-  failed.value = new Set(failed.value).add(index)
-}
-function retryPage(index: number): void {
-  const next = new Set(failed.value)
-  next.delete(index)
-  failed.value = next
-}
-async function restart(): Promise<void> {
-  restoredFrom.value = 0
-  goTo(0)
-  if (Number.isFinite(resourceId.value)) await reset(resourceId.value).catch(() => undefined)
-}
-function reload(): void {
-  void open(resourceId.value)
-}
-function preload(index: number): void {
-  const pages = book.value?.pages ?? []
-  for (const offset of [1, 2, -1]) {
-    const page = pages[index + offset]
-    if (!page) continue
-    const image = new Image()
-    image.src = pageUrl(resourceId.value, page.fileId)
-  }
-}
-async function toggleFullscreen(): Promise<void> {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen()
-    else await document.documentElement.requestFullscreen()
-  } catch {
-    // 浏览器/窗口不允许全屏时保持当前布局。
-  }
-}
-function onFullscreenChange(): void {
-  fullscreen.value = Boolean(document.fullscreenElement)
-}
-function onKey(event: KeyboardEvent): void {
-  const target = event.target as HTMLElement | null
-  if (
-    target &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  )
-    return
-  if (event.key === 'ArrowLeft') sideStep(-1)
-  else if (event.key === 'ArrowRight') sideStep(1)
-  else if (event.key === 'PageDown' || event.key === ' ') {
-    event.preventDefault()
-    step(1)
-  } else if (event.key === 'PageUp') step(-1)
-  else if (event.key === 'Home') goTo(0)
-  else if (event.key === 'End') goTo(total.value - 1)
-  else if (event.key.toLowerCase() === 'f') void toggleFullscreen()
-}
-function onVisibility(): void {
-  if (document.visibilityState === 'hidden') void flush()
-}
-
-watch(current, (page) => {
-  if (!ready) return
-  if (Number.isFinite(resourceId.value)) save(resourceId.value, page)
-  preload(page)
-  if (scrollDriven) {
-    scrollDriven = false
-    return
-  }
-  if (mode.value === 'scroll' && !syncing) void nextTick(() => scrollToPage(page, true))
-})
-watch(mode, () => preload(current.value))
-
-async function open(id: number): Promise<void> {
-  ready = false
-  failed.value = new Set()
-  pageEls.length = 0
-  current.value = 0
-  restoredFrom.value = 0
-  if (!Number.isFinite(id)) {
-    error.value = t('resourceNotFound' /* i18n: 资源不存在 */)
-    loading.value = false
-    return
-  }
-  await load(id)
-  if (!book.value) return
-  current.value = Math.min(book.value.progress.currentPage, Math.max(total.value - 1, 0))
-  restoredFrom.value = current.value > 0 ? current.value + 1 : 0
-  ready = true
-  preload(current.value)
-  if (mode.value === 'scroll') void nextTick(() => scrollToPage(current.value, false))
-}
-
-watch(resourceId, (id) => void open(id))
-
-onMounted(async () => {
-  window.addEventListener('keydown', onKey)
-  window.addEventListener('resize', onScroll)
-  document.addEventListener('fullscreenchange', onFullscreenChange)
-  document.addEventListener('visibilitychange', onVisibility)
-  await open(resourceId.value)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey)
-  window.removeEventListener('resize', onScroll)
-  document.removeEventListener('fullscreenchange', onFullscreenChange)
-  document.removeEventListener('visibilitychange', onVisibility)
-  if (scrollRaf) cancelAnimationFrame(scrollRaf)
-  void flush()
-})
 </script>
 
 <style scoped lang="less">

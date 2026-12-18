@@ -1,8 +1,8 @@
 <template>
   <n-modal
     v-model:show="show"
+    class="sm-dialog--md"
     preset="card"
-    style="width: min(560px, 92vw)"
     :title="t('browserImport' /* i18n: 从浏览器导入 */)"
   >
     <p class="workspace-excerpt">

@@ -1,11 +1,11 @@
 <template>
   <n-modal
     v-model:show="show"
+    class="sm-dialog--md"
     preset="card"
     :title="
       t('episodeVersions' /* i18n: 版本管理 */) + ' · EP' + String(episodeNumber).padStart(2, '0')
     "
-    style="width: 560px"
     :mask-closable="!busy"
   >
     <div class="versions">

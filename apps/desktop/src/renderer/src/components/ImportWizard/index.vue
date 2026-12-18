@@ -1,9 +1,9 @@
 <template>
   <n-modal
+    class="sm-dialog--lg"
     :show="visible"
     preset="card"
     :title="t('import' /* i18n: 导入 */)"
-    style="width: 800px"
     :header-style="{ fontSize: 'var(--sm-font-md)' }"
     :content-style="{ fontSize: 'var(--sm-font-base)' }"
     :mask-closable="!busy"

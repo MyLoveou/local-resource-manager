@@ -19,7 +19,9 @@ export interface BackendConfig {
   host: string
   /** 健康检查等待上限（ms） */
   healthTimeoutMs: number
-  /** 健康检查轮询间隔（ms） */
+  /** 健康检查首次重试间隔（ms）；之后按 2 倍指数退避，封顶 healthIntervalMs */
+  healthInitialIntervalMs: number
+  /** 健康检查退避上限 / 稳定轮询间隔（ms） */
   healthIntervalMs: number
 }
 
@@ -46,6 +48,8 @@ export function loadBackendConfig(): BackendConfig {
   const common = {
     host: process.env.BACKEND_HOST ?? '127.0.0.1',
     healthTimeoutMs: Number(process.env.BACKEND_HEALTH_TIMEOUT ?? 15000),
+    // 旧实现每 300ms 才探一次；首轮 100ms 立即复查可提早约 200ms 结束等待
+    healthInitialIntervalMs: Number(process.env.BACKEND_HEALTH_INITIAL_INTERVAL ?? 100),
     healthIntervalMs: Number(process.env.BACKEND_HEALTH_INTERVAL ?? 300),
   }
   if (app.isPackaged) {

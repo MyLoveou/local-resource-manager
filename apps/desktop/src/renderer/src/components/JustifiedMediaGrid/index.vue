@@ -30,7 +30,7 @@
       </button>
       <span v-else
         >{{ t('allLoaded' /* i18n: 已加载全部 */) }}
-        {{ t('hardcodedCItemCount' /* i18n: {count} 项 */, { count: total }) }}</span
+        {{ t('itemCount' /* i18n: {count} 项 */, { count: total }) }}</span
       >
     </div>
   </div>

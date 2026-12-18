@@ -50,6 +50,11 @@
   --sm-space-5: 20px;
   --sm-space-6: 24px;
 
+  /* 弹窗宽度：只用小 / 中 / 大 480 / 640 / 800 三档 */
+  --sm-dialog-width-sm: 480px;
+  --sm-dialog-width-md: 640px;
+  --sm-dialog-width-lg: 800px;
+
   /* 层级：内容 < 顶栏 < 角标 < 覆盖层 < 浮层 < 弹窗 < 提示 */
   --sm-z-sticky: 100;
   --sm-z-badge: 400;

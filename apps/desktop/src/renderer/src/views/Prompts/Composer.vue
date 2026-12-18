@@ -99,10 +99,9 @@
       v-model:show="saveOpen"
       preset="card"
       :title="t('savePrompt' /* i18n: 保存提示词 */)"
-      :style="{ width: '480px' }"
       :header-style="{ fontSize: 'var(--sm-font-md)' }"
       :content-style="{ fontSize: 'var(--sm-font-base)' }"
-      class="ps__modal"
+      class="ps__modal sm-dialog--sm"
     >
       <n-input
         v-model:value="saveTitle"

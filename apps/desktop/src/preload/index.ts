@@ -55,6 +55,34 @@ type DesktopSettings = {
   loginAvailable: boolean
   openAtLogin: boolean
 }
+
+/**
+ * 当前后端连接信息。
+ * 主窗口先显示启动加载页、后端就绪后才加载正式 UI：创建窗口时注入的
+ * additionalArguments 还是占位地址，所以以主进程的当前值为准（同步 IPC
+ * 在 preload 里完成，渲染进程模块顶层读取 window.electron.backend 时已就绪）。
+ */
+function backendConnection(): { baseUrl: string; token: string } {
+  try {
+    const current = ipcRenderer.sendSync('app:get-backend-connection') as
+      { baseUrl?: unknown; token?: unknown } | undefined
+    if (current && typeof current.baseUrl === 'string' && current.baseUrl) {
+      return {
+        baseUrl: current.baseUrl,
+        token: typeof current.token === 'string' ? current.token : '',
+      }
+    }
+  } catch {
+    // 处理器未注册时退回旧的命令行参数 / 环境变量路径
+  }
+  return {
+    baseUrl: readArg('backend-url') ?? process.env.BACKEND_URL ?? 'http://127.0.0.1:8000',
+    token: readArg('backend-token') ?? process.env.BACKEND_TOKEN ?? '',
+  }
+}
+
+const connection = backendConnection()
+
 const api = {
   desktop: {
     state: (): Promise<DesktopSettings> => ipcRenderer.invoke('desktop:state'),
@@ -68,8 +96,12 @@ const api = {
     node: process.versions.node,
   },
   backend: {
-    baseUrl: readArg('backend-url') ?? process.env.BACKEND_URL ?? 'http://127.0.0.1:8000',
-    token: readArg('backend-token') ?? process.env.BACKEND_TOKEN ?? '',
+    baseUrl: connection.baseUrl,
+    token: connection.token,
+  },
+  startup: {
+    /** 启动加载页的重试按钮：让主进程重新拉起后端（仅失败态生效） */
+    retry: (): Promise<boolean> => ipcRenderer.invoke('app:startup-retry'),
   },
   selectFiles: (filters?: { name: string; extensions: string[] }[]): Promise<string[]> =>
     ipcRenderer.invoke('dialog:selectFiles', filters),

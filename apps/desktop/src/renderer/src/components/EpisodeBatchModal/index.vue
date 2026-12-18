@@ -1,9 +1,9 @@
 <template>
   <n-modal
     v-model:show="show"
+    class="sm-dialog--md"
     preset="card"
     :title="t('episodeBatchEdit' /* i18n: 批量调整集号 */)"
-    style="width: 640px"
     :mask-closable="!busy"
   >
     <div class="batch">

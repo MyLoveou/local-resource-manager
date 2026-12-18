@@ -1,8 +1,8 @@
 <template>
   <n-modal
     v-model:show="createOpen"
+    class="sm-dialog--sm"
     preset="card"
-    style="width: min(420px, 90vw)"
     :title="t('newGroup' /* i18n: 新建分组 */)"
   >
     <n-input
@@ -23,8 +23,8 @@
 
   <n-modal
     v-model:show="moveOpen"
+    class="sm-dialog--sm"
     preset="card"
-    style="width: min(420px, 90vw)"
     :title="t('moveGroup' /* i18n: 移动分组 */)"
   >
     <n-select
@@ -46,8 +46,8 @@
 
   <n-modal
     v-model:show="bookmarkOpen"
+    class="sm-dialog--sm"
     preset="card"
-    style="width: min(420px, 90vw)"
     :title="t('moveToGroup' /* i18n: 移动到分组 */)"
   >
     <n-select

@@ -99,10 +99,6 @@
     "@/infrastructure/http/photos",
     "@/infrastructure/http/settings"
   ],
-  "apps/desktop/src/renderer/src/components/SettingsModal/index.vue": [
-    "@/application/stores/update",
-    "@/infrastructure/http/settings"
-  ],
   "apps/desktop/src/renderer/src/components/SuggestionBadge/index.vue": [
     "@/infrastructure/http"
   ],

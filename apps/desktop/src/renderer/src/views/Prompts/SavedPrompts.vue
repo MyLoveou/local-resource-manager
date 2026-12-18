@@ -106,8 +106,8 @@
 
     <n-modal
       v-model:show="show"
+      class="sm-dialog--md"
       preset="card"
-      style="width: min(640px, 90vw)"
       :title="id === null ? t('promptCreate' /* i18n: 新建提示词 */) : t('edit' /* i18n: 编辑 */)"
     >
       <form class="workspace-form" @submit.prevent="run(save)">

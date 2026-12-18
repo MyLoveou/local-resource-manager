@@ -1,9 +1,9 @@
 <template>
   <n-modal
     v-model:show="collectionOpen"
+    class="sm-dialog--sm"
     preset="card"
     :title="t('addToCollection' /* i18n: 加入合集 */)"
-    style="width: 380px"
     :mask-closable="!collectionBusy"
     :close-on-esc="!collectionBusy"
   >
@@ -63,9 +63,9 @@
 
   <n-modal
     v-model:show="categoryOpen"
+    class="sm-dialog--sm"
     preset="card"
     :title="t('setCategory' /* i18n: 设置分类 */)"
-    style="width: 400px"
     :mask-closable="!categoryBusy"
   >
     <div class="batch-modals__form">
@@ -116,9 +116,9 @@
 
   <n-modal
     v-model:show="characterOpen"
+    class="sm-dialog--sm"
     preset="card"
     :title="t('setCharacter' /* i18n: 设置角色 */)"
-    style="width: 420px"
     :mask-closable="!characterBusy"
   >
     <n-select
@@ -150,9 +150,9 @@
 
   <n-modal
     v-model:show="personOpen"
+    class="sm-dialog--sm"
     preset="card"
     :title="t('setCosplayer' /* i18n: 设置扮演者 */)"
-    style="width: 420px"
     :mask-closable="!personBusy"
   >
     <n-select

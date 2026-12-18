@@ -143,6 +143,8 @@ export default {
   imageAnalysisError: 'Failed',
   imageAnalysisRequestFailed: 'Image analysis request failed',
   searchImagesByText: 'Search image text, titles, tags, or visual descriptions',
+  startingBackendService: 'Starting backend service…',
+  startupMayTakeAWhile: 'First launch or database upgrades may take a while. Please wait.',
   failedToStartBackendService: 'Failed to start backend service',
   checkTheLogs: 'Check the logs',
   backendServiceStopped: 'Backend service stopped',
@@ -181,6 +183,10 @@ export default {
   updateReleaseNotFound404: 'Update release not found (404)',
   networkUnavailableTryAgainLater: 'Network unavailable. Try again later.',
   failedToCheckForUpdatesTry: 'Failed to check for updates. Try again later.',
+  updateFeedUrlRejected:
+    'UPDATE_FEED_URL was ignored: only https URLs are allowed, and UPDATE_FEED_URL_ALLOW_CUSTOM=1 must also be set',
+  updatePublisherNotConfigured:
+    'This installation has no update signing publisher configured, so auto-update is disabled. Download new versions from the release page.',
   images: 'Images',
   noImagesYetImportSomeFrom: 'No images yet. Import some from the top bar first.',
   videos: 'Videos',
@@ -1056,9 +1062,8 @@ export default {
   downloadAndInstall: 'Download and install',
   startOllama: 'Start Ollama',
   found: 'Found:',
-  downloadAVisionModelRecommended: 'Download a vision model. Recommended',
-  chineseVision32GbYou:
-    '(Chinese, vision, ~3.2 GB); you can also enter another Ollama vision model, e.g.',
+  visionModelHint:
+    'Download a vision model. Recommended {recommended} (Chinese, visual, approx. 3.2 GB); you can also enter another Ollama vision model, e.g. {example1}, {example2}.',
   downloadModel: 'Download model',
   downloadedModels: 'Downloaded models',
   supportsVisionAnalysis: 'Supports vision analysis',
@@ -1132,9 +1137,8 @@ export default {
   grid: 'Grid',
   inCollections: 'In collections',
   mergeCharacters: 'Merge characters',
-  mergeAnotherCharacterInto: 'Merge another character into "',
-  resourceLinksAndAliasesTransferAnd:
-    '"; resource links and aliases transfer, and the source character is deleted.',
+  mergeCharacterIntoHint:
+    'Merge another character into "{name}": linked resources and aliases will be transferred, and the source character will be deleted.',
   selectACharacterToMerge: 'Select a character to merge',
   loadCharacter: 'Load character',
   characterDeleted: 'Character deleted',
@@ -1229,8 +1233,8 @@ export default {
   deletingACosplayerWonTDelete: "Deleting a cosplayer won't delete resources.",
   relatedCharacters: 'Related characters:',
   mergeCosplayer: 'Merge Cosplayer',
-  mergeAnotherCosplayerInto: 'Merge another cosplayer into "',
-  resourceLinksAndAliasesWillBe: '". Resource links and aliases will be transferred.',
+  mergeCosplayerIntoHint:
+    'Merge another cosplayer into "{name}": linked resources and aliases will be transferred.',
   selectACosplayerToMerge: 'Select a cosplayer to merge',
   loadCosplayers: 'Load Cosplayers',
   cosplayerDeleted: 'Cosplayer deleted',
@@ -1456,7 +1460,6 @@ export default {
   restoreDefaults: 'Restore Defaults',
   theme: 'Theme',
   applyTheme: 'Apply Theme',
-  hardcodedAItemCount: '{count} items',
   hardcodedAEmptyTrashConfirm:
     'Permanently delete all items in the trash. This cannot be undone. Only library copies are deleted; original files on your computer are kept.',
   hardcodedAConfirmRestoreSelected: 'Restore the selected items?',
@@ -1468,10 +1471,6 @@ export default {
     'The database moves with the data directory; the library path can only be changed separately while the library is empty. A restart is required after migration; old data stays in its original location.',
   hardcodedAImageCount: '{count} images',
   hardcodedAPersonFeatureCount: '{count} with person features',
-  hardcodedAVisionModelHint:
-    ' (Chinese, visual, approx. 3.2 GB); you can also enter another Ollama vision model, e.g.',
-  hardcodedAListSeparator: ', ',
-  hardcodedASentencePeriod: '.',
   hardcodedAAnimeTaggerSizeNote: '{size}, not bundled with the installer.',
   hardcodedAConcurrencyLane: '{count} lanes',
   hardcodedACpuCores: '{count} cores',
@@ -1493,10 +1492,7 @@ export default {
   hardcodedBCategoryConfidenceHint:
     'Confidence {confidence}% (category of resources with the same tags)',
   hardcodedBDeleteCharacterKeepsResources: 'Deleting a character does not delete its resources.',
-  hardcodedBMergeCharacterSuffix:
-    '": linked resources and aliases will be transferred, and the source character will be deleted.',
   hardcodedBDeleteCosplayerKeepsResources: 'Deleting a cosplayer does not delete their resources.',
-  hardcodedBMergeCosplayerSuffix: '": linked resources and aliases will be transferred.',
   hardcodedBOnlyDeleteEmptyCategory:
     'You can only delete categories that have no subcategories or resources.',
   hardcodedBDeleteCollectionKeepsResourcesConfirm:
@@ -1514,6 +1510,7 @@ export default {
   hardcodedCSkippedDuplicates: '{count} duplicates skipped',
   hardcodedCErrorCount: '{count} errors',
   imageCount: '{count} images',
+  itemCount: '{count} items',
   hardcodedCOsmStandard: 'OSM Standard',
   hardcodedCLight: 'Light',
   hardcodedCDark: 'Dark',
@@ -1526,7 +1523,6 @@ export default {
   hardcodedCAcceptSelectedCount: 'Accept selected ({count})',
   hardcodedCNewVersionWithCurrent: 'New version {version} available (current {current})',
   hardcodedCAudioTrackCount: '{count} audio tracks',
-  hardcodedCItemCount: '{count} items',
   libraryHealth: 'Library health',
   libraryHealthHint:
     'Read-only check for missing files, covers, episodes, scrape and categories. Nothing is modified.',

@@ -7,7 +7,7 @@
       :src="coverUrl"
       :alt="t('cover' /* i18n: 封面 */)"
       decoding="async"
-      @click="emit('open-viewer')"
+      @click="actions.openViewer()"
     />
     <div class="info-panel-title" :title="resource.title">
       {{ resource.title }}
@@ -19,8 +19,8 @@
     <AvMetadataPanel
       v-if="resource.type === 'av'"
       :resource="resource"
-      :busy="avBusy"
-      @recognize="emit('recognize-av')"
+      :busy="state.avBusy"
+      @recognize="actions.recognizeAv()"
     />
     <GameStats v-if="resource.type === 'game' && resource.id != null" :resource-id="resource.id" />
     <GameSavePanel
@@ -47,8 +47,8 @@
         :resource-synopsis="resource.synopsis ?? null"
         :show-catalog-details="resource.type !== 'av'"
         :extras="resource.extras ?? []"
-        @update:season="emit('update:season', $event)"
-        @refresh="emit('refresh')"
+        @update:season="actions.selectSeason($event)"
+        @refresh="actions.refresh()"
       />
     </template>
     <template v-else>
@@ -109,8 +109,12 @@
       <div v-if="shown(audioLanguageLabel)" class="info-panel-meta">
         {{ t('audioLanguage' /* i18n: 音轨语言 */) }} {{ audioLanguageLabel }}
       </div>
-      <div v-if="audioTrackCount > 1" class="info-panel-meta">
-        {{ t('hardcodedCAudioTrackCount' /* i18n: 音轨 {count} 条 */, { count: audioTrackCount }) }}
+      <div v-if="state.audioTrackCount > 1" class="info-panel-meta">
+        {{
+          t('hardcodedCAudioTrackCount' /* i18n: 音轨 {count} 条 */, {
+            count: state.audioTrackCount,
+          })
+        }}
       </div>
       <div v-if="shown(qualityText)" class="info-panel-meta">
         {{ t('quality' /* i18n: 画质 */) }} {{ qualityText }}
@@ -123,8 +127,8 @@
       <div class="info-panel-meta">
         <n-checkbox
           :checked="timelineEffective"
-          :disabled="timelineBusy"
-          @update:checked="(value: boolean) => emit('toggle-timeline', value)"
+          :disabled="state.timelineBusy"
+          @update:checked="(value: boolean) => actions.toggleTimeline(value)"
         >
           {{ t('includeInTimeline' /* i18n: 计入时间线 */) }}
         </n-checkbox>
@@ -132,8 +136,8 @@
       <div v-if="hasGps || resource.mapVisible === true" class="info-panel-meta">
         <n-checkbox
           :checked="mapEffective"
-          :disabled="mapBusy"
-          @update:checked="(value: boolean) => emit('toggle-map', value)"
+          :disabled="state.mapBusy"
+          @update:checked="(value: boolean) => actions.toggleMap(value)"
         >
           {{ t('addToMap' /* i18n: 加入地图 */) }}
         </n-checkbox>
@@ -177,50 +181,50 @@
     <div class="info-panel-section-title">
       {{ t('edit' /* i18n: 编辑 */) }}
     </div>
-    <template v-if="shown(synopsis)">
+    <template v-if="shown(draft.synopsis)">
       <div class="info-panel-label">
         {{ t('workDescription' /* i18n: 作品简介 */) }}
       </div>
       <n-input
         type="textarea"
         :autosize="{ minRows: 2, maxRows: 5 }"
-        :value="synopsis"
+        :value="draft.synopsis"
         :placeholder="t('synopsisFromTheSiteOrWritten' /* i18n: 站点或自行填写的作品简介 */)"
-        @update:value="emit('update:synopsis', $event)"
+        @update:value="actions.setSynopsis($event)"
       />
     </template>
-    <template v-if="shown(description)">
+    <template v-if="shown(draft.description)">
       <div class="info-panel-label">
         {{ t('myReview' /* i18n: 我的评价 */) }}
       </div>
       <n-input
         type="textarea"
         :autosize="{ minRows: 2, maxRows: 5 }"
-        :value="description"
+        :value="draft.description"
         :placeholder="
           t('yourRatingOfThisWorkScraping' /* i18n: 你对这部作品的评价，刮削不会覆盖 */)
         "
-        @update:value="emit('update:description', $event)"
+        @update:value="actions.setDescription($event)"
       />
     </template>
-    <template v-if="shown(author)">
+    <template v-if="shown(draft.author)">
       <div class="info-panel-label">
         {{ t('author' /* i18n: 作者 */) }}
       </div>
       <n-input
-        :value="author"
+        :value="draft.author"
         :placeholder="t('optional' /* i18n: 可选 */)"
-        @update:value="emit('update:author', $event)"
+        @update:value="actions.setAuthor($event)"
       />
     </template>
-    <template v-if="isImage && shown(takenAtLocal)">
+    <template v-if="isImage && shown(draft.takenAtLocal)">
       <div class="info-panel-label">
         {{ t('taken' /* i18n: 拍摄 */) }}
       </div>
       <input
         class="info-panel-taken"
         type="datetime-local"
-        :value="takenAtLocal"
+        :value="draft.takenAtLocal"
         @input="onTakenAtInput"
       />
     </template>
@@ -257,32 +261,32 @@
       >
         <n-checkbox
           :checked="todo.done"
-          :disabled="todo.id == null || todoBusy"
-          @update:checked="(value: boolean) => emit('toggle-todo', todo, value)"
+          :disabled="todo.id == null || todos.busy"
+          @update:checked="(value: boolean) => actions.toggleTodo(todo, value)"
         />
         <n-input
           size="tiny"
           :value="todo.content"
-          :disabled="todo.id == null || todoBusy"
-          @keydown.enter.prevent="(e: KeyboardEvent) => emit('todo-rename-enter', e, todo)"
-          @blur="(e: FocusEvent) => emit('todo-rename-blur', todo, e)"
+          :disabled="todo.id == null || todos.busy"
+          @keydown.enter.prevent="(e: KeyboardEvent) => actions.todoRenameEnter(e, todo)"
+          @blur="(e: FocusEvent) => actions.todoRenameBlur(todo, e)"
         />
         <n-button
           size="tiny"
           quaternary
-          :disabled="todo.id == null || todoBusy"
-          @click="emit('remove-todo', todo)"
+          :disabled="todo.id == null || todos.busy"
+          @click="actions.removeTodo(todo)"
         >
           {{ t('del' /* i18n: 删 */) }}
         </n-button>
       </div>
       <div class="info-panel-todo-add">
         <n-input
-          :value="todoInput"
+          :value="todos.input"
           size="small"
           :placeholder="t('pressEnterToAdd' /* i18n: 回车添加 */)"
-          @update:value="emit('update:todo-input', $event)"
-          @keydown.enter.prevent="(e: KeyboardEvent) => emit('todo-add-enter', e)"
+          @update:value="actions.setTodoInput($event)"
+          @keydown.enter.prevent="(e: KeyboardEvent) => actions.todoAddEnter(e)"
         />
       </div>
     </div>
@@ -291,7 +295,7 @@
         {{ t('note2' /* i18n: 备注 */) }}
       </div>
       <div class="info-panel-todos">
-        <div v-for="note in workNotes" :key="note.id" class="info-panel-note">
+        <div v-for="note in todos.notes" :key="note.id" class="info-panel-note">
           <div class="info-panel-note-title">
             {{ note.title || t('note2' /* i18n: 备注 */) }}
           </div>
@@ -301,28 +305,28 @@
           <n-button
             size="tiny"
             quaternary
-            :disabled="noteBusy"
-            @click="emit('remove-note', note.id)"
+            :disabled="todos.noteBusy"
+            @click="actions.removeNote(note.id)"
           >
             {{ t('del' /* i18n: 删 */) }}
           </n-button>
         </div>
         <n-input
           size="small"
-          :value="noteTitle"
+          :value="todos.noteTitle"
           :placeholder="t('title' /* i18n: 标题 */)"
-          :disabled="noteBusy"
-          @update:value="emit('update:note-title', $event)"
+          :disabled="todos.noteBusy"
+          @update:value="actions.setNoteTitle($event)"
         />
         <n-input
           type="textarea"
           size="small"
           :autosize="{ minRows: 2, maxRows: 4 }"
-          :value="noteContent"
+          :value="todos.noteContent"
           :placeholder="t('contentPressEnterToAdd' /* i18n: 内容，回车添加 */)"
-          :disabled="noteBusy"
-          @update:value="emit('update:note-content', $event)"
-          @keydown.enter.exact.prevent="emit('add-note')"
+          :disabled="todos.noteBusy"
+          @update:value="actions.setNoteContent($event)"
+          @keydown.enter.exact.prevent="actions.addNote()"
         />
       </div>
       <WorkProjectPanel v-if="resource.id != null" :resource-id="resource.id" />
@@ -362,48 +366,21 @@ import {
   qualityLabel,
   takenAtToLocalInput,
 } from '@/domain'
-import type { Resource, ResourceFile, ResourceTodo } from '@/domain'
+import type { Resource, ResourceFile } from '@/domain'
+import type {
+  InfoPanelDetailActions,
+  InfoPanelDetailState,
+  InfoPanelDraft,
+  InfoPanelTodosState,
+} from '@/ui/layouts/InfoPanel/types'
 
 const props = defineProps<{
   resource: Resource
   season: number
-  synopsis: string
-  description: string
-  author: string
-  takenAtLocal: string
-  todoInput: string
-  todoBusy: boolean
-  noteTitle: string
-  noteContent: string
-  noteBusy: boolean
-  workNotes: { id: string; title: string; content: string }[]
-  timelineBusy: boolean
-  mapBusy: boolean
-  audioTrackCount: number
-  avBusy: boolean
-}>()
-
-const emit = defineEmits<{
-  refresh: []
-  'recognize-av': []
-  'update:season': [value: number]
-  'update:synopsis': [value: string]
-  'update:description': [value: string]
-  'update:author': [value: string]
-  'update:taken-at-local': [value: string]
-  'open-viewer': []
-  'toggle-timeline': [value: boolean]
-  'toggle-map': [value: boolean]
-  'update:todo-input': [value: string]
-  'todo-add-enter': [event: KeyboardEvent]
-  'todo-rename-enter': [event: KeyboardEvent, todo: ResourceTodo]
-  'todo-rename-blur': [todo: ResourceTodo, event: FocusEvent]
-  'toggle-todo': [todo: ResourceTodo, value: boolean]
-  'remove-todo': [todo: ResourceTodo]
-  'update:note-title': [value: string]
-  'update:note-content': [value: string]
-  'add-note': []
-  'remove-note': [id: string]
+  draft: InfoPanelDraft
+  todos: InfoPanelTodosState
+  state: InfoPanelDetailState
+  actions: InfoPanelDetailActions
 }>()
 
 const router = useRouter()
@@ -487,7 +464,7 @@ const catalogInfobox = computed(() => catalogInfoboxRows(props.resource.catalog?
 const launchPathLabel = computed(() => revealablePath(props.resource) ?? '—')
 
 function onTakenAtInput(event: Event): void {
-  emit('update:taken-at-local', (event.target as HTMLInputElement).value)
+  props.actions.setTakenAtLocal((event.target as HTMLInputElement).value)
 }
 </script>
 

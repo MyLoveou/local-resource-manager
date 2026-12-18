@@ -1,9 +1,9 @@
 <template>
   <n-modal
+    class="sm-dialog--sm"
     :show="show"
     preset="card"
     :title="title"
-    style="width: 460px"
     :mask-closable="!busy"
     @update:show="(value: boolean) => emit('update:show', value)"
   >

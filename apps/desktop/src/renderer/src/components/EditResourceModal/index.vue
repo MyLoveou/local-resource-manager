@@ -1,10 +1,10 @@
 <!-- eslint-disable vue/no-mutating-props -- draft 是共享工作副本，弹窗内直改后由父组件统一保存，属本仓既定约定 -->
 <template>
   <n-modal
+    class="sm-dialog--sm"
     :show="show"
     preset="card"
     :title="t('editResource' /* i18n: 编辑资源 */)"
-    :style="{ width: '480px' }"
     :mask-closable="false"
     @update:show="onShow"
   >

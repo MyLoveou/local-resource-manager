@@ -3,7 +3,7 @@
     <template v-if="!batchMode">
       <span v-if="isTrash"
         >{{ t('trash' /* i18n: 回收站 */) }}
-        {{ t('hardcodedAItemCount' /* i18n: {count} 项 */, { count: total }) }}</span
+        {{ t('itemCount' /* i18n: {count} 项 */, { count: total }) }}</span
       >
       <n-popconfirm
         v-if="isTrash"
@@ -24,7 +24,7 @@
       </n-popconfirm>
       <span v-if="isPrivate"
         >{{ t('privateVault' /* i18n: 隐私库 */) }}
-        {{ t('hardcodedAItemCount' /* i18n: {count} 项 */, { count: total }) }}</span
+        {{ t('itemCount' /* i18n: {count} 项 */, { count: total }) }}</span
       >
       <n-button size="tiny" :disabled="busy" @click="enter">
         {{ t('selectMultiple' /* i18n: 批量选择 */) }}
@@ -45,7 +45,7 @@
         @click="selectAll"
       >
         {{ t('selectAll' /* i18n: 全选 */) }}
-        {{ t('hardcodedAItemCount' /* i18n: {count} 项 */, { count: total }) }}
+        {{ t('itemCount' /* i18n: {count} 项 */, { count: total }) }}
       </n-button>
       <template v-if="isTrash">
         <n-popconfirm

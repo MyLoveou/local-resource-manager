@@ -3,6 +3,7 @@ import {
   importSettings,
   patchConsumeSettings,
   patchNetworkSettings,
+  patchParseSettings,
   patchScrapeSettings,
   patchWatchSettings,
   type ChannelSetting,
@@ -41,6 +42,12 @@ export function saveWatchSettings(
 
 export function saveNetworkSettings(patch: NetworkSettingsPatch): Promise<SettingsView> {
   return patchNetworkSettings(patch)
+}
+
+export function saveParseSettings(
+  patch: Parameters<typeof patchParseSettings>[0],
+): Promise<SettingsView> {
+  return patchParseSettings(patch)
 }
 
 export function downloadSettingsExport(): Promise<SettingsExport> {

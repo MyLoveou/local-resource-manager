@@ -1,5 +1,6 @@
 <template>
   <n-modal
+    class="sm-dialog--md"
     :show="show"
     preset="card"
     :title="
@@ -8,7 +9,6 @@
         ? t('hardcodedCScrapeSeasonTitle' /* i18n: 刮削第 {season} 季 */, { season })
         : t('confirmMetadata' /* i18n: 确认元数据 */))
     "
-    style="width: 640px"
     :header-style="{ fontSize: 'var(--sm-font-md)' }"
     :content-style="{ fontSize: 'var(--sm-font-base)' }"
     @update:show="onShow"

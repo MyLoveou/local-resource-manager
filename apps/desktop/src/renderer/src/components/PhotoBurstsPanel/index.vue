@@ -1,9 +1,9 @@
 <template>
   <n-modal
+    class="sm-dialog--lg"
     :show="show"
     preset="card"
     :title="t('photoBursts' /* i18n: 连拍堆叠 */)"
-    style="width: 720px"
     @update:show="(value: boolean) => emit('update:show', value)"
   >
     <div v-if="loading" class="bursts__loading">

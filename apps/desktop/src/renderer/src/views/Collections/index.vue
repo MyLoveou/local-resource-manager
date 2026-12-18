@@ -49,7 +49,7 @@
       v-model:show="smartOpen"
       preset="card"
       :title="t('smartCollection' /* i18n: 智能合集 */)"
-      class="collections__modal"
+      class="sm-dialog--sm"
     >
       <div class="collections__smart-form">
         <n-input
@@ -165,10 +165,6 @@ const canCreateSmart = computed(
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: var(--sm-space-2);
-}
-
-.collections__modal {
-  width: min(460px, 92vw);
 }
 
 .collections__smart-form {

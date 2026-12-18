@@ -5,10 +5,10 @@ import { t } from '../../i18n'
 import { spawn } from 'child_process'
 import type { ChildProcess } from 'child_process'
 import { randomBytes } from 'crypto'
-import http from 'http'
 import { dirname, join } from 'path'
 import { app } from 'electron'
 import type { BackendConfig } from './config'
+import { waitForHealth } from './health'
 import { getFreePort } from './port'
 import { loadDataRoot } from '../store/dataLocation'
 import { getAppRoot } from '../store/appRoot'
@@ -21,47 +21,6 @@ export interface BackendInstance {
   token: string
   stop(): Promise<void>
   watchExit(listener: (code: number | null) => void): void
-}
-
-/**
- * 轮询健康检查：成功(200)resolve；网络错误/非 200 重试；超时 reject。
- */
-function waitForHealth(url: string, timeoutMs: number, intervalMs: number): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const deadline = Date.now() + timeoutMs
-    const cleanup = (timer: NodeJS.Timeout | undefined): void => {
-      if (timer) clearTimeout(timer)
-    }
-    const retry = (timer: NodeJS.Timeout | undefined): void => {
-      if (Date.now() > deadline) {
-        cleanup(timer)
-        reject(new Error(t('backendHealthCheckTimedOut' /* i18n: 后端健康检查超时 */)))
-        return
-      }
-      setTimeout(attempt, intervalMs)
-    }
-    const attempt = (): void => {
-      const req = http.get(url, (res) => {
-        res.resume()
-        if (res.statusCode === 200) {
-          cleanup(timer)
-          resolve()
-        } else {
-          retry(timer)
-        }
-      })
-      req.on('error', () => retry(timer))
-      req.setTimeout(intervalMs, () => {
-        req.destroy()
-        retry(timer)
-      })
-    }
-    const timer = setTimeout(() => {
-      cleanup(timer)
-      reject(new Error(t('backendHealthCheckTimedOut' /* i18n: 后端健康检查超时 */)))
-    }, timeoutMs)
-    attempt()
-  })
 }
 
 /** 终止子进程并等待其退出（已退出则直接返回） */
@@ -82,8 +41,11 @@ export async function startBackend(
   reuse?: {
     port?: number
     token?: string
+    /** 应用退出/中止启动时取消健康检查并杀掉刚拉起的子进程 */
+    signal?: AbortSignal
   },
 ): Promise<BackendInstance> {
+  if (reuse?.signal?.aborted) throw new Error('backend startup cancelled')
   const port = reuse?.port ?? (await getFreePort())
   const token = reuse?.token ?? randomBytes(16).toString('hex')
   const baseEnv = {
@@ -156,7 +118,13 @@ export async function startBackend(
   })
   // 健康检查
   const baseUrl = `http://${cfg.host}:${port}`
-  const ready = waitForHealth(`${baseUrl}/health`, cfg.healthTimeoutMs, cfg.healthIntervalMs)
+  const ready = waitForHealth(`${baseUrl}/health`, {
+    timeoutMs: cfg.healthTimeoutMs,
+    initialIntervalMs: cfg.healthInitialIntervalMs,
+    maxIntervalMs: cfg.healthIntervalMs,
+    timeoutMessage: t('backendHealthCheckTimedOut' /* i18n: 后端健康检查超时 */),
+    signal: reuse?.signal,
+  })
   try {
     await Promise.race([ready, spawnFailed])
   } catch (err) {

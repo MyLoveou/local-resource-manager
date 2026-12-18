@@ -1,9 +1,9 @@
 <template>
   <n-modal
     v-model:show="show"
+    class="sm-dialog--sm"
     preset="card"
     :title="t('addWorkDirectory' /* i18n: 添加工作目录 */)"
-    style="width: 460px"
     :mask-closable="!busy"
     :close-on-esc="!busy"
   >

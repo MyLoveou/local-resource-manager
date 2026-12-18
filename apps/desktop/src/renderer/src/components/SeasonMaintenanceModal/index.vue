@@ -1,11 +1,11 @@
 <template>
   <n-modal
+    class="sm-dialog--sm"
     :show="show"
     preset="card"
     :title="
       mode === 'merge' ? t('mergeSeasons' /* i18n: 合并季 */) : t('splitSeason' /* i18n: 拆分季 */)
     "
-    style="width: 380px"
     @update:show="emit('update:show', $event)"
   >
     <p class="season-maintenance__hint">
