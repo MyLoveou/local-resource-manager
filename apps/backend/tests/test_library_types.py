@@ -59,6 +59,16 @@ class LibraryTypePlatformTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(ResourceType.MOVIE, VIDEO_PROBE_TYPES)
         self.assertIn(".mkv", profile.extensions)
 
+    def test_comic_and_novel_consume_kind_are_embedded(self) -> None:
+        from app.library.domain.type_profile import profile_for
+
+        for type_ in (ResourceType.COMIC, ResourceType.NOVEL):
+            with self.subTest(type_=type_.value):
+                profile = profile_for(type_)
+                self.assertIsNotNone(profile)
+                assert profile is not None
+                self.assertEqual(profile.consume_kind, "embedded")
+
     def test_unknown_type_rejected(self) -> None:
         client = TestClient(app)
         response = client.post(

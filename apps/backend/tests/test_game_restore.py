@@ -7,13 +7,14 @@ import sqlite3
 import tempfile
 import unittest
 import zipfile
+from copy import copy
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.library.api.game_restore import delete_game_save, restore_game_save
+from app.library.api.game_restore import _restore_archive, delete_game_save, restore_game_save
 from app.library.api.game_saves import _zip_paths
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
 from app.library.infrastructure.repositories import ResourceRepository
@@ -96,6 +97,51 @@ class GameRestoreTests(unittest.IsolatedAsyncioTestCase):
             await self._restore("evil.zip")
         self.assertEqual(ctx.exception.status_code, 422)
         self.assertFalse((self.root.parent / "evil.txt").exists())
+
+    async def test_restore_stream_limit_counts_actual_bytes(self) -> None:
+        self.save_file.write_bytes(b"x" * 64)
+        target = await self._backup("forged-declared-size.zip")
+        original_infolist = zipfile.ZipFile.infolist
+        original_open = zipfile.ZipFile.open
+        actual_sizes: dict[str, int] = {}
+        with zipfile.ZipFile(target) as archive:
+            actual_sizes = {info.filename: info.file_size for info in archive.infolist()}
+
+        def underreported_infolist(self) -> list[zipfile.ZipInfo]:
+            result: list[zipfile.ZipInfo] = []
+            for info in original_infolist(self):
+                declared = copy(info)
+                declared.file_size = 1
+                result.append(declared)
+            return result
+
+        def open_with_full_stream(self, name, mode="r", pwd=None, *, force_zip64=False):
+            if isinstance(name, zipfile.ZipInfo) and name.filename in actual_sizes:
+                name.file_size = actual_sizes[name.filename]
+            return original_open(self, name, mode, pwd, force_zip64=force_zip64)
+
+        with (
+            patch("app.library.api.game_restore._MAX_BYTES", 16),
+            patch.object(zipfile.ZipFile, "infolist", underreported_infolist),
+            patch.object(zipfile.ZipFile, "open", open_with_full_stream),
+        ):
+            with self.assertRaises(ValueError) as ctx:
+                _restore_archive(target, [str(self.saves)])
+        self.assertIn("超过", str(ctx.exception))
+
+    async def test_restore_reports_pre_backup_failure(self) -> None:
+        await self._backup()
+        self.save_file.write_bytes(b"mutated")
+        with patch(
+            "app.library.api.game_restore._zip_paths",
+            side_effect=OSError("磁盘已满"),
+        ):
+            with self.assertRaises(HTTPException) as ctx:
+                await self._restore("20261212-000000.zip")
+        self.assertEqual(ctx.exception.status_code, 422)
+        self.assertIn("覆盖前备份失败", str(ctx.exception.detail))
+        self.assertEqual(self.save_file.read_bytes(), b"mutated")
+        self.assertEqual(list(self.backups.glob("pre-restore-*.zip")), [])
 
     async def test_restore_rejects_running_game(self) -> None:
         await self._backup()

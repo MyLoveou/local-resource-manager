@@ -17,6 +17,7 @@ from app.library.api.game_saves import (
     _backup_dir,
     _backup_out,
     _config_out,
+    _discard_backup,
     _game,
     _zip_paths,
 )
@@ -90,6 +91,7 @@ def _safe_target(root: Path, parts: tuple[str, ...]) -> Path | None:
 
 def _restore_archive(archive_path: Path, save_paths: list[str]) -> int:
     restored = 0
+    written_total = 0
     with zipfile.ZipFile(archive_path) as archive:
         manifest = _manifest(archive, save_paths)
         infos = archive.infolist()
@@ -127,6 +129,9 @@ def _restore_archive(archive_path: Path, save_paths: list[str]) -> int:
             target.parent.mkdir(parents=True, exist_ok=True)
             with archive.open(info) as source, target.open("wb") as destination:
                 while chunk := source.read(1024 * 1024):
+                    written_total += len(chunk)
+                    if written_total > _MAX_BYTES:
+                        raise ValueError("备份解压后超过 2 GB")
                     destination.write(chunk)
             restored += 1
     return restored
@@ -154,16 +159,20 @@ async def restore_game_save(
     pre_name: str | None = None
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
     pre_target = directory / f"pre-restore-{stamp}.zip"
-    count = await asyncio.to_thread(
-        _zip_paths,
-        config.save_paths,
-        pre_target,
-        resource_id=resource_id,
-    )
+    try:
+        count = await asyncio.to_thread(
+            _zip_paths,
+            config.save_paths,
+            pre_target,
+            resource_id=resource_id,
+        )
+    except OSError as exc:
+        _discard_backup(pre_target)
+        raise HTTPException(status_code=422, detail=f"覆盖前备份失败：{exc}") from exc
     if count:
         pre_name = pre_target.name
     else:
-        pre_target.unlink(missing_ok=True)
+        _discard_backup(pre_target)
 
     try:
         restored = await asyncio.to_thread(_restore_archive, target, config.save_paths)

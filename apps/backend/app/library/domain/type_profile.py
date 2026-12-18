@@ -20,6 +20,7 @@ ConsumeKind = Literal[
     "overlay-audio",
     "overlay-series",
     "overlay-model",
+    "embedded",
     "shell-open",
 ]
 PackageContents = Literal["launch_tree", "image_pages"]
@@ -203,7 +204,7 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
         "/novel",
         "book-open-page-variant",
         "file",
-        "shell-open",
+        "embedded",
         "file",
         StorageKind.OWNED,
         _OWNED,
@@ -251,7 +252,7 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
         "/comic",
         "book-open-blank-variant",
         "package",
-        "shell-open",
+        "embedded",
         "directory",
         StorageKind.OWNED,
         _OWNED,

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -17,6 +19,7 @@ from app.library.api.game_saves import (
     _auto_backup,
     backup_game_saves,
     get_game_config,
+    launch_game,
     list_game_saves,
     put_game_config,
 )
@@ -139,16 +142,185 @@ class GameSaveApiTests(unittest.IsolatedAsyncioTestCase):
         ):
             async with self.factory() as session:
                 config = await get_game_config(rid, session)
-                name = await _auto_backup(session, rid, config)
+                name, error = await _auto_backup(session, rid, config)
                 self.assertIsNotNone(name)
+                self.assertIsNone(error)
                 assert name is not None
                 self.assertTrue((directory / name).exists())
 
-    async def test_auto_backup_skips_without_paths(self) -> None:
+    async def test_auto_backup_reports_without_paths(self) -> None:
         rid = await self._game({"game": {"autoBackup": True}})
         async with self.factory() as session:
             config = await get_game_config(rid, session)
-            self.assertIsNone(await _auto_backup(session, rid, config))
+            name, error = await _auto_backup(session, rid, config)
+            self.assertIsNone(name)
+            self.assertIsNotNone(error)
+            assert error is not None
+            self.assertIn("存档目录", error)
+
+    async def test_auto_backup_reports_empty_directory(self) -> None:
+        saves = self.root / "saves"
+        saves.mkdir()
+        rid = await self._game({"game": {"savePaths": [str(saves)], "autoBackup": True}})
+        directory = self.root / "backups"
+        with patch(
+            "app.library.api.game_saves._backup_dir",
+            new=AsyncMock(return_value=directory),
+        ):
+            async with self.factory() as session:
+                config = await get_game_config(rid, session)
+                name, error = await _auto_backup(session, rid, config)
+        self.assertIsNone(name)
+        self.assertIsNotNone(error)
+        assert error is not None
+        self.assertIn("没有可备份", error)
+        self.assertEqual(list(directory.glob("*.zip")), [])
+
+    async def test_auto_backup_reports_oserror(self) -> None:
+        saves = self.root / "saves"
+        saves.mkdir()
+        (saves / "save.dat").write_bytes(b"data")
+        rid = await self._game({"game": {"savePaths": [str(saves)], "autoBackup": True}})
+        directory = self.root / "backups"
+        with (
+            patch(
+                "app.library.api.game_saves._backup_dir",
+                new=AsyncMock(return_value=directory),
+            ),
+            patch(
+                "app.library.api.game_saves._zip_paths",
+                side_effect=OSError("磁盘已满"),
+            ),
+        ):
+            async with self.factory() as session:
+                config = await get_game_config(rid, session)
+                name, error = await _auto_backup(session, rid, config)
+        self.assertIsNone(name)
+        self.assertIsNotNone(error)
+        assert error is not None
+        self.assertIn("磁盘已满", error)
+        self.assertEqual(list(directory.glob("*.zip")), [])
+
+    async def test_auto_backup_prunes_only_old_auto_backups(self) -> None:
+        saves = self.root / "saves"
+        saves.mkdir()
+        (saves / "save.dat").write_bytes(b"data")
+        rid = await self._game({"game": {"savePaths": [str(saves)], "autoBackup": True}})
+        directory = self.root / "backups"
+        directory.mkdir()
+        base_ns = 1_600_000_000_000_000_000
+        old_auto = {
+            "auto-0000.zip": 2,
+            "auto-0001.zip": 1,
+            "auto-0002.zip": 4,
+            "auto-0003.zip": 3,
+            "auto-0004.zip": 3,
+        }
+        for old_name, offset in old_auto.items():
+            old_file = directory / old_name
+            old_file.write_bytes(b"old")
+            stamp = base_ns + offset * 1_000_000_000
+            os.utime(old_file, ns=(stamp, stamp))
+        manual = directory / "20260101-000000-000000.zip"
+        manual.write_bytes(b"manual")
+        pre_restore = directory / "pre-restore-20260101-000000-000000.zip"
+        pre_restore.write_bytes(b"pre")
+        newest_old_stamp = base_ns + 100 * 1_000_000_000
+        for preserved in (manual, pre_restore):
+            os.utime(preserved, ns=(newest_old_stamp, newest_old_stamp))
+        with (
+            patch(
+                "app.library.api.game_saves._backup_dir",
+                new=AsyncMock(return_value=directory),
+            ),
+            patch("app.library.api.game_saves._AUTO_BACKUP_KEEP", 3),
+        ):
+            async with self.factory() as session:
+                config = await get_game_config(rid, session)
+                name, error = await _auto_backup(session, rid, config)
+        self.assertIsNotNone(name)
+        self.assertIsNone(error)
+        assert name is not None
+        self.assertEqual(
+            sorted(item.name for item in directory.glob("auto-*.zip")),
+            sorted([name, "auto-0002.zip", "auto-0004.zip"]),
+        )
+        self.assertTrue(manual.exists())
+        self.assertTrue(pre_restore.exists())
+
+    async def test_backup_reports_unreadable_file(self) -> None:
+        saves = self.root / "saves"
+        saves.mkdir()
+        (saves / "good.dat").write_bytes(b"good")
+        (saves / "locked.dat").write_bytes(b"locked")
+        rid = await self._game({"game": {"savePaths": [str(saves)]}})
+        directory = self.root / "backups"
+        original_write = zipfile.ZipFile.write
+
+        def unreadable_write(self, filename, arcname=None, compress_type=None, compresslevel=None):
+            if Path(filename).name == "locked.dat":
+                raise PermissionError("拒绝访问")
+            return original_write(self, filename, arcname, compress_type, compresslevel)
+
+        with (
+            patch(
+                "app.library.api.game_saves._backup_dir",
+                new=AsyncMock(return_value=directory),
+            ),
+            patch.object(zipfile.ZipFile, "write", unreadable_write),
+        ):
+            async with self.factory() as session:
+                with self.assertRaises(HTTPException) as ctx:
+                    await backup_game_saves(rid, session)
+        self.assertEqual(ctx.exception.status_code, 422)
+        self.assertIn("locked.dat", str(ctx.exception.detail))
+        self.assertIn("无法读取", str(ctx.exception.detail))
+        self.assertEqual(list(directory.glob("*.zip")), [])
+
+    async def test_launch_reports_backup_failure_and_still_starts(self) -> None:
+        saves = self.root / "saves"
+        saves.mkdir()
+        (saves / "good.dat").write_bytes(b"good")
+        (saves / "locked.dat").write_bytes(b"locked")
+        exe = self.root / "game.exe"
+        exe.write_bytes(b"")
+        rid = await self._game(
+            {
+                "game": {
+                    "savePaths": [str(saves)],
+                    "autoBackup": True,
+                    "launches": [{"label": "默认", "path": str(exe), "args": ""}],
+                }
+            }
+        )
+        directory = self.root / "backups"
+        original_write = zipfile.ZipFile.write
+
+        def unreadable_write(self, filename, arcname=None, compress_type=None, compresslevel=None):
+            if Path(filename).name == "locked.dat":
+                raise PermissionError("拒绝访问")
+            return original_write(self, filename, arcname, compress_type, compresslevel)
+
+        process = MagicMock(pid=4321)
+        with (
+            patch(
+                "app.library.api.game_saves._backup_dir",
+                new=AsyncMock(return_value=directory),
+            ),
+            patch.object(zipfile.ZipFile, "write", unreadable_write),
+            patch("app.library.api.game_saves.subprocess.Popen", return_value=process) as popen,
+            patch("app.library.api.game_saves.start_game", new=AsyncMock()) as started,
+        ):
+            async with self.factory() as session:
+                result = await launch_game(rid, session)
+        self.assertEqual(result.pid, 4321)
+        self.assertIsNone(result.backup)
+        self.assertIsNotNone(result.backup_error)
+        assert result.backup_error is not None
+        self.assertIn("locked.dat", result.backup_error)
+        popen.assert_called_once()
+        started.assert_awaited_once()
+        self.assertEqual(list(directory.glob("*.zip")), [])
 
     async def test_backup_requires_paths(self) -> None:
         rid = await self._game()

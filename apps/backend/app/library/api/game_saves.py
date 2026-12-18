@@ -31,6 +31,8 @@ router = APIRouter(tags=["library-games"])
 _VERSION = "game-saves"
 _MAX_PATHS = 10
 _MAX_LAUNCHES = 10
+# 每个游戏只保留最近 N 份自动备份；手动备份与 pre-restore-* 不参与轮转。
+_AUTO_BACKUP_KEEP = 20
 
 
 class GameLaunch(ApiModel):
@@ -76,6 +78,7 @@ class GameLaunchResult(ApiModel):
     pid: int
     path: str
     backup: str | None = None
+    backup_error: str | None = None
 
 
 def _as_row(resource: Resource) -> dict[str, object]:
@@ -191,6 +194,7 @@ async def _backup_dir(session: AsyncSession, resource_id: int) -> Path:
 
 def _zip_paths(paths: list[str], target: Path, *, resource_id: int | None = None) -> int:
     count = 0
+    failures: list[str] = []
     manifest = {
         "version": 1,
         "createdAt": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -205,8 +209,11 @@ def _zip_paths(paths: list[str], target: Path, *, resource_id: int | None = None
             kind = "file" if root.is_file() else "dir"
             manifest["paths"].append({"index": index, "path": raw, "kind": kind})
             if root.is_file():
-                archive.write(root, f"{index}-{root.name}")
-                count += 1
+                try:
+                    archive.write(root, f"{index}-{root.name}")
+                    count += 1
+                except OSError as exc:
+                    failures.append(f"{root}: {exc}")
                 continue
             base = root.name or f"save-{index}"
             for file in root.rglob("*"):
@@ -215,10 +222,41 @@ def _zip_paths(paths: list[str], target: Path, *, resource_id: int | None = None
                 try:
                     archive.write(file, f"{index}-{base}/{file.relative_to(root).as_posix()}")
                     count += 1
-                except OSError:
-                    continue
+                except OSError as exc:
+                    failures.append(f"{file}: {exc}")
         archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False))
+    if failures:
+        shown = "；".join(failures[:3])
+        suffix = f"（另有 {len(failures) - 3} 个）" if len(failures) > 3 else ""
+        raise OSError(f"以下存档文件无法读取：{shown}{suffix}")
     return count
+
+
+def _discard_backup(path: Path) -> None:
+    """尽力清理失败留下的半成品；调用方负责报告原始错误。"""
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _prune_auto_backups(directory: Path, keep: int | None = None) -> None:
+    """只轮转 auto-*.zip，按 (mtime_ns, name) 稳定倒序保留最近若干份。"""
+    retain = _AUTO_BACKUP_KEEP if keep is None else keep
+    candidates: list[tuple[int, str, Path]] = []
+    for item in directory.glob("auto-*.zip"):
+        try:
+            if not item.is_file():
+                continue
+            candidates.append((item.stat().st_mtime_ns, item.name, item))
+        except FileNotFoundError:
+            continue
+    candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    for _, _, stale in candidates[retain:]:
+        try:
+            stale.unlink()
+        except FileNotFoundError:
+            continue
 
 
 def _backup_out(path: Path) -> GameSaveBackupOut:
@@ -231,13 +269,18 @@ async def _auto_backup(
     session: AsyncSession,
     resource_id: int,
     config: GameConfigOut,
-) -> str | None:
+) -> tuple[str | None, str | None]:
     if not config.auto_backup:
-        return None
+        return None, None
+    if not config.save_paths:
+        return None, "未配置存档目录"
     paths = [item for item in config.save_paths if Path(item).exists()]
     if not paths:
-        return None
-    directory = await _backup_dir(session, resource_id)
+        return None, "配置的存档目录不存在"
+    try:
+        directory = await _backup_dir(session, resource_id)
+    except OSError as exc:
+        return None, f"获取备份目录失败：{exc}"
     name = f"auto-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S-%f')}.zip"
     target = directory / name
     try:
@@ -245,13 +288,17 @@ async def _auto_backup(
         count = await asyncio.to_thread(
             _zip_paths, paths, target, resource_id=resource_id
         )
-    except OSError:
-        target.unlink(missing_ok=True)
-        return None
+    except OSError as exc:
+        _discard_backup(target)
+        return None, f"写入自动备份失败：{exc}"
     if count == 0:
-        target.unlink(missing_ok=True)
-        return None
-    return name
+        _discard_backup(target)
+        return None, "存档目录中没有可备份的文件"
+    try:
+        await asyncio.to_thread(_prune_auto_backups, directory)
+    except OSError as exc:
+        return name, f"清理旧自动备份失败：{exc}"
+    return name, None
 
 
 @router.post("/resources/{resource_id}/game-config/launch", response_model=GameLaunchResult)
@@ -270,7 +317,7 @@ async def launch_game(
         raise HTTPException(status_code=422, detail=f"启动项不存在：{launch.path}")
     args = shlex.split(launch.args, posix=os.name != "nt")
     cwd = config.working_directory or str(path.parent)
-    backup = await _auto_backup(session, resource_id, config)
+    backup, backup_error = await _auto_backup(session, resource_id, config)
     try:
         process = subprocess.Popen(
             [str(path), *args],
@@ -280,7 +327,12 @@ async def launch_game(
     except OSError as exc:
         raise HTTPException(status_code=422, detail=f"启动失败：{exc}") from exc
     await start_game(resource_id, session, source="launch")
-    return GameLaunchResult(pid=process.pid, path=str(path), backup=backup)
+    return GameLaunchResult(
+        pid=process.pid,
+        path=str(path),
+        backup=backup,
+        backup_error=backup_error,
+    )
 
 
 @router.get("/resources/{resource_id}/game-saves", response_model=GameSaveBackupList)
@@ -305,16 +357,20 @@ async def backup_game_saves(
     if not config.save_paths:
         raise HTTPException(status_code=422, detail="请先配置存档目录")
     directory = await _backup_dir(session, resource_id)
-    directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
     target = directory / f"{stamp}.zip"
-    count = await asyncio.to_thread(
-        _zip_paths,
-        config.save_paths,
-        target,
-        resource_id=resource_id,
-    )
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        count = await asyncio.to_thread(
+            _zip_paths,
+            config.save_paths,
+            target,
+            resource_id=resource_id,
+        )
+    except OSError as exc:
+        _discard_backup(target)
+        raise HTTPException(status_code=422, detail=f"备份失败：{exc}") from exc
     if count == 0:
-        target.unlink(missing_ok=True)
+        _discard_backup(target)
         raise HTTPException(status_code=422, detail="存档目录不存在或没有文件")
     return _backup_out(target)

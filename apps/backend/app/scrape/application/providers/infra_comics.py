@@ -117,8 +117,10 @@ def _key(platform: str, item: dict[str, Any]) -> str | None:
     comic_id = _text(item.get("id"))
     if not comic_id:
         return None
-    token = _text(_raw(item).get("token"))
-    if platform == "ehentai" and token:
+    if platform == "ehentai":
+        token = _text(_raw(item).get("token"))
+        if not token:
+            return None
         return f"{KEY_PREFIX}:{platform}:{comic_id}:{token}"
     return f"{KEY_PREFIX}:{platform}:{comic_id}"
 
@@ -143,16 +145,22 @@ class InfraComicProvider(MetadataProvider):
             await close()
 
     async def search(self, query: str) -> list[SearchHit]:
-        q = query.strip()
+        q = query.strip()[:200]
         if not q:
             return []
-        hub = self._open()
+        hub: Any = None
         try:
+            hub = self._open()
             payload = await hub.search(q, platforms=list(PLATFORMS), page=1, page_size=10)
         except Exception as exc:  # infra 的异常类型在可选依赖里，不能静态导入
             raise RuntimeError(f"infra 漫画搜索失败：{exc}") from exc
         finally:
-            await self._close(hub)
+            if hub is not None:
+                await self._close(hub)
+        if not isinstance(payload, dict):
+            raise RuntimeError(
+                f"infra 漫画搜索返回格式异常：期望对象，实际为 {type(payload).__name__}"
+            )
         candidates: list[tuple[float, int, SearchHit]] = []
         for index, item in enumerate(payload.get("items") or []):
             if not isinstance(item, dict):
@@ -197,18 +205,29 @@ class InfraComicProvider(MetadataProvider):
             comic_id, _, token = comic_id.partition(":")
         if prefix != KEY_PREFIX or platform not in PLATFORMS or not comic_id:
             raise RuntimeError("无效 infra 漫画键")
-        hub = self._open()
+        hub: Any = None
         try:
+            hub = self._open()
             extra = {"token": token} if token else {}
             payload = await hub.detail(platform, comic_id, **extra)
         except Exception as exc:
             raise RuntimeError(f"infra 漫画详情失败：{exc}") from exc
         finally:
-            await self._close(hub)
-        item = payload.get("item") if isinstance(payload, dict) else None
+            if hub is not None:
+                await self._close(hub)
+        if not isinstance(payload, dict):
+            raise RuntimeError(
+                f"infra 漫画详情返回格式异常：期望对象，实际为 {type(payload).__name__}"
+            )
+        item = payload.get("item")
         if not isinstance(item, dict):
             raise RuntimeError("infra 漫画条目不存在")
-        title = _text(item.get("title"))
+        raw = _raw(item)
+        title = (
+            _text(item.get("title"))
+            or _text(raw.get("title_jpn"))
+            or _text(raw.get("title"))
+        )
         if not title:
             raise RuntimeError("infra 漫画条目缺少标题")
         cover = _text(item.get("cover")) or None
