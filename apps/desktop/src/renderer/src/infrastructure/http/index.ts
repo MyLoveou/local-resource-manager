@@ -72,6 +72,10 @@ export {
   detectGame,
   restoreGameSave,
   deleteGameSave,
+  startGameBackupJob,
+  startGameRestoreJob,
+  listGameBackupJobs,
+  cancelGameBackupJob,
   type GameConfig,
   type GameConfigInput,
   type GameLaunch,
@@ -81,6 +85,11 @@ export {
   type GameSaveBackup,
   type GameSaveBackupList,
   type GameLaunchResult,
+  type GameBackupJob,
+  type GameBackupJobList,
+  type GameBackupJobState,
+  type GameBackupJobKind,
+  type GameBackupJobTrigger,
 } from './gameSaves'
 export {
   getPlaybackProgress,

@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-import json
-import re
 import zipfile
 from datetime import UTC, datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.library.api.game_backup_job_models import GameBackupJobOut, GameJobConflict
 from app.library.api.game_saves import (
     _backup_dir,
     _backup_out,
@@ -30,7 +29,6 @@ router = APIRouter(tags=["library-games"])
 
 _MAX_FILES = 20_000
 _MAX_BYTES = 2 * 1024 * 1024 * 1024
-_PREFIX = re.compile(r"^(\d+)-(.+)$")
 
 
 class GameRestoreResult(ApiModel):
@@ -59,82 +57,16 @@ def _backup_file(directory: Path, name: str) -> Path:
     return target
 
 
-def _manifest(archive: zipfile.ZipFile, save_paths: list[str]) -> dict:
-    try:
-        raw = json.loads(archive.read("manifest.json"))
-        entries = raw.get("paths")
-        if isinstance(entries, list):
-            return {
-                int(item["index"]): item
-                for item in entries
-                if isinstance(item, dict) and isinstance(item.get("index"), int)
-            }
-    except (KeyError, ValueError, TypeError, json.JSONDecodeError):
-        pass
-    return {
-        index: {"index": index, "kind": "dir" if Path(path).is_dir() else "file", "path": path}
-        for index, path in enumerate(save_paths)
-    }
-
-
-def _safe_target(root: Path, parts: tuple[str, ...]) -> Path | None:
-    if any(part in {"..", ""} or part.startswith(("/", "\\")) for part in parts):
-        return None
-    base = root.resolve()
-    target = (base / Path(*parts)).resolve()
-    try:
-        target.relative_to(base)
-    except ValueError:
-        return None
-    return target
-
-
 def _restore_archive(archive_path: Path, save_paths: list[str]) -> int:
-    restored = 0
-    written_total = 0
-    with zipfile.ZipFile(archive_path) as archive:
-        manifest = _manifest(archive, save_paths)
-        infos = archive.infolist()
-        if len(infos) > _MAX_FILES:
-            raise ValueError("备份文件数量过多")
-        total = sum(info.file_size for info in infos)
-        if total > _MAX_BYTES:
-            raise ValueError("备份解压后超过 2 GB")
-        for info in infos:
-            if info.is_dir() or info.filename == "manifest.json":
-                continue
-            if (info.external_attr >> 16) & 0o170000 == 0o120000:
-                continue
-            name = info.filename.replace("\\", "/")
-            match = _PREFIX.match(name.split("/", 1)[0])
-            if match is None:
-                continue
-            index = int(match.group(1))
-            entry = manifest.get(index)
-            if entry is None or index >= len(save_paths):
-                continue
-            root = Path(save_paths[index]).expanduser()
-            relative = name.split("/")[1:]
-            kind = str(entry.get("kind") or "dir")
-            if kind == "file" and not relative:
-                target = root if not root.is_dir() else root / match.group(2)
-            elif kind == "file":
-                target = root if not root.is_dir() else root / Path(relative[-1]).name
-            else:
-                if root.is_file():
-                    continue
-                target = _safe_target(root, tuple(relative))
-            if target is None:
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(info) as source, target.open("wb") as destination:
-                while chunk := source.read(1024 * 1024):
-                    written_total += len(chunk)
-                    if written_total > _MAX_BYTES:
-                        raise ValueError("备份解压后超过 2 GB")
-                    destination.write(chunk)
-            restored += 1
-    return restored
+    """事务化恢复（委托引擎）：staging 全成功才替换；签名/上限常量保持兼容旧调用与测试。"""
+    from app.library.api.game_backup_engine import restore_archive_staged
+
+    return restore_archive_staged(
+        archive_path,
+        save_paths,
+        max_files=_MAX_FILES,
+        max_bytes=_MAX_BYTES,
+    )
 
 
 @router.post(
@@ -148,6 +80,9 @@ async def restore_game_save(
 ) -> GameRestoreResult:
     resources = ResourceRepository(session)
     resource = await _game(resources, resource_id)
+    from app.library.api import game_backup_jobs
+
+    game_backup_jobs.assert_no_active_job(resource_id)
     if await has_active_session(session, resource_id):
         raise HTTPException(status_code=409, detail="游戏正在运行，请先退出再恢复存档")
     config = _config_out(resource)
@@ -197,7 +132,41 @@ async def delete_game_save(
     session: AsyncSession = Depends(get_session),
 ) -> GameBackupDeleted:
     await _game(ResourceRepository(session), resource_id)
+    from app.library.api import game_backup_jobs
+
+    game_backup_jobs.assert_no_active_job(resource_id)
     directory = await _backup_dir(session, resource_id)
     target = _backup_file(directory, name)
     await asyncio.to_thread(target.unlink)
     return GameBackupDeleted(deleted=True)
+
+
+@router.post(
+    "/resources/{resource_id}/game-saves/{name}/restore-jobs",
+    response_model=GameBackupJobOut,
+)
+async def start_game_restore_job(
+    resource_id: int,
+    name: str,
+    session: AsyncSession = Depends(get_session),
+) -> GameBackupJobOut:
+    """异步恢复任务：立即返回任务快照；线程里先覆盖前备份，再 staging 事务化替换。"""
+    from app.library.api import game_backup_jobs
+
+    resource = await _game(ResourceRepository(session), resource_id)
+    if await has_active_session(session, resource_id):
+        raise HTTPException(status_code=409, detail="游戏正在运行，请先退出再恢复存档")
+    config = _config_out(resource)
+    if not config.save_paths:
+        raise HTTPException(status_code=422, detail="请先配置存档目录")
+    directory = await _backup_dir(session, resource_id)
+    target = _backup_file(directory, name)
+    try:
+        return game_backup_jobs.submit_restore(
+            resource_id=resource_id,
+            save_paths=config.save_paths,
+            directory=directory,
+            archive_path=target,
+        )
+    except GameJobConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc

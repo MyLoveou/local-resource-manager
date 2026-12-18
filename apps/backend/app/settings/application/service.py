@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.application.ingest.excludes import normalize_excludes, set_exclude_globs
 from app.library.application.packages.resource_package import default_library_store
+from app.settings.application import game_backup as game_backup_settings
 from app.settings.application.errors import SettingsError
 from app.settings.application.providers import provider_catalog
 from app.settings.application.watch_dirs import normalize_watch_dirs, validate_watch_dirs
@@ -112,6 +113,7 @@ def system_from_store(stored: dict, process_db: Path, backend_version: str) -> S
         download_dir=str(downloads.resolve()),
         backup_dir=str(backups.resolve()),
         backend_version=backend_version,
+        **game_backup_settings.game_backup_fields(stored),
     )
 
 
@@ -380,6 +382,8 @@ async def pathc_system_settings(
     incoming = body.model_dump(exclude_unset=True)
     stored = await SettingsRepository(session).get_json(KEY_SYSTEM)
     merged = {key: stored[key] for key in _SYSTEM_PATH_KEYS if isinstance(stored.get(key), str)}
+    merged.update(game_backup_settings.game_backup_fields(stored))
+    game_backup_settings.apply_game_backup_patch(incoming, merged)
     for key in _SYSTEM_PATH_KEYS:
         if key not in incoming:
             continue

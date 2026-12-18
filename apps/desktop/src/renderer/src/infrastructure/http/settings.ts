@@ -49,6 +49,8 @@ export interface SettingsView {
     downloadDir: string
     backupDir: string
     backendVersion: string
+    gameBackupKeep: number
+    gameBackupIntervalMinutes: number
   }
   consume: {
     channels: Record<string, ChannelSetting>
@@ -177,7 +179,14 @@ export type SystemPathPatch = Pick<
   'dbPath' | 'libraryPath' | 'logDir' | 'downloadDir' | 'backupDir'
 >
 
-export async function patchSystemSettings(body: Partial<SystemPathPatch>): Promise<SettingsView> {
+export type GameBackupSettingsPatch = {
+  gameBackupKeep?: number
+  gameBackupIntervalMinutes?: number
+}
+
+export async function patchSystemSettings(
+  body: Partial<SystemPathPatch & GameBackupSettingsPatch>,
+): Promise<SettingsView> {
   const { data } = await client.patch<SettingsView>('/settings/system', body)
   return data
 }

@@ -9,8 +9,16 @@
       </div>
 
       <div v-if="saveSuggestions.length" class="game-hints__group">
-        <div class="game-hints__label">
-          {{ t('gameDetectionSaveSuggestions' /* i18n: 存档目录建议 */) }}
+        <div class="game-hints__label game-hints__label--row">
+          <span>{{ t('gameDetectionSaveSuggestions' /* i18n: 存档目录建议 */) }}</span>
+          <NButton
+            v-if="saveSuggestions.length > 1"
+            size="tiny"
+            quaternary
+            @click="emit('adopt-all-save-paths')"
+          >
+            {{ t('gameAdoptAllSavePaths' /* i18n: 全部添加 */) }}
+          </NButton>
         </div>
         <div v-for="item in saveSuggestions" :key="item.path" class="game-hints__item">
           <div class="game-hints__value">
@@ -44,8 +52,16 @@
       </div>
 
       <div v-if="launchSuggestions.length" class="game-hints__group">
-        <div class="game-hints__label">
-          {{ t('gameDetectionLaunchCandidates' /* i18n: 启动项建议 */) }}
+        <div class="game-hints__label game-hints__label--row">
+          <span>{{ t('gameDetectionLaunchCandidates' /* i18n: 启动项建议 */) }}</span>
+          <NButton
+            v-if="launchSuggestions.length > 1"
+            size="tiny"
+            quaternary
+            @click="emit('adopt-all-launches')"
+          >
+            {{ t('gameAdoptAllLaunches' /* i18n: 全部采用 */) }}
+          </NButton>
         </div>
         <div v-for="item in launchSuggestions" :key="item.path" class="game-hints__item">
           <div class="game-hints__value">
@@ -82,6 +98,8 @@ const emit = defineEmits<{
   'adopt-save-path': [path: string]
   'adopt-working-directory': [path: string]
   'adopt-launch': [candidate: GameLaunch]
+  'adopt-all-save-paths': []
+  'adopt-all-launches': []
 }>()
 const { t } = useI18n()
 </script>
@@ -111,6 +129,13 @@ const { t } = useI18n()
 .game-hints__label {
   font-weight: 600;
   color: var(--sm-color-text);
+}
+
+.game-hints__label--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm-space-1);
 }
 
 .game-hints__item {

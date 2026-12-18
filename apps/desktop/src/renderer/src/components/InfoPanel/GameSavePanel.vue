@@ -33,6 +33,8 @@
       @adopt-save-path="adoptSavePath"
       @adopt-working-directory="adoptWorkingDirectory"
       @adopt-launch="adoptLaunch"
+      @adopt-all-save-paths="adoptAllSavePaths"
+      @adopt-all-launches="adoptAllLaunches"
     />
 
     <div class="game-save__save-paths">
@@ -161,15 +163,34 @@
     <NCheckbox v-model:checked="autoBackup" class="game-save__auto">
       {{ t('gameAutoBackup' /* i18n: 启动前自动备份存档 */) }}
     </NCheckbox>
+    <p class="game-save__auto-hint">
+      {{
+        t(
+          'gameAutoBackupScheduleHint' /* i18n: 勾选后：启动前、进程退出后自动备份；运行中按设置间隔定时备份（0 关闭）。保留份数与间隔在 设置 → 系统 修改。 */,
+        )
+      }}
+    </p>
+    <GameBackupProgress
+      v-if="activeJob || lastAutoJob"
+      :active="activeJob"
+      :last-auto="lastAutoJob"
+      :cancelling="cancelling"
+      @cancel="cancelJob"
+    />
 
     <div class="game-save__actions">
       <NButton size="tiny" type="primary" :loading="busy" @click="saveConfig">
         {{ t('saveGameConfig' /* i18n: 保存配置 */) }}
       </NButton>
-      <NButton size="tiny" :disabled="!launches.length" :loading="busy" @click="launch">
+      <NButton
+        size="tiny"
+        :disabled="!launches.length || hasActiveJob"
+        :loading="busy"
+        @click="launch"
+      >
         {{ t('launchGame' /* i18n: 启动游戏 */) }}
       </NButton>
-      <NButton size="tiny" :loading="busy" @click="createBackup">{{
+      <NButton size="tiny" :loading="busy" :disabled="hasActiveJob" @click="createBackup">{{
         t('backupSaves' /* i18n: 备份存档 */)
       }}</NButton>
     </div>
@@ -192,10 +213,21 @@
           >
         </button>
         <div class="game-save__backup-actions">
-          <NButton size="tiny" quaternary :disabled="busy" @click="restoreBackup(item)">
+          <NButton
+            size="tiny"
+            quaternary
+            :disabled="busy || hasActiveJob"
+            @click="restoreBackup(item)"
+          >
             {{ t('restoreSave' /* i18n: 恢复存档 */) }}
           </NButton>
-          <NButton size="tiny" quaternary type="error" :disabled="busy" @click="removeBackup(item)">
+          <NButton
+            size="tiny"
+            quaternary
+            type="error"
+            :disabled="busy || hasActiveJob"
+            @click="removeBackup(item)"
+          >
             {{ t('deleteBackup' /* i18n: 删除备份 */) }}
           </NButton>
         </div>
@@ -210,6 +242,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { notify } from '@/application/notify'
+import GameBackupProgress from '@/components/InfoPanel/GameBackupProgress.vue'
 import GameDetectionHints from '@/components/InfoPanel/GameDetectionHints.vue'
 import PathPickerField from '@/components/InfoPanel/PathPickerField.vue'
 import { formatLocaleDateTime } from '@/domain/datetime'
@@ -236,13 +269,18 @@ const {
   backupDirectory,
   loading,
   busy,
+  cancelling,
   error,
+  activeJob,
+  lastAutoJob,
+  hasActiveJob,
   load,
   save,
   backup: createBackup,
   launch,
   detect,
   restore,
+  cancelJob,
   remove,
 } = useGameSaves(() => props.resourceId)
 
@@ -345,6 +383,14 @@ function adoptSavePath(path: string): void {
   addSavePaths([path])
 }
 
+function adoptAllSavePaths(): void {
+  addSavePaths(saveSuggestions.value.map((item) => item.path))
+}
+
+function adoptAllLaunches(): void {
+  for (const candidate of launchSuggestions.value) adoptLaunch(candidate)
+}
+
 function adoptWorkingDirectory(path: string): void {
   workingDirectory.value = path
 }
@@ -399,7 +445,7 @@ async function restoreBackup(item: GameSaveBackup): Promise<void> {
     positiveText: t('restoreSave' /* i18n: 恢复存档 */),
   })
   if (!confirmed) return
-  if (await restore(item.name)) await load()
+  await restore(item.name)
 }
 
 async function removeBackup(item: GameSaveBackup): Promise<void> {
@@ -578,6 +624,13 @@ function openPath(path: string): void {
 
 .game-save__auto {
   font-size: var(--sm-font-xs);
+}
+
+.game-save__auto-hint {
+  margin: 0;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
+  line-height: var(--sm-line-base);
 }
 
 .game-save__actions {

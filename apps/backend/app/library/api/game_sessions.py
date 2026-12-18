@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -175,8 +176,25 @@ async def _close_stale(db: AsyncSession, row: GameSessionRow, now: datetime) -> 
     return False
 
 
-async def poll_once(db: AsyncSession, now: datetime | None = None) -> int:
-    """检查所有未结束会话；返回本轮自动结束的数量。"""
+async def active_resource_ids(db: AsyncSession) -> list[int]:
+    """当前有开放会话的游戏资源 id（自动备份定时触发用）。"""
+    rows = (
+        await db.execute(
+            select(GameSessionRow.resource_id)
+            .where(GameSessionRow.ended_at.is_(None))
+            .distinct()
+        )
+    ).scalars()
+    return [int(item) for item in rows]
+
+
+async def poll_once(
+    db: AsyncSession,
+    now: datetime | None = None,
+    *,
+    on_closed: Callable[[int], Awaitable[None]] | None = None,
+) -> int:
+    """检查所有未结束会话；返回本轮自动结束的数量。on_closed 在关闭提交后回调资源 id。"""
     now = now or _now()
     rows = list(
         (await db.execute(select(GameSessionRow).where(GameSessionRow.ended_at.is_(None)))).scalars()
@@ -194,8 +212,11 @@ async def poll_once(db: AsyncSession, now: datetime | None = None) -> int:
             await db.commit()
             continue
         if now - _parse(row.last_seen_at) > _GRACE:
+            resource_id = int(row.resource_id)
             await _close(db, row, _parse(row.last_seen_at), manual=False)
             closed += 1
+            if on_closed is not None:
+                await on_closed(resource_id)
     return closed
 
 
@@ -238,14 +259,30 @@ async def _detect_external(db: AsyncSession, now: datetime) -> int:
     return started
 
 
+async def monitor_tick(factory, now: datetime | None = None) -> None:
+    """单轮：外部启动检测 + 会话轮询 + 退出后/定时自动备份触发（测试可直接调用）。"""
+    moment = now or _now()
+    closed: list[int] = []
+
+    async def _remember(resource_id: int) -> None:
+        closed.append(resource_id)
+
+    async with factory() as db:
+        await _detect_external(db, moment)
+        await poll_once(db, moment, on_closed=_remember)
+    from app.library.api import game_auto_backup
+
+    if closed:
+        await game_auto_backup.auto_backup_after_exit(factory, closed)
+    await game_auto_backup.auto_backup_interval_tick(factory, now=moment.timestamp())
+
+
 async def monitor_loop(factory) -> None:
     """后台轮询未结束会话，让时长不依赖详情面板是否打开。"""
     while True:
         await asyncio.sleep(_POLL_SECONDS)
         try:
-            async with factory() as db:
-                await _detect_external(db, _now())
-                await poll_once(db)
+            await monitor_tick(factory)
         except asyncio.CancelledError:
             raise
         except Exception:

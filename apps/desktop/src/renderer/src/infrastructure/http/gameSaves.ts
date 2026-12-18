@@ -71,6 +71,35 @@ export type GameLaunchResult = {
   backupError?: string | null
 }
 
+export type GameBackupJobState = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
+export type GameBackupJobKind = 'backup' | 'restore' | 'auto'
+export type GameBackupJobTrigger = 'manual' | 'exit' | 'interval'
+
+export type GameBackupJob = {
+  id: string
+  resourceId: number
+  kind: GameBackupJobKind
+  trigger: GameBackupJobTrigger
+  state: GameBackupJobState
+  phase: string
+  processedFiles: number
+  totalFiles: number
+  processedBytes: number
+  totalBytes: number
+  error: string | null
+  cancelRequested: boolean
+  createdAt: string
+  startedAt?: string | null
+  finishedAt?: string | null
+  backup?: string | null
+  restoredFiles: number
+  preRestoreBackup?: string | null
+}
+
+export type GameBackupJobList = {
+  items: GameBackupJob[]
+}
+
 export async function getGameConfig(resourceId: number): Promise<GameConfig> {
   const { data } = await client.get<GameConfig>(`/library/resources/${resourceId}/game-config`)
   return data
@@ -127,4 +156,38 @@ export async function restoreGameSave(
 
 export async function deleteGameSave(resourceId: number, name: string): Promise<void> {
   await client.delete(`/library/resources/${resourceId}/game-saves/${encodeURIComponent(name)}`)
+}
+
+export async function startGameBackupJob(resourceId: number): Promise<GameBackupJob> {
+  const { data } = await client.post<GameBackupJob>(
+    `/library/resources/${resourceId}/game-saves/backup-jobs`,
+  )
+  return data
+}
+
+export async function startGameRestoreJob(
+  resourceId: number,
+  name: string,
+): Promise<GameBackupJob> {
+  const { data } = await client.post<GameBackupJob>(
+    `/library/resources/${resourceId}/game-saves/${encodeURIComponent(name)}/restore-jobs`,
+  )
+  return data
+}
+
+export async function listGameBackupJobs(resourceId: number): Promise<GameBackupJob[]> {
+  const { data } = await client.get<GameBackupJobList>(
+    `/library/resources/${resourceId}/game-backup-jobs`,
+  )
+  return data.items
+}
+
+export async function cancelGameBackupJob(
+  resourceId: number,
+  jobId: string,
+): Promise<GameBackupJob> {
+  const { data } = await client.post<GameBackupJob>(
+    `/library/resources/${resourceId}/game-backup-jobs/${encodeURIComponent(jobId)}/cancel`,
+  )
+  return data
 }

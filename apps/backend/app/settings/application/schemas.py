@@ -46,6 +46,8 @@ class SystemSettingsOut(ApiModel):
     download_dir: str
     backup_dir: str
     backend_version: str
+    game_backup_keep: int = 20
+    game_backup_interval_minutes: int = 30
 
 
 class ChannelSetting(ApiModel):
@@ -165,6 +167,8 @@ class SystemSettingPatch(StrictApiModel):
     log_dir: str | None = None
     download_dir: str | None = None
     backup_dir: str | None = None
+    game_backup_keep: int | None = None
+    game_backup_interval_minutes: int | None = None
 
 
 class RelocateRequest(StrictApiModel):

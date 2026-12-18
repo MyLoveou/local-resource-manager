@@ -5,6 +5,7 @@ import {
   patchNetworkSettings,
   patchParseSettings,
   patchScrapeSettings,
+  patchSystemSettings,
   patchWatchSettings,
   type ChannelSetting,
   type SettingsExport,
@@ -48,6 +49,13 @@ export function saveParseSettings(
   patch: Parameters<typeof patchParseSettings>[0],
 ): Promise<SettingsView> {
   return patchParseSettings(patch)
+}
+
+export function saveGameBackupSettings(patch: {
+  gameBackupKeep: number
+  gameBackupIntervalMinutes: number
+}): Promise<SettingsView> {
+  return patchSystemSettings(patch)
 }
 
 export function downloadSettingsExport(): Promise<SettingsExport> {

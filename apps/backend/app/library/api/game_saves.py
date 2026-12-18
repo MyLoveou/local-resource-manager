@@ -14,11 +14,16 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.api.game_sessions import start_game
+from app.library.api.game_backup_job_models import (
+    GameBackupJobList,
+    GameBackupJobOut,
+    GameJobConflict,
+)
 from app.library.domain.models import Resource, ResourceType
 from app.library.infrastructure.repositories import ResourceRepository
 from app.shared.config import settings
@@ -31,8 +36,9 @@ router = APIRouter(tags=["library-games"])
 _VERSION = "game-saves"
 _MAX_PATHS = 10
 _MAX_LAUNCHES = 10
-# 每个游戏只保留最近 N 份自动备份；手动备份与 pre-restore-* 不参与轮转。
-_AUTO_BACKUP_KEEP = 20
+# 每个游戏只保留最近 N 份自动备份（N 来自 settings.system.game_backup_keep）；
+# 手动备份与 pre-restore-* 不参与轮转。
+_DEFAULT_AUTO_BACKUP_KEEP = 20
 
 
 class GameLaunch(ApiModel):
@@ -192,6 +198,12 @@ async def _backup_dir(session: AsyncSession, resource_id: int) -> Path:
     return Path(view.system.backup_dir).resolve() / "game-saves" / str(resource_id)
 
 
+async def _auto_backup_keep(session: AsyncSession) -> int:
+    """自动备份保留份数：读 settings.system（缺失/非法已在视图层回落到默认 20）。"""
+    view = await get_view(session, settings.db_path, _VERSION)
+    return int(view.system.game_backup_keep)
+
+
 def _zip_paths(paths: list[str], target: Path, *, resource_id: int | None = None) -> int:
     count = 0
     failures: list[str] = []
@@ -242,7 +254,7 @@ def _discard_backup(path: Path) -> None:
 
 def _prune_auto_backups(directory: Path, keep: int | None = None) -> None:
     """只轮转 auto-*.zip，按 (mtime_ns, name) 稳定倒序保留最近若干份。"""
-    retain = _AUTO_BACKUP_KEEP if keep is None else keep
+    retain = _DEFAULT_AUTO_BACKUP_KEEP if keep is None else max(1, keep)
     candidates: list[tuple[int, str, Path]] = []
     for item in directory.glob("auto-*.zip"):
         try:
@@ -285,6 +297,7 @@ async def _auto_backup(
     target = directory / name
     try:
         directory.mkdir(parents=True, exist_ok=True)
+        retain = await _auto_backup_keep(session)
         count = await asyncio.to_thread(
             _zip_paths, paths, target, resource_id=resource_id
         )
@@ -295,7 +308,7 @@ async def _auto_backup(
         _discard_backup(target)
         return None, "存档目录中没有可备份的文件"
     try:
-        await asyncio.to_thread(_prune_auto_backups, directory)
+        await asyncio.to_thread(_prune_auto_backups, directory, retain)
     except OSError as exc:
         return name, f"清理旧自动备份失败：{exc}"
     return name, None
@@ -308,6 +321,9 @@ async def launch_game(
 ) -> GameLaunchResult:
     resources = ResourceRepository(session)
     resource = await _game(resources, resource_id)
+    from app.library.api import game_backup_jobs
+
+    game_backup_jobs.assert_no_active_job(resource_id)
     config = _config_out(resource)
     if not config.launches:
         raise HTTPException(status_code=422, detail="请先配置启动项")
@@ -353,6 +369,9 @@ async def backup_game_saves(
 ) -> GameSaveBackupOut:
     resources = ResourceRepository(session)
     resource = await _game(resources, resource_id)
+    from app.library.api import game_backup_jobs
+
+    game_backup_jobs.assert_no_active_job(resource_id)
     config = _config_out(resource)
     if not config.save_paths:
         raise HTTPException(status_code=422, detail="请先配置存档目录")
@@ -374,3 +393,90 @@ async def backup_game_saves(
         _discard_backup(target)
         raise HTTPException(status_code=422, detail="存档目录不存在或没有文件")
     return _backup_out(target)
+
+
+async def game_config_for_session(
+    session: AsyncSession, resource_id: int
+) -> GameConfigOut | None:
+    """按资源 id 读游戏配置（自动备份触发用）；不存在/非游戏返回 None。"""
+    resource = await ResourceRepository(session).get(resource_id)
+    if resource is None or resource.type != ResourceType.GAME:
+        return None
+    return _config_out(resource)
+
+
+@router.post(
+    "/resources/{resource_id}/game-saves/backup-jobs", response_model=GameBackupJobOut
+)
+async def start_game_backup_job(
+    resource_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> GameBackupJobOut:
+    """异步备份任务：立即返回任务快照，线程里流式打包并更新进度（可取消）。"""
+    from app.library.api import game_backup_jobs
+
+    resource = await _game(ResourceRepository(session), resource_id)
+    config = _config_out(resource)
+    if not config.save_paths:
+        raise HTTPException(status_code=422, detail="请先配置存档目录")
+    if not any(Path(item).exists() for item in config.save_paths):
+        raise HTTPException(status_code=422, detail="存档目录不存在或没有文件")
+    directory = await _backup_dir(session, resource_id)
+    keep = await _auto_backup_keep(session)
+    try:
+        return game_backup_jobs.submit_backup(
+            resource_id=resource_id,
+            save_paths=config.save_paths,
+            directory=directory,
+            trigger="manual",
+            keep=keep,
+        )
+    except GameJobConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get("/resources/{resource_id}/game-backup-jobs", response_model=GameBackupJobList)
+async def list_game_backup_jobs(
+    resource_id: int,
+    limit: int = Query(default=20, ge=1, le=100),
+    session: AsyncSession = Depends(get_session),
+) -> GameBackupJobList:
+    from app.library.api import game_backup_jobs
+
+    await _game(ResourceRepository(session), resource_id)
+    return GameBackupJobList(items=game_backup_jobs.list_jobs(resource_id, limit))
+
+
+@router.get(
+    "/resources/{resource_id}/game-backup-jobs/{job_id}", response_model=GameBackupJobOut
+)
+async def get_game_backup_job(
+    resource_id: int,
+    job_id: str,
+    session: AsyncSession = Depends(get_session),
+) -> GameBackupJobOut:
+    from app.library.api import game_backup_jobs
+
+    await _game(ResourceRepository(session), resource_id)
+    job = game_backup_jobs.get_job(job_id, resource_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    return job
+
+
+@router.post(
+    "/resources/{resource_id}/game-backup-jobs/{job_id}/cancel",
+    response_model=GameBackupJobOut,
+)
+async def cancel_game_backup_job(
+    resource_id: int,
+    job_id: str,
+    session: AsyncSession = Depends(get_session),
+) -> GameBackupJobOut:
+    from app.library.api import game_backup_jobs
+
+    await _game(ResourceRepository(session), resource_id)
+    job = game_backup_jobs.request_cancel(job_id, resource_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    return job

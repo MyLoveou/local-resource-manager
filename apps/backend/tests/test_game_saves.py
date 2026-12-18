@@ -233,7 +233,10 @@ class GameSaveApiTests(unittest.IsolatedAsyncioTestCase):
                 "app.library.api.game_saves._backup_dir",
                 new=AsyncMock(return_value=directory),
             ),
-            patch("app.library.api.game_saves._AUTO_BACKUP_KEEP", 3),
+            patch(
+                "app.library.api.game_saves._auto_backup_keep",
+                new=AsyncMock(return_value=3),
+            ),
         ):
             async with self.factory() as session:
                 config = await get_game_config(rid, session)

@@ -106,6 +106,7 @@
         {{ t('change2' /* i18n: 更改 */) }}
       </n-button>
     </div>
+    <GameBackupSettings :view="view" @update:view="emit('update:view', $event)" />
     <div class="set-modal__actions">
       <n-button
         size="small"
@@ -148,6 +149,7 @@ import { NButton } from 'naive-ui'
 import { notify } from '@/application/notify'
 import AppRootPanel from './AppRootPanel.vue'
 import DesktopSettings from './DesktopSettings.vue'
+import GameBackupSettings from './GameBackupSettings.vue'
 import SettingsTransferPanel from './SettingsTransferPanel.vue'
 import {
   backupLibrary,
@@ -190,7 +192,7 @@ const paths = computed(() => {
   return Object.entries(SYSTEM_SETTING_PATH_MAP).map(([key, label]) => ({
     key,
     label,
-    path: sys[key as keyof SettingsView['system']],
+    path: String(sys[key as keyof SettingsView['system']] ?? ''),
   }))
 })
 
