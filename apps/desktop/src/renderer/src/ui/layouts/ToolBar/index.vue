@@ -4,7 +4,8 @@
       class="tool-bar__search"
       size="small"
       clearable
-      :placeholder="t('searchResourcesCommandsOrAi' /* i18n: 搜索资源、命令或 AI */)"
+      :placeholder="t('searchResources' /* i18n: 搜索资源 */)"
+      :input-props="{ 'aria-label': t('searchResources' /* i18n: 搜索资源 */) }"
       :value="globalQ"
       @update:value="onGlobalQ"
       @keydown.enter.prevent="flushGlobalQ"
@@ -48,6 +49,12 @@
     <WorkDirectoryModal v-model:show="workDirectoryOpen" />
     <SettingsModal v-model:show="settingsOpen" :tab="settingsTab" />
     <AssistantChatModal v-model:show="assistantOpen" />
+    <CommandPalette
+      :open="paletteOpen"
+      :commands="commands"
+      @update:open="paletteOpen = $event"
+      @run="onCommandRun"
+    />
     <ScrapeConfirmQueue v-model:show="scrapeOpen" :resource-ids="scrapeIds" />
     <BatchModals
       v-model:collections-show="batchCollectionOpen"
@@ -77,6 +84,9 @@ import { useAssistantConfigured } from '@/hooks/useAssistant'
 import ScrapeConfirmQueue from '@/components/ScrapeConfirmQueue/index.vue'
 import BatchModals from '@/components/ToolBar/BatchModals.vue'
 import BatchBar from '@/components/ToolBar/BatchBar.vue'
+import CommandPalette from '@/components/CommandPalette/index.vue'
+import { buildCommands, runCommand, type CommandDeps } from '@/application/commands/registry'
+import { useCommandPaletteOpener } from '@/application/commands/useCommandPaletteOpener'
 import { useShellBatchStore } from '@/application/stores/shellBatch'
 import { useThemeStore } from '@/application/stores/theme'
 import { useUpdateStore } from '@/application/stores/update'
@@ -106,6 +116,7 @@ const settingsTab = ref('scrape')
 const workDirectoryOpen = ref(false)
 const route = useRoute()
 const router = useRouter()
+const { open: paletteOpen } = useCommandPaletteOpener()
 const globalQ = ref(browse.q)
 let globalTimer: ReturnType<typeof setTimeout> | undefined
 const { showCluster, selectedCount, context } = storeToRefs(shellBatch)
@@ -237,6 +248,26 @@ function onAISelect(key: string): void {
         tab: 'suggestions',
       },
     })
+}
+const commandDeps = computed<CommandDeps>(() => ({
+  navigate: (path) => void router.push(path),
+  openImport: () => wizardRef.value?.open(),
+  openWorkDirectory: () => {
+    workDirectoryOpen.value = true
+  },
+  openSettings: () => openSettings(),
+  setTheme: (id) => theme.applyBuiltin(id),
+  openAi: (key) => onAISelect(key),
+  // AI 命令与顶栏 AI 下拉同一来源：标题/可用项都复用现有 aiOptions。
+  aiEntries: aiOptions.value.map((option) => ({
+    key: String(option.key),
+    label: String(option.label),
+  })),
+}))
+const commands = computed(() => buildCommands(commandDeps.value))
+function onCommandRun(id: string): void {
+  paletteOpen.value = false
+  runCommand(id, commandDeps.value)
 }
 function enterScrape(): void {
   // 已有选中项就直接抓取；否则进入批量选择并说明下一步

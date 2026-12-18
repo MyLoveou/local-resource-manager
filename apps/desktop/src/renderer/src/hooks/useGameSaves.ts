@@ -80,11 +80,19 @@ export function useGameSaves(resourceId: () => number | null | undefined) {
     busy.value = true
     try {
       const result = await launchGame(id)
-      notify.toast.success(
-        result.backup
-          ? t('gameLaunchedWithBackup' /* i18n: 已自动备份存档并启动游戏 */)
-          : t('gameLaunched' /* i18n: 已启动游戏 */),
-      )
+      if (result.backupError) {
+        notify.toast.warning(
+          t('gameBackupWarning' /* i18n: 游戏已启动，但自动备份异常：{reason} */, {
+            reason: result.backupError,
+          }),
+        )
+      } else {
+        notify.toast.success(
+          result.backup
+            ? t('gameLaunchedWithBackup' /* i18n: 已自动备份存档并启动游戏 */)
+            : t('gameLaunched' /* i18n: 已启动游戏 */),
+        )
+      }
     } catch (caught) {
       notify.fromError(caught, { context: t('launchGame' /* i18n: 启动游戏 */) })
     } finally {

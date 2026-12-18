@@ -5835,6 +5835,8 @@ export interface components {
       path: string
       /** Backup */
       backup?: string | null
+      /** Backuperror */
+      backupError?: string | null
     }
     /** GameLaunchSuggestionOut */
     GameLaunchSuggestionOut: {

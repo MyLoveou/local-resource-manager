@@ -50,13 +50,43 @@ test.describe('桌面端冒烟', () => {
   })
 
   test('顶栏搜索框回车跳转到搜索结果', async ({ appWindow }) => {
-    const input = appWindow.getByPlaceholder('搜索资源、命令或 AI')
+    const input = appWindow.getByPlaceholder('搜索资源')
     await input.fill('e2e')
     await input.press('Enter')
 
     await expect(appWindow).toHaveURL(/#\/search\?q=e2e$/)
     await expect(appWindow.locator('.search-page')).toBeVisible()
     await expect(input).toHaveValue('e2e')
+  })
+
+  test('命令面板可筛选并执行设置命令', async ({ appWindow }) => {
+    await appWindow.keyboard.press('Control+K')
+    const palette = appWindow.locator('.command-palette')
+    await expect(palette).toBeVisible()
+    const input = palette.getByRole('combobox')
+    await expect(input).toBeFocused()
+
+    await input.fill('设置')
+    await expect(palette.getByRole('option', { name: '设置', exact: true })).toBeVisible()
+    await input.press('Enter')
+
+    await expect(palette).toBeHidden()
+    const modal = appWindow.locator('.n-modal')
+    await expect(modal).toBeVisible()
+    await expect(modal.getByText('设置', { exact: true })).toBeVisible()
+  })
+
+  test('命令面板按 Esc 关闭并把焦点还给触发前元素', async ({ appWindow }) => {
+    const search = appWindow.getByPlaceholder('搜索资源')
+    await search.focus()
+    await appWindow.keyboard.press('Control+K')
+    const palette = appWindow.locator('.command-palette')
+    await expect(palette).toBeVisible()
+    await expect(palette.getByRole('combobox')).toBeFocused()
+
+    await appWindow.keyboard.press('Escape')
+    await expect(palette).toBeHidden()
+    await expect(search).toBeFocused()
   })
 
   test('顶栏可打开设置弹窗', async ({ appWindow }) => {

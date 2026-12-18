@@ -68,6 +68,7 @@ export type GameLaunchResult = {
   pid: number
   path: string
   backup: string | null
+  backupError?: string | null
 }
 
 export async function getGameConfig(resourceId: number): Promise<GameConfig> {

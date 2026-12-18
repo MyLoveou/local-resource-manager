@@ -24,29 +24,96 @@
       </span>
     </div>
 
-    <NAlert v-if="detection" type="info" :bordered="false" class="game-save__alert">
-      <div>
-        {{ detection.evidence.join('；') || t('gameDetectNoEvidence' /* i18n: 没有识别证据 */) }}
-      </div>
-      <div v-if="detection.notes.length" class="game-save__muted">
-        {{ detection.notes.join('；') }}
-      </div>
-      <NButton size="tiny" class="game-save__apply" @click="applyDetection">{{
-        t('gameApplyDetection' /* i18n: 应用识别结果 */)
-      }}</NButton>
-    </NAlert>
+    <GameDetectionHints
+      v-if="detection"
+      :detection="detection"
+      :save-suggestions="saveSuggestions"
+      :working-directory-suggestion="workingDirectorySuggestion"
+      :launch-suggestions="launchSuggestions"
+      @adopt-save-path="adoptSavePath"
+      @adopt-working-directory="adoptWorkingDirectory"
+      @adopt-launch="adoptLaunch"
+    />
 
-    <label class="game-save__field">
-      <span>{{ t('gameSavePaths' /* i18n: 存档目录 */) }}</span>
-      <NInput
-        v-model:value="pathsText"
-        type="textarea"
-        :rows="3"
-        :placeholder="
-          t('gameSavePathsHint' /* i18n: 每行一个绝对路径，例如 C:\Users\me\Saved Games\Game */)
-        "
-      />
-    </label>
+    <div class="game-save__save-paths">
+      <div class="game-save__launch-head">
+        <span>{{ t('gameSavePaths' /* i18n: 存档目录 */) }}</span>
+        <NButton
+          v-if="savePaths.length"
+          size="tiny"
+          quaternary
+          :disabled="!hasDirectoryPicker"
+          :title="
+            hasDirectoryPicker
+              ? undefined
+              : t('gamePathPickerUnavailable' /* i18n: 仅在桌面应用中可用 */)
+          "
+          @click="addSaveDirectory"
+        >
+          {{ t('gameAddSavePath' /* i18n: 添加存档目录… */) }}
+        </NButton>
+      </div>
+      <ul v-if="savePaths.length" class="game-save__paths">
+        <li v-for="(path, index) in savePaths" :key="index" class="game-save__path">
+          <span class="game-save__path-text" :title="path">{{ path }}</span>
+          <NTag
+            v-if="knownPathExists.has(path)"
+            size="tiny"
+            :bordered="false"
+            :type="knownPathExists.get(path) ? 'success' : 'warning'"
+          >
+            {{
+              knownPathExists.get(path)
+                ? t('gameSavePathExists' /* i18n: 存在 */)
+                : t('gameSavePathMissing' /* i18n: 未找到 */)
+            }}
+          </NTag>
+          <NButton size="tiny" quaternary type="error" @click="removeSavePath(index)">
+            {{ t('gameSavePathRemove' /* i18n: 移除 */) }}
+          </NButton>
+        </li>
+      </ul>
+      <div v-else class="game-save__paths-empty">
+        <p class="game-save__empty">{{ t('gameSavePathsEmpty' /* i18n: 还没有存档目录 */) }}</p>
+        <NButton
+          size="small"
+          type="primary"
+          :disabled="!hasDirectoryPicker"
+          :title="
+            hasDirectoryPicker
+              ? undefined
+              : t('gamePathPickerUnavailable' /* i18n: 仅在桌面应用中可用 */)
+          "
+          @click="addSaveDirectory"
+        >
+          {{ t('gameAddSavePath' /* i18n: 添加存档目录… */) }}
+        </NButton>
+      </div>
+      <p v-if="savePathHint" class="game-save__hint">{{ savePathHint }}</p>
+      <div class="game-save__manual">
+        <NButton
+          size="tiny"
+          quaternary
+          :aria-expanded="manualOpen"
+          @click="manualOpen = !manualOpen"
+        >
+          {{ t('gameSavePathsManualToggle' /* i18n: 手动输入 */) }}
+        </NButton>
+        <template v-if="manualOpen">
+          <NInput
+            v-model:value="manualText"
+            type="textarea"
+            :rows="3"
+            :placeholder="
+              t('gameSavePathsHint' /* i18n: 每行一个绝对路径，例如 C:\Users\me\Saved Games\Game */)
+            "
+          />
+          <NButton size="tiny" :disabled="!manualText.trim()" @click="addManualSavePaths">
+            {{ t('gameSavePathsManualAdd' /* i18n: 添加到列表 */) }}
+          </NButton>
+        </template>
+      </div>
+    </div>
 
     <div class="game-save__row">
       <label class="game-save__field">
@@ -56,13 +123,15 @@
           :placeholder="t('gameLaunchArgsHint' /* i18n: -windowed -dx11 */)"
         />
       </label>
-      <label class="game-save__field">
+      <div class="game-save__field">
         <span>{{ t('gameWorkingDirectory' /* i18n: 工作目录 */) }}</span>
-        <NInput
-          v-model:value="workingDirectory"
+        <PathPickerField
+          v-model="workingDirectory"
+          mode="directory"
+          clearable
           :placeholder="t('gameWorkingDirectoryHint' /* i18n: 留空则使用启动项所在目录 */)"
         />
-      </label>
+      </div>
     </div>
 
     <div class="game-save__launches">
@@ -73,15 +142,19 @@
         }}</NButton>
       </div>
       <div v-for="(item, index) in launches" :key="index" class="game-save__launch">
-        <NInput v-model:value="item.label" :placeholder="t('gameLaunchLabel' /* i18n: 名称 */)" />
-        <NInput
-          v-model:value="item.path"
+        <div class="game-save__launch-top">
+          <NInput v-model:value="item.label" :placeholder="t('gameLaunchLabel' /* i18n: 名称 */)" />
+          <NButton size="tiny" quaternary type="error" @click="launches.splice(index, 1)">
+            {{ t('remove' /* i18n: 移出 */) }}
+          </NButton>
+        </div>
+        <PathPickerField
+          v-model="item.path"
+          mode="file"
+          :filters="launchFileFilters"
           :placeholder="t('gameLaunchPath' /* i18n: 可执行文件路径 */)"
         />
         <NInput v-model:value="item.args" :placeholder="t('gameLaunchArgs' /* i18n: 启动参数 */)" />
-        <NButton size="tiny" quaternary type="error" @click="launches.splice(index, 1)">
-          {{ t('remove' /* i18n: 移出 */) }}
-        </NButton>
       </div>
     </div>
 
@@ -132,12 +205,22 @@
 </template>
 
 <script setup lang="ts">
-import { NAlert, NButton, NCheckbox, NInput } from 'naive-ui'
-import { ref, watch } from 'vue'
+import { NAlert, NButton, NCheckbox, NInput, NTag } from 'naive-ui'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { notify } from '@/application/notify'
+import GameDetectionHints from '@/components/InfoPanel/GameDetectionHints.vue'
+import PathPickerField from '@/components/InfoPanel/PathPickerField.vue'
 import { formatLocaleDateTime } from '@/domain/datetime'
+import {
+  LAUNCH_FILE_EXTENSIONS,
+  MAX_SAVE_PATHS,
+  fileNameFromPath,
+  mergeSavePaths,
+  missingSaveSuggestions,
+  parseManualPaths,
+} from '@/domain/gamePaths'
 import {
   useGameSaves,
   type GameDetection,
@@ -163,7 +246,10 @@ const {
   remove,
 } = useGameSaves(() => props.resourceId)
 
-const pathsText = ref('')
+const savePaths = ref<string[]>([])
+const manualOpen = ref(false)
+const manualText = ref('')
+const savePathHint = ref('')
 const launchArgs = ref('')
 const workingDirectory = ref('')
 const launches = ref<GameLaunch[]>([])
@@ -171,21 +257,107 @@ const engine = ref('')
 const engineLabel = ref('')
 const autoBackup = ref(false)
 const detection = ref<GameDetection | null>(null)
+const hasDirectoryPicker = typeof window.electron?.selectDirectory === 'function'
+const launchFileFilters = computed(() => [
+  { name: t('gameLaunchFileFilter' /* i18n: 游戏程序 */), extensions: [...LAUNCH_FILE_EXTENSIONS] },
+])
+
+const saveSuggestions = computed(() =>
+  detection.value ? missingSaveSuggestions(savePaths.value, detection.value.savePaths) : [],
+)
+const workingDirectorySuggestion = computed(() => {
+  const candidate = detection.value?.workingDirectory.trim() ?? ''
+  return candidate && candidate !== workingDirectory.value.trim() ? candidate : ''
+})
+const launchSuggestions = computed(() => {
+  const value = detection.value
+  if (!value) return []
+  const taken = new Set(launches.value.map((item) => item.path.trim()).filter(Boolean))
+  const seen = new Set<string>()
+  return value.launchCandidates.filter((item) => {
+    const path = item.path.trim()
+    if (!path || taken.has(path) || seen.has(path)) return false
+    seen.add(path)
+    return true
+  })
+})
+const knownPathExists = computed(() => {
+  const exists = new Map<string, boolean>()
+  for (const item of detection.value?.savePaths ?? []) exists.set(item.path, item.exists)
+  return exists
+})
 
 watch(
   config,
   (value) => {
     if (!value) return
-    pathsText.value = value.savePaths.join('\n')
+    savePaths.value = [...value.savePaths]
     launchArgs.value = value.launchArgs
     workingDirectory.value = value.workingDirectory
     launches.value = value.launches.map((item) => ({ ...item }))
     engine.value = value.engine
     engineLabel.value = value.engineLabel
     autoBackup.value = value.autoBackup
+    savePathHint.value = ''
   },
   { immediate: true },
 )
+
+function addSavePaths(added: readonly string[]): number {
+  const result = mergeSavePaths(savePaths.value, added)
+  savePaths.value = result.list
+  if (result.overflow > 0) {
+    savePathHint.value = t('gameSavePathLimit' /* i18n: 最多添加 {max} 个存档目录 */, {
+      max: MAX_SAVE_PATHS,
+    })
+  } else if (result.duplicates > 0) {
+    savePathHint.value = t('gameSavePathDuplicate' /* i18n: 该目录已在列表中 */)
+  } else {
+    savePathHint.value = ''
+  }
+  return result.added
+}
+
+async function addSaveDirectory(): Promise<void> {
+  const api = window.electron
+  if (typeof api?.selectDirectory !== 'function') return
+  try {
+    const selected = await api.selectDirectory()
+    if (!selected) return
+    addSavePaths([selected])
+  } catch (caught) {
+    notify.fromError(caught, { context: t('gameAddSavePath' /* i18n: 添加存档目录… */) })
+  }
+}
+
+function addManualSavePaths(): void {
+  const paths = parseManualPaths(manualText.value)
+  if (!paths.length) return
+  if (addSavePaths(paths) > 0) manualText.value = ''
+}
+
+function removeSavePath(index: number): void {
+  savePaths.value = savePaths.value.filter((_, itemIndex) => itemIndex !== index)
+  savePathHint.value = ''
+}
+
+function adoptSavePath(path: string): void {
+  addSavePaths([path])
+}
+
+function adoptWorkingDirectory(path: string): void {
+  workingDirectory.value = path
+}
+
+function adoptLaunch(candidate: GameLaunch): void {
+  const path = candidate.path.trim()
+  if (!path || launches.value.some((item) => item.path.trim() === path)) return
+  launches.value.push({
+    label: candidate.label.trim() || fileNameFromPath(path),
+    path,
+    args: candidate.args ?? '',
+  })
+}
 
 function addLaunch(): void {
   launches.value.push({ label: '', path: '', args: '' })
@@ -193,10 +365,7 @@ function addLaunch(): void {
 
 async function saveConfig(): Promise<void> {
   await save({
-    savePaths: pathsText.value
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean),
+    savePaths: [...savePaths.value],
     launchArgs: launchArgs.value.trim(),
     workingDirectory: workingDirectory.value.trim(),
     launches: launches.value
@@ -212,22 +381,13 @@ async function runDetect(): Promise<void> {
   const result = await detect()
   if (!result) return
   detection.value = result
+  if (result.engine && result.engine !== 'unknown') {
+    engine.value = result.engine
+    engineLabel.value = result.engineLabel
+  }
   if (result.engine === 'unknown') {
     notify.toast.warning(t('gameDetectUnknown' /* i18n: 未识别出游戏引擎，请手动配置 */))
   }
-}
-
-function applyDetection(): void {
-  const value = detection.value
-  if (!value) return
-  const paths = value.savePaths.filter((item) => item.exists).map((item) => item.path)
-  pathsText.value = (paths.length ? paths : value.savePaths.map((item) => item.path)).join('\n')
-  launchArgs.value = ''
-  workingDirectory.value = value.workingDirectory
-  launches.value = value.launchCandidates.map((item) => ({ ...item }))
-  engine.value = value.engine === 'unknown' ? '' : value.engine
-  engineLabel.value = value.engine === 'unknown' ? '' : value.engineLabel
-  notify.toast.success(t('gameDetectionApplied' /* i18n: 已填入识别结果，请保存配置 */))
 }
 
 async function restoreBackup(item: GameSaveBackup): Promise<void> {
@@ -314,10 +474,6 @@ function openPath(path: string): void {
   font-size: var(--sm-font-xs);
 }
 
-.game-save__apply {
-  margin-top: var(--sm-space-1);
-}
-
 .game-save__title,
 .game-save__launch-head > span:first-child {
   font-size: var(--sm-font-sm);
@@ -334,11 +490,12 @@ function openPath(path: string): void {
 }
 
 .game-save__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: var(--sm-space-2);
 }
 
+.game-save__save-paths,
 .game-save__launches,
 .game-save__backups {
   display: flex;
@@ -346,11 +503,77 @@ function openPath(path: string): void {
   gap: var(--sm-space-1);
 }
 
-.game-save__launch {
-  display: grid;
-  grid-template-columns: 72px 1fr 1fr auto;
+.game-save__paths {
+  display: flex;
+  flex-direction: column;
   gap: var(--sm-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-save__paths-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sm-space-1);
+}
+
+.game-save__path {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sm-space-1);
+  min-width: 0;
+}
+
+.game-save__path-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--sm-color-text);
+  font-size: var(--sm-font-xs);
+  line-height: var(--sm-line-base);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.game-save__path > .n-tag,
+.game-save__path > .n-button {
+  flex-shrink: 0;
+}
+
+.game-save__hint {
+  color: var(--sm-color-warning);
+  font-size: var(--sm-font-xs);
+}
+
+.game-save__manual {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sm-space-1);
+}
+
+.game-save__manual :deep(.n-input) {
+  width: 100%;
+}
+
+.game-save__launch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-1);
+  padding-bottom: var(--sm-space-1);
+  border-bottom: 1px solid var(--sm-color-border);
+}
+
+.game-save__launch-top {
+  display: flex;
   align-items: center;
+  gap: var(--sm-space-1);
+}
+
+.game-save__launch-top :deep(.n-input) {
+  flex: 1;
+  min-width: 0;
 }
 
 .game-save__auto {
@@ -403,12 +626,5 @@ function openPath(path: string): void {
 
 .game-save__alert {
   font-size: var(--sm-font-xs);
-}
-
-@media (max-width: 720px) {
-  .game-save__row,
-  .game-save__launch {
-    grid-template-columns: 1fr;
-  }
 }
 </style>
