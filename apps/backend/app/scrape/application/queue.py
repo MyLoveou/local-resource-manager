@@ -53,6 +53,9 @@ def _env_int(name: str, default: int) -> int:
 
 JOB_TIMEOUT_SEC = _env_int("SCRAPE_JOB_TIMEOUT", DEFAULT_JOB_TIMEOUT_SEC)
 
+# 启动补偿每批读取/入队的 id 数。恢复期间队列峰值约为一批，不再是全部 unfinished。
+_RECOVERY_BATCH_SIZE = 200
+
 _queue: asyncio.Queue[int] | None = None
 _worker: asyncio.Task[None] | None = None
 
@@ -206,12 +209,20 @@ def worker_is_running() -> bool:
 
 
 async def _worker_main() -> None:
-    """启动 worker 前先补捞一次：worker 尚未运行时入队的 queued job 不会丢（审查 02-M6）。"""
+    """先启动消费循环，再补捞一次：worker 尚未运行时入队的 queued job 不会丢（审查 02-M6）。
+
+    补偿按批 `await queue.join()`，所以必须先有消费者在跑，否则会等自己而死锁。
+    """
+    loop_task = asyncio.create_task(_worker_loop())
     try:
         await recover_unfinished()
+    except asyncio.CancelledError:
+        loop_task.cancel()
+        await asyncio.gather(loop_task, return_exceptions=True)
+        raise
     except Exception:  # noqa: BLE001 - 补偿失败仍要启动 worker 消费内存队列
         logger.exception("刮削队列启动补偿失败")
-    await _worker_loop()
+    await loop_task
 
 
 def start_scrape_worker() -> None:
@@ -235,20 +246,36 @@ async def stop_scrape_worker() -> None:
 
 
 async def recover_unfinished() -> None:
-    """把上次没跑完的 queued/running 作业补进内存队列。
+    """把上次没跑完的 queued/running 作业按 id 游标分批补进内存队列。
 
     只在 worker 启动时（_worker_main）调用一次：main 不再重复调用，否则同一批
     unfinished 会被入队两遍（队列翻倍，空跑终态作业还各睡 0.25s）。
-    队列无界，put_nowait 不会挂起；避免逐个 await 的协程开销。
-    """
-    from app.scrape.infrastructure.repo import ScrapeRepository
 
+    先取 max_id 固定快照，再按 `id > after_id` 每批读 _RECOVERY_BATCH_SIZE 条；
+    每批 put 完 `await queue.join()` 等这一批（以及期间 API 新入队的任务）消费完，
+    才读下一批。因此恢复期间队列里至多一批 id，内存 O(batch) 而非 O(N)。
+    游标严格递增且 id 不重复，每个启动时 unfinished 的 id 只入队一次、不会漏；
+    快照之后新建的 job（id > max_id）交给 API/导入路径直接 enqueue_job，不归本轮补捞。
+    """
     factory = get_session_factory()
     async with factory() as session:
-        repo = ScrapeRepository(session)
-        ids = await repo.list_unfinished_ids()
-    if not ids:
+        max_id = await ScrapeRepository(session).max_job_id()
+    if max_id <= 0:
         return
     queue = scrape_queue()
-    for job_id in ids:
-        queue.put_nowait(job_id)
+    after_id = 0
+    while True:
+        async with factory() as session:
+            ids = await ScrapeRepository(session).list_unfinished_ids(
+                after_id=after_id, limit=_RECOVERY_BATCH_SIZE, max_id=max_id
+            )
+        if not ids:
+            break
+        for job_id in ids:
+            queue.put_nowait(job_id)
+        after_id = ids[-1]
+        # worker 正在消费（_worker_main 先起 _worker_loop）。join 也会等期间 API
+        # 新入队的任务，只会推迟下一批，不会死锁；worker 单消费者 FIFO 保证有进展。
+        await queue.join()
+        if len(ids) < _RECOVERY_BATCH_SIZE or after_id >= max_id:
+            break

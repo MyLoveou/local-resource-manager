@@ -108,10 +108,21 @@ class ScrapeRepository:
             return None
         return latest
 
-    async def list_unfinished_ids(self) -> list[int]:
+    async def max_job_id(self) -> int:
+        """当前最大 job id（含终态）；启动补偿用它固定快照上界，空表返回 0。"""
+        return int(await self._session.scalar(select(func.max(ScrapeJobRow.id))) or 0)
+
+    async def list_unfinished_ids(
+        self, after_id: int = 0, limit: int = 200, max_id: int | None = None
+    ) -> list[int]:
+        """按 id 游标分页取 queued/running 的 job id，严格升序；max_id 限定快照上界。"""
         stmt = select(ScrapeJobRow.id).where(
-            ScrapeJobRow.status.in_((ScrapeJobStatus.QUEUED.value, ScrapeJobStatus.RUNNING.value))
+            ScrapeJobRow.status.in_((ScrapeJobStatus.QUEUED.value, ScrapeJobStatus.RUNNING.value)),
+            ScrapeJobRow.id > after_id,
         )
+        if max_id is not None:
+            stmt = stmt.where(ScrapeJobRow.id <= max_id)
+        stmt = stmt.order_by(ScrapeJobRow.id).limit(limit)
         return [int(i) for i in (await self._session.execute(stmt)).scalars().all()]
 
     async def save_job(self, job: ScrapeJob) -> None:
