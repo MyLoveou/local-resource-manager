@@ -446,6 +446,42 @@ export interface paths {
     delete: operations['delete_comic_bookmark_library_resources__rid__comic_bookmarks__bookmark_id__delete']
     options?: never
     head?: never
+    /** Patch Comic Bookmark */
+    patch: operations['patch_comic_bookmark_library_resources__rid__comic_bookmarks__bookmark_id__patch']
+    trace?: never
+  }
+  '/library/resources/{rid}/comic/chapters/auto-split': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Auto Split Comic Chapters */
+    post: operations['auto_split_comic_chapters_library_resources__rid__comic_chapters_auto_split_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{rid}/comic/volume-covers/{volume}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put Comic Volume Cover */
+    put: operations['put_comic_volume_cover_library_resources__rid__comic_volume_covers__volume__put']
+    post?: never
+    /** Delete Comic Volume Cover */
+    delete: operations['delete_comic_volume_cover_library_resources__rid__comic_volume_covers__volume__delete']
+    options?: never
+    head?: never
     patch?: never
     trace?: never
   }
@@ -2723,6 +2759,77 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/{resource_id}/game-saves/backup-jobs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start Game Backup Job
+     * @description 异步备份任务：立即返回任务快照，线程里流式打包并更新进度（可取消）。
+     */
+    post: operations['start_game_backup_job_library_resources__resource_id__game_saves_backup_jobs_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-backup-jobs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Game Backup Jobs */
+    get: operations['list_game_backup_jobs_library_resources__resource_id__game_backup_jobs_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-backup-jobs/{job_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Game Backup Job */
+    get: operations['get_game_backup_job_library_resources__resource_id__game_backup_jobs__job_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-backup-jobs/{job_id}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Cancel Game Backup Job */
+    post: operations['cancel_game_backup_job_library_resources__resource_id__game_backup_jobs__job_id__cancel_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/resources/{resource_id}/game-config/detect': {
     parameters: {
       query?: never
@@ -2769,6 +2876,26 @@ export interface paths {
     post?: never
     /** Delete Game Save */
     delete: operations['delete_game_save_library_resources__resource_id__game_saves__name__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/game-saves/{name}/restore-jobs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start Game Restore Job
+     * @description 异步恢复任务：立即返回任务快照；线程里先覆盖前备份，再 staging 事务化替换。
+     */
+    post: operations['start_game_restore_job_library_resources__resource_id__game_saves__name__restore_jobs_post']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -5419,6 +5546,42 @@ export interface components {
        */
       sort: 'createdAt' | 'title' | 'updatedAt'
     }
+    /** ComicAutoSplitIn */
+    ComicAutoSplitIn: {
+      /** Chunksize */
+      chunkSize?: number | null
+    }
+    /** ComicAutoSplitOut */
+    ComicAutoSplitOut: {
+      /** Mode */
+      mode: string
+      /** Reason */
+      reason?: string | null
+      /**
+       * Detected
+       * @default 0
+       */
+      detected: number
+      /**
+       * Created
+       * @default 0
+       */
+      created: number
+      /**
+       * Skipped
+       * @default 0
+       */
+      skipped: number
+      /**
+       * Pages
+       * @default 0
+       */
+      pages: number
+      /** Chapters */
+      chapters?: components['schemas']['ComicChapterOut'][]
+      /** Volumecovers */
+      volumeCovers?: components['schemas']['ComicVolumeCoverOut'][]
+    }
     /** ComicBookmarkIn */
     ComicBookmarkIn: {
       /** Page */
@@ -5436,6 +5599,11 @@ export interface components {
       note?: string | null
       /** Createdat */
       createdAt?: string | null
+    }
+    /** ComicBookmarkPatchIn */
+    ComicBookmarkPatchIn: {
+      /** Note */
+      note: string | null
     }
     /** ComicChapterIn */
     ComicChapterIn: {
@@ -5465,6 +5633,22 @@ export interface components {
     ComicProgressIn: {
       /** Page */
       page: number
+    }
+    /** ComicVolumeCoverIn */
+    ComicVolumeCoverIn: {
+      /** Page */
+      page: number
+    }
+    /** ComicVolumeCoverOut */
+    ComicVolumeCoverOut: {
+      /** Volume */
+      volume: number
+      /** Page */
+      page: number
+      /** Fileid */
+      fileId: number
+      /** Explicit */
+      explicit: boolean
     }
     /** ConsumeSettingsPatch */
     ConsumeSettingsPatch: {
@@ -5722,6 +5906,80 @@ export interface components {
     GameBackupDeleted: {
       /** Deleted */
       deleted: boolean
+    }
+    /** GameBackupJobList */
+    GameBackupJobList: {
+      /** Items */
+      items?: components['schemas']['GameBackupJobOut'][]
+    }
+    /** GameBackupJobOut */
+    GameBackupJobOut: {
+      /** Id */
+      id: string
+      /** Resourceid */
+      resourceId: number
+      /**
+       * Kind
+       * @default backup
+       */
+      kind: string
+      /**
+       * Trigger
+       * @default manual
+       */
+      trigger: string
+      /**
+       * State
+       * @default queued
+       */
+      state: string
+      /**
+       * Phase
+       * @default queued
+       */
+      phase: string
+      /**
+       * Processedfiles
+       * @default 0
+       */
+      processedFiles: number
+      /**
+       * Totalfiles
+       * @default 0
+       */
+      totalFiles: number
+      /**
+       * Processedbytes
+       * @default 0
+       */
+      processedBytes: number
+      /**
+       * Totalbytes
+       * @default 0
+       */
+      totalBytes: number
+      /** Error */
+      error?: string | null
+      /**
+       * Cancelrequested
+       * @default false
+       */
+      cancelRequested: boolean
+      /** Createdat */
+      createdAt: string
+      /** Startedat */
+      startedAt?: string | null
+      /** Finishedat */
+      finishedAt?: string | null
+      /** Backup */
+      backup?: string | null
+      /**
+       * Restoredfiles
+       * @default 0
+       */
+      restoredFiles: number
+      /** Prerestorebackup */
+      preRestoreBackup?: string | null
     }
     /** GameConfigIn */
     GameConfigIn: {
@@ -8095,6 +8353,10 @@ export interface components {
       downloadDir?: string | null
       /** Backupdir */
       backupDir?: string | null
+      /** Gamebackupkeep */
+      gameBackupKeep?: number | null
+      /** Gamebackupintervalminutes */
+      gameBackupIntervalMinutes?: number | null
     }
     /**
      * Tag
@@ -9397,6 +9659,143 @@ export interface operations {
       path: {
         rid: number
         bookmark_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_comic_bookmark_library_resources__rid__comic_bookmarks__bookmark_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        bookmark_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ComicBookmarkPatchIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComicBookmarkOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  auto_split_comic_chapters_library_resources__rid__comic_chapters_auto_split_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ComicAutoSplitIn'] | null
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComicAutoSplitOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_comic_volume_cover_library_resources__rid__comic_volume_covers__volume__put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        volume: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ComicVolumeCoverIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComicVolumeCoverOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_comic_volume_cover_library_resources__rid__comic_volume_covers__volume__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rid: number
+        volume: number
       }
       cookie?: never
     }
@@ -14857,6 +15256,134 @@ export interface operations {
       }
     }
   }
+  start_game_backup_job_library_resources__resource_id__game_saves_backup_jobs_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameBackupJobOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_game_backup_jobs_library_resources__resource_id__game_backup_jobs_get: {
+    parameters: {
+      query?: {
+        limit?: number
+      }
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameBackupJobList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_game_backup_job_library_resources__resource_id__game_backup_jobs__job_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        job_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameBackupJobOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  cancel_game_backup_job_library_resources__resource_id__game_backup_jobs__job_id__cancel_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        job_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameBackupJobOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   detect_game_config_library_resources__resource_id__game_config_detect_get: {
     parameters: {
       query?: never
@@ -14939,6 +15466,38 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['GameBackupDeleted']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  start_game_restore_job_library_resources__resource_id__game_saves__name__restore_jobs_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+        name: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameBackupJobOut']
         }
       }
       /** @description Validation Error */
