@@ -61,3 +61,9 @@
 
 - Apply: https://signpath.org/apply （GitHub 登录）
 - 现有项目展示：https://signpath.org/projects
+
+## 2026-12-19 后续更新（owner 确认后）
+
+- 所有者确认：主仓与 infra 全部采用 **MIT**。
+- 已把 `infra-workspace` 及 9 个子仓（infra-audio/bundle/core/media/platforms/service/toolbox/video/web）全部加 MIT LICENSE（infra-bundle 原 proprietary LICENSE 已替换为 MIT）并推送、**设为 GitHub public**（匿名 API 可见，license=MIT）。
+- 至此「许可证 + 组件源码公开」阻塞已解除。剩余：**声誉风险**（主仓约 1 star、infra 各 0 star）与所有者本人到 <https://signpath.org/apply> 用 GitHub 登录提交申请（同意条款/确认 GitHub 2FA）。
