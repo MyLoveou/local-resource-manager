@@ -309,9 +309,8 @@ function createReaderWindow(id: number): void {
     title: 'Reader',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      sandbox: true,
       contextIsolation: true,
-      additionalArguments: [`--backend-url=${backendUrl}`, `--backend-token=${backendToken}`],
     },
   })
   const hash = `#/read/${id}?reader=1`
@@ -330,7 +329,7 @@ function registerReaderIpc(): void {
 
 /** 后端已就绪时的正式窗口（重启后端换地址、activate 等既有路径） */
 function createWindow(): BrowserWindow {
-  const win = createMainWindow({ backendUrl, backendToken })
+  const win = createMainWindow({})
   loadRenderer(win)
   return win
 }
@@ -366,7 +365,7 @@ function showSplash(win: BrowserWindow, phase: StartupPhase, detail = ''): void 
 
 /** 先开窗显示加载页；后端在 beginStartup 里后台启动，窗口不再等 startServices */
 function createStartupWindow(): BrowserWindow {
-  const win = createMainWindow({ backendUrl, backendToken, showOnFirstPaint: true })
+  const win = createMainWindow({ showOnFirstPaint: true })
   startupWindow = win
   win.on('closed', () => {
     if (startupWindow === win) startupWindow = null
@@ -383,7 +382,7 @@ function registerStartupIpc(): void {
     return true
   })
   // preload 在每次文档加载时同步取当前连接信息。主窗口先开加载页、后端就绪后才
-  // 加载正式 UI，创建窗口时的 additionalArguments 还是占位地址，不能再作为唯一来源。
+  // 加载正式 UI，所以连接信息只走这条 IPC，不写入命令行参数或环境变量。
   ipcMain.on('app:get-backend-connection', (event) => {
     event.returnValue = { baseUrl: backendUrl, token: backendToken }
   })

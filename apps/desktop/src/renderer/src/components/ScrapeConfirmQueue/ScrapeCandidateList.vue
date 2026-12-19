@@ -18,15 +18,14 @@
             width="48px"
             height="72px"
           />
-          <img
+          <ScrapeProxyImage
             v-if="!failedThumbs[item.thumbnailUrl!]"
             class="scrape-cands__thumb"
             :class="{ 'scrape-cands__thumb--ready': loadedThumbs[item.thumbnailUrl!] }"
-            :src="thumbSrc(item.thumbnailUrl)"
+            :url="thumbSrc(item.thumbnailUrl) ?? ''"
             alt=""
-            referrerpolicy="no-referrer"
-            @load="loadedThumbs[item.thumbnailUrl!] = true"
-            @error="failedThumbs[item.thumbnailUrl!] = true"
+            @loaded="loadedThumbs[item.thumbnailUrl!] = true"
+            @failed="failedThumbs[item.thumbnailUrl!] = true"
           />
           <span v-else class="scrape-cands__thumb scrape-cands__thumb--failed">{{
             t('noCover' /* i18n: 无封面 */)
@@ -50,8 +49,8 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, reactive } from 'vue'
 import { NSkeleton } from 'naive-ui'
-import { scrapeImageSrc } from '@/infrastructure/http/scrape'
 import type { Candidate } from '@/domain'
+import ScrapeProxyImage from './ScrapeProxyImage.vue'
 const props = defineProps<{
   candidates: Candidate[]
   pickedId: number | null
@@ -95,7 +94,7 @@ function thumbSrc(url: string | null | undefined): string | undefined {
   if (!url) return undefined
   try {
     const parsed = new URL(url)
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return scrapeImageSrc(url)
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return url
   } catch {
     return undefined
   }

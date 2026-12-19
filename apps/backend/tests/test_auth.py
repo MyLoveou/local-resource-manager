@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
@@ -116,11 +117,44 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertNotIn("status", res.json())
 
-    def test_media_proxy_is_exempt(self) -> None:
-        # 缺 url 参数 → 422（校验阶段），说明鉴权没拦它
-        res = self._client().get("/scrape/proxy-image")
-        self.assertNotEqual(res.status_code, 401)
+    def test_media_proxy_is_not_exempt(self) -> None:
+        self.assertFalse(is_auth_exempt("/scrape/proxy-image"))
+        client = self._client()
+        self.assertEqual(client.get("/scrape/proxy-image").status_code, 401)
+        self.assertEqual(
+            client.get(
+                "/scrape/proxy-image",
+                params={"url": "https://image.tmdb.org/poster.jpg"},
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            client.get(
+                "/scrape/proxy-image",
+                params={"url": "https://image.tmdb.org/poster.jpg"},
+                headers={"Authorization": "Bearer wrong"},
+            ).status_code,
+            401,
+        )
+        # 带合法 Bearer 才进入路由（缺 url → 422 校验错误，不触网）
+        res = client.get(
+            "/scrape/proxy-image", headers={"Authorization": f"Bearer {TOKEN}"}
+        )
         self.assertEqual(res.status_code, 422)
+
+    def test_media_proxy_returns_image_for_authenticated_request(self) -> None:
+        png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+        fetch = AsyncMock(return_value=(png, "image/png"))
+        with patch("app.scrape.api.router.fetch_poster_bytes", new=fetch):
+            res = self._client().get(
+                "/scrape/proxy-image",
+                params={"url": "https://image.tmdb.org/poster.jpg"},
+                headers={"Authorization": f"Bearer {TOKEN}"},
+            )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.headers.get("content-type"), "image/png")
+        self.assertEqual(res.content, png)
+        fetch.assert_awaited_once_with("https://image.tmdb.org/poster.jpg")
 
     def test_media_content_requires_token(self) -> None:
         self.assertFalse(is_auth_exempt("/library/resources/1/content"))

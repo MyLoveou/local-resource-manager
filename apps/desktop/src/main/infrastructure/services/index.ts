@@ -13,8 +13,6 @@ export async function startServices(): Promise<BackendInstance> {
   } finally {
     if (starting === controller) starting = null
   }
-  process.env.BACKEND_URL = backend.baseURL // ← 唯一赋值点
-  process.env.BACKEND_TOKEN = backend.token
   return backend
 }
 
@@ -30,8 +28,6 @@ export async function restartServices(): Promise<BackendInstance> {
   } catch {
     backend = await startBackend(loadBackendConfig())
   }
-  process.env.BACKEND_URL = backend.baseURL
-  process.env.BACKEND_TOKEN = backend.token
   return backend
 }
 

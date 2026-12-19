@@ -15,10 +15,11 @@ API_MESSAGE_ERROR = "error"
 ENVELOPE_SKIP_PATHS = ("/docs", "/redoc", "/openapi.json")
 
 # 鉴权豁免：健康检查（/health 与各子应用 /xxx/health）、OpenAPI 文档、
-# 媒体字节流（img / video / model-viewer 无法带请求头）
+# 书签图标；媒体 /content 与 /scrape/proxy-image 都需要鉴权（内容端点支持
+# HMAC 查询签名，proxy-image 由渲染端带 Bearer 头 fetch 成 blob）
 AUTH_EXEMPT_PREFIXES = ("/docs", "/redoc", "/openapi.json")
 AUTH_EXEMPT_SUFFIXES = ("/health",)
-AUTH_EXEMPT_PATHS = ("/scrape/proxy-image",)
+AUTH_EXEMPT_PATHS: tuple[str, ...] = ()
 
 
 def is_auth_exempt(path: str) -> bool:

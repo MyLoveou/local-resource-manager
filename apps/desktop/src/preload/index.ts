@@ -4,15 +4,8 @@ import 'electron-log/preload'
 
 /**
  * preload：渲染进程与主进程的安全桥。
- * backend 地址/token 由主进程通过 additionalArguments 注入（比 process.env 可靠）。
+ * backend 地址/token 只通过 app:get-backend-connection 同步 IPC 从主进程读取。
  */
-
-/** 从 process.argv 读取主进程注入的 `--name=value` 参数 */
-function readArg(name: string): string | undefined {
-  const prefix = `--${name}=`
-  const arg = process.argv.find((a) => a.startsWith(prefix))
-  return arg?.slice(prefix.length)
-}
 
 type AppNotifyPayload = {
   level: 'success' | 'info' | 'warning' | 'error'
@@ -58,8 +51,7 @@ type DesktopSettings = {
 
 /**
  * 当前后端连接信息。
- * 主窗口先显示启动加载页、后端就绪后才加载正式 UI：创建窗口时注入的
- * additionalArguments 还是占位地址，所以以主进程的当前值为准（同步 IPC
+ * 主窗口先显示启动加载页、后端就绪后才加载正式 UI，所以以主进程的当前值为准（同步 IPC
  * 在 preload 里完成，渲染进程模块顶层读取 window.electron.backend 时已就绪）。
  */
 function backendConnection(): { baseUrl: string; token: string } {
@@ -73,11 +65,11 @@ function backendConnection(): { baseUrl: string; token: string } {
       }
     }
   } catch {
-    // 处理器未注册时退回旧的命令行参数 / 环境变量路径
+    // 处理器未注册时只保留开发态默认地址；不读 argv / env，也不回退任何 token
   }
   return {
-    baseUrl: readArg('backend-url') ?? process.env.BACKEND_URL ?? 'http://127.0.0.1:8000',
-    token: readArg('backend-token') ?? process.env.BACKEND_TOKEN ?? '',
+    baseUrl: 'http://127.0.0.1:8000',
+    token: '',
   }
 }
 

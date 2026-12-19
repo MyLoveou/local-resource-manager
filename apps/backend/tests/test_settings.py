@@ -20,7 +20,12 @@ from app.settings.application.schemas import (
     SettingsImport,
     SystemSettingPatch,
 )
-from app.settings.application.secrets import invalidate_secret_cache, mikan_base_url, tmdb_api_key
+from app.settings.application.secrets import (
+    bangumi_token,
+    invalidate_secret_cache,
+    mikan_base_url,
+    tmdb_api_key,
+)
 from app.settings.application.service import (
     backup_database,
     backup_library,
@@ -126,7 +131,25 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
         invalidate_secret_cache()
         self.assertEqual(tmdb_api_key(), "plaintext-should-not-appear")
 
-    async def test_export_import_roundtrip(self) -> None:
+    async def test_default_export_omits_secrets(self) -> None:
+        async with self.factory() as session:
+            await patch_scrape(
+                session,
+                ScrapeSettingsPatch(
+                    tmdb_api_key="exported-key-1234",
+                    bangumi_access_token="bangumi-token-5678",
+                ),
+                self.db_path,
+                "0.0.0",
+            )
+            exported = await export_settings(session, self.db_path, "0.0.0")
+            self.assertEqual(exported.secrets, {})
+            self.assertIsNone(exported.secrets_encrypted)
+            dumped = exported.model_dump_json(by_alias=True)
+            self.assertNotIn("exported-key-1234", dumped)
+            self.assertNotIn("bangumi-token-5678", dumped)
+
+    async def test_explicit_secret_export_requires_passphrase(self) -> None:
         async with self.factory() as session:
             await patch_scrape(
                 session,
@@ -134,15 +157,94 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
                 self.db_path,
                 "0.0.0",
             )
-            exported = await export_settings(session, self.db_path, "0.0.0")
-            self.assertEqual(exported.secrets.get("tmdb"), "exported-key-1234")
+            with self.assertRaises(SettingsError):
+                await export_settings(
+                    session, self.db_path, "0.0.0", include_secrets=True
+                )
+            with self.assertRaises(SettingsError):
+                await export_settings(
+                    session,
+                    self.db_path,
+                    "0.0.0",
+                    include_secrets=True,
+                    passphrase="short",
+                )
+
+    async def test_encrypted_export_import_roundtrip(self) -> None:
+        passphrase = "correct horse battery"
+        async with self.factory() as session:
             await patch_scrape(
-                session, ScrapeSettingsPatch(tmdb_api_key=""), self.db_path, "0.0.0"
+                session,
+                ScrapeSettingsPatch(
+                    tmdb_api_key="exported-key-1234",
+                    bangumi_access_token="bangumi-token-5678",
+                ),
+                self.db_path,
+                "0.0.0",
+            )
+            exported = await export_settings(
+                session,
+                self.db_path,
+                "0.0.0",
+                include_secrets=True,
+                passphrase=passphrase,
+            )
+            self.assertEqual(exported.secrets, {})
+            self.assertIsNotNone(exported.secrets_encrypted)
+            dumped = exported.model_dump_json(by_alias=True)
+            self.assertNotIn("exported-key-1234", dumped)
+            self.assertNotIn("bangumi-token-5678", dumped)
+            self.assertNotIn(passphrase, dumped)
+            payload = json.loads(dumped)
+            self.assertIn("secretsEncrypted", payload)
+            await patch_scrape(
+                session,
+                ScrapeSettingsPatch(tmdb_api_key="", bangumi_access_token=""),
+                self.db_path,
+                "0.0.0",
             )
             self.assertEqual(tmdb_api_key(), "")
+            self.assertEqual(bangumi_token(), "")
+            # 缺少口令 / 口令错误 → 400，且不产生任何写入
+            with self.assertRaises(SettingsError):
+                await import_settings(
+                    session,
+                    SettingsImport.model_validate(payload),
+                    self.db_path,
+                    "0.0.0",
+                )
+            with self.assertRaises(SettingsError):
+                await import_settings(
+                    session,
+                    SettingsImport.model_validate(
+                        {**payload, "passphrase": "wrong passphrase"}
+                    ),
+                    self.db_path,
+                    "0.0.0",
+                )
+            self.assertEqual(tmdb_api_key(), "")
+            self.assertEqual(bangumi_token(), "")
+            # 带上口令后恢复凭证；导出文件里的 exportedAt 等字段须能被容忍
             await import_settings(
                 session,
-                SettingsImport(version=1, secrets={"tmdb": "imported-key-5678"}),
+                SettingsImport.model_validate(
+                    {**payload, "passphrase": passphrase}
+                ),
+                self.db_path,
+                "0.0.0",
+            )
+            self.assertEqual(tmdb_api_key(), "exported-key-1234")
+            self.assertEqual(bangumi_token(), "bangumi-token-5678")
+
+    async def test_legacy_plaintext_import_still_works(self) -> None:
+        async with self.factory() as session:
+            await import_settings(
+                session,
+                SettingsImport(
+                    version=1,
+                    exported_at="2026-01-01T00:00:00+08:00",
+                    secrets={"tmdb": "imported-key-5678"},
+                ),
                 self.db_path,
                 "0.0.0",
             )

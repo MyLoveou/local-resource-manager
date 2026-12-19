@@ -52,6 +52,8 @@ export {
   invalidateResourceCache,
   patchResource,
   parseAvResource,
+  recognizeAvBatch,
+  AV_BATCH_LIMIT,
   postResourceCover,
   postResourceSubtitle,
   postResourceTodo,
@@ -62,6 +64,8 @@ export {
   purgeResource,
   batchResources,
 } from './resources'
+export { seedDemoLibrary } from './seed'
+export type { SeedDemoResult } from './seed'
 export { createImport, getImportJob } from './imports'
 export {
   getGameConfig,
@@ -153,7 +157,7 @@ export {
   getScrapeJob,
   listScrapeCandidates,
   previewScrapeCandidate,
-  scrapeImageSrc,
+  fetchScrapeImage,
   selectScrapeCandidate,
   getLatestScrapeJob,
 } from './scrape'

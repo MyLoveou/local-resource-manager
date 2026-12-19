@@ -1,8 +1,9 @@
 """Bearer token 鉴权中间件。
 
 - token 为空 = 未启用鉴权（开发态裸跑），启动时 lifespan 已打 WARN
-- 豁免清单集中在 `shared/constants.py`：健康检查、OpenAPI 文档、图片代理
-- 媒体 `/content` 使用短期 path-bound 签名，或 Bearer token
+- 豁免清单集中在 `shared/constants.py`：健康检查、OpenAPI 文档、书签图标
+- 媒体 `/content` 使用短期 path-bound 签名，或 Bearer token；图片代理
+  `/scrape/proxy-image` 不再豁免，只能带 Bearer token 访问
 - 失败返回已完成信封的 401；日志只记 method + path，不记 token 原文
 """
 from __future__ import annotations

@@ -39,25 +39,46 @@ def require_public_host(host: str) -> None:
 
 
 def _assert_public_host(host: str) -> None:
+    resolve_public_addresses(host)
+
+
+def resolve_public_addresses(host: str) -> list[str]:
+    """解析主机并校验**全部**地址都是公网；返回去重后的地址字符串。
+
+    `validate_http_url` 只做请求前校验；真正建连的 transport（见
+    `shared.utils.safe_http`）会再次调用本函数，并直接连接返回的 IP 字面量，
+    避免校验与连接之间的 DNS rebinding（TOCTOU）。
+    """
+    text = (host or "").strip().rstrip(".")
+    if not text:
+        raise DownloadError("地址缺少主机名", 400)
     try:
-        literal = ipaddress.ip_address(host)
+        literal = ipaddress.ip_address(text)
     except ValueError:
         literal = None
     if literal is not None:
         if _blocked_ip(literal):
             raise DownloadError("不允许访问内网或本机地址", 400)
-        return
+        return [str(literal)]
     try:
-        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+        infos = socket.getaddrinfo(text, None, type=socket.SOCK_STREAM)
     except socket.gaierror as exc:
         raise DownloadError("无法解析主机", 400) from exc
     if not infos:
         raise DownloadError("无法解析主机", 400)
+    addresses: list[str] = []
     for info in infos:
         packed = info[4][0]
-        ip = ipaddress.ip_address(packed)
+        # IPv6 链路本地地址可能带 scope id（fe80::1%eth0），ipaddress 不接受
+        ip = ipaddress.ip_address(packed.split("%", 1)[0])
         if _blocked_ip(ip):
             raise DownloadError("不允许访问内网或本机地址", 400)
+        normalized = str(ip)
+        if normalized not in addresses:
+            addresses.append(normalized)
+    if not addresses:
+        raise DownloadError("无法解析主机", 400)
+    return addresses
 
 
 def _blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:

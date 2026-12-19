@@ -1,5 +1,5 @@
 /**
- * 主窗口创建与页面装载（尺寸、安全配置保持不变）。
+ * 主窗口创建与页面装载（尺寸与安全配置）。
  * 启动加载页与正式 UI 复用同一个窗口对象；加载页路径通过 showOnFirstPaint
  * 等到第一帧再显示，避免先亮出一个空白窗口。
  */
@@ -8,14 +8,12 @@ import { join } from 'path'
 import { attachDesktopWindow, hideOnLogin } from './desktopBehavior'
 
 export interface MainWindowOptions {
-  backendUrl: string
-  backendToken: string
   /** 先隐藏，等加载页画出第一帧再显示（冷启动加载页用） */
   showOnFirstPaint?: boolean
 }
 
 export function createMainWindow(options: MainWindowOptions): BrowserWindow {
-  const { backendUrl, backendToken, showOnFirstPaint = false } = options
+  const { showOnFirstPaint = false } = options
   const win = new BrowserWindow({
     show: showOnFirstPaint ? false : !hideOnLogin(),
     width: 1280,
@@ -25,10 +23,9 @@ export function createMainWindow(options: MainWindowOptions): BrowserWindow {
     title: 'Source Manager',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      sandbox: true,
       contextIsolation: true,
-      // 通过命令行参数把后端地址/token 传给 preload（比 process.env 可靠）
-      additionalArguments: [`--backend-url=${backendUrl}`, `--backend-token=${backendToken}`],
+      // 后端地址/token 由 preload 在文档加载时通过 app:get-backend-connection 同步 IPC 读取
     },
   })
   if (process.env['ELECTRON_DEVTOOLS'] === '1') {

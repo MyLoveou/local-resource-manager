@@ -68,14 +68,13 @@
               width="72px"
               height="108px"
             />
-            <img
+            <ScrapeProxyImage
               v-if="!failedCovers[url]"
               :class="{ 'scrape-fields__cover-img--ready': loadedCovers[url] }"
-              :src="scrapeImageSrc(url)"
+              :url="url"
               :alt="t('coverCandidates' /* i18n: 封面候选 */)"
-              referrerpolicy="no-referrer"
-              @load="loadedCovers[url] = true"
-              @error="failedCovers[url] = true"
+              @loaded="loadedCovers[url] = true"
+              @failed="failedCovers[url] = true"
             />
             <span v-else class="scrape-fields__cover-failed">{{
               t('noCover' /* i18n: 无封面 */)
@@ -103,9 +102,9 @@ const { t } = useI18n()
 
 import { computed, reactive, watch } from 'vue'
 import { NCheckbox, NSkeleton } from 'naive-ui'
-import { scrapeImageSrc } from '@/infrastructure/http/scrape'
 import { catalogInfoboxRows } from '@/domain/infoPanelFormat'
 import type { ScrapeCurrent, ScrapePreview } from '@/domain'
+import ScrapeProxyImage from './ScrapeProxyImage.vue'
 
 const props = defineProps<{
   preview: ScrapePreview

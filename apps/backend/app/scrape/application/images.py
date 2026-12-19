@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from urllib.parse import urljoin, urlparse
 
-import httpx
-
 from app.scrape.application.http_defaults import http_timeout
+from app.shared.utils.safe_http import public_async_client
 
 _POSTER_HOSTS = frozenset(
     {
@@ -114,9 +113,15 @@ async def fetch_poster_bytes(url: str) -> tuple[bytes, str]:
     target = public_image_url(url)
     if not target:
         raise RuntimeError("封面地址不允许")
-    async with httpx.AsyncClient(timeout=http_timeout(), follow_redirects=False, headers=POSTER_HEADERS) as client:
-        current = target
-        for _ in range(5):
+    current = target
+    for _ in range(5):
+        # 每一跳按目标主机决定直连（固定已校验 IP）还是沿用环境代理；重定向手动跟随。
+        async with public_async_client(
+            url=current,
+            timeout=http_timeout(),
+            follow_redirects=False,
+            headers=POSTER_HEADERS,
+        ) as client:
             async with client.stream("GET", current, headers=_image_headers(current)) as res:
                 if res.status_code in {301, 302, 303, 307, 308}:
                     loc = res.headers.get("location")
@@ -137,4 +142,4 @@ async def fetch_poster_bytes(url: str) -> tuple[bytes, str]:
                 if mime is None:
                     raise RuntimeError("封面不是图片")
                 return bytes(body), mime
-        raise RuntimeError("封面跳转过多")
+    raise RuntimeError("封面跳转过多")

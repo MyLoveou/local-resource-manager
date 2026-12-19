@@ -6,9 +6,19 @@ import type { Candidate, ScrapeJob, ScrapePreview, ScrapeSelect } from '@/domain
 
 const scrapeOpts = { timeout: 60000 }
 
-export function scrapeImageSrc(url: string): string {
-  const base = String(client.defaults.baseURL ?? '').replace(/\/$/, '')
-  return `${base}/scrape/proxy-image?url=${encodeURIComponent(url)}`
+/**
+ * 经鉴权代理取封面字节。
+ *
+ * `/scrape/proxy-image` 需要 Bearer token，而 `<img src>` 不能带请求头；
+ * 调用方用 axios（自带 Authorization）取回 Blob，再转成临时 object URL。
+ */
+export async function fetchScrapeImage(url: string): Promise<Blob> {
+  const { data } = await client.get<Blob>('/scrape/proxy-image', {
+    params: { url },
+    responseType: 'blob',
+    ...scrapeOpts,
+  })
+  return data
 }
 
 export async function createScrapeJob(

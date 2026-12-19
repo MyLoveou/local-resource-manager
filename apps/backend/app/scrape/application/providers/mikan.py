@@ -1,5 +1,7 @@
 """蜜柑计划：番剧附加发现源。元数据仍尽量回落到 Bangumi。"""
 
+# UNVERIFIED: 真实站点联网请求与响应字段未在自动化中实跑（单测注入假响应）；需在有网环境手验。
+
 from __future__ import annotations
 
 import re
@@ -14,6 +16,7 @@ from app.scrape.application.http_defaults import http_timeout
 from app.settings.application.secrets import mikan_base_url
 from app.shared.errors import DownloadError
 from app.shared.log import logger
+from app.shared.utils.safe_http import public_async_client
 from app.shared.utils.ssrf import validate_http_url
 
 _UA = {"User-Agent": "SourceManager/0.1 (local library; metadata scrape)"}
@@ -156,7 +159,12 @@ class MikanProvider(MetadataProvider):
         if not q:
             return []
         base = _request_base()
-        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers(), follow_redirects=False)
+        client = self._client or public_async_client(
+            url=base,
+            timeout=http_timeout(),
+            headers=self._headers(),
+            follow_redirects=False,
+        )
         own = self._client is None
         try:
             res = await self._get(client, f"{base}/Home/Search", params={"searchstr": q})
@@ -172,7 +180,12 @@ class MikanProvider(MetadataProvider):
             raise RuntimeError("无效蜜柑键")
         ident = parts[1]
         base = _request_base()
-        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=self._headers(), follow_redirects=False)
+        client = self._client or public_async_client(
+            url=base,
+            timeout=http_timeout(),
+            headers=self._headers(),
+            follow_redirects=False,
+        )
         own = self._client is None
         try:
             res = await self._get(client, f"{base}/Home/Bangumi/{ident}")

@@ -72,7 +72,9 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
   },
   preload: {
-    plugins: [externalizeDepsPlugin()],
+    // sandbox: true 的 preload 不能 require node_modules：把 electron-log 的 preload 桥
+    // 打进产物（它只依赖 electron），产物里仅保留 Electron 允许的 require('electron')。
+    plugins: [externalizeDepsPlugin({ exclude: ['electron-log'] })],
   },
   renderer: {
     resolve: {

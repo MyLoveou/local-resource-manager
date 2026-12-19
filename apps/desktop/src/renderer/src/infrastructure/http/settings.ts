@@ -75,6 +75,15 @@ export interface NetworkSettings {
   envLocked: boolean
 }
 
+/** 导出文件里的加密凭证信封（PBKDF2 派生密钥 + Fernet）。 */
+export interface EncryptedSecrets {
+  format: 'fernet-pbkdf2-sha256'
+  version: 1
+  iterations: number
+  salt: string
+  token: string
+}
+
 export interface SettingsExport {
   version: number
   exportedAt: string
@@ -85,6 +94,12 @@ export interface SettingsExport {
   parse: { rules: string[]; titleWithEp: boolean; autoCollection: boolean }
   network: NetworkSettings
   secrets: Record<string, string>
+  secretsEncrypted?: EncryptedSecrets | null
+}
+
+export interface SettingsImportBody extends Partial<SettingsExport> {
+  /** 解开 secretsEncrypted 的口令；不落盘 */
+  passphrase?: string
 }
 
 export interface ScrapeSettingsPatch {
@@ -255,11 +270,22 @@ export async function patchNetworkSettings(body: {
 }
 
 export async function exportSettings(): Promise<SettingsExport> {
+  // 默认导出不含凭证（后端不再把 secrets 填进来）
   const { data } = await client.get<SettingsExport>('/settings/export')
   return data
 }
 
-export async function importSettings(body: Partial<SettingsExport>): Promise<SettingsView> {
+/** 显式导出凭证：口令在请求体里发给本机后端，用于加密凭证信封。 */
+export async function exportSettingsWithPassphrase(passphrase: string): Promise<SettingsExport> {
+  const { data } = await client.post<SettingsExport>(
+    '/settings/export',
+    { passphrase },
+    { timeout: 60000 },
+  )
+  return data
+}
+
+export async function importSettings(body: SettingsImportBody): Promise<SettingsView> {
   const { data } = await client.post<SettingsView>('/settings/import', body)
   return rememberChannels(data)
 }

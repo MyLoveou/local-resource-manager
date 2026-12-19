@@ -22,6 +22,7 @@ from app.settings.application.schemas import (
     RestorePrepareResult,
     ScrapeSettingsPatch,
     SettingsExport,
+    SettingsExportRequest,
     SettingsImport,
     SystemSettingPatch,
     WatchSettingsPatch,
@@ -159,7 +160,24 @@ async def patch_network_settings(
 @router.get("/export", response_model=SettingsExport)
 async def export_settings_file(session: AsyncSession = Depends(get_session)):
     try:
+        # 默认导出不含任何凭证；显式导出凭证走下面的 POST（必须带口令，加密落盘）
         return await export_settings(session, settings.db_path, _VERSION)
+    except SettingsError as exc:
+        raise _err(exc) from exc
+
+
+@router.post("/export", response_model=SettingsExport)
+async def export_settings_with_credentials(
+    body: SettingsExportRequest, session: AsyncSession = Depends(get_session)
+):
+    try:
+        return await export_settings(
+            session,
+            settings.db_path,
+            _VERSION,
+            include_secrets=True,
+            passphrase=body.passphrase,
+        )
     except SettingsError as exc:
         raise _err(exc) from exc
 

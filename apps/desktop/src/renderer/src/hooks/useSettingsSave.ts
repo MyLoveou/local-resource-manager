@@ -1,5 +1,6 @@
 import {
   exportSettings,
+  exportSettingsWithPassphrase,
   importSettings,
   patchConsumeSettings,
   patchNetworkSettings,
@@ -9,6 +10,7 @@ import {
   patchWatchSettings,
   type ChannelSetting,
   type SettingsExport,
+  type SettingsImportBody,
   type SettingsView,
 } from '@/infrastructure/http/settings'
 
@@ -62,6 +64,10 @@ export function downloadSettingsExport(): Promise<SettingsExport> {
   return exportSettings()
 }
 
-export function uploadSettingsImport(file: Partial<SettingsExport>): Promise<SettingsView> {
+export function downloadSettingsExportWithSecrets(passphrase: string): Promise<SettingsExport> {
+  return exportSettingsWithPassphrase(passphrase)
+}
+
+export function uploadSettingsImport(file: SettingsImportBody): Promise<SettingsView> {
   return importSettings(file)
 }
