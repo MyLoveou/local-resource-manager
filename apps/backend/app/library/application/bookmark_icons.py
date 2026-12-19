@@ -9,6 +9,8 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import socket
+import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -24,6 +26,25 @@ _MAGIC: tuple[tuple[bytes, str], ...] = (
     (b"<svg", "image/svg+xml"),
 )
 _ICON_PATHS = ("/favicon.ico", "/apple-touch-icon.png")
+_NEGATIVE_TTL_SEC = 600
+_MAX_FETCHES = 8
+
+_guard = threading.Lock()
+_host_locks: dict[tuple[str, str], threading.Lock] = {}
+_negative: dict[tuple[str, str], float] = {}
+_fetch_slots = threading.BoundedSemaphore(_MAX_FETCHES)
+
+
+def _state_key(host: str) -> tuple[str, str]:
+    # 缓存文件位于 db 所在目录；测试/切换数据根时不要把失败状态串库。
+    return (str(Path(settings.db_path).parent), host)
+
+
+def clear_lookup_state() -> None:
+    """测试/切换数据根时清空进程内负缓存与单飞锁。"""
+    with _guard:
+        _negative.clear()
+        _host_locks.clear()
 
 
 def _cache_dir() -> Path:
@@ -82,22 +103,43 @@ def _fetch_remote(host: str) -> bytes | None:
 
 
 def load_icon(host: str) -> tuple[bytes, str] | None:
-    """Return cached icon bytes + media type, fetching and caching on first use."""
+    """Return cached icon bytes + media type, fetching and caching on first use.
+
+    Every bookmark card asks for its icon. A large import has hundreds of them;
+    hundreds of simultaneous remote favicon downloads used to saturate the HTTP
+    connection pool and make unrelated requests (e.g. batch-delete) hit the 10s
+    client timeout. Serialize per host, cap concurrent network fetches, and
+    remember "no icon" hosts briefly so repeated cards do not retry.
+    """
     host = (host or "").strip().lower()
     if not host:
         return None
-    path = cache_path(host)
-    if path.is_file():
-        data = path.read_bytes()
+    key = _state_key(host)
+    with _guard:
+        lock = _host_locks.setdefault(key, threading.Lock())
+        if _negative.get(key, 0.0) > time.monotonic():
+            return None
+    with lock:
+        with _guard:
+            if _negative.get(key, 0.0) > time.monotonic():
+                return None
+        path = cache_path(host)
+        if path.is_file():
+            data = path.read_bytes()
+            kind = media_type(data)
+            if kind is not None:
+                return data, kind
+            path.unlink(missing_ok=True)
+        with _fetch_slots:
+            data = _fetch_remote(host)
+        if data is None:
+            with _guard:
+                _negative[key] = time.monotonic() + _NEGATIVE_TTL_SEC
+            return None
         kind = media_type(data)
-        if kind is not None:
-            return data, kind
-        path.unlink(missing_ok=True)
-    data = _fetch_remote(host)
-    if data is None:
-        return None
-    kind = media_type(data)
-    if kind is None:
-        return None
-    path.write_bytes(data)
-    return data, kind
+        if kind is None:
+            return None
+        path.write_bytes(data)
+        with _guard:
+            _negative.pop(key, None)
+        return data, kind

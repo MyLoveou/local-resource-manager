@@ -31,7 +31,17 @@ def _roaming() -> Path | None:
     return Path(value) if value else None
 
 
-def _walk(node: dict[str, Any], folder: str = '') -> Iterator[dict[str, Any]]:
+def _walk(
+    node: dict[str, Any], folder: str = '', used_paths: set[str] | None = None
+) -> Iterator[dict[str, Any]]:
+    """Yield URL nodes with a unique folder path.
+
+    Browsers allow sibling folders with the same name (and Chrome has several
+    roots that we flatten; two roots can contain a same-named folder). Folder
+    paths are the storage key here, so disambiguate collisions with " (2)".
+    """
+    if used_paths is None:
+        used_paths = set()
     if node.get('type') == 'url' and node.get('url'):
         yield {'url': str(node['url']), 'title': str(node.get('name') or ''), 'folder': folder}
     for child in node.get('children') or []:
@@ -39,17 +49,25 @@ def _walk(node: dict[str, Any], folder: str = '') -> Iterator[dict[str, Any]]:
             continue
         child_folder = folder
         if child.get('type') == 'folder':
-            name = str(child.get('name') or '').strip()
-            child_folder = f'{folder}/{name}' if folder and name else name or folder
-        yield from _walk(child, child_folder)
+            name = str(child.get('name') or '').strip().replace('/', '／')
+            if name:
+                base = f'{folder}/{name}' if folder else name
+                child_folder = base
+                suffix = 2
+                while child_folder in used_paths:
+                    child_folder = f'{base} ({suffix})'
+                    suffix += 1
+                used_paths.add(child_folder)
+        yield from _walk(child, child_folder, used_paths)
 
 
 def _chrome_entries(path: Path, icons: dict[str, bytes] | None = None) -> list[dict[str, Any]]:
     data = json.loads(path.read_text(encoding='utf-8'))
     rows: list[dict[str, Any]] = []
+    used_paths: set[str] = set()
     for root_name, root in (data.get('roots') or {}).items():
         if isinstance(root, dict):
-            for row in _walk(root, ''):
+            for row in _walk(root, '', used_paths):
                 if icons:
                     row['icon'] = icons.get(row['url'])
                 rows.append(row)
@@ -142,19 +160,52 @@ def _firefox_entries(path: Path) -> list[dict[str, Any]]:
         finally:
             connection.close()
 
-    def folder_path(parent: int | None) -> str:
-        parts: list[str] = []
-        seen: set[int] = set()
-        while parent is not None and parent in folders and parent not in seen:
-            seen.add(parent)
-            parent_id, title = folders[parent]
-            if title:
-                parts.append(title)
-            parent = parent_id
-        return '/'.join(reversed(parts))
+    # Firefox stores the visible groups below internal roots whose titles are
+    # literally "toolbar"/"menu"/"unfiled"/"mobile" (child of the root id).
+    # Chrome import drops the equivalent root wrapper, so drop those two
+    # levels here too: "toolbar/学习" becomes "学习".
+    roots = {
+        fid
+        for fid, (parent, _title) in folders.items()
+        if parent is None or parent == 0 or parent not in folders
+    }
+    transparent = {fid for fid, (parent, _title) in folders.items() if parent in roots}
+    path_by_id: dict[int, str] = {}
+    used_by_parent: dict[str, set[str]] = {}
+
+    def build_path(fid: int, stack: set[int]) -> str:
+        if fid in path_by_id:
+            return path_by_id[fid]
+        if fid in stack:
+            return ''
+        parent, title = folders[fid]
+        parent_path = (
+            build_path(parent, stack | {fid}) if parent in folders and parent not in roots else ''
+        )
+        if fid in transparent:
+            path_by_id[fid] = parent_path
+            return parent_path
+        name = title.strip().replace('/', '／')
+        if not name:
+            path_by_id[fid] = parent_path
+            return parent_path
+        used = used_by_parent.setdefault(parent_path, set())
+        unique = name
+        suffix = 2
+        while unique in used:
+            unique = f'{name} ({suffix})'
+            suffix += 1
+        used.add(unique)
+        path = f'{parent_path}/{unique}' if parent_path else unique
+        path_by_id[fid] = path
+        return path
+
+    # 按 id 顺序分配重名后缀，保证顺序稳定（默认取先出现的同名分组，后面的加 (2)）。
+    for fid in sorted(folders):
+        build_path(fid, set())
 
     return [
-        {'url': str(url), 'title': str(title or ''), 'folder': folder_path(parent)}
+        {'url': str(url), 'title': str(title or ''), 'folder': path_by_id.get(parent, '') if parent is not None else ''}
         for title, url, parent in rows
     ]
 

@@ -44,6 +44,26 @@ async def _ensure_paths(session: AsyncSession, paths: list[str]) -> None:
         )
 
 
+async def _prune_empty_folders(session: AsyncSession) -> None:
+    """Remove auto-derived folders that no longer contain bookmarks.
+
+    Manually created groups (manual=1) survive even when empty, and so do their
+    ancestors. Imported/auto folders (the previous behaviour kept them forever
+    after deleting bookmarks) are removed when their whole subtree is empty.
+    """
+    await session.execute(
+        text(
+            "DELETE FROM bookmark_folders WHERE manual = 0 "
+            "AND NOT EXISTS (SELECT 1 FROM bookmarks b WHERE b.folder = bookmark_folders.path "
+            "OR (length(b.folder) > length(bookmark_folders.path) "
+            "AND substr(b.folder, 1, length(bookmark_folders.path) + 1) = bookmark_folders.path || '/')) "
+            "AND NOT EXISTS (SELECT 1 FROM bookmark_folders child WHERE child.manual = 1 "
+            "AND (child.path = bookmark_folders.path OR (length(child.path) > length(bookmark_folders.path) "
+            "AND substr(child.path, 1, length(bookmark_folders.path) + 1) = bookmark_folders.path || '/')))"
+        )
+    )
+
+
 async def ensure_folders(session: AsyncSession, paths: list[str]) -> None:
     await _ensure_paths(session, paths)
     await session.commit()
@@ -69,6 +89,7 @@ async def list_folders(session: AsyncSession):
         ).all()
     ]
     await _ensure_paths(session, paths)
+    await _prune_empty_folders(session)
     await session.commit()
     result = await session.execute(
         text(
@@ -86,6 +107,9 @@ async def create_folder(session: AsyncSession, path: str) -> bool:
     if not clean or await folder_exists(session, clean):
         return False
     await _ensure_paths(session, [clean])
+    await session.execute(
+        text("UPDATE bookmark_folders SET manual = 1 WHERE path = :path"), {"path": clean}
+    )
     await session.commit()
     return True
 
@@ -198,6 +222,7 @@ async def remove_bookmark(session: AsyncSession, bookmark_id: int) -> bool:
         text("DELETE FROM bookmarks WHERE id=:id RETURNING id"), {"id": bookmark_id}
     )
     found = result.scalar_one_or_none() is not None
+    await _prune_empty_folders(session)
     await session.commit()
     return found
 
@@ -211,6 +236,7 @@ async def remove_bookmarks(session: AsyncSession, ids: list[int]) -> int:
         ),
         {"ids": ids},
     )
+    await _prune_empty_folders(session)
     await session.commit()
     return int(result.rowcount or 0)
 

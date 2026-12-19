@@ -136,7 +136,7 @@ class MigrationAtomicityTests(unittest.TestCase):
         """全部真实脚本在空库上一次性提交成功，二次执行为 0。"""
         scripts = {p.name for p in MIGRATIONS_DIR.glob("*.sql")}
         expected = len(scripts)
-        # 版本号 0001..0082（0056 历史上被合并删除），当前共 81 个真实脚本
+        # 版本号 0001..0084（0056 历史上被合并删除），当前共 83 个真实脚本
         self.assertGreaterEqual(expected, 80)
         self.assertIn("0077_category_privacy.sql", scripts)
         self.assertIn("0078_fk_leftmost_indexes.sql", scripts)
@@ -144,6 +144,8 @@ class MigrationAtomicityTests(unittest.TestCase):
         self.assertIn("0080_fk_leftmost_indexes_2.sql", scripts)
         self.assertIn("0081_game_sessions_open_unique.sql", scripts)
         self.assertIn("0082_comic_reading_depth.sql", scripts)
+        self.assertIn("0083_resource_listing_keyset_indexes.sql", scripts)
+        self.assertIn("0084_bookmark_folder_manual.sql", scripts)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "library.db"
             conn = sqlite3.connect(path)
