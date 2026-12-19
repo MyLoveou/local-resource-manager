@@ -243,7 +243,13 @@ async def suggestions(
     offset: int = Query(default=0, ge=0),
     session: AsyncSession = Depends(get_session),
 ) -> list[AISuggestionItem]:
-    items = await _service(session).suggestions(limit, offset)
+    raw_items = await _service(session).suggestions(limit, offset)
+    # service 层返回普通 dict（历史契约，已有测试按 dict 断言）；这里转为响应
+    # schema，下面才能设置 categories/new_tags 并让 response_model 正常序列化。
+    items = [
+        item if isinstance(item, AISuggestionItem) else AISuggestionItem.model_validate(item)
+        for item in raw_items
+    ]
     # 分类建议在应用层补齐：service.py 已顶到文件规模基线，不往里加行
     resource_ids = [item.resource_id for item in items]
     hints = await suggest_categories(session, resource_ids)

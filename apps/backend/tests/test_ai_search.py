@@ -400,6 +400,39 @@ class AISearchTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("猫耳", result[0]["tags"])
         self.assertNotIn("白色", result[0]["tags"])
 
+    async def test_suggestions_endpoint_returns_schema_without_internal_error(self) -> None:
+        """service 返回 dict；/ai/suggestions 必须转成 AISuggestionItem 再补分类，
+        否则 response_model 序列化前访问 item.resource_id 会 AttributeError → internal error。"""
+        from app.ai.api import router as ai_api
+
+        async with self.factory() as session:
+            rid = await self._resource(session, "suggest-api")
+            await session.execute(
+                text(
+                    "INSERT INTO ai_documents (resource_id, caption, short_caption, tags_json, status) "
+                    "VALUES (:rid, '猫耳角色', '猫耳', '[\"猫耳\"]', 'ready')"
+                ),
+                {"rid": rid},
+            )
+            await session.execute(text("INSERT INTO tags (name) VALUES ('猫耳')"))
+            await session.execute(
+                text("INSERT INTO ai_tags (resource_id, tag, source) VALUES (:rid, '猫耳', 'vlm')"),
+                {"rid": rid},
+            )
+            await session.commit()
+            with (
+                patch.object(
+                    ai_api,
+                    'suggest_categories',
+                    AsyncMock(return_value={rid: [{'id': 7, 'name': '猫耳', 'confidence': 0.9}]}),
+                ),
+                patch.object(ai_api, 'new_tag_candidates', AsyncMock(return_value={})),
+            ):
+                result = await ai_api.suggestions(limit=10, offset=0, session=session)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0].resource_id, rid)
+        self.assertEqual(result[0].categories[0].name, '猫耳')
+
     async def test_feedback_replaces_and_can_be_removed(self) -> None:
         vector = np.zeros(512, dtype="float32")
         vector[0] = 1
