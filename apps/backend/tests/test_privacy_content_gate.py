@@ -191,10 +191,24 @@ class FileOriginCorsTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self._previous_token = settings.token
+        self._previous_db = settings.db_path
         settings.token = TOKEN
+        # 这些用例走真实 app 的路由；CI 没有本地 data/library.db，必须自带一个已迁移
+        # 的临时库，否则 GET /library/resources 会因 no such table 500（与分片顺序相关）。
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        settings.db_path = Path(self._tmp.name).resolve() / "t.db"
+        db_module._engine = None
+        db_module._async_session_factory = None
+        conn = sqlite3.connect(settings.db_path)
+        migrate(conn)
+        conn.close()
 
     def tearDown(self) -> None:
         settings.token = self._previous_token
+        settings.db_path = self._previous_db
+        db_module._engine = None
+        db_module._async_session_factory = None
+        self._tmp.cleanup()
 
     def _client(self) -> TestClient:
         return TestClient(app)
