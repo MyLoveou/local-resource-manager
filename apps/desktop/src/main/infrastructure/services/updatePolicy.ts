@@ -17,6 +17,26 @@ export interface UpdateFeedPolicy {
   rejected: UpdateFeedRejection | null
 }
 
+export type UpdateBlockKind = 'feed-rejected' | 'unsupported'
+
+/**
+ * 哪些安装形态不启用自动更新（纯判定）。
+ *
+ * 2026-12-19 起：未签名的安装版不再因缺 publisherName 停用；用户明确要求
+ * 在没有代码签名证书的情况下恢复自动更新（electron-updater 此时跳过
+ * Authenticode 主体校验，仍校验 latest.yml 的 sha512）。已有 publisherName
+ * 的签名包仍由 electron-updater 校验签名主体。自定义 feed 的 https/开关限制
+ * 与补丁「绿色版不支持自更新」的判定保持不变。
+ */
+export function updateBlockKind(
+  installed: boolean,
+  feed: UpdateFeedPolicy,
+): UpdateBlockKind | null {
+  if (installed) return null
+  if (feed.url) return null
+  return feed.rejected ? 'feed-rejected' : 'unsupported'
+}
+
 export function resolveUpdateFeed(env: Record<string, string | undefined>): UpdateFeedPolicy {
   const raw = (env.UPDATE_FEED_URL ?? '').trim()
   if (!raw) return { url: null, rejected: null }

@@ -7,6 +7,15 @@
 
 ## 有效决策
 
+### D-20261219-01 · 未签名安装包也开启自动更新
+
+- 日期：2026-12-19
+- 场景：SignPath 申请暂缓、没有代码签名证书；用户要求「注意开启自动更新」。批 5 的 fail-closed（缺 publisherName 停用更新）导致未签名包无法自动更新。
+- **决定**：取消「缺 publisherName 即停用」的阻断，未签名安装版恢复开机自动检查/更新（仍 autoDownload=false：点「下载更新」→「重启安装」；`quitAndInstall` 装后重启）。保留 https/显式开关的 `UPDATE_FEED_URL` 限制、sha512 校验和 publisherName 存在时的 electron-updater Authenticode 主体校验；无 publisherName 时跳过 Authenticode 校验，日志记录 warning。
+- **不选**：继续停用自动更新（等证书）；把更新源改回可被任意 http 改向。
+- **落点**：`apps/desktop/src/main/infrastructure/services/update.ts`、`updatePolicy.ts updateBlockKind()`、`updatePolicy.test.ts`；`docs/requirements/features/app-update/设计.md`。
+- 状态：有效（2026-12-19；1.0.2 起生效；1.0.0/1.0.1 仍需手动装一次 1.0.2 才能用新逻辑）。
+
 ### D-20261217-01 · 顶栏入口分离：资源搜索 / 命令面板 / AI
 
 - 日期：2026-12-17

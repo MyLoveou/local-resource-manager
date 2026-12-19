@@ -10,6 +10,7 @@ import {
   hasSignedPublisher,
   publisherNamesFromUpdateConfig,
   resolveUpdateFeed,
+  updateBlockKind,
 } from './updatePolicy.ts'
 
 describe('resolveUpdateFeed', () => {
@@ -112,5 +113,20 @@ describe('publisherNamesFromUpdateConfig', () => {
       assert.deepEqual(publisherNamesFromUpdateConfig(config), [])
       assert.equal(hasSignedPublisher(config), false)
     }
+  })
+})
+
+describe('updateBlockKind', () => {
+  const builtin = resolveUpdateFeed({})
+  it('allows the installed build to auto-update without publisherName (2026-12-19)', () => {
+    assert.equal(updateBlockKind(true, builtin), null)
+  })
+  it('keeps rejecting an explicit but invalid custom feed', () => {
+    const rejected = resolveUpdateFeed({ UPDATE_FEED_URL: 'http://mirror.example/updates' })
+    assert.equal(updateBlockKind(true, rejected), null)
+    assert.equal(updateBlockKind(false, rejected), 'feed-rejected')
+  })
+  it('keeps portable/dev builds without a feed unsupported', () => {
+    assert.equal(updateBlockKind(false, builtin), 'unsupported')
   })
 })

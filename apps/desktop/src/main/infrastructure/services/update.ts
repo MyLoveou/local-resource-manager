@@ -11,7 +11,12 @@ import { dirname, join } from 'path'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateInfo } from 'electron-updater'
 import { log } from '../../log'
-import { hasSignedPublisher, resolveUpdateFeed, type UpdateFeedPolicy } from './updatePolicy'
+import {
+  hasSignedPublisher,
+  resolveUpdateFeed,
+  updateBlockKind,
+  type UpdateFeedPolicy,
+} from './updatePolicy'
 // UNVERIFIED: 真实签名安装包的检查/下载/安装更新全链路（收尾清单 app-update 5.4）未实跑。
 export type UpdatePhase =
   | 'idle'
@@ -52,13 +57,7 @@ function feedRejectedMessage(): string {
     'updateFeedUrlRejected' /* i18n: UPDATE_FEED_URL 已被忽略：仅支持 https 地址，且需同时设置 UPDATE_FEED_URL_ALLOW_CUSTOM=1 */,
   )
 }
-function publisherMissingMessage(): string {
-  return t(
-    'updatePublisherNotConfigured' /* i18n: 当前安装未配置更新签名发布者，已停用自动更新，请从发布页手动下载新版本 */,
-  )
-}
-
-/** 安装包的 app-update.yml 由 electron-builder 生成；没有 publisherName 就不允许自动更新 */
+/** 安装包的 app-update.yml 由 electron-builder 生成；有 publisherName 时校验签名主体 */
 function installedPublisherConfigured(): boolean {
   try {
     const config = readFileSync(join(process.resourcesPath, 'app-update.yml'), 'utf8')
@@ -73,17 +72,25 @@ interface UpdateBlocker {
   message: string
 }
 
+let unsignedWarningLogged = false
+
 function updateBlocker(feed: UpdateFeedPolicy): UpdateBlocker | null {
   const installed = isInstalledBuild()
-  if (!installed && !feed.url) {
-    return feed.rejected
-      ? { phase: 'error', message: feedRejectedMessage() }
-      : { phase: 'unsupported', message: unsupportedMessage() }
+  const kind = updateBlockKind(installed, feed)
+  if (kind === 'feed-rejected') {
+    return { phase: 'error', message: feedRejectedMessage() }
   }
-  // electron-updater 在 app-update.yml 没 publisherName 时会静默跳过签名校验；
-  // 没有配置发布者（即没有代码签名）的安装包直接停用更新，避免 fail-open。
-  if (installed && !installedPublisherConfigured()) {
-    return { phase: 'error', message: publisherMissingMessage() }
+  if (kind === 'unsupported') {
+    return { phase: 'unsupported', message: unsupportedMessage() }
+  }
+  // 2026-12-19：未签名安装包也启用自动更新（用户明确要求，无证书期间以
+  // latest.yml 的 sha512 为完整性依据）。electron-updater 在没有 publisherName
+  // 时会跳过 Authenticode 主体校验；仅记录 warning，有 publisherName 时仍校验。
+  if (installed && !installedPublisherConfigured() && !unsignedWarningLogged) {
+    unsignedWarningLogged = true
+    log.warn(
+      '[update] publisherName missing: unsigned auto-update enabled without Authenticode verification',
+    )
   }
   return null
 }
