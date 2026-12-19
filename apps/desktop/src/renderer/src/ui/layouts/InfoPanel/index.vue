@@ -1,5 +1,19 @@
 <template>
-  <aside class="info-panel">
+  <aside class="info-panel" :style="{ width: `${panelWidth}px`, flexBasis: `${panelWidth}px` }">
+    <div
+      class="info-panel-resizer"
+      role="separator"
+      aria-orientation="vertical"
+      tabindex="0"
+      :aria-label="t('resizeInfoPanel' /* i18n: 拖动调整元数据面板宽度 */)"
+      :aria-valuemax="maxWidth"
+      :aria-valuenow="panelWidth"
+      @pointerdown="start"
+      @pointermove="move"
+      @pointerup="end"
+      @pointercancel="end"
+      @keydown="onKey"
+    />
     <div v-if="resource && resource.id === selectedId" class="info-panel-content">
       <div class="info-panel-tabs">
         <button
@@ -99,6 +113,7 @@ import { useCategoryTreeStore } from '@/application/stores/categoryTree'
 import { useInfoPanelTodos } from '@/hooks/useInfoPanelTodos'
 import { useInfoPanelRelations } from '@/hooks/useInfoPanelRelations'
 import { useInfoPanelDraft } from '@/hooks/useInfoPanelDraft'
+import { useInfoPanelWidth } from '@/hooks/useInfoPanelWidth'
 import { useInfoPanelActions } from '@/hooks/useInfoPanelActions'
 import { useInfoPanelSelection } from '@/hooks/useInfoPanelSelection'
 import { storeToRefs } from 'pinia'
@@ -260,6 +275,9 @@ const detailState = computed<InfoPanelDetailState>(() => ({
 const detailActions: InfoPanelDetailActions = {
   refresh: () => void reloadResource(),
   recognizeAv: () => void recognizeAvMetadata(),
+  setMagnets: (value) => {
+    draft.magnetsText = value
+  },
   selectSeason: (value) => selection.selectSeason(value),
   setSynopsis: (value) => {
     draft.synopsis = value
@@ -471,17 +489,17 @@ function openSimilar(): void {
     },
   })
 }
+const { panelWidth, maxWidth, start, move, end, onKey } = useInfoPanelWidth()
 onMounted(() => {
-  void loadCharacterOptions()
-  void loadPersonOptions()
+  void Promise.all([loadCharacterOptions(), loadPersonOptions()])
 })
 </script>
 
 <style scoped lang="less">
 .info-panel {
-  flex: 0 0 300px;
+  position: relative;
+  flex: 0 0 auto;
   width: 300px;
-  max-width: 300px;
   min-width: 0;
   height: 100%;
   min-height: 0;
@@ -493,6 +511,32 @@ onMounted(() => {
   border-left: 1px solid var(--sm-color-border);
   padding: var(--sm-space-4);
   overflow: hidden;
+}
+
+.info-panel-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.info-panel-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: transparent;
+  transition: background-color 0.12s ease;
+}
+.info-panel-resizer:hover::after,
+.info-panel-resizer:focus-visible::after {
+  background: var(--sm-color-primary);
 }
 
 .info-panel-content {

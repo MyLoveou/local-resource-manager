@@ -7,6 +7,19 @@
 
 ## 有效决策
 
+### D-20261220-01 · 类型全量开放导入；AV 多条磁力；元数据面板可调宽
+
+- 日期：2026-12-20（v1.0.3 后的未发布修复，用户要求仅修复不发版）。
+- 背景：用户反馈批量分类入口消失、手动改分类不刷新、游戏/AV 等不在导入选项、AV 缺多条磁力与复制、元数据面板不能调宽。
+- **决定**：
+  1. 批量「设置分类」不再按选中类型数量静默隐藏（`ToolBar` 移除 categories 门控；`batchCategoryType` 取选中首类型/路由类型）；刮削门控保留。
+  2. 单资源保存发现 categoryIds 变更时，除 categories 外同时 `invalidate({resources:[type]})` 重取列表；其它字段仍原地替换行。
+  3. `sectionVisibility` 默认 `hiddenTypes=[]`（全部类型可在导入向导选择）；持久化升级 `visibilitySchema:2`，旧默认隐藏的 av/game/model/comic 放出来，用户隐藏的其他类型保留。
+  4. AV 资源增加 `ResourcePatch.magnets: list[str]`（仅 AV；Pydantic 校验 magnet:? 前缀、≤4096/条、≤100 条、去重），存 `extra.magnets`，无新表；`AvMetadataPanel` textarea（每行一条）+ 每条复制按钮，随底部保存。
+  5. 元数据栏左缘新增拖动把手（键盘 ←/→、Home/End），宽度 260..720、按视口给主区留 600px，localStorage `sm.infoPanelWidth` 记忆；逻辑拆到 `hooks/useInfoPanelWidth.ts`。
+- **不选**：分类按混合类型拆分多棵树（超范围）；把磁力另起表（extra 零迁移）；保持旧默认隐藏让用户逐项去设置里开。
+- 状态：已实现待发版；桌面 216 tests + 后端相关 37 passed。
+
 ### D-20261219-01 · 未签名安装包也开启自动更新
 
 - 日期：2026-12-19

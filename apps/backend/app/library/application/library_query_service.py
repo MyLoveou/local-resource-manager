@@ -266,6 +266,7 @@ class LibraryQueryService(LibraryMaintenanceMixin):
         data.pop("exif_taken_at", None)
         data.pop("character_ids", None)
         data.pop("person_ids", None)
+        data.pop("magnets", None)
         if "author" in data:
             raw_author = data["author"]
             data["author"] = raw_author.strip() if isinstance(raw_author, str) and raw_author.strip() else None
@@ -315,6 +316,13 @@ class LibraryQueryService(LibraryMaintenanceMixin):
             if any(person is None for person in selected):
                 raise AppError(status_code=422, detail="person not found")
             await person_repo.set_resources(resource_id, ids, commit=False)
+        if "magnets" in body.model_fields_set:
+            if existing.type != ResourceType.AV:
+                raise AppError(status_code=422, detail="magnets are only supported for av resources")
+            # 多条磁力存进已有的 extra JSON（无需迁移）；保留 extra 里其它站点字段。
+            existing.extra = {**(existing.extra or {}), "magnets": list(body.magnets or [])}
+            existing._touch()
+            await self._resources.update(resource_id, existing, commit=False)
         await self._resources.commit()
         return await self._resources.get(resource_id)
 

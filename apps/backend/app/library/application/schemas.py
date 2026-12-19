@@ -2,7 +2,7 @@
 from enum import Enum
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.library.domain.models import SourceKind
 from app.shared.models import ApiModel, StrictApiModel
@@ -198,6 +198,28 @@ class ResourcePatch(StrictApiModel):
     map_visible: bool | None = None
     character_ids: list[int] | None = None
     person_ids: list[int] | None = None
+    # AV 专用：可保存多条磁力链接（空白行忽略、去重、保留输入顺序）；存进 extra.magnets。
+    magnets: list[str] | None = None
+
+    @field_validator("magnets")
+    @classmethod
+    def _validate_magnets(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        cleaned: list[str] = []
+        for raw in value:
+            text = raw.strip()
+            if not text:
+                continue
+            if len(text) > 4096:
+                raise ValueError("magnet link too long")
+            if not text.lower().startswith("magnet:?") or len(text) <= 8:
+                raise ValueError("invalid magnet link")
+            if text not in cleaned:
+                cleaned.append(text)
+        if len(cleaned) > 100:
+            raise ValueError("too many magnet links")
+        return cleaned
 
 
 class PhotoTile(ApiModel):

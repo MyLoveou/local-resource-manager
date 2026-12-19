@@ -32,6 +32,7 @@ export interface InfoPanelDetailState {
 export interface InfoPanelDetailActions {
   refresh: () => void
   recognizeAv: () => void
+  setMagnets: (value: string) => void
   selectSeason: (value: number) => void
   setSynopsis: (value: string) => void
   setDescription: (value: string) => void

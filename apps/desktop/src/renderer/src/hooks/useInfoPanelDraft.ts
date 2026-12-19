@@ -14,6 +14,8 @@ import {
   FILE_ROLE,
   consumeKindOf,
   localInputToTakenAt,
+  magnetsFromExtra,
+  normalizeMagnetLines,
   profileFor,
   takenAtToLocalInput,
 } from '@/domain'
@@ -46,6 +48,7 @@ export function useInfoPanelDraft(deps: {
     tagInput: '',
     pendingCoverPath: null,
     takenAtLocal: '',
+    magnetsText: '',
   })
 
   function applyResourceToDraft(row: Resource): void {
@@ -54,6 +57,7 @@ export function useInfoPanelDraft(deps: {
     draft.synopsis = row.synopsis ?? ''
     draft.author = row.author ?? ''
     draft.ratingStars = (row.rating ?? 0) / 2
+    draft.magnetsText = row.type === 'av' ? magnetsFromExtra(row.extra).join('\n') : ''
     draft.categoryIds = (row.categories ?? [])
       .map((category) => category.id)
       .filter((id): id is number => id != null)
@@ -86,6 +90,9 @@ export function useInfoPanelDraft(deps: {
       (draft.author ?? '') === (row.author ?? '') &&
       savedCategories === draftCategories &&
       savedTags === draftTags &&
+      (row.type !== 'av' ||
+        magnetsFromExtra(row.extra).join('\0') ===
+          normalizeMagnetLines(draft.magnetsText).join('\0')) &&
       draft.tagInput.trim() === '' &&
       draft.takenAtLocal === takenAtToLocalInput(primaryTakenAt(row))
     )
@@ -132,6 +139,11 @@ export function useInfoPanelDraft(deps: {
     if (!target?.isCurrent() || saving.value) return false
     const { id, resource: row } = target
     flushTagInput()
+    const previousCategoryIds = (row.categories ?? [])
+      .map((category) => category.id ?? 0)
+      .sort()
+      .join(',')
+    const nextCategoryIds = [...draft.categoryIds].sort().join(',')
     saving.value = true
     deps.errorMessage.value = ''
     let patched
@@ -153,6 +165,7 @@ export function useInfoPanelDraft(deps: {
               exifTakenAt: localInputToTakenAt(draft.takenAtLocal),
             }
           : {}),
+        ...(row.type === 'av' ? { magnets: normalizeMagnetLines(draft.magnetsText) } : {}),
       })
     } catch (error) {
       if (target.isCurrent()) deps.errorMessage.value = t('saveFailed' /* i18n: 保存失败 */)
@@ -169,6 +182,9 @@ export function useInfoPanelDraft(deps: {
       }
       library.patchResourceRow(patched)
       library.invalidate({
+        // 分类变化会影响当前筛选（如未分类/某分类节点）与分类计数；仅原地
+        // 替换行会让已不属于当前筛选的资源继续留在列表里，必须重取列表。
+        ...(previousCategoryIds !== nextCategoryIds ? { resources: [patched.type] } : {}),
         categories: [patched.type],
         tags: true,
         home: true,

@@ -204,6 +204,46 @@ class LibraryWorkspaceTests(unittest.IsolatedAsyncioTestCase):
             counts = await CategoryRepository(session).counts(ResourceType.IMAGE)
             self.assertEqual(counts.get(category.id), 1)
 
+    async def test_av_patch_saves_multiple_magnets_in_extra(self) -> None:
+        from pydantic import ValidationError
+
+        async with self.factory() as session:
+            query = self._query(session)
+            repo = ResourceRepository(session)
+            av = await repo.create(
+                Resource(type=ResourceType.AV, title="SSIS-001", status=ResourceStatus.ACTIVE)
+            )
+            assert av.id is not None
+            updated = await query.patch(
+                av.id,
+                ResourcePatch(
+                    magnets=[
+                        " magnet:?xt=urn:btih:aaaa ",
+                        "",
+                        "magnet:?xt=urn:btih:bbbb",
+                        "magnet:?xt=urn:btih:aaaa",
+                    ]
+                ),
+            )
+            self.assertEqual(
+                updated.extra.get("magnets"),
+                ["magnet:?xt=urn:btih:aaaa", "magnet:?xt=urn:btih:bbbb"],
+            )
+            # 其它字段的 PATCH 不应冲掉 extra.magnets
+            renamed = await query.patch(av.id, ResourcePatch(title="renamed"))
+            self.assertEqual(renamed.title, "renamed")
+            self.assertEqual(renamed.extra.get("magnets"), ["magnet:?xt=urn:btih:aaaa", "magnet:?xt=urn:btih:bbbb"])
+
+            image_id = await self._import_image(session, "not-av", 1)
+            with self.assertRaises(AppError) as ctx:
+                await query.patch(image_id, ResourcePatch(magnets=["magnet:?xt=urn:btih:cccc"]))
+            self.assertEqual(ctx.exception.status_code, 422)
+
+        with self.assertRaises(ValidationError):
+            ResourcePatch(magnets=["https://example.com/not-a-magnet"])
+        with self.assertRaises(ValidationError):
+            ResourcePatch(magnets=["magnet:?"])
+
     async def test_import_applies_categories_and_tags(self) -> None:
         async with self.factory() as session:
             category = await self._categories(session).create(

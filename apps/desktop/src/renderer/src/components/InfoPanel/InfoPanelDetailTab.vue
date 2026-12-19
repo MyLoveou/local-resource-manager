@@ -20,6 +20,8 @@
       v-if="resource.type === 'av'"
       :resource="resource"
       :busy="state.avBusy"
+      :magnets-text="draft.magnetsText"
+      @update:magnets-text="actions.setMagnets"
       @recognize="actions.recognizeAv()"
     />
     <GameStats v-if="resource.type === 'game' && resource.id != null" :resource-id="resource.id" />

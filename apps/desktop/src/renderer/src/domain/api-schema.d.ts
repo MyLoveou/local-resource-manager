@@ -7683,6 +7683,8 @@ export interface components {
       characterIds?: number[] | null
       /** Personids */
       personIds?: number[] | null
+      /** Magnets */
+      magnets?: string[] | null
     }
     /**
      * ResourceSortField

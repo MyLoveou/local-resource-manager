@@ -7,12 +7,28 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { TYPE_PROFILES } from '@/domain/libraryTypes'
+import { migrateVisibilityStorage, VISIBILITY_SCHEMA_VERSION } from '@/domain/visibility'
+
+const STORAGE_KEY = 'sectionVisibility'
+try {
+  // 2026-12-20：旧默认隐藏 ['av','game','model'] 会连带隐藏导入选项；在 store
+  // 首次水合前把「旧默认」迁移为全部可见（用户自定义隐藏项保留）。
+  if (typeof localStorage !== 'undefined') {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    const migrated = migrateVisibilityStorage(raw)
+    if (migrated.changed && migrated.value != null)
+      localStorage.setItem(STORAGE_KEY, migrated.value)
+  }
+} catch (error) {
+  console.warn('读取分区可见性设置失败', error)
+}
 
 export const useSectionVisibilityStore = defineStore(
   'sectionVisibility',
   () => {
-    /** 被用户关闭的资源类型（ResourceType，只存类型名；默认隐藏尚未打磨的类型） */
-    const hiddenTypes = ref<string[]>(['av', 'game', 'model'])
+    /** 被用户关闭的资源类型（ResourceType，只存类型名；默认全部显示） */
+    const hiddenTypes = ref<string[]>([])
+    const visibilitySchema = ref<number>(VISIBILITY_SCHEMA_VERSION)
 
     const hiddenSections = computed(() => hiddenTypes.value.map((type) => `/library/${type}`))
 
@@ -47,11 +63,12 @@ export const useSectionVisibilityStore = defineStore(
     )
 
     function reset(): void {
-      hiddenTypes.value = ['av', 'game', 'model']
+      hiddenTypes.value = []
     }
 
     return {
       hiddenTypes,
+      visibilitySchema,
       hiddenSections,
       typeOptions,
       isTypeVisible,
@@ -60,5 +77,5 @@ export const useSectionVisibilityStore = defineStore(
       reset,
     }
   },
-  { persist: { pick: ['hiddenTypes'] } },
+  { persist: { pick: ['hiddenTypes', 'visibilitySchema'] } },
 )

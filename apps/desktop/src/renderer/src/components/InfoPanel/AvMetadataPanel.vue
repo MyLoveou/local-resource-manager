@@ -15,26 +15,73 @@
     <p v-if="!rows.length" class="av-meta__empty">
       {{ t('avMetadataEmpty' /* i18n: 尚未识别；先点击“识别番号”，或在选集面板中使用刮削。 */) }}
     </p>
+    <div class="av-meta__magnets">
+      <div class="av-meta__magnets-head">
+        <span class="av-meta__eyebrow">{{ t('avMagnets' /* i18n: 磁力链接 */) }}</span>
+        <n-button size="tiny" quaternary @click="editing = !editing">
+          {{ editing ? t('done' /* i18n: 完成 */) : t('editMagnets' /* i18n: 编辑磁力 */) }}
+        </n-button>
+      </div>
+      <n-input
+        v-if="editing"
+        type="textarea"
+        size="small"
+        :value="magnetsText"
+        :autosize="{ minRows: 3, maxRows: 8 }"
+        :placeholder="
+          t('avMagnetsPlaceholder' /* i18n: 每行一个磁力链接，例如 magnet:?xt=urn:btih:… */)
+        "
+        @update:value="(value: string) => emit('update:magnetsText', value)"
+      />
+      <ul v-else-if="magnets.length" class="av-meta__magnet-list">
+        <li v-for="(magnet, index) in magnets" :key="index" class="av-meta__magnet">
+          <span class="av-meta__magnet-text" :title="magnet">{{ magnet }}</span>
+          <n-button size="tiny" quaternary @click="copyMagnet(magnet)">
+            {{ t('copyMagnet' /* i18n: 复制磁力 */) }}
+          </n-button>
+        </li>
+      </ul>
+      <p v-else class="av-meta__empty">{{ t('avMagnetsEmpty' /* i18n: 暂无磁力链接 */) }}</p>
+      <p v-if="editing" class="av-meta__magnet-hint">
+        {{ t('avMagnetsHint' /* i18n: 每行一条，可保存多条；点底部“保存”后生效。 */) }}
+      </p>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton } from 'naive-ui'
+import { NButton, NInput, useMessage } from 'naive-ui'
 import { infoboxText } from '@/domain/infoPanelFormat'
+import { normalizeMagnetLines } from '@/domain'
 import type { Resource } from '@/domain'
 
 const props = defineProps<{
   resource: Resource
   busy: boolean
+  magnetsText: string
 }>()
 
 const emit = defineEmits<{
   recognize: []
+  'update:magnetsText': [value: string]
 }>()
 
 const { t } = useI18n()
+const message = useMessage()
+const editing = ref(false)
+const magnets = computed(() => normalizeMagnetLines(props.magnetsText))
+
+async function copyMagnet(magnet: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(magnet)
+    message.success(t('copied' /* i18n: 已复制 */))
+  } catch (error) {
+    console.error(error)
+    message.error(t('copyFailed' /* i18n: 复制失败 */))
+  }
+}
 
 function infoValue(...keys: string[]): string {
   const rows = props.resource.catalog?.infobox ?? []
@@ -126,5 +173,53 @@ const rows = computed(() => {
   color: var(--sm-color-text-muted);
   font-size: var(--sm-font-xs);
   line-height: 1.6;
+}
+
+.av-meta__magnets {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--sm-color-border);
+}
+
+.av-meta__magnets-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.av-meta__magnet-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-meta__magnet {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.av-meta__magnet-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.av-meta__magnet-hint {
+  margin: 6px 0 0;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-xs);
 }
 </style>

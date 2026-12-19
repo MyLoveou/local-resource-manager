@@ -170,13 +170,11 @@ const organizeOptions = computed<DropdownOption[]>(() => {
       disabled: selectedCount.value === 0,
     },
   ]
-  // 分类按资源类型独立：混选时没有统一目标类型；刮削只对 scrape 能力类型提供。
-  // 不适用的动作直接不展示，而不是点了之后逐条失败。
-  return options.filter(
-    (option) =>
-      (option.key !== 'categories' || batchAvailability.value.categories) &&
-      (option.key !== 'scrape' || batchAvailability.value.scrape),
-  )
+  // 刮削只对 scrape 能力类型提供；分类入口始终保留（此前按 selectedTypes
+  // 长度门控，实际使用中会出现选了同类型资源却看不到「设置分类」的回归）。
+  // 分类树的类型由 batchCategoryType 取实际选中的首个类型，混选仍由后端逐条
+  // 返回失败明细，不再静默隐藏入口。
+  return options.filter((option) => option.key !== 'scrape' || batchAvailability.value.scrape)
 })
 const batchOrganizeOptions = computed<DropdownOption[]>(() =>
   organizeOptions.value.filter((option) => option.key !== 'select'),
@@ -298,7 +296,7 @@ const batchPersonOpen = ref(false)
 const batchCategoryType = computed<ResourceType>(() => {
   // Search / 合集等混排页没有 route type：按实际选中的唯一类型取分类树，
   // 避免工作目录 / 小说 / 漫画 / 模型等被错误地拿 image 分类去批量添加。
-  if (selectedTypes.value.length === 1) return selectedTypes.value[0]
+  if (selectedTypes.value.length > 0) return selectedTypes.value[0]
   return (route.params.type as ResourceType) || 'image'
 })
 const batchIds = computed(() => [...selection.selectedIds])

@@ -128,6 +128,8 @@ export interface MetadataDraft {
   tagInput: string
   pendingCoverPath: string | null
   takenAtLocal: string
+  /** AV 磁力链接草稿：一行一条，保存时规范化成 extra.magnets 数组。 */
+  magnetsText: string
 }
 
 /** datetime-local 用到分钟；库内存到秒。 */
