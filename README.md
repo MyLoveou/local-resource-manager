@@ -244,10 +244,17 @@ pnpm release:publish
 - 架构取舍写入 `docs/design/adr/`
 - 提交信息使用 `feat` / `fix` / `docs` / `chore` 前缀
 - 发布前必须通过 typecheck、文件规模、前端测试、lint、pytest、打包与 release verify
+- 提交贡献即表示同意以 [MIT License](LICENSE) 授权；安全与隐私约定见 [CODE_SIGNING.md](CODE_SIGNING.md)
+
+## 许可与代码签名
+
+- 本仓库采用 [MIT License](LICENSE)。
+- **Code signing policy**：Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)。团队角色、签署范围与隐私政策见 [CODE_SIGNING.md](CODE_SIGNING.md) 与 [PRIVACY.md](PRIVACY.md)。
 
 ## 相关链接
 
 - [最新 Release](https://github.com/MyLoveou/local-resource-manager/releases/latest)
+- [代码签名政策](CODE_SIGNING.md)
 - [功能需求目录](docs/requirements/features/)
 - [产品事实基线](docs/product/facts.md)
 - [发布与质量](docs/requirements/by-area/release-and-quality.md)
