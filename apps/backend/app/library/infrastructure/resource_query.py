@@ -1,36 +1,39 @@
 """Query expressions shared by resource counts, listing and photo views."""
 
-from sqlalchemy import and_, exists, func, or_, select, text
+from sqlalchemy import and_, exists, func, or_, select, text, union_all
 from sqlalchemy.sql import column, table
 
 from app.library.domain.media_filters import MediaFilters
-from app.library.domain.media_types import FILE_ROLE_PAGE, FILE_ROLE_PRIMARY
+from app.library.domain.media_types import FILE_ROLE_PRIMARY
 from app.library.domain.models import ResourceStatus, ResourceType
 from app.library.domain.type_profile import PHOTO_VIEW_TYPES
 from app.library.infrastructure.orm import (
-    CategoryRow, CollectionItemRow, EpisodeRow, FileRow, ResourceCategoryRow,
-    ResourceCharacterRow, ResourcePersonRow, ResourceRow, ResourceTagRow, SeasonRow, TagRow,
+    CategoryRow, CollectionItemRow, CollectionRow, FileRow, ResourceCategoryRow,
+    ResourceCharacterRow, ResourcePersonRow, ResourceRow, ResourceTagRow, TagRow,
 )
 
 from app.library.infrastructure.privacy_gate import is_unlocked
+from app.library.infrastructure.resource_sort import resource_sort_expr  # noqa: F401
 
 PHOTO_VIEW_TYPE_VALUES = tuple(type_.value for type_ in PHOTO_VIEW_TYPES)
 
 
-_CATEGORY_PRIVACY_SQL = text("""
-    NOT EXISTS (
-      WITH RECURSIVE category_ancestors(id, parent_id, private) AS (
-        SELECT c.id, c.parent_id, c.private
-        FROM resource_categories rc
-        JOIN categories c ON c.id = rc.category_id
-        WHERE rc.resource_id = resources.id
-        UNION ALL
-        SELECT p.id, p.parent_id, p.private
-        FROM categories p
-        JOIN category_ancestors a ON p.id = a.parent_id
+# 隐私分类集合只算一次（private=1 的分类及全部子孙），再反查这些分类下的资源 id。
+# 旧写法把递归 CTE 塞进相关 NOT EXISTS，每个候选资源都要重跑递归。这里用
+# CROSS JOIN 固定从递归结果出发，避免为了取 id 扫全量 resource_categories。
+_PRIVATE_RESOURCE_CATEGORY_SQL = text("""
+  (
+    SELECT rc.resource_id
+    FROM (
+      WITH RECURSIVE hidden_categories(id) AS (
+        SELECT id FROM categories WHERE private = 1
+        UNION
+        SELECT c.id FROM categories c JOIN hidden_categories h ON c.parent_id = h.id
       )
-      SELECT 1 FROM category_ancestors WHERE private = 1
-    )
+      SELECT id FROM hidden_categories
+    ) h
+    CROSS JOIN resource_categories rc ON rc.category_id = h.id
+  )
 """)
 
 
@@ -41,7 +44,10 @@ def apply_privacy(stmt):
     """
     if is_unlocked():
         return stmt
-    return stmt.where(ResourceRow.private == 0, _CATEGORY_PRIVACY_SQL)
+    return stmt.where(
+        ResourceRow.private == 0,
+        ResourceRow.id.not_in(_PRIVATE_RESOURCE_CATEGORY_SQL),
+    )
 
 # FTS5 external-content index over resources (migration 0050). The trigram
 # tokenizer indexes 3-char sliding windows, so only queries with >=3 chars can
@@ -58,53 +64,6 @@ def _fts_phrase(q: str) -> str:
     """
     return '"' + q.replace('"', '""') + '"'
 
-
-def _file_agg(expr):
-    return select(expr).where(FileRow.resource_id == ResourceRow.id).correlate(ResourceRow).scalar_subquery()
-
-def resource_sort_expr(sort: str):
-    area = func.max(FileRow.width * FileRow.height)
-    mapping = {
-        "createdAt": ResourceRow.created_at,
-        "updatedAt": ResourceRow.updated_at,
-        "title": ResourceRow.title,
-        "rating": ResourceRow.rating,
-        "size": _file_agg(func.sum(FileRow.size)),
-        "width": _file_agg(func.max(FileRow.width)),
-        "height": _file_agg(func.max(FileRow.height)),
-        "duration": _file_agg(func.max(FileRow.duration)),
-        "bitrate": _file_agg(func.max(FileRow.bitrate)),
-        "takenAt": _file_agg(func.max(FileRow.exif_taken_at)),
-        "pixelArea": select(area)
-        .where(
-            FileRow.resource_id == ResourceRow.id,
-            FileRow.width.is_not(None),
-            FileRow.height.is_not(None),
-        )
-        .correlate(ResourceRow)
-        .scalar_subquery(),
-        "resolution": select(area)
-        .where(
-            FileRow.resource_id == ResourceRow.id,
-            FileRow.width.is_not(None),
-            FileRow.height.is_not(None),
-        )
-        .correlate(ResourceRow)
-        .scalar_subquery(),
-        "pageCount": select(func.count())
-        .where(FileRow.resource_id == ResourceRow.id, FileRow.role == FILE_ROLE_PAGE)
-        .correlate(ResourceRow)
-        .scalar_subquery(),
-        "episodeCount": (
-            select(func.count())
-            .select_from(EpisodeRow)
-            .join(SeasonRow, EpisodeRow.season_id == SeasonRow.id)
-            .where(SeasonRow.resource_id == ResourceRow.id)
-            .correlate(ResourceRow)
-            .scalar_subquery()
-        ),
-    }
-    return mapping.get(sort, ResourceRow.created_at)
 
 def _search_hit_ids(q: str):
     """一次文本搜索命中的资源 id 集合（文本/分类/标签/文件名 四路并集）。
@@ -188,7 +147,8 @@ def resource_keyset_clause(sort_expr, order: str, after_key: str | int | float, 
 
 
 def mixed_page_stmt(
-    union,
+    resource_rows,
+    collection_rows,
     limit: int,
     offset: int,
     after_ts: str | None,
@@ -199,25 +159,42 @@ def mixed_page_stmt(
 
     排序必须与游标比较同序：``ts DESC, rid DESC, kind DESC``。资源 id 与
     合集 id 各自自增，同秒同 id 时只能靠 ``kind`` 定序，否则相邻页会漏行或重行。
+    游标条件与排序/LIMIT 下推到各自分支：每支只取前 ``limit+1``（offset 时再加
+    offset）条，再对最多两倍行数做归并排序。旧写法先 UNION ALL 全量再过滤排序，
+    会为每一行重跑隐私递归。
     """
+    keyset = after_ts is not None and after_kind is not None and after_id is not None
+    branch_limit = limit + 1 + (0 if keyset else offset)
+    branches = []
+    for kind, rows, ts_col, rid_col in (
+        ("resource", resource_rows, ResourceRow.created_at, ResourceRow.id),
+        ("collection", collection_rows, CollectionRow.updated_at, CollectionRow.id),
+    ):
+        if keyset:
+            rows = rows.where(
+                or_(
+                    ts_col < after_ts,
+                    and_(ts_col == after_ts, rid_col < after_id),
+                    and_(
+                        ts_col == after_ts,
+                        rid_col == after_id,
+                        kind < after_kind,
+                    ),
+                )
+            )
+        branches.append(
+            rows.order_by(ts_col.desc(), rid_col.desc()).limit(branch_limit).subquery(f"mixed_{kind}")
+        )
+    union = union_all(
+        select(branches[0].c.kind, branches[0].c.rid, branches[0].c.ts),
+        select(branches[1].c.kind, branches[1].c.rid, branches[1].c.ts),
+    ).subquery()
     stmt = (
         select(union.c.kind, union.c.rid, union.c.ts)
         .order_by(union.c.ts.desc(), union.c.rid.desc(), union.c.kind.desc())
         .limit(limit + 1)
     )
-    if after_ts is not None and after_kind is not None and after_id is not None:
-        return stmt.where(
-            or_(
-                union.c.ts < after_ts,
-                and_(union.c.ts == after_ts, union.c.rid < after_id),
-                and_(
-                    union.c.ts == after_ts,
-                    union.c.rid == after_id,
-                    union.c.kind < after_kind,
-                ),
-            )
-        )
-    return stmt.offset(offset)
+    return stmt if keyset else stmt.offset(offset)
 
 
 def has_taken_date(date_value: str | None):

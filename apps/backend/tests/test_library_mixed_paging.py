@@ -16,7 +16,14 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.application.schemas import ResourceSortField
 from app.library.application.use_cases import LibraryQueryService
-from app.library.infrastructure.orm import CollectionRow, ResourceRow
+from app.library.infrastructure import privacy_gate
+from app.library.infrastructure.orm import (
+    CategoryRow,
+    CollectionItemRow,
+    CollectionRow,
+    ResourceCategoryRow,
+    ResourceRow,
+)
 from app.library.infrastructure.repositories import ResourceRepository, TaskSummaryRepository
 from app.shared.db.migrations import migrate
 
@@ -151,3 +158,126 @@ class MixedPagingTests(unittest.IsolatedAsyncioTestCase):
             # 首页末条是资源 3（同秒里 rid 最大）
             self.assertEqual(payload["nextKey"], "2026-01-01 00:00:02|resource")
             self.assertEqual(payload["nextId"], 3)
+
+    async def test_tie_heavy_keyset_and_offset_match_oracle_with_filters(self) -> None:
+        """多值并列 + 隐私/回收站/已归集：分支下推后的 keyset 仍逐条等价全量排序。"""
+        privacy_gate.lock()
+        try:
+            async with self.factory() as session:
+                stamps = [f"2026-01-01 00:00:0{s}" for s in (1, 2, 3, 4)]
+                for i in range(1, 31):
+                    ts = stamps[(i - 1) % len(stamps)]
+                    session.add(ResourceRow(
+                        id=i, type="image", title=f"r{i}",
+                        status="trashed" if i in (4, 17) else "active",
+                        private=1 if i in (8, 21) else 0,
+                        created_at=ts, updated_at=ts,
+                    ))
+                for c in range(1, 13):
+                    ts = stamps[(c - 1) % len(stamps)]
+                    session.add(CollectionRow(
+                        id=c, title=f"c{c}", created_at=ts, updated_at=ts,
+                    ))
+                session.add_all([
+                    CategoryRow(id=1, type="image", name="private-root", private=1),
+                    CategoryRow(id=2, type="image", parent_id=1, name="private-child", private=0),
+                    CategoryRow(id=3, type="image", name="public", private=0),
+                ])
+                # 3/14 同时在公开与隐私子树中（应隐藏）；9 只属于公开分类（应显示）。
+                session.add_all([
+                    ResourceCategoryRow(resource_id=3, category_id=2),
+                    ResourceCategoryRow(resource_id=3, category_id=3),
+                    ResourceCategoryRow(resource_id=14, category_id=2),
+                    ResourceCategoryRow(resource_id=9, category_id=3),
+                ])
+                # 已归集资源（默认列表排除）；含一个隐私资源验证两个条件互不影响。
+                collected = {1, 2, 3, 5, 9, 10, 22}
+                session.add_all([
+                    CollectionItemRow(collection_id=(i % 12) + 1, resource_id=rid, position=0)
+                    for i, rid in enumerate(sorted(collected))
+                ])
+                await session.commit()
+
+                svc = self._svc(session)
+                hidden = {3, 8, 14, 21}
+                inactive = {4, 17}
+                resources = [
+                    ("resource", i, stamps[(i - 1) % len(stamps)])
+                    for i in range(1, 31)
+                    if i not in inactive
+                ]
+                collections = [
+                    ("collection", c, stamps[(c - 1) % len(stamps)]) for c in range(1, 13)
+                ]
+
+                def oracle(exclude_collected: bool, locked: bool):
+                    rows = [
+                        (kind, rid, ts) for kind, rid, ts in resources
+                        if not locked or rid not in hidden
+                    ]
+                    if exclude_collected:
+                        rows = [row for row in rows if row[1] not in collected]
+                    return [
+                        (kind, rid)
+                        for kind, rid, _ts in sorted(
+                            rows + collections, key=lambda row: (row[2], row[1], row[0]), reverse=True
+                        )
+                    ]
+
+                async def walk(page_size: int, *, exclude_collected: bool):
+                    seen: list[tuple[str, int]] = []
+                    after_key: str | None = None
+                    after_id: int | None = None
+                    first_total = None
+                    for page_no in range(80):
+                        page = await svc.list_page(
+                            None, None, page_size, 0, ResourceSortField.CREATED_AT, "desc",
+                            after_key=after_key, after_id=after_id,
+                            include_total=page_no == 0,
+                            include_collected=not exclude_collected,
+                        )
+                        if page_no == 0:
+                            first_total = page.total
+                        seen.extend(self._key(item) for item in page.items)
+                        if not page.has_more:
+                            break
+                        self.assertIsNotNone(page.next_key)
+                        self.assertIsNotNone(page.next_id)
+                        after_key, after_id = page.next_key, page.next_id
+                    else:
+                        self.fail("keyset 未在 80 页内结束")
+                    return seen, first_total
+
+                expected = oracle(True, True)
+                for size in (1, 2, 7, 50):
+                    seen, total = await walk(size, exclude_collected=True)
+                    self.assertEqual(seen, expected, f"pageSize={size}")
+                    self.assertEqual(total, len(expected), f"pageSize={size}")
+                    self.assertEqual(len(seen), len(set(seen)))
+
+                expected_all = oracle(False, True)
+                seen, total = await walk(3, exclude_collected=False)
+                self.assertEqual(seen, expected_all)
+                self.assertEqual(total, len(expected_all))
+
+                # offset 分支同样按每个 offset 返回全量排序的切片（保留 API 兼容）。
+                for offset in range(0, len(expected), 4):
+                    page = await svc.list_page(
+                        None, None, 4, offset, ResourceSortField.CREATED_AT, "desc",
+                        include_total=False,
+                    )
+                    self.assertEqual(
+                        [self._key(item) for item in page.items],
+                        expected[offset:offset + 4],
+                        f"offset={offset}",
+                    )
+                    self.assertEqual(page.has_more, offset + 4 < len(expected))
+
+                privacy_gate.unlock()
+                expected_unlocked = oracle(True, False)
+                seen, total = await walk(5, exclude_collected=True)
+                self.assertEqual(seen, expected_unlocked)
+                self.assertEqual(total, len(expected_unlocked))
+                self.assertTrue(any(kind == "resource" and rid in hidden for kind, rid in seen))
+        finally:
+            privacy_gate.lock()

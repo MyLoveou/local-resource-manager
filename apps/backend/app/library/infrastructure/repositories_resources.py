@@ -50,8 +50,7 @@ from app.library.infrastructure.repositories_export import ExportSource, ExportS
 from app.library.infrastructure.repositories_files import ResourceFileWriterMixin
 from app.library.infrastructure.repositories_series import attach_series_tree
 from app.library.infrastructure.resource_query import (
-    PHOTO_VIEW_TYPE_VALUES, apply_privacy, filter_resources, mixed_page_stmt, resource_keyset_clause,
-    resource_sort_expr,
+    PHOTO_VIEW_TYPE_VALUES, apply_privacy, filter_resources, mixed_page_stmt,
 )
 from app.library.infrastructure.privacy_gate import is_unlocked
 from app.shared.media_auth import unsigned_media_path
@@ -453,6 +452,11 @@ class ResourceRepository(
             media=media,
         )
         total = await self._session.scalar(stmt)
+        return int(total or 0)
+
+    async def count_all(self) -> int:
+        """全表计数（含隐私/回收站，不受隐私锁影响）：种子判空等场景使用。"""
+        total = await self._session.scalar(select(func.count()).select_from(ResourceRow))
         return int(total or 0)
 
     async def list(
@@ -1157,22 +1161,20 @@ class ResourceRepository(
             resource_rows = resource_rows.where(
                 ResourceRow.id.not_in(select(CollectionItemRow.resource_id))
             )
-        union = (
-            resource_rows
-            .union_all(
-                select(
-                    literal("collection").label("kind"),
-                    CollectionRow.id.label("rid"),
-                    CollectionRow.updated_at.label("ts"),
-                )
-            )
-            .subquery()
+        collection_rows = select(
+            literal("collection").label("kind"),
+            CollectionRow.id.label("rid"),
+            CollectionRow.updated_at.label("ts"),
         )
         total = None
         if include_total:
+            union = resource_rows.union_all(collection_rows).subquery()
             total = int(await self._session.scalar(select(func.count()).select_from(union)) or 0)
         rows = (await self._session.execute(
-            mixed_page_stmt(union, limit, offset, after_ts, after_kind, after_id)
+            mixed_page_stmt(
+                resource_rows, collection_rows, limit, offset,
+                after_ts, after_kind, after_id,
+            )
         )).all()
         has_more = len(rows) > limit
         rows = rows[:limit]

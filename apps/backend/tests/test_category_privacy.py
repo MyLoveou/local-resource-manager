@@ -15,6 +15,11 @@ from app.library.application.use_cases import CategoryService, LibraryQueryServi
 from app.library.domain.models import ResourceStatus, ResourceType
 from app.library.infrastructure import privacy_gate
 from app.library.infrastructure.import_job_store import ImportJobState
+from app.library.infrastructure.orm import (
+    CategoryRow,
+    ResourceCategoryRow,
+    ResourceRow,
+)
 from app.library.infrastructure.repositories import (
     CategoryRepository,
     ResourceRepository,
@@ -132,3 +137,72 @@ class CategoryPrivacyTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(updated.private)
             tree = await categories.tree(ResourceType.IMAGE, include_private=True)
             self.assertEqual([item.name for item in tree], ["稍后隐藏"])
+
+    async def test_deep_and_mixed_private_trees_match_recursive_oracle(self) -> None:
+        """隐私过滤改为一次物化后，多层/混合分类树与旧递归语义逐条一致。"""
+        privacy_gate.lock()
+        try:
+            async with self.factory() as session:
+                session.add_all([
+                    CategoryRow(id=1, type="image", name="公开根"),
+                    CategoryRow(id=2, type="image", parent_id=1, name="公开子"),
+                    CategoryRow(id=3, type="image", name="隐私根", private=1),
+                    CategoryRow(id=4, type="image", parent_id=3, name="隐私子"),
+                    CategoryRow(id=5, type="image", parent_id=4, name="隐私孙"),
+                    CategoryRow(id=6, type="image", name="普通根"),
+                    CategoryRow(id=7, type="image", parent_id=6, name="中段隐私", private=1),
+                    CategoryRow(id=8, type="image", parent_id=7, name="隐私下"),
+                ])
+                for i in range(1, 12):
+                    ts = f"2026-01-01 00:00:{i:02d}"
+                    session.add(ResourceRow(
+                        id=i, type="image", title=f"resource {i}", status="active",
+                        created_at=ts, updated_at=ts, private=1 if i == 10 else 0,
+                    ))
+                session.add_all([
+                    ResourceCategoryRow(resource_id=2, category_id=2),
+                    ResourceCategoryRow(resource_id=3, category_id=5),
+                    ResourceCategoryRow(resource_id=4, category_id=3),
+                    ResourceCategoryRow(resource_id=5, category_id=6),
+                    ResourceCategoryRow(resource_id=6, category_id=7),
+                    ResourceCategoryRow(resource_id=7, category_id=8),
+                    ResourceCategoryRow(resource_id=8, category_id=1),
+                    ResourceCategoryRow(resource_id=8, category_id=5),
+                    ResourceCategoryRow(resource_id=9, category_id=2),
+                    ResourceCategoryRow(resource_id=9, category_id=8),
+                    ResourceCategoryRow(resource_id=11, category_id=4),
+                    ResourceCategoryRow(resource_id=11, category_id=2),
+                ])
+                await session.commit()
+
+                svc = self._query(session)
+                visible = {1, 2, 5}
+                page = await svc.list_page(
+                    ResourceType.IMAGE, ResourceStatus.ACTIVE, 50, 0,
+                    ResourceSortField.CREATED_AT, "desc", include_total=True,
+                )
+                self.assertEqual({item.id for item in page.items}, visible)
+                self.assertEqual(page.total, 3)
+
+                searched = await svc.list_page(
+                    ResourceType.IMAGE, ResourceStatus.ACTIVE, 50, 0,
+                    ResourceSortField.CREATED_AT, "desc", q="resource", include_total=True,
+                )
+                self.assertEqual({item.id for item in searched.items}, visible)
+                self.assertEqual(searched.total, 3)
+
+                privacy_gate.unlock()
+                unlocked = await svc.list_page(
+                    ResourceType.IMAGE, ResourceStatus.ACTIVE, 50, 0,
+                    ResourceSortField.CREATED_AT, "desc", include_total=True,
+                )
+                self.assertEqual({item.id for item in unlocked.items}, set(range(1, 12)))
+                self.assertEqual(unlocked.total, 11)
+                unlocked_search = await svc.list_page(
+                    ResourceType.IMAGE, ResourceStatus.ACTIVE, 50, 0,
+                    ResourceSortField.CREATED_AT, "desc", q="resource", include_total=True,
+                )
+                self.assertEqual({item.id for item in unlocked_search.items}, set(range(1, 12)))
+                self.assertEqual(unlocked_search.total, 11)
+        finally:
+            privacy_gate.lock()

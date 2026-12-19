@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from sqlalchemy import asc, desc, func, select
+from sqlalchemy import asc, desc, select
 
 from app.library.domain.media_filters import MediaFilters
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
-from app.library.infrastructure.orm import FileRow, ResourceRow
+from app.library.infrastructure.orm import ResourceRow
 from app.library.infrastructure.repositories_common import _orm_to_resource
 from app.library.infrastructure.resource_query import (
     filter_resources,
     resource_keyset_clause,
-    resource_sort_expr,
 )
+from app.library.infrastructure.resource_sort import preaggregated_sort, resource_sort_expr
 
 # 游标键在 URL/JSON 里是字符串；这些排序值是数字，直接拿字符串和数值列比较
 # 会按 SQLite 存储类先后（数字恒小于文本）得到错误的分页。比较前转回数字。
@@ -54,7 +54,6 @@ class ResourceListingMixin:
     ) -> tuple[list[Resource], list[str]]:
         from app.library.application.list_query import NULL_CURSOR, serialize_sort_value
 
-        sort_expr = resource_sort_expr(sort)
         cursor_key = after_key
         if cursor_key is None and after_created_at is not None and sort == "createdAt":
             cursor_key = after_created_at
@@ -64,23 +63,22 @@ class ResourceListingMixin:
                 cursor_key = float(cursor_key) if "." in cursor_key else int(cursor_key)
             except ValueError:
                 pass
-        if sort == "size":
-            # 体积排序：先按 resource_id 一次 GROUP BY 预聚合，再 LEFT JOIN。
-            # 原先每行跑 3 次相关 SUM 子查询（SELECT 一次、ORDER BY 两次）；
-            # 无文件时 LEFT JOIN 的 NULL 与标量子查询的 SUM 结果一致。
-            size_totals = (
-                select(
-                    FileRow.resource_id.label("resource_id"),
-                    func.sum(FileRow.size).label("total_size"),
-                )
-                .group_by(FileRow.resource_id)
-                .subquery("file_size_totals")
-            )
-            sort_expr = size_totals.c.total_size
+        preaggregated = preaggregated_sort(
+            sort,
+            type_value=type_.value if type_ is not None else None,
+            status_value=status.value if status is not None else None,
+            private_only=private,
+        )
+        if preaggregated is not None:
+            # 文件/集数派生排序：按 resource_id 一次 GROUP BY 预聚合再 LEFT JOIN。
+            # 原先每行在 SELECT 与 ORDER BY 里重复跑相关聚合子查询；无文件时
+            # MAX/SUM 仍为 NULL，pageCount/episodeCount 与标量 count(*) 一样补 0。
+            totals, sort_expr = preaggregated
             stmt = select(ResourceRow, sort_expr.label("sort_value")).outerjoin(
-                size_totals, size_totals.c.resource_id == ResourceRow.id
+                totals, totals.c.resource_id == ResourceRow.id
             )
         else:
+            sort_expr = resource_sort_expr(sort)
             stmt = select(ResourceRow, sort_expr.label("sort_value"))
         stmt = filter_resources(
             stmt,
