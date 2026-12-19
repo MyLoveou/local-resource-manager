@@ -76,6 +76,7 @@ import { NButton, NDropdown, NInput, NPopconfirm, type DropdownOption } from 'na
 import { storeToRefs } from 'pinia'
 import { notify } from '@/application/notify'
 import ImportWizard from '@/components/ImportWizard/index.vue'
+import type { ImportOpenOptions } from '@/hooks/useLibraryImport'
 import WorkDirectoryModal from '@/components/WorkDirectoryModal/index.vue'
 import RestartBackendButton from '@/components/RestartBackendButton/index.vue'
 import SettingsModal from '@/components/SettingsModal/index.vue'
@@ -97,8 +98,9 @@ import { useLibraryStore } from '@/application/stores/library'
 import { usePrivacyStatus } from '@/hooks/usePrivacyStatus'
 import { getResource } from '@/infrastructure/http'
 import { canScrapeResourceType, type ResourceType } from '@/domain'
+import { batchActionAvailability } from '@/domain/batchActions'
 const wizardRef = ref<{
-  open: () => void
+  open: (options?: ImportOpenOptions) => void
 } | null>(null)
 const theme = useThemeStore()
 const update = useUpdateStore()
@@ -119,9 +121,10 @@ const router = useRouter()
 const { open: paletteOpen } = useCommandPaletteOpener()
 const globalQ = ref(browse.q)
 let globalTimer: ReturnType<typeof setTimeout> | undefined
-const { showCluster, selectedCount, context } = storeToRefs(shellBatch)
+const { showCluster, selectedCount, context, batchTypes, selectedTypes } = storeToRefs(shellBatch)
 const { enter } = shellBatch
 const isTrash = computed(() => context.value === 'trash')
+const batchAvailability = computed(() => batchActionAvailability(batchTypes.value))
 const privacyLabel = computed(() =>
   privacyUnlocked.value
     ? `${t('privateVault' /* i18n: 隐私库 */)} · ${t('unlocked' /* i18n: 已解锁 */)}`
@@ -135,37 +138,46 @@ const aiStatusLabel = computed(() => {
     ? t('aiReady' /* i18n: AI 就绪 */)
     : t('aiPendingIndex' /* i18n: AI 待索引 */)
 })
-const organizeOptions = computed<DropdownOption[]>(() => [
-  {
-    label: t('selectMultiple' /* i18n: 批量选择 */),
-    key: 'select',
-  },
-  {
-    label: t('addToCollection' /* i18n: 加入合集 */),
-    key: 'collections',
-    disabled: selectedCount.value === 0,
-  },
-  {
-    label: t('setCategory' /* i18n: 设置分类 */),
-    key: 'categories',
-    disabled: selectedCount.value === 0,
-  },
-  {
-    label: t('setCharacter' /* i18n: 设置角色 */),
-    key: 'characters',
-    disabled: selectedCount.value === 0,
-  },
-  {
-    label: t('setCosplayer' /* i18n: 设置扮演者 */),
-    key: 'persons',
-    disabled: selectedCount.value === 0,
-  },
-  {
-    label: t('fetchMetadata' /* i18n: 获取元数据 */),
-    key: 'scrape',
-    disabled: selectedCount.value === 0,
-  },
-])
+const organizeOptions = computed<DropdownOption[]>(() => {
+  const options: DropdownOption[] = [
+    {
+      label: t('selectMultiple' /* i18n: 批量选择 */),
+      key: 'select',
+    },
+    {
+      label: t('addToCollection' /* i18n: 加入合集 */),
+      key: 'collections',
+      disabled: selectedCount.value === 0,
+    },
+    {
+      label: t('setCategory' /* i18n: 设置分类 */),
+      key: 'categories',
+      disabled: selectedCount.value === 0,
+    },
+    {
+      label: t('setCharacter' /* i18n: 设置角色 */),
+      key: 'characters',
+      disabled: selectedCount.value === 0,
+    },
+    {
+      label: t('setCosplayer' /* i18n: 设置扮演者 */),
+      key: 'persons',
+      disabled: selectedCount.value === 0,
+    },
+    {
+      label: t('fetchMetadata' /* i18n: 获取元数据 */),
+      key: 'scrape',
+      disabled: selectedCount.value === 0,
+    },
+  ]
+  // 分类按资源类型独立：混选时没有统一目标类型；刮削只对 scrape 能力类型提供。
+  // 不适用的动作直接不展示，而不是点了之后逐条失败。
+  return options.filter(
+    (option) =>
+      (option.key !== 'categories' || batchAvailability.value.categories) &&
+      (option.key !== 'scrape' || batchAvailability.value.scrape),
+  )
+})
 const batchOrganizeOptions = computed<DropdownOption[]>(() =>
   organizeOptions.value.filter((option) => option.key !== 'select'),
 )
@@ -283,7 +295,12 @@ const batchCollectionOpen = ref(false)
 const batchCategoryOpen = ref(false)
 const batchCharacterOpen = ref(false)
 const batchPersonOpen = ref(false)
-const batchCategoryType = computed(() => (route.params.type as ResourceType) || 'image')
+const batchCategoryType = computed<ResourceType>(() => {
+  // Search / 合集等混排页没有 route type：按实际选中的唯一类型取分类树，
+  // 避免工作目录 / 小说 / 漫画 / 模型等被错误地拿 image 分类去批量添加。
+  if (selectedTypes.value.length === 1) return selectedTypes.value[0]
+  return (route.params.type as ResourceType) || 'image'
+})
 const batchIds = computed(() => [...selection.selectedIds])
 function openBatchCollections(): void {
   if (selectedCount.value === 0) return
@@ -433,15 +450,21 @@ function onOpenSettings(event: Event): void {
   const name = (event as CustomEvent<string>).detail
   openSettings(name === 'consume' || name === 'update' ? name : 'scrape')
 }
+function onOpenImport(event: Event): void {
+  const detail = (event as CustomEvent<ImportOpenOptions | undefined>).detail
+  wizardRef.value?.open(detail && typeof detail === 'object' ? detail : undefined)
+}
 onMounted(() => {
   void ai.refresh()
   void refreshAssistantConfigured()
   window.addEventListener('sm:open-settings', onOpenSettings)
+  window.addEventListener('sm:open-import', onOpenImport)
   const warning = theme.consumeHydrateWarning()
   if (warning) notify.toast.warning(warning)
 })
 onUnmounted(() => {
   window.removeEventListener('sm:open-settings', onOpenSettings)
+  window.removeEventListener('sm:open-import', onOpenImport)
 })
 async function onThemeSelect(key: string): Promise<void> {
   if (key === 'default' || key === 'reset') {

@@ -434,6 +434,19 @@ class ResourceBatchRequest(StrictApiModel):
     person_ids: list[int] | None = None
 
 
+class AvMetadataBatchRequest(StrictApiModel):
+    """批量本地识别 AV 番号：ids 去重后逐条处理（上限 200，与通用批量一致）。"""
+
+    ids: list[int] = Field(min_length=1, max_length=200)
+
+
+class SeedDemoResult(ApiModel):
+    """空库示例种子结果：created 为本次写入条数（已有内容时为 0），total 为写入后资源总数。"""
+
+    created: int
+    total: int
+
+
 class CollectionExportRequest(StrictApiModel):
     target_dir: str
 
@@ -462,4 +475,3 @@ class CollectionExportProgress(ApiModel):
     running: bool
     target_dir: str
     error: str | None = None
-

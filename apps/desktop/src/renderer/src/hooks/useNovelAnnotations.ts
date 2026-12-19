@@ -15,6 +15,7 @@ import {
 
 const OCR_POLL_INTERVAL_MS = 800
 const OCR_POLL_MAX_ATTEMPTS = 900 // 约 12 分钟；页面级失败不会中断，只有整本失败才提前结束
+// UNVERIFIED: 手动提取（RapidOCR 后台任务 + 轮询）尚未在 Electron 里用真实扫描件走通；目前只有注入假识别的后端单测。
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -120,15 +121,6 @@ export function useNovelAnnotations(resourceId: () => number) {
     void loadOcr()
   }
 
-  function downloadOcr(): void {
-    const url = ocr.value?.downloadUrl
-    if (!url) return
-    const bridge = window.electron as typeof window.electron & {
-      shell?: { openExternal?: (url: string) => Promise<void> }
-    }
-    void bridge?.shell?.openExternal?.(url)
-  }
-
   function openOcrExtract(): void {
     ocrExtractOpen.value = true
     ocrError.value = ''
@@ -204,7 +196,6 @@ export function useNovelAnnotations(resourceId: () => number) {
     removeAnnotation,
     loadOcr,
     openOcrEngine,
-    downloadOcr,
     openOcrExtract,
     extractOcrText,
   }

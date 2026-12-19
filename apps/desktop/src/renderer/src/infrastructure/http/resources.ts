@@ -79,6 +79,19 @@ export async function parseAvResource(resourceId: number): Promise<Resource> {
   return rememberDetail(resourceFromApi(data))
 }
 
+/** 批量本地识别 AV 番号：每批最多 200 个 id（与后端上限一致），逐条返回成功/失败原因。 */
+export const AV_BATCH_LIMIT = 200
+
+export async function recognizeAvBatch(ids: number[]): Promise<ResourceBatchResult> {
+  const { data } = await client.post<components['schemas']['ResourceBatchResult']>(
+    '/library/resources/av-metadata/batch',
+    { ids } satisfies components['schemas']['AvMetadataBatchRequest'],
+  )
+  const result: ResourceBatchResult = { ok: data.ok ?? [], failed: data.failed ?? [] }
+  for (const id of result.ok) invalidateResourceCache(id)
+  return result
+}
+
 export async function postResourceCover(resourceId: number, path: string): Promise<Resource> {
   const { data } = await client.post<Resource>(`/library/resources/${resourceId}/cover`, { path })
   return rememberDetail(data)

@@ -323,3 +323,13 @@
 - [ ] `InfoPanel` 详情 tab 与草稿状态仍可继续抽 composable
 - [x] `repositories.py` 拆为 facade + resources/views/collections/people/common 模块
 - [ ] `ResourceRepository` 内部读写查询可继续抽 mixin/query 模块
+
+## 2026-12-19 未验证承诺（F-14 UNVERIFIED 标记）
+
+> 标记表示「代码/承诺已在库内，但本轮没有实跑验证」，不是未实现。统计命令：`pnpm check:unverified`（已接入 `check:desktop`，CI 会打印数量与明细）。
+
+- 真实联网刮削未实跑：`apps/backend/app/scrape/application/providers/` 下 `tmdb.py`、`bangumi.py`、`javbus.py`、`mangadex.py`、`bilibili.py`、`mikan.py`、`books.py`、`infra_comics.py`、`infra_novels.py` 各 1 条 `# UNVERIFIED`（单测只注入假响应/假 hub）。
+- 浏览器级（Playwright + Electron）E2E 本轮未跑：`apps/desktop/e2e/` 的 `smoke.spec.ts`、`visual.spec.ts`、`workspaces.spec.ts`、`sidebar.spec.ts` 各 1 条 `// UNVERIFIED`；它们只在 nightly CI 执行。
+- Electron 手验项：换封面（`hooks/useInfoPanelDraft.ts`）、真实签名安装包更新全链路（`main/infrastructure/services/update.ts`）、手动 OCR 提取（`hooks/useNovelAnnotations.ts`）各 1 条 `// UNVERIFIED`；`docs/requirements/收尾清单.md` 第三部分的 11 项手工验收仍是唯一清单。
+- OCR 识别准确率未评估：`apps/backend/app/ai/infrastructure/image_ocr.py` 顶部 1 条 `# UNVERIFIED`。
+- 当前统计：**13 条标记 / 13 个文件**（backend=10，desktop-src=3；e2e 4 个 spec 已于 2026-12-19 本机实跑 13 passed，CI windows-latest 未实跑另记于交付报告）。新增标记时同步此条与统计。

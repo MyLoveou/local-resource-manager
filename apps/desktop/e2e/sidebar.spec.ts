@@ -1,3 +1,4 @@
+// 2026-12-19 本机 Windows 桌面实跑 13 passed；CI windows-latest 上尚未实跑。
 import { expect } from '@playwright/test'
 import { test } from './fixtures'
 

@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from app.library.api.deps import get_repos
 from app.library.application.packages.resource_package import default_library_store
 from app.library.application.schemas import (
+    AvMetadataBatchRequest,
     CoverReplace,
     ResourceBatchRequest,
     ResourceBatchResult,
@@ -18,7 +19,11 @@ from app.library.application.schemas import (
 )
 from app.library.application.use_cases import LibraryQueryService
 from app.library.application.covers import CoverNotAllowedError
-from app.library.domain.av_metadata import merge_catalog, parse_av_name
+from app.library.application.av_recognition import (
+    AvRecognitionError,
+    apply_local_av_metadata,
+    recognize_av_batch,
+)
 from app.library.domain.media_filters import MediaFilters
 from app.library.infrastructure.repositories import ResourceRepository, TaskSummaryRepository
 from app.shared.config import settings
@@ -165,6 +170,16 @@ async def batch_resources(
     )
 
 
+@router.post("/av-metadata/batch", response_model=ResourceBatchResult)
+async def parse_av_metadata_batch(
+    body: AvMetadataBatchRequest,
+    repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
+) -> ResourceBatchResult:
+    """批量本地识别 AV 番号（不联网）；逐条返回成功 id 与失败原因。"""
+    resources, _ = repos
+    return await recognize_av_batch(resources, body.ids)
+
+
 @router.get("/{resource_id}/content")
 async def get_resource_content(
     resource_id: int,
@@ -283,14 +298,10 @@ async def parse_av_metadata(
     resource = await resources.get(resource_id)
     if resource is None:
         raise HTTPException(status_code=404, detail="resource not found")
-    if resource.type is not ResourceType.AV:
-        raise HTTPException(status_code=422, detail="该资源不是 AV")
-    metadata = parse_av_name(resource.source_name or resource.title)
-    if not metadata.code:
-        raise HTTPException(status_code=422, detail="未从标题中识别出番号")
-    resource.catalog = merge_catalog(resource.catalog, metadata)
-    if metadata.title:
-        resource.title = metadata.title
+    try:
+        apply_local_av_metadata(resource)
+    except AvRecognitionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     updated = await resources.update(resource_id, resource)
     if updated is None:
         raise HTTPException(status_code=404, detail="resource not found")

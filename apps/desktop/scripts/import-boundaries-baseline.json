@@ -80,12 +80,6 @@
     "@/application/stores/viewOptions",
     "@/infrastructure/http"
   ],
-  "apps/desktop/src/renderer/src/components/ScrapeConfirmQueue/ScrapeApplyFields.vue": [
-    "@/infrastructure/http/scrape"
-  ],
-  "apps/desktop/src/renderer/src/components/ScrapeConfirmQueue/ScrapeCandidateList.vue": [
-    "@/infrastructure/http/scrape"
-  ],
   "apps/desktop/src/renderer/src/components/ScrapeConfirmQueue/index.vue": [
     "@/application/stores/library",
     "@/infrastructure/http",

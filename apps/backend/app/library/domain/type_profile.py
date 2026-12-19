@@ -75,6 +75,9 @@ class TypeProfile:
     route_path: str
     route_icon: str
     ingest_kind: IngestKind
+    # 领域档案里的消费归属，仅后端契约使用（当前没有运行时读它）；它不等同于前端
+    # `libraryTypes.consumeKind` 的界面展示枚举（那边小说/漫画仍是 shell-open，
+    # 用于信息栏保留「系统打开」入口）。两者不要互相“对齐”成同一个值。
     consume_kind: ConsumeKind
     default_source: Literal["file", "directory"]
     default_storage: StorageKind
@@ -153,7 +156,7 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
         "番剧",
         "暂无番剧，请先在顶栏导入文件夹",
         "/anime",
-        "anime",
+        "television-classic",
         "series",
         "overlay-series",
         "directory",
@@ -169,7 +172,7 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
         "AV",
         "暂无 AV，请先在顶栏导入文件夹",
         "/av",
-        "av",
+        "movie-open",
         "series",
         "overlay-series",
         "directory",

@@ -15,7 +15,7 @@
 | 音频播放 | `GET /library/resources/{rid}/files/{fid}/audio/{index}` | 可用 | `library/api/audio.py:65`；`test_audio_tracks.py` | |
 | 音频歌词 | `GET /library/resources/{rid}/lyrics` | **可用（B1 修复后）** | `library/api/lyrics.py:116`；`test_lyrics.py`、`test_http_contract.py::test_b1_endpoints_mounted_once_under_library` | 修复前实际挂载为 `/library/library/resources/...`，运行时 404 |
 | 小说阅读 / 进度 / 标注 | `GET /library/resources/{rid}/novel`、`/novel/progress`、`/novel/annotations`、`/pdf-annotations` | 可用 | `novels.py:97`、`novel_progress.py:27`、`novel_annotations.py:64`、`:213`；`test_novels.py`、`test_novel_reader.py`、`test_novel_annotations.py`、`test_pdf_annotations.py` | EPUB/PDF/MOBI/AZW3/TXT |
-| 扫描版 PDF OCR | `POST /library/novel/ocr`；`GET /library/novel/ocr/engine` | **可用（B1 修复后）** | `library/api/novel_ocr.py:26`（`prefix='/novel/ocr'`）、`:39`、`:94`；`test_novel_ocr.py`、`test_pdf_ocr.py`、`test_http_contract.py::test_b1_endpoints_mounted_once_under_library` | 限制：OCR 在请求内等待（`novel_ocr.py:144` `asyncio.to_thread`，有 `novel_ocr_cache` `:121`），前端 `infrastructure/http/client.ts:34` 超时 10s，首开大 PDF 仍可能超时（F8 未闭环） |
+| 扫描版 PDF OCR | `POST /library/novel/ocr`；`GET /library/novel/ocr/tasks/{id}`；`GET /library/novel/ocr/engine` | 可用 | `library/api/novel_ocr.py`（`prefix='/novel/ocr'`）、`library/application/ocr.py`、`pdf_ocr.py`、`ocr_jobs.py`；`test_novel_ocr.py`、`test_pdf_ocr.py`、`test_ocr_engine.py`、`test_ocr_jobs.py`、`test_http_contract.py::test_b1_endpoints_mounted_once_under_library` | 后台任务 + `novel_ocr_cache` sha256 缓存；自动阅读与手动提取统一走内置 RapidOCR，语言仅 `chi_sim` / `eng`；`psm` 仅兼容保留；真实扫描件准确率未评估 |
 | 漫画阅读 / 章节 / 书签 | `GET /library/resources/{rid}/comic`、`/comic/chapters`、`/comic/bookmarks` | 可用 | `comics.py:193`、`:284`、`:238`；`test_comics.py`、`test_comic_archive.py` | |
 | 隐私库 | `GET /library/privacy`；`POST /privacy/password`、`/unlock`、`/lock` | 可用 | `privacy.py:24`、`:30`、`:39`、`:48`；`privacy_gate.py`；`test_privacy_vault.py`、`test_privacy_content_gate.py` | 5 次/30s 退避；未配置与密码错返回同一 403；`lock()` 不重置退避 |
 | 导入 | `POST /library/imports/preview`、`/preview/{draft_id}`、`/library/imports`、`GET /imports/{job_id}` | 可用（短事务） | `imports.py:186`、`:213`、`:293`、`:347`；`test_import_preview.py`、`test_import_execution.py`、`test_import_short_transaction.py` | 复制/probe 在事务外，失败取消兄弟任务并清理暂存 |
@@ -61,7 +61,7 @@
 
 ## 四、已知缺口（不在本清单「可用」范围内）
 
-- **PDF OCR 仍未后台化**：请求内等待 + 前端 10s 超时（F8），大 PDF 首开可能失败；结果按 sha256 缓存于 `novel_ocr_cache`。
+- **OCR 准确率未评估**：PDF OCR 已后台化并缓存（`ocr_jobs.py`），但真实扫描件的识别质量/速度没有标注样本结论。
 - **infra 新安装包未实测**：冻结后端已通过 `--check-infra`，`electron-builder` 未重出安装包（t16 未验证①）。
 - **e2e 未在 windows-latest 实跑**：nightly 已接 `pnpm --filter desktop test:e2e`，但 Electron 会话未在 CI 实际验证（t14 未验证）。
 - **未联网**：所有 provider（TMDB/Bangumi/JavBus/MangaDex/infra 等）只验证了代码路径与解析单测，未验证真实站点可用性。

@@ -1,3 +1,4 @@
+// 2026-12-19 本机 Windows 桌面实跑 13 passed；CI windows-latest 上尚未实跑。
 import { expect } from '@playwright/test'
 import { test } from './fixtures'
 
@@ -7,7 +8,8 @@ test('private vault, bookmarks, prompts, game history and tray use the desktop e
   request,
 }) => {
   const menu = page.locator('.menu-bar')
-  await menu.getByText('隐私库', { exact: true }).click()
+  // 隐私库入口在顶栏右侧（ToolBar），已不在左侧导航菜单里。
+  await page.locator('.tool-bar__privacy').click()
   await page.getByPlaceholder('密码', { exact: true }).fill('test-passphrase')
   await page.getByPlaceholder('再次输入密码').fill('test-passphrase')
   await page.getByRole('button', { name: '设置密码并解锁' }).click()

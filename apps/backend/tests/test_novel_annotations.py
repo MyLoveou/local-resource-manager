@@ -92,5 +92,8 @@ class NovelAnnotationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_ocr_engine_returns_shape(self) -> None:
         engine = await get_ocr_engine()
-        self.assertIsInstance(engine.installed, bool)
-        self.assertTrue(engine.download_url.startswith('https://'))
+        self.assertTrue(engine.installed)
+        self.assertIn('RapidOCR', engine.version or '')
+        self.assertEqual(engine.download_url, '')
+        self.assertIsNone(engine.path)
+        self.assertEqual(set(engine.languages), {'chi_sim', 'eng'})

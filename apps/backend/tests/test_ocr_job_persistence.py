@@ -69,7 +69,7 @@ class OcrFailurePersistenceTests(unittest.IsolatedAsyncioTestCase):
                 resource_id=self.rid,
                 path=self.pdf,
                 sha=self.sha,
-                engine=ocr_jobs.ENGINE_TESSERACT,
+                engine=ocr_jobs.ENGINE_RAPIDOCR,
                 params={'language': 'chi_sim', 'psm': 3, 'max_pages': MAX_PAGES},
                 title='识别',
                 start=False,
@@ -88,7 +88,7 @@ class OcrFailurePersistenceTests(unittest.IsolatedAsyncioTestCase):
         task_id = await self._new_task()
 
         def boom(path, params, progress):
-            raise RuntimeError('tesseract 崩了：找不到语言包')
+            raise RuntimeError('RapidOCR 崩了：模型文件缺失')
 
         await self._run(task_id, boom)
         self._restart()
@@ -96,7 +96,7 @@ class OcrFailurePersistenceTests(unittest.IsolatedAsyncioTestCase):
         async with self.factory() as session:
             state = await ocr_jobs.job_state(session, task_id)
         self.assertEqual(state['state'], ocr_jobs.tasks.FAILED)
-        self.assertIn('tesseract 崩了', state['error'])
+        self.assertIn('RapidOCR 崩了', state['error'])
         self.assertIn('RuntimeError', state['error'])  # 类型也在，便于排查
         self.assertTrue(state['retryable'])
 

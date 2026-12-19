@@ -1,5 +1,7 @@
 """图书元数据：Google Books 与 Open Library（无需 key）。"""
 
+# UNVERIFIED: 真实站点联网请求与响应字段未在自动化中实跑（单测注入假响应）；需在有网环境手验。
+
 from __future__ import annotations
 
 import html

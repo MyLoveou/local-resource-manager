@@ -4,6 +4,8 @@
 搜索页仍可能被年龄墙拦截，所以发现阶段只用本地番号解析，详情阶段才发请求。
 """
 
+# UNVERIFIED: 真实站点联网请求与响应字段未在自动化中实跑（单测注入假响应）；需在有网环境手验。
+
 from __future__ import annotations
 
 import html as html_lib

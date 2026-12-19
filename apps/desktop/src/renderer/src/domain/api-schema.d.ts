@@ -767,6 +767,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/resources/av-metadata/batch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Parse Av Metadata Batch
+     * @description 批量本地识别 AV 番号（不联网）；逐条返回成功 id 与失败原因。
+     */
+    post: operations['parse_av_metadata_batch_library_resources_av_metadata_batch_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/resources/{resource_id}/content': {
     parameters: {
       query?: never
@@ -930,6 +950,26 @@ export interface paths {
      * @description 彻底删除：删库内包并 DROP 行。
      */
     post: operations['purge_resource_library_resources__resource_id__purge_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/seed/demo': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Seed Demo
+     * @description 库为空时写入示例素材（200 图片 / 80 视频）；已有内容时不写入、不覆盖。
+     */
+    post: operations['seed_demo_library_seed_demo_post']
     delete?: never
     options?: never
     head?: never
@@ -4134,7 +4174,8 @@ export interface paths {
     /** Export Settings File */
     get: operations['export_settings_file_settings_export_get']
     put?: never
-    post?: never
+    /** Export Settings With Credentials */
+    post: operations['export_settings_with_credentials_settings_export_post']
     delete?: never
     options?: never
     head?: never
@@ -4987,6 +5028,14 @@ export interface components {
       /** Links */
       links?: string[]
     }
+    /**
+     * AvMetadataBatchRequest
+     * @description 批量本地识别 AV 番号：ids 去重后逐条处理（上限 200，与通用批量一致）。
+     */
+    AvMetadataBatchRequest: {
+      /** Ids */
+      ids: number[]
+    }
     /** BackfillResult */
     BackfillResult: {
       /**
@@ -5733,6 +5782,33 @@ export interface components {
       count: number
       /** Titles */
       titles: string[]
+    }
+    /**
+     * EncryptedSecrets
+     * @description 导出文件里的加密凭证信封：口令经 PBKDF2 派生密钥，Fernet 加密载荷。
+     */
+    EncryptedSecrets: {
+      /**
+       * Format
+       * @default fernet-pbkdf2-sha256
+       * @constant
+       */
+      format: 'fernet-pbkdf2-sha256'
+      /**
+       * Version
+       * @default 1
+       * @constant
+       */
+      version: 1
+      /**
+       * Iterations
+       * @default 390000
+       */
+      iterations: number
+      /** Salt */
+      salt: string
+      /** Token */
+      token: string
     }
     /**
      * EpisodeCoverUpdate
@@ -6576,6 +6652,8 @@ export interface components {
       proxyUrl?: string | null
       /** Noproxy */
       noProxy?: string | null
+      /** Envlocked */
+      envLocked?: boolean | null
     }
     /** NewEpisode */
     NewEpisode: {
@@ -6752,7 +6830,10 @@ export interface components {
       /** Box */
       box: [number, number][]
     }
-    /** OcrEngine */
+    /**
+     * OcrEngine
+     * @description 保留下载地址字段只为兼容旧客户端；内置引擎不需要下载。
+     */
     OcrEngine: {
       /** Installed */
       installed: boolean
@@ -6767,7 +6848,7 @@ export interface components {
       languages: string[]
       /**
        * Downloadurl
-       * @default https://github.com/UB-Mannheim/tesseract/wiki
+       * @default
        */
       downloadUrl: string
     }
@@ -6778,7 +6859,10 @@ export interface components {
       /** Text */
       text: string
     }
-    /** OcrRequest */
+    /**
+     * OcrRequest
+     * @description ``language`` / ``psm`` 保留以兼容旧客户端；psm 对 RapidOCR 不再生效。
+     */
     OcrRequest: {
       /** Resourceid */
       resourceId: number
@@ -8006,6 +8090,16 @@ export interface components {
       target: number
     }
     /**
+     * SeedDemoResult
+     * @description 空库示例种子结果：created 为本次写入条数（已有内容时为 0），total 为写入后资源总数。
+     */
+    SeedDemoResult: {
+      /** Created */
+      created: number
+      /** Total */
+      total: number
+    }
+    /**
      * SeriesEpisode
      * @description 一集：挂在季下，指向 files 行，本身不是 Resource。
      */
@@ -8093,7 +8187,10 @@ export interface components {
     }
     /**
      * SettingsExport
-     * @description 可导入导出的设置快照；secrets 为用户主动导出的凭证。
+     * @description 可导入导出的设置快照。
+     *
+     *     默认导出不含凭证（secrets 为空）；只有用户显式选择导出凭证并设置口令时，
+     *     才会用成对加密的 secrets_encrypted 携带。secrets 字段保留用于兼容旧导入。
      */
     SettingsExport: {
       /**
@@ -8139,6 +8236,15 @@ export interface components {
       secrets: {
         [key: string]: string
       }
+      secretsEncrypted?: components['schemas']['EncryptedSecrets'] | null
+    }
+    /**
+     * SettingsExportRequest
+     * @description 显式导出加密凭证时的口令。
+     */
+    SettingsExportRequest: {
+      /** Passphrase */
+      passphrase: string
     }
     /** SettingsImport */
     SettingsImport: {
@@ -8147,6 +8253,8 @@ export interface components {
        * @default 1
        */
       version: number
+      /** Exportedat */
+      exportedAt?: string | null
       /** Providers */
       providers?: {
         [key: string]: boolean
@@ -8167,6 +8275,9 @@ export interface components {
       secrets?: {
         [key: string]: string
       } | null
+      secretsEncrypted?: components['schemas']['EncryptedSecrets'] | null
+      /** Passphrase */
+      passphrase?: string | null
     }
     /**
      * SourceKind
@@ -10449,6 +10560,39 @@ export interface operations {
       }
     }
   }
+  parse_av_metadata_batch_library_resources_av_metadata_batch_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AvMetadataBatchRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceBatchResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   get_resource_content_library_resources__resource_id__content_get: {
     parameters: {
       query?: never
@@ -10801,6 +10945,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  seed_demo_library_seed_demo_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SeedDemoResult']
         }
       }
     }
@@ -17940,6 +18104,39 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['SettingsExport']
+        }
+      }
+    }
+  }
+  export_settings_with_credentials_settings_export_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SettingsExportRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SettingsExport']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
         }
       }
     }

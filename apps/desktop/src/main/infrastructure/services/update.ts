@@ -12,6 +12,7 @@ import { autoUpdater } from 'electron-updater'
 import type { UpdateInfo } from 'electron-updater'
 import { log } from '../../log'
 import { hasSignedPublisher, resolveUpdateFeed, type UpdateFeedPolicy } from './updatePolicy'
+// UNVERIFIED: 真实签名安装包的检查/下载/安装更新全链路（收尾清单 app-update 5.4）未实跑。
 export type UpdatePhase =
   | 'idle'
   | 'checking'

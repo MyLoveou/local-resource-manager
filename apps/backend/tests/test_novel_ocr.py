@@ -6,12 +6,13 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.library.api.novel_ocr import OcrRequest, ocr_novel
+from app.library.api.novel_ocr import OcrRequest, get_ocr_engine, ocr_novel
 from app.library.domain.models import Resource, ResourceStatus, ResourceType
 from app.library.infrastructure.repositories import ResourceRepository
 from app.shared.db.migrations import migrate
@@ -57,6 +58,52 @@ class NovelOcrRequestTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException) as caught:
             await ocr_novel(OcrRequest(resource_id=self.rid, language='xx'), None)  # type: ignore[arg-type]
         self.assertEqual(caught.exception.status_code, 422)
+
+    async def test_languages_removed_with_tesseract_are_rejected(self) -> None:
+        for language in ('jpn', 'kor', 'chi_tra'):
+            with self.subTest(language=language):
+                with self.assertRaises(HTTPException) as caught:
+                    await ocr_novel(OcrRequest(resource_id=self.rid, language=language), None)  # type: ignore[arg-type]
+                self.assertEqual(caught.exception.status_code, 422)
+
+    async def test_engine_reports_builtin_rapidocr(self) -> None:
+        engine = await get_ocr_engine()
+        self.assertTrue(engine.installed)
+        self.assertIn('RapidOCR', engine.version or '')
+        self.assertIsNone(engine.path)
+        self.assertEqual(engine.download_url, '')
+        self.assertEqual(set(engine.languages), {'chi_sim', 'eng'})
+        self.assertNotIn('tesseract', (engine.version or '').lower())
+
+    async def test_engine_missing_reports_not_installed_without_download(self) -> None:
+        with patch('app.library.api.novel_ocr.engine_available', return_value=False):
+            engine = await get_ocr_engine()
+        self.assertFalse(engine.installed)
+        self.assertEqual(engine.languages, [])
+        self.assertEqual(engine.download_url, '')
+
+    async def test_missing_builtin_engine_rejects_before_creating_task(self) -> None:
+        root = Path(self._tmp.name).resolve()
+        book = root / 'book.txt'
+        book.write_text('hello', encoding='utf-8')
+        async with self.factory() as session:
+            await session.execute(
+                text(
+                    'INSERT INTO files (resource_id, path, role, size, format) '
+                    "VALUES (:rid, :path, 'primary', 5, 'txt')"
+                ),
+                {'rid': self.rid, 'path': str(book)},
+            )
+            await session.commit()
+        with patch('app.library.api.novel_ocr.engine_available', return_value=False):
+            async with self.factory() as session:
+                with self.assertRaises(HTTPException) as caught:
+                    await ocr_novel(OcrRequest(resource_id=self.rid), session)
+        self.assertEqual(caught.exception.status_code, 422)
+        self.assertIn('RapidOCR', str(caught.exception.detail))
+        async with self.factory() as session:
+            count = (await session.execute(text('SELECT COUNT(*) FROM tasks'))).scalar()
+        self.assertEqual(count, 0)
 
     async def test_missing_primary_file(self) -> None:
         async with self.factory() as session:

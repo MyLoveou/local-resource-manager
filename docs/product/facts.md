@@ -15,7 +15,7 @@
 - 产品一句话：单机桌面工作台的**第一形态**是本地媒体库（图片/视频）；后续在同一壳里扩展工作上下文、模型/游戏等类型，以及设计系统与 AI 资产。
 - 已交付（代码在库内，2026-10-25 完成 Electron 全量手验）：
   - 启动 Electron 窗口；主进程拉起本机 FastAPI；健康检查通过后才开窗。首页按类型计数，并列出进行中工作与最近消费。
-  - 十一种类型（图片/视频/电影/番剧/AV/音频/小说/游戏/模型/漫画/工作目录）都能导入并最低打开：图片查看器（含跨页）、视频与番剧/AV 选集播放、音频 Howler、模型 glTF/GLB/OBJ/FBX/STL 预览、小说/漫画内置阅读器（小说支持 EPUB/PDF/MOBI/AZW3/TXT，PDF 扫描版 OCR（B1 路由修复后可用；仍为请求内等待，前端 10s 超时，见文末证据表 F8）与页批注；漫画支持页书签/章节/卷）。游戏默认只登记路径。
+  - 十一种类型（图片/视频/电影/番剧/AV/音频/小说/游戏/模型/漫画/工作目录）都能导入并最低打开：图片查看器（含跨页）、视频与番剧/AV 选集播放、音频 Howler、模型 glTF/GLB/OBJ/FBX/STL 预览、小说/漫画内置阅读器（小说支持 EPUB/PDF/MOBI/AZW3/TXT，PDF 扫描版 OCR 由后台任务用内置 RapidOCR 识别（sha256 缓存）与页批注；阅读器「提取文本」走同一套内置 RapidOCR，支持 `chi_sim` / `eng`，无需安装 Tesseract 或语言包；漫画支持页书签/章节/卷）。游戏默认只登记路径。
   - 虚拟网格 + 触底分页；信息栏可保存评分/分类/标签/待办/简介、弹窗编辑、换封面。回收站软删、恢复、彻底删除库内包、批量模式（T10–T16 已手验）。全类型「打开所在位置」。
   - 顶栏导入：选类型与文件/文件夹，复制进库并 sha256 去重。新导入写 `thumbs/grid.webp`；旧资源仍可能拉原图。封面：手选锁定、旁海报、抽帧、音频内嵌、exe/lnk、EPUB/PDF/cbz。图片 EXIF 拍摄时间可手改；机身/镜头/ISO/光圈/快门只读展示（Pillow，不写回文件）。拍摄时间旧库不自动回填（有独立回填接口）。
   - 番剧/AV：作品级 Resource + 季集树（A-min）。整理、字幕组仍 OUT；AV 演员以 `resource_persons` 记录并可写角色名，独立演员页/双列表仍 OUT。
@@ -163,7 +163,7 @@
 | 能力 / 修复 | 状态 | 证据（路由 / 测试） | 限制 |
 |---|---|---|---|
 | B1 音频歌词路由 | 可用（修复后） | `library/api/lyrics.py:116`（去 prefix，路径 `/resources/{rid}/lyrics`）；`tests/test_lyrics.py`、`tests/test_http_contract.py::test_b1_endpoints_mounted_once_under_library` | 修复前实际挂载 `/library/library/...`，运行时 404 |
-| B1 扫描版 PDF OCR 路由 | 可用（修复后） | `library/api/novel_ocr.py:26`（`prefix='/novel/ocr'`）、`:39`、`:94`；`tests/test_novel_ocr.py`、`tests/test_pdf_ocr.py`、`tests/test_http_contract.py::test_b1_endpoints_mounted_once_under_library` | 仍为请求内等待（F8）：`novel_ocr.py:144` `asyncio.to_thread` + 前端 `client.ts:34` 超时 10s，大 PDF 首开可能超时 |
+| B1 扫描版 PDF OCR 路由 | 可用 | `library/api/novel_ocr.py`（`prefix='/novel/ocr'`）、`library/application/ocr.py`、`pdf_ocr.py`、`ocr_jobs.py`；`tests/test_novel_ocr.py`、`test_pdf_ocr.py`、`test_ocr_engine.py`、`test_ocr_jobs.py`、`test_ocr_job_persistence.py`、`test_http_contract.py::test_b1_endpoints_mounted_once_under_library` | 后台任务 + `novel_ocr_cache` sha256 缓存；自动阅读与手动提取统一走内置 RapidOCR（`ai/infrastructure/image_ocr.py`），语言仅 `chi_sim` / `eng`，`psm` 仅兼容保留；真实扫描件识别准确率未评估（`image_ocr.py` 有 UNVERIFIED 标记） |
 | 路由契约门禁 | 可用 | `tests/test_http_contract.py`（无双 `/library` 前缀、B1 三端点、前端字面路径 ⊆ OpenAPI）；CI `check.yml:124` 跑 `test_http_contract*.py` | 只校验字面路径，动态拼接仍靠类型 |
 | B2 迁移事务 + 升级前快照 | 可用 | `shared/db/migrations.py`（脚本 + `schema_version` 同事务、失败 ROLLBACK；升级前 `backup_database`，快照失败拒绝迁移）；`tests/test_db_migration_transaction.py`（6 条） | 76 条迁移脚本；旧实现已造成漂移的库重放仍会报 duplicate column（现在原子回滚 + 带快照 + 可读错误） |
 | F4 隐私内容守卫 | 可用 | `library/api/resources.py:169`、`:184` 取文件前 `is_visible()`（`repositories_resources.py:377`）；`tests/test_privacy_content_gate.py::test_locked_content_is_404_and_unlocked_is_200` | 锁定态 404 与「文件不存在」同文案，不泄露存在性 |

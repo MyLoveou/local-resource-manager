@@ -273,7 +273,7 @@ async function confirmCollection(): Promise<void> {
         'removedName1ItemsFromName2Collections' /* i18n: 已从 {name2} 个合集移除 {name1} 项 */,
         { name1: removed, name2: targetIds.length },
       )
-      shellBatch.message = summary
+      shellBatch.setMessage(summary)
       notify.toast.success(summary)
     } else {
       let added = 0
@@ -303,7 +303,7 @@ async function confirmCollection(): Promise<void> {
             : '',
         },
       )
-      shellBatch.message = summary
+      shellBatch.setMessage(summary)
       notify.toast.success(summary)
     }
     collectionOpen.value = false

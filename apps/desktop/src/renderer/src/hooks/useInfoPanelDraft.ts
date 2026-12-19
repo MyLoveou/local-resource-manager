@@ -93,6 +93,7 @@ export function useInfoPanelDraft(deps: {
 
   const dirty = computed(() => !!deps.captureSelection() && !snapshotEqualsSaved())
 
+  // UNVERIFIED: 换封面/手选封面的 Electron 手验（收尾清单 library-covers 2.5）尚未执行。
   /** 图片主文件即作品，不能换封面；其余类型可手选海报。 */
   const canChangeCover = computed(
     () =>

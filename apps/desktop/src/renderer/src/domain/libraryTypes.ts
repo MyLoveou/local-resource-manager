@@ -6,6 +6,11 @@ import type { ResourceType } from './resource'
 import type { components } from './api-schema'
 import { SourceKind } from './constants'
 export type IngestKind = 'file' | 'series' | 'package' | 'directory'
+/**
+ * 界面展示/分发用的打开方式，不是后端 `type_profile.consume_kind` 的镜像：
+ * 后端小说/漫画的领域值是 `embedded`，这里保留 `shell-open` 让信息栏仍提供
+ * 「用系统程序打开」入口（路由由 consumeResource.ts 单独处理）。
+ */
 export type ConsumeKind =
   | 'overlay-image'
   | 'overlay-video'
@@ -40,7 +45,16 @@ export const NOVEL_EXTENSIONS = ['epub', 'pdf', 'txt', 'html', 'htm', 'mobi', 'a
 export const GAME_LAUNCH_EXTENSIONS = ['exe', 'bat', 'cmd', 'lnk'] as const
 export const MODEL_EXTENSIONS = ['gltf', 'glb', 'obj', 'fbx', 'stl'] as const
 export const MODEL_PREVIEW_EXTENSIONS = ['gltf', 'glb', 'obj', 'fbx', 'stl'] as const
-export const COMIC_ARCHIVE_EXTENSIONS = ['cbz', 'cbr'] as const
+export const COMIC_ARCHIVE_EXTENSIONS = [
+  'cbz',
+  'zip',
+  'cbt',
+  'tar',
+  'cb7',
+  '7z',
+  'cbr',
+  'rar',
+] as const
 export interface TypeProfile {
   type: ResourceType
   label: string
@@ -48,6 +62,7 @@ export interface TypeProfile {
   routePath: string
   routeIcon: string
   ingestKind: IngestKind
+  /** 界面打开方式（见 ConsumeKind 的说明），后端同名字段只作领域契约。 */
   consumeKind: ConsumeKind
   defaultSource: SourceKind
   defaultStorage: StorageKind

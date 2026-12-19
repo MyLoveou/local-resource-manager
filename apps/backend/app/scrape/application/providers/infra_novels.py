@@ -3,6 +3,8 @@
 只 consumption 搜索与书籍详情，不下载目录或正文。
 """
 
+# UNVERIFIED: 真实 infra 渠道联网请求未实跑（单测注入假 hub）；需在装有 infra 依赖且联网的环境手验。
+
 from __future__ import annotations
 
 from collections.abc import Callable

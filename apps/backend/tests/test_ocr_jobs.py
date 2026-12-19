@@ -68,7 +68,7 @@ class OcrJobTests(unittest.IsolatedAsyncioTestCase):
                 resource_id=self.rid,
                 path=self.pdf,
                 sha=self.sha,
-                engine=ocr_jobs.ENGINE_TESSERACT,
+                engine=ocr_jobs.ENGINE_RAPIDOCR,
                 params=params or {'language': 'chi_sim', 'psm': 3, 'max_pages': MAX_PAGES},
                 title='识别',
                 start=start,
@@ -133,7 +133,7 @@ class OcrJobTests(unittest.IsolatedAsyncioTestCase):
         job = await self._job()
         self._last_task_id = job['task_id']
         async with self.factory() as session:
-            await ocr_jobs.tasks.fail(session, self._last_task_id, 'tesseract 崩了')
+            await ocr_jobs.tasks.fail(session, self._last_task_id, 'RapidOCR 崩了')
         async with self.factory() as session:
             failed = await ocr_jobs.job_state(session, self._last_task_id)
         self.assertEqual(failed['state'], ocr_jobs.tasks.FAILED)
@@ -152,12 +152,13 @@ class OcrJobTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(done['state'], ocr_jobs.tasks.DONE)
         self.assertEqual(done['pages'], ['重试成功'])
 
-    async def test_missing_tesseract_degrades_with_422(self) -> None:
-        with patch('app.library.api.novel_ocr.tesseract_path', return_value=None):
+    async def test_missing_builtin_engine_degrades_with_422(self) -> None:
+        with patch('app.library.api.novel_ocr.engine_available', return_value=False):
             async with self.factory() as session:
                 with self.assertRaises(HTTPException) as caught:
                     await ocr_novel(OcrRequest(resource_id=self.rid), session)
         self.assertEqual(caught.exception.status_code, 422)
+        self.assertIn('RapidOCR', str(caught.exception.detail))
         async with self.factory() as session:
             tasks_rows = (
                 await session.execute(text('SELECT COUNT(*) FROM tasks'))

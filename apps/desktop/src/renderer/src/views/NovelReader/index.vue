@@ -287,16 +287,14 @@
         <p>
           {{
             ocr.installed
-              ? t('ocrInstalled' /* i18n: 已检测到 Tesseract */)
-              : t('ocrNotInstalled' /* i18n: 未检测到 Tesseract */)
+              ? t('ocrBuiltinReady' /* i18n: 内置 RapidOCR 可用（随应用提供，无需安装） */)
+              : t(
+                  'ocrBuiltinMissing' /* i18n: 内置 RapidOCR 不可用，请重新安装应用或检查后端依赖 */,
+                )
           }}
         </p>
         <p v-if="ocr.version" class="sm-hint">{{ ocr.version }}</p>
-        <p v-if="ocr.path" class="sm-hint">{{ ocr.path }}</p>
         <p v-if="ocr.languages.length" class="sm-hint">{{ ocr.languages.join(', ') }}</p>
-        <n-button v-if="!ocr.installed" size="small" type="primary" @click="downloadOcr">
-          {{ t('ocrDownload' /* i18n: 下载 Tesseract */) }}
-        </n-button>
         <n-button size="small" @click="loadOcr">{{ t('refresh' /* i18n: 刷新 */) }}</n-button>
       </template>
     </n-modal>
@@ -308,10 +306,17 @@
       :title="t('extractText' /* i18n: 提取文本 */)"
     >
       <p class="sm-hint">
-        {{ t('ocrExtractHint' /* i18n: 仅扫描版 PDF/图片需要；本机需安装 Tesseract 与语言包 */) }}
+        {{
+          t(
+            'ocrExtractHint' /* i18n: 仅扫描版 PDF/图片需要；使用内置 RapidOCR，无需安装额外引擎或语言包 */,
+          )
+        }}
+      </p>
+      <p class="sm-hint">
+        {{ t('ocrLanguageHint' /* i18n: 识别语言（内置模型支持 chi_sim / eng） */) }}
       </p>
       <div class="reader__ocr-row">
-        <n-input v-model:value="ocrLanguage" placeholder="chi_sim" style="width: 160px" />
+        <n-select v-model:value="ocrLanguage" :options="ocrLanguageOptions" style="width: 160px" />
         <n-button size="small" type="primary" :loading="ocrExtracting" @click="extractOcrText">
           {{ t('ocrStart' /* i18n: 开始提取 */) }}
         </n-button>
@@ -343,7 +348,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NInput, NModal, NSpin } from 'naive-ui'
+import { NButton, NInput, NModal, NSelect, NSpin } from 'naive-ui'
 import { t } from '@/i18n'
 import NovelNativeViewer from '@/components/NovelNativeViewer/index.vue'
 import NovelParseRules from '@/components/NovelParseRules/index.vue'
@@ -441,10 +446,14 @@ const {
   removeAnnotation,
   loadOcr,
   openOcrEngine,
-  downloadOcr,
   openOcrExtract,
   extractOcrText,
 } = useNovelAnnotations(() => resourceId.value)
+
+const ocrLanguageOptions = [
+  { label: 'chi_sim', value: 'chi_sim' },
+  { label: 'eng', value: 'eng' },
+]
 
 onMounted(() => {
   void loadAnnotations()

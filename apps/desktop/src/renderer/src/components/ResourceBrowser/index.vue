@@ -6,9 +6,11 @@
       :status="status"
       :placeholder="searchPlaceholder"
     />
-    <p v-if="batchMessage" class="resource-browser__hint">
-      {{ batchMessage }}
-    </p>
+    <BatchFailureNotice
+      :message="batchMessage"
+      :failure-details="batchFailureDetails"
+      :failure-groups="batchFailureGroups"
+    />
     <div v-if="loading && items.length === 0" class="resource-browser__state">
       {{ t('loading' /* i18n: 加载中… */) }}
     </div>
@@ -74,7 +76,9 @@ import { useRoute, useRouter } from 'vue-router'
 import VirtualGrid from '@/components/VirtualGrid/index.vue'
 import JustifiedMediaGrid from '@/components/JustifiedMediaGrid/index.vue'
 import EmptyGuide from '@/components/EmptyGuide/index.vue'
+import BatchFailureNotice from '@/components/ResourceBrowser/BatchFailureNotice.vue'
 import BrowseControls from '@/components/BrowseControls/index.vue'
+import { useSelectedTypes } from '@/components/ResourceBrowser/useSelectedTypes'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useViewOptionsStore } from '@/application/stores/viewOptions'
 import { useResourceBrowserActions } from '@/hooks/useResourceBrowserActions'
@@ -93,6 +97,7 @@ import {
   type ResourceType,
 } from '@/domain'
 import { capabilityFor, photoViewScopeFor } from '@/domain/capabilities'
+import { buildBatchFailureReport, type BatchFailureEntry } from '@/domain/batchFailures'
 import type { ResourceBatchAction } from '@/infrastructure/http'
 import { PlayerByConsume } from '@/application/consume/players'
 import { useImageViewerStore } from '@/application/stores/imageViewer'
@@ -142,6 +147,8 @@ const resolvedEmptyHint = computed(() =>
 )
 const { selectedIds, selectedId } = storeToRefs(selection)
 const { batchMode, message: batchMessage, busy: batchBusy } = storeToRefs(shellBatch)
+const { failureDetails: batchFailureDetails, failureGroups: batchFailureGroups } =
+  storeToRefs(shellBatch)
 const { items, total, hasMore, loading, loadingMore, error, reset, loadMore } = useResourcePage({
   type: () => props.type,
   status: () => props.status ?? 'active',
@@ -198,6 +205,11 @@ const selectableOrderedIds = computed(() =>
     item.id !== undefined && !isCollectionCard(item) ? [item.id] : [],
   ),
 )
+/** 当前列表里能查到的标题；跨页全选拿不到时退回 #id 展示 */
+function failureTitleFor(id: number): string | undefined {
+  const item = items.value.find((row) => row.id === id)
+  return !item || isCollectionCard(item) ? undefined : item.title
+}
 const { handleCardClick, handleCardOpen, handleSelectIntent, openSeriesPage } =
   useResourceBrowserActions({
     items,
@@ -240,8 +252,9 @@ async function runBatch(
   const live = shellBatch.ticket()
   batchBusy.value = true
   batchMessage.value = ''
+  shellBatch.setFailures([], [])
   let ok = 0
-  let failed = 0
+  const failedItems: BatchFailureEntry[] = []
   try {
     for (let index = 0; index < ids.length; index += BATCH_LIMIT) {
       const result = await batchResources(
@@ -253,8 +266,9 @@ async function runBatch(
         personIds,
       )
       ok += result.ok.length
-      failed += result.failed.length
+      failedItems.push(...result.failed)
     }
+    const failed = failedItems.length
     const scope: LibraryInvalidation = {
       resources: props.type ? [props.type] : true,
       home: true,
@@ -279,6 +293,8 @@ async function runBatch(
     }
     library.invalidate(scope)
     if (!shellBatch.isLive(live)) return false
+    const report = buildBatchFailureReport(failedItems, failureTitleFor)
+    shellBatch.setFailures(report.shown, report.groups)
     if (action === 'add_tags') {
       batchMessage.value =
         failed > 0
@@ -305,6 +321,7 @@ async function runBatch(
     return ok > 0 && failed === 0
   } catch (err) {
     if (!shellBatch.isLive(live)) return false
+    shellBatch.setFailures([], [])
     batchMessage.value = t('bulkOperationFailed' /* i18n: 批量操作失败 */)
     console.error(err)
     return false
@@ -324,14 +341,16 @@ async function emptyTrash(): Promise<void> {
   const live = shellBatch.ticket()
   batchBusy.value = true
   batchMessage.value = ''
+  shellBatch.setFailures([], [])
   try {
     const ids = await collectTrashedIds(BATCH_LIMIT)
-    let failed = 0
+    const failedItems: BatchFailureEntry[] = []
     for (let i = 0; i < ids.length; i += BATCH_LIMIT) {
       const chunk = ids.slice(i, i + BATCH_LIMIT)
       const result = await batchResources('purge', chunk)
-      failed += result.failed.length
+      failedItems.push(...result.failed)
     }
+    const failed = failedItems.length
     library.invalidate({
       resources: true,
       categories: true,
@@ -340,6 +359,8 @@ async function emptyTrash(): Promise<void> {
     })
     if (!shellBatch.isLive(live)) return
     shellBatch.exit()
+    const report = buildBatchFailureReport(failedItems, failureTitleFor)
+    shellBatch.setFailures(report.shown, report.groups)
     if (failed > 0) {
       batchMessage.value = t('name1ItemsFailedWhileEmptying' /* i18n: 清空时有 {name1} 项失败 */, {
         name1: failed,
@@ -347,6 +368,7 @@ async function emptyTrash(): Promise<void> {
     }
   } catch (err) {
     if (!shellBatch.isLive(live)) return
+    shellBatch.setFailures([], [])
     batchMessage.value = t('failedToEmptyRecycleBin' /* i18n: 清空回收站失败 */)
     console.error(err)
   } finally {
@@ -354,10 +376,11 @@ async function emptyTrash(): Promise<void> {
   }
 }
 watch(
-  [isTrash, isPrivate, total],
+  [isTrash, isPrivate, total, () => props.type],
   () => {
     shellBatch.bind({
       context: isPrivate.value ? 'private' : isTrash.value ? 'trash' : 'browse',
+      pageType: props.type ?? null,
       emptyTrash,
       selectAll: isPrivate.value ? selectAllPrivate : selectAllTrash,
       runBatch,
@@ -368,6 +391,7 @@ watch(
     immediate: true,
   },
 )
+useSelectedTypes(selectedIds, items, shellBatch)
 watch(
   () => props.type,
   (next, prev) => {
@@ -478,12 +502,6 @@ const gridItems = computed(() =>
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.resource-browser__hint {
-  margin: var(--sm-space-1) var(--sm-space-2) 0;
-  font-size: 12px;
-  color: var(--sm-color-text-muted);
 }
 
 .resource-browser__grid {

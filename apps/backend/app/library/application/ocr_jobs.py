@@ -26,10 +26,14 @@ from app.shared.db.db import get_session_factory
 from app.shared.log import logger
 
 KIND_OCR_TEXT = tasks.KIND_OCR_TEXT
-ENGINE_TESSERACT = 'tesseract'
+# 手动「提取文本」使用内置 RapidOCR；自动阅读路径沿用历史 engine 名 pdf-image
+# （同一 RapidOCR 实现，只是页数上限与缓存参数组合不同）。
+ENGINE_RAPIDOCR = 'rapidocr'
 ENGINE_PDF_IMAGE = 'pdf-image'
+# 旧版本手动任务/参数里记的是 tesseract；只用于兼容读取旧任务，不再有 Tesseract 实现。
+LEGACY_ENGINE_TESSERACT = 'tesseract'
 PDF_OCR_MAX_PAGES = 200
-# pdf-image 引擎在缓存表里用固定参数占位，避免与 tesseract 的参数组合撞键
+# pdf-image 引擎在缓存表里用固定参数占位，避免与手动识别的语言/psm 组合撞键
 PDF_IMAGE_CACHE_LANGUAGE = 'pdf-image'
 PROGRESS_INTERVAL_SECONDS = 0.4
 MAX_PARTIAL_RESULTS = 16
@@ -95,7 +99,7 @@ def _dedupe_key(resource_id: int, sha: str, engine: str, params: dict[str, Any])
     return f'ocr:{resource_id}:{sha}:{engine}:{language}:{psm}:{max_pages}'
 
 
-def _run_tesseract(path: Path, params: dict[str, Any], progress: Callable[[int, int], None]) -> OcrOutcome:
+def _run_rapidocr(path: Path, params: dict[str, Any], progress: Callable[[int, int], None]) -> OcrOutcome:
     from app.library.application.ocr import run_text_ocr
 
     result = run_text_ocr(
@@ -130,7 +134,9 @@ def _run_pdf_image(path: Path, params: dict[str, Any], progress: Callable[[int, 
 def _engine(engine: str) -> Engine:
     if engine == ENGINE_PDF_IMAGE:
         return _run_pdf_image
-    return _run_tesseract
+    if engine in (ENGINE_RAPIDOCR, LEGACY_ENGINE_TESSERACT):
+        return _run_rapidocr
+    raise ValueError(f'未知 OCR 引擎：{engine}')
 
 
 async def cached_result(
@@ -336,7 +342,7 @@ async def run_job(task_id: str) -> None:
     if row is None:
         return
     payload = json.loads(row['payload'] or '{}')
-    engine = str(payload.get('engine') or ENGINE_TESSERACT)
+    engine = str(payload.get('engine') or ENGINE_RAPIDOCR)
     params = dict(payload.get('params') or {})
     path = Path(str(payload.get('path') or ''))
     sha = str(payload.get('sha') or '')
@@ -420,7 +426,7 @@ async def job_state(session: AsyncSession, task_id: str) -> dict[str, Any] | Non
         return None
     state = str(row['state'])
     payload = json.loads(row['payload'] or '{}')
-    engine = str(payload.get('engine') or ENGINE_TESSERACT)
+    engine = str(payload.get('engine') or ENGINE_RAPIDOCR)
     params = dict(payload.get('params') or {})
     done = int(row['done'] or 0)
     total = int(row['total'] or 0)

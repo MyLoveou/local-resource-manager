@@ -184,16 +184,32 @@
     <EmptyGuide
       v-else
       :hint="t('noResourcesYetImportSomeContent' /* i18n: 还没有资源，先导入一些内容吧。 */)"
-    />
+    >
+      <div class="home__empty-actions">
+        <n-button type="primary" :loading="seeding" :disabled="seeding" @click="seedDemo">
+          {{ t('importDemoContent' /* i18n: 导入示例素材 */) }}
+        </n-button>
+        <n-button :disabled="seeding" @click="openLocalImageFolder">
+          {{ t('importImagesFromLocalFolder' /* i18n: 从本机目录导入图片 */) }}
+        </n-button>
+      </div>
+      <p class="home__empty-note">
+        {{
+          t('demoContentHint' /* i18n: 示例素材只写入库内且可随时删除；库中已有内容时不会导入。 */)
+        }}
+      </p>
+    </EmptyGuide>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
+import { NButton } from 'naive-ui'
 import EmptyGuide from '@/components/EmptyGuide/index.vue'
 import CollectionCard from '@/components/CollectionCard/index.vue'
 import { useHomeOverview } from '@/hooks/useHomeOverview'
+import { useEmptyLibraryActions } from '@/hooks/useEmptyLibraryActions'
 
 const {
   router,
@@ -221,12 +237,29 @@ const {
   openLibrary,
   openTimeline,
 } = useHomeOverview()
+
+const { seeding, seedDemo, openLocalImageFolder } = useEmptyLibraryActions()
 </script>
 
 <style scoped lang="less">
 .home {
   height: 100%;
   overflow: auto;
+
+  .home__empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--sm-space-2);
+  }
+
+  .home__empty-note {
+    max-width: 480px;
+    margin: 0;
+    color: var(--sm-color-text-muted);
+    font-size: var(--sm-font-xs);
+    text-align: center;
+  }
 
   .home__section {
     padding: var(--sm-space-3) var(--sm-space-6) 0;

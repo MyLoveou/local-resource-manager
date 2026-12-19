@@ -5,6 +5,8 @@ infra 独有的三个源，避免同一作品在候选里重复出现。只消�
 详情，不下载章节或页面正文。
 """
 
+# UNVERIFIED: 真实 infra 渠道联网请求未实跑（单测注入假 hub）；需在装有 infra 依赖且联网的环境手验。
+
 from __future__ import annotations
 
 from collections.abc import Callable

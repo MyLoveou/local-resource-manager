@@ -30,6 +30,13 @@ import type { ResourceType } from '@/domain'
 import { photoViewScopeFor } from '@/domain/capabilities'
 export { ENABLED_IMPORT_TYPES }
 export type { ImportPreview }
+
+/** 外部入口（如首页空态）打开导入向导时可选地预选类型并跳到来源步骤。 */
+export interface ImportOpenOptions {
+  type?: ResourceType
+  sourceKind?: ImportSourceKind
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -69,7 +76,7 @@ export function useLibraryImport() {
   const allowsMultipleStorage = computed(
     () => (profileFor(resourceType.value)?.allowedStorage.length ?? 1) > 1,
   )
-  function open(): void {
+  function open(options?: ImportOpenOptions): void {
     visible.value = true
     step.value = 'type'
     job.value = null
@@ -81,6 +88,12 @@ export function useLibraryImport() {
     timelineVisible.value = true
     mapVisible.value = true
     busy.value = false
+    if (options?.type) resourceType.value = options.type
+    if (options?.sourceKind) {
+      // goSource 会按类型重置来源；这里按调用方要求覆盖为目录来源。
+      goSource()
+      sourceKind.value = options.sourceKind
+    }
   }
   function close(): void {
     if (busy.value) return

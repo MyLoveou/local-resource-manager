@@ -40,6 +40,7 @@ from app.library.api import (
     resources,
     saved_views,
     season_maintenance,
+    seed,
     series_assets,
     suggestions,
     tags,
@@ -60,6 +61,7 @@ router.include_router(novel_ocr.router)
 router.include_router(overview.router)
 router.include_router(imports.router)
 router.include_router(resources.router)
+router.include_router(seed.router)
 router.include_router(progress.resource_router)
 router.include_router(progress.router)
 router.include_router(suggestions.router)

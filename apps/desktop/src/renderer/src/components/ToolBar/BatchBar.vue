@@ -29,7 +29,12 @@
       <n-button size="tiny" :disabled="busy" @click="enter">
         {{ t('selectMultiple' /* i18n: 批量选择 */) }}
       </n-button>
-      <n-button v-if="!isTrash && !isPrivate" size="tiny" :disabled="busy" @click="emit('scrape')">
+      <n-button
+        v-if="!isTrash && !isPrivate && canUseScrape"
+        size="tiny"
+        :disabled="busy"
+        @click="emit('scrape')"
+      >
         {{ t('fetchMetadata' /* i18n: 获取元数据 */) }}
       </n-button>
     </template>
@@ -112,7 +117,7 @@
         {{ t('privacyUnhideConfirm' /* i18n: 取消隐藏后，这些资源会回到原库并立即可见。 */) }}
       </n-popconfirm>
       <n-popconfirm
-        v-else-if="!isTrash"
+        v-else-if="!isTrash && canUsePrivacy"
         :positive-text="t('hide' /* i18n: 隐藏 */)"
         :negative-text="t('cancel' /* i18n: 取消 */)"
         :disabled="selectedCount === 0"
@@ -139,6 +144,15 @@
           {{ t('organize2' /* i18n: 整理 */) }}
         </n-button>
       </n-dropdown>
+      <n-button
+        v-if="isAvLibrary && !isTrash && !isPrivate"
+        size="tiny"
+        :loading="avRunning"
+        :disabled="busy || selectedCount === 0"
+        @click="recognizeAv"
+      >
+        {{ t('recognizeAvBatch' /* i18n: 批量识别番号 */) }}
+      </n-button>
       <template v-if="!isTrash && !isPrivate">
         <n-input
           class="tool-bar__tag-input"
@@ -170,22 +184,30 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { NButton, NInput, NPopconfirm, type DropdownOption } from 'naive-ui'
 import { storeToRefs } from 'pinia'
 import { usePrivacy } from '@/hooks/usePrivacy'
+import { useAvBatchRecognition } from '@/hooks/useAvBatchRecognition'
 import { useShellBatchStore } from '@/application/stores/shellBatch'
+import { batchActionAvailability } from '@/domain/batchActions'
 
 const emit = defineEmits<{ scrape: []; organize: [string] }>()
 defineProps<{ organizeOptions: DropdownOption[] }>()
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const privacy = usePrivacy()
 const shellBatch = useShellBatchStore()
-const { batchMode, total, busy, selectedCount, context } = storeToRefs(shellBatch)
+const { batchMode, total, busy, selectedCount, context, batchTypes } = storeToRefs(shellBatch)
 const { enter, exit, emptyTrash, selectAll, runBatch } = shellBatch
 const isTrash = computed(() => context.value === 'trash')
 const isPrivate = computed(() => context.value === 'private')
+const availability = computed(() => batchActionAvailability(batchTypes.value))
+const canUseScrape = computed(() => availability.value.scrape)
+const canUsePrivacy = computed(() => availability.value.privacy)
+const isAvLibrary = computed(() => route.params.type === 'av')
+const { running: avRunning, recognizeSelected: recognizeAv } = useAvBatchRecognition()
 
 /** 移入隐私库前先确认已设置密码；未设置则引导去隐私库页 */
 async function requestHide(): Promise<void> {

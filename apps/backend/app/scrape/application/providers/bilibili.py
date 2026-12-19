@@ -1,5 +1,7 @@
 """B 站公开稿件：BV/av 直取为主，关键词尽力。无登录、无 Cookie。"""
 
+# UNVERIFIED: 真实站点联网请求与响应字段未在自动化中实跑（单测注入假响应）；需在有网环境手验。
+
 from __future__ import annotations
 
 import re

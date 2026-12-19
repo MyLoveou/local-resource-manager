@@ -1,5 +1,7 @@
 """Local Chinese/English OCR with EXIF-oriented, normalized text regions."""
 
+# UNVERIFIED: RapidOCR 的实际识别准确率未做标注样本评估（现有测试只看链路与文字框形状）。
+
 from __future__ import annotations
 
 from functools import lru_cache

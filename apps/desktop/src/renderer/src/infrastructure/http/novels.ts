@@ -300,6 +300,7 @@ export async function deletePdfAnnotation(resourceId: number, annotationId: numb
   await client.delete(`/library/resources/${resourceId}/pdf-annotations/${annotationId}`)
 }
 
+/** 内置 RapidOCR 状态；`downloadUrl` 仅为旧字段兼容，恒为空串。 */
 export interface OcrEngine {
   installed: boolean
   version: string | null

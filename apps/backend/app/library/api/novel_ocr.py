@@ -1,8 +1,9 @@
-"""小说 OCR：引擎探测 + 后台识别任务（请求不再等待识别）。
+"""小说 OCR：内置 RapidOCR 状态 + 后台识别任务（请求不再等待识别）。
 
 - `POST /novel/ocr`：命中缓存直接返回全文；否则建 `ocr_text` 任务并立即返回 task_id。
 - `GET /novel/ocr/tasks/{task_id}`：三态/进度/结果查询（前端轮询）。
 - `POST /novel/ocr/tasks/{task_id}/retry`：失败/中断后重试。
+- `GET /novel/ocr/engine`：内置 RapidOCR 是否可用；不需要本机安装 Tesseract。
 """
 
 from __future__ import annotations
@@ -10,8 +11,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import shutil
-import subprocess
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -23,10 +22,11 @@ from app.library.application.ocr import (
     MAX_PAGES,
     SUPPORTED_LANGUAGES,
     available_languages,
-    tesseract_path,
+    engine_available,
+    engine_version,
 )
 from app.library.application.ocr_jobs import (
-    ENGINE_TESSERACT,
+    ENGINE_RAPIDOCR,
     ensure_job,
     job_state,
     retry_job,
@@ -36,45 +36,33 @@ from app.shared.models import StrictApiModel
 
 router = APIRouter(prefix='/novel/ocr', tags=['library'])
 
-DOWNLOAD_URL = 'https://github.com/UB-Mannheim/tesseract/wiki'
-
 
 class OcrEngine(StrictApiModel):
+    """保留下载地址字段只为兼容旧客户端；内置引擎不需要下载。"""
+
     installed: bool
     version: str | None = None
     path: str | None = None
     languages: list[str] = []
-    download_url: str = DOWNLOAD_URL
+    download_url: str = ''
 
 
 @router.get('/engine')
 async def get_ocr_engine() -> OcrEngine:
-    path = shutil.which('tesseract')
-    if path is None:
+    if not engine_available():
         return OcrEngine(installed=False)
-    version: str | None = None
-    try:
-        result = subprocess.run(
-            [path, '--version'], capture_output=True, text=True, timeout=5, check=False
-        )
-        first = (result.stdout or result.stderr or '').splitlines()
-        if first:
-            version = first[0].strip()
-    except (OSError, subprocess.SubprocessError):
-        version = None
-    languages: list[str] = []
-    try:
-        result = subprocess.run(
-            [path, '--list-langs'], capture_output=True, text=True, timeout=5, check=False
-        )
-        lines = (result.stdout or '').splitlines()
-        languages = [line.strip() for line in lines[1:] if line.strip()]
-    except (OSError, subprocess.SubprocessError):
-        languages = []
-    return OcrEngine(installed=True, version=version, path=path, languages=languages)
+    return OcrEngine(
+        installed=True,
+        version=engine_version(),
+        path=None,
+        languages=available_languages(),
+        download_url='',
+    )
 
 
 class OcrRequest(StrictApiModel):
+    """``language`` / ``psm`` 保留以兼容旧客户端；psm 对 RapidOCR 不再生效。"""
+
     resource_id: int = Field(ge=1)
     language: str = 'chi_sim'
     psm: int = Field(default=3, ge=1, le=13)
@@ -198,18 +186,20 @@ async def ocr_novel(
     )
     if cached is not None:
         return cached
-    # 依赖未安装/未启用时保持既有降级：直接 422，而不是建一个注定失败的任务
-    if tesseract_path() is None:
-        raise HTTPException(422, '未检测到 Tesseract，请先安装并加入 PATH')
+    # 内置依赖缺失时直接 422，而不是建一个注定失败的任务
+    if not engine_available():
+        raise HTTPException(422, '内置 RapidOCR 不可用，请重新安装应用或检查后端依赖')
     available = await asyncio.to_thread(available_languages)
     if payload.language not in available:
-        raise HTTPException(422, f'Tesseract 未安装语言包：{payload.language}')
+        raise HTTPException(
+            422, f'内置 RapidOCR 暂不支持语言 {payload.language}（支持 chi_sim / eng）'
+        )
     job = await ensure_job(
         session,
         resource_id=payload.resource_id,
         path=path,
         sha=sha,
-        engine=ENGINE_TESSERACT,
+        engine=ENGINE_RAPIDOCR,
         params={
             'language': payload.language,
             'psm': payload.psm,
@@ -240,7 +230,7 @@ async def ocr_novel(
 def _task_out(task: dict) -> OcrTaskOut:
     return OcrTaskOut(
         task_id=str(task['task_id']),
-        engine=str(task.get('engine') or ENGINE_TESSERACT),
+        engine=str(task.get('engine') or ENGINE_RAPIDOCR),
         state=str(task.get('state') or 'queued'),
         done=int(task.get('done') or 0),
         total=int(task.get('total') or 0),
