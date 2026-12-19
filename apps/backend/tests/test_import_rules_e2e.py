@@ -31,7 +31,7 @@ from app.library.domain.models import ResourceType
 from app.library.infrastructure.import_job_store import ImportJobState, ImportJobStore
 from app.library.infrastructure.repositories import ResourceRepository
 from app.shared.db.migrations import migrate
-from app.shared.utils import watch_bridge
+from app.library.application import watch_bridge
 from app.shared.utils.file_watcher import EventType, FileEvent
 
 
@@ -76,7 +76,10 @@ class ImportRulesE2ETests(unittest.IsolatedAsyncioTestCase):
             patch("app.library.application.import_service.apply_ingest_cover", AsyncMock()),
             patch("app.library.application.import_service.try_register_thumbnail", AsyncMock()),
             patch("app.library.application.import_service.suggest_after_ingest", AsyncMock()),
-            patch("app.shared.utils.watch_bridge.default_library_store", lambda _db: self.library),
+            patch(
+                "app.library.application.watch_bridge.default_library_store",
+                lambda _db: self.library,
+            ),
             patch("app.library.application.series_assets.generate_episode_covers", AsyncMock()),
             patch("app.library.application.series_assets.register_subtitles", AsyncMock()),
             patch("app.scrape.application.enqueue.enqueue_search_after_import", AsyncMock()),

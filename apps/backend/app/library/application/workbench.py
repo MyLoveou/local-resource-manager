@@ -13,7 +13,7 @@ from app.library.infrastructure.repositories import ResourceRepository
 from app.library.infrastructure.orm import ConsumptionEventRow, FileRow, ResourceRow, ResourceTodoRow
 from app.library.infrastructure.resource_query import apply_privacy
 from app.settings.domain.constants import KEY_CONSUME, KEY_SYSTEM
-from app.settings.infrastructure.settings_repo import SettingsRepository
+from app.settings.application import kv as settings_kv
 from app.library.domain.media_types import FILE_ROLE_PRIMARY
 from app.library.domain.models import (
     Resource,
@@ -58,19 +58,19 @@ def normalize_channels(raw: dict | None) -> dict[str, dict[str, str]]:
 
 
 async def load_channels(session: AsyncSession) -> dict[str, dict[str, str]]:
-    raw = await SettingsRepository(session).get_json(KEY_CONSUME)
+    raw = await settings_kv.get_json(session, KEY_CONSUME)
     stored = raw.get("channels") if isinstance(raw.get("channels"), dict) else raw
     return normalize_channels(stored if isinstance(stored, dict) else {})
 
 
 async def save_channels(session: AsyncSession, channels: dict) -> dict[str, dict[str, str]]:
     normalized = normalize_channels(channels)
-    await SettingsRepository(session).put_json(KEY_CONSUME, {"channels": normalized})
+    await settings_kv.put_json(session, KEY_CONSUME, {"channels": normalized})
     return normalized
 
 # 保存系统设置
 async def save_system_settings(session: AsyncSession, settings: dict) -> dict:
-    await SettingsRepository(session).put_json(KEY_SYSTEM, settings)
+    await settings_kv.put_json(session, KEY_SYSTEM, settings)
     return settings
 
 async def add_work_directory(session: AsyncSession, raw_path: str) -> Resource:

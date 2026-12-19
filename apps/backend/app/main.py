@@ -43,8 +43,8 @@ from app.shared.errors import AppError
 from app.shared.image_support import register_optional_image_decoders
 from app.shared.log import logger
 from app.shared.runtime_paths import set_library_root
-from app.shared.utils.watch_manager import watch_manager
-from app.shared.utils.watch_bridge import watch_bridge
+from app.library.application.watch_bridge import watch_bridge
+from app.library.application.watch_manager import watch_manager
 from app.shared.middleware.auth import require_token
 from app.shared.middleware.file_origin import allow_file_origin
 from app.shared.middleware.logging import log_requests
@@ -273,6 +273,7 @@ async def lifespan(_: FastAPI):
             async with factory() as session:
                 apply_network(await load_network(session))
         watch_bridge.start()
+        watch_manager.set_catch_up_hook(watch_bridge.catch_up)
         watch_manager.apply(applied_dirs, callbacks=watch_bridge.callbacks())
         # 补扫：后台未运行期间放进监视目录的文件，合成事件补导入
         if applied_dirs:

@@ -5,8 +5,9 @@
 """
 from __future__ import annotations
 
+import asyncio
 from threading import Lock
-from typing import Callable, Optional
+from typing import Awaitable, Callable, Optional
 
 from app.library.domain.models import ResourceType
 from app.shared.log import logger
@@ -14,6 +15,7 @@ from app.shared.utils.file_event_handler import FileEventHandler
 from app.shared.utils.file_watcher import FileEvent
 
 WatchCallback = Callable[[FileEvent, ResourceType], None]
+CatchUpHook = Callable[[dict[ResourceType, list[str]]], Awaitable[None]]
 
 
 class WatchManager:
@@ -24,6 +26,25 @@ class WatchManager:
         self._handler: Optional[FileEventHandler] = None
         self._dirs: dict[ResourceType, list[str]] = {}
         self._callbacks: Optional[dict[ResourceType, WatchCallback]] = None
+        self._catch_up_hook: Optional[CatchUpHook] = None
+
+    def set_catch_up_hook(self, hook: Optional[CatchUpHook]) -> None:
+        """注册补扫回调（main 启动时接上 watch_bridge.catch_up）。
+
+        settings 用例只认识 watch_manager，不反向 import watch_bridge，
+        这样 settings.service ↔ watch_bridge 的文件级 import 环就不存在了。
+        """
+        self._catch_up_hook = hook
+
+    def schedule_catch_up(self, dirs: dict[ResourceType, list[str]]) -> None:
+        """在当前事件循环里调度补扫；未注册 hook / 无运行中的循环时为 no-op。"""
+        if not dirs or self._catch_up_hook is None:
+            return
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        asyncio.create_task(self._catch_up_hook(dict(dirs)))
 
     def apply(
         self,

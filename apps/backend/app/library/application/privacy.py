@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.library.application.privacy_schemas import PrivacyState
 from app.library.application.schemas import ResourceBatchFailedItem, ResourceBatchResult
 from app.library.infrastructure import privacy_gate
-from app.settings.infrastructure.settings_repo import SettingsRepository
+from app.settings.application import kv as settings_kv
 from app.shared.errors import AppError
 
 if TYPE_CHECKING:
@@ -58,7 +58,7 @@ def _matches(password: str, payload: dict) -> bool:
 
 
 async def _load(session: AsyncSession) -> dict:
-    return await SettingsRepository(session).get_json(KEY)
+    return await settings_kv.get_json(session, KEY)
 
 
 def configure_state(configured: bool) -> PrivacyState:
@@ -99,7 +99,7 @@ async def set_password(
     if payload.get("hash") and not (current_password and _matches(current_password, payload)):
         privacy_gate.note_failure()
         raise AppError(status_code=403, detail="current password is incorrect")
-    await SettingsRepository(session).put_json(KEY, _encode(password))
+    await settings_kv.put_json(session, KEY, _encode(password))
     privacy_gate.unlock()
     privacy_gate.reset_failures()
     return configure_state(True)

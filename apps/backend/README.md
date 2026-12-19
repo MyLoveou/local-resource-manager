@@ -18,10 +18,10 @@ app/
 │   ├── middleware/      #   auth / logging
 │   ├── fs/              #   FileOps（文件系统横切）
 │   ├── db/              #   SQLite：base(Base) + 连接(WAL) + 迁移执行器 + migrations/
-│   └── utils/           #   time / file_watcher / file_event_handler / watch_bridge / watch_manager / ssrf
+│   └── utils/           #   time / file_watcher / file_event_handler / watch_events / ssrf
 ├── library/             # 资源库应用（核心限界上下文）
 │   ├── api/             #   路由（/overview /resources /watch-revision）
-│   ├── application/     #   用例 + DTO
+│   ├── application/     #   用例 + DTO + 监视编排（watch_manager / watch_bridge）
 │   ├── domain/          #   实体 Resource/ResourceFile/Tag/Category/Series*/WorkCatalog + 类型档案/媒体映射
 │   └── infrastructure/  #   本模块 ORM 表 + 仓储实现
 ├── scrape/              # 抓取应用
@@ -34,7 +34,7 @@ app/
     └── infrastructure/  #   SettingsRow + SettingsRepository
 
 > 下载应用已移除（D-20261007-01）：下载不自建，委托第三方成熟下载器；产物经监视目录入库。
-> 监视链路：`shared/utils/watch_manager`（按类型配置/派发）→ `watch_bridge`（攒批 + 自动导入 + 启动补扫）→ `watch_events`（前端轮询修订号）。
+> 监视链路：`library/application/watch_manager`（按类型配置/派发）→ `watch_bridge`（攒批 + 自动导入 + 启动补扫）→ `shared/utils/watch_events`（前端轮询修订号）；`shared/utils/file_watcher.py`、`file_event_handler.py` 只保留通用事件回调，仍依赖 `library.domain.ResourceType`，作为存量反向依赖记录在 `tests/architecture_baseline.json`。
 ```
 
 ## 端点

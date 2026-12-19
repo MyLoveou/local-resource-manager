@@ -69,8 +69,7 @@ from app.settings.infrastructure.settings_repo import SettingsRepository
 from app.shared.log import logger
 from app.shared.runtime_paths import set_library_root
 from app.shared.secret_box import seal_blob
-from app.shared.utils.watch_manager import watch_manager
-from app.shared.utils.watch_bridge import watch_bridge
+from app.library.application.watch_manager import watch_manager
 
 
 def _hint(secret: str) -> str | None:
@@ -307,9 +306,9 @@ async def patch_watch(
     set_exclude_globs(excludes)
     applied = {ResourceType(key): dirs for key, dirs in normalized.items()}
     await asyncio.to_thread(watch_manager.apply, applied)
-    # 重配后补扫新目录，把后台未运行期间放入的文件补导入
-    if applied:
-        asyncio.create_task(watch_bridge.catch_up(applied))
+    # 重配后补扫新目录，把后台未运行期间放入的文件补导入；
+    # 补扫实现由 main 注入 WatchManager（settings 应用不 import watch_bridge）。
+    watch_manager.schedule_catch_up(applied)
     return await get_view(session, db_path, backend_version)
 
 

@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 
 from app.settings.domain.constants import KEY_PARSE
-from app.settings.infrastructure.settings_repo import SettingsRepository
+from app.settings.application import kv as settings_kv
 
 # 内置：bilidown 合集命名
 # 43-UP 浪浪山小蛋仔-BV1FWHk6VEVA-2026-10-7-不烧心的瓜不卖【AI全民制作人】-132K  mp4a-1080P+ 高码率  avc1
@@ -87,7 +87,7 @@ async def load_parse_settings(session) -> ParseSettings:
     """解析设置：用户规则 + titleWithEp + autoCollection（进程级缓存）。"""
     global _user_rules_cache, _options_cache
     if _user_rules_cache is None or _options_cache is None:
-        raw = await SettingsRepository(session).get_json(KEY_PARSE)
+        raw = await settings_kv.get_json(session, KEY_PARSE)
         rules = raw.get("rules")
         _user_rules_cache = compile_user_rules(rules if isinstance(rules, list) else [])
         _options_cache = {

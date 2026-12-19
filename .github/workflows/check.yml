@@ -2,8 +2,10 @@ name: Pull Request Checks
 
 # 门禁分层（对应审查 F5：门禁存在但不生效）：
 #   desktop          —— 类型/样式/文件体积/i18n/openapi 契约 + 前端单测 + 构建 + Electron 导入冒烟
-#   backend-contract —— 分层契约：HTTP envelope、刮削队列契约、迁移（含事务）测试 + CI 预检
-#   backend-tests    —— 后端全量 123 个测试文件，按文件奇偶切 2 片并行（每片 timeout 45）
+#   backend-contract —— 分层契约：架构分层/导入图门禁（显式必跑）、HTTP envelope、刮削队列契约、迁移（含事务）测试 + CI 预检
+#   backend-tests    —— 后端全量测试文件，按文件奇偶切 2 片并行（每片 timeout 45）；
+#                       `ls tests/test_*.py` 枚举全部测试文件，所以也包含 test_architecture_boundaries.py
+#                       （与 backend-contract 重复跑一次是刻意的：分层门禁不能被分片逻辑/改名漏掉）
 #
 # 注意：作业名从原来的单个 verify 拆成三个，若仓库 branch protection 里把
 # "Pull Request Checks / verify" 设成了 required check，需要在 GitHub 侧同步改成
@@ -109,6 +111,8 @@ jobs:
         run: |
           set -euo pipefail
           mandatory=(
+            tests/test_architecture_boundaries.py
+            tests/test_import_graph.py
             tests/test_api_envelope.py
             tests/test_scrape_queue_contract.py
             tests/test_category_migration.py
@@ -161,6 +165,9 @@ jobs:
           python -m venv apps/backend/.venv
           node scripts/install-backend-deps.mjs --python apps/backend/.venv/Scripts/python.exe --dev
       # 无 pytest-xdist，按文件名排序后奇偶切分（确定、可复现、不依赖插件）。
+      # 这里用 `ls tests/test_*.py` 枚举全部测试文件，天然包含架构门禁
+      # tests/test_architecture_boundaries.py 与 tests/test_import_graph.py；
+      # backend-contract 的 mandatory 列表也显式包含二者，防止分片/改名时被静默漏跑。
       - name: Select shard files
         id: shard
         shell: bash
