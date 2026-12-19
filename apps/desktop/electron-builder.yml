@@ -24,12 +24,19 @@ extraResources:
 
 win:
   icon: build/icon.ico
-  # 下载更新后强制校验安装包 Authenticode 签名（electron-updater 的 Windows 默认校验器）。
+  # 下载更新后校验安装包 Authenticode 签名（electron-updater 的 Windows 默认校验器）。
+  # 注意：electron-builder 26 的这个开关只决定是否把 publisherName 写进 app-update.yml
+  # （为 false 时不写）；真正的下载后校验由 electron-updater 内置 Windows 校验器完成：
+  # Get-AuthenticodeSignature Status=Valid 且签名主体命中 publisherName 才允许安装。
   verifyUpdateCodeSignature: true
-  # publisherName 由 electron-builder 从代码签名证书主体自动写入 app-update.yml；
-  # 仓库当前没有签名证书，所以这里不写死主体（写错会让合法签名也校验失败）。
-  # 配好 CSC_LINK/WIN_CSC_LINK 后如证书 CN 不是期望值，用
-  # win.signtoolOptions.publisherName 指定证书 Subject 的 CN/DN。
+  # publisherName 由 electron-builder 从代码签名证书自动写入 app-update.yml：
+  # 默认取证书 Subject 的 CN（不是完整 DN）；只要读到可用的签名证书就会生成，没有证书则省略。
+  # 它本身不等于「每个 exe 都签成功」，所以 CI 用 verify-release --require-signature 兜底。
+  # 仓库当前没有生产证书，所以这里不写死主体（写错会让合法签名也校验失败）。
+  # 需要钉完整 DN 时用 win.signtoolOptions.publisherName 指定证书 Subject 的 DN（字符串或数组）；
+  # 必须与签名证书 Subject 完全一致，否则 electron-updater 下载更新后会拒绝安装。
+  # forceCodeSigning 默认不开（保留本地无证书出包路径）；CI 配了证书时 release.mjs 会传
+  # --config.forceCodeSigning=true，并以 verify-release --require-signature 硬门禁收尾。
   target:
     - target: nsis
       arch:

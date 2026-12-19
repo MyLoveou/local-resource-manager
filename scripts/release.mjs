@@ -11,6 +11,11 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const IS_WIN = process.platform === 'win32'
 
+// 生产签名硬门禁：CI 在 GitHub secrets 配了证书时设 RELEASE_REQUIRE_SIGNATURE=1
+// （见 .github/workflows/release-windows.yml）。不设时保持「无证书也能本地出包」的
+// 旧路径——产物未签名、app-update.yml 没有 publisherName，安装版自动更新 fail-closed。
+const REQUIRE_SIGNATURE = process.env.RELEASE_REQUIRE_SIGNATURE === '1'
+
 // electron-builder downloads Electron from GitHub by default, which is often
 // slow or blocked on Windows. Keep the build reproducible with the mirror used
 // by this project, while allowing an explicit override.
@@ -53,6 +58,22 @@ function venvPython() {
   return candidate
 }
 
+// 与 electron-builder 的 Windows 签名器相同的优先级：WIN_CSC_* 优先，其次 CSC_*。
+// 这里只做早失败检查；真正的签名由 electron-builder 完成，签名是否有效由
+// verify-release --require-signature 校验 Authenticode + app-update.yml publisherName。
+if (REQUIRE_SIGNATURE) {
+  const cscLink = (process.env.WIN_CSC_LINK ?? process.env.CSC_LINK ?? '').trim()
+  const cscPassword = (process.env.WIN_CSC_KEY_PASSWORD ?? process.env.CSC_KEY_PASSWORD ?? '').trim()
+  if (!cscLink) {
+    console.error('\n[release] RELEASE_REQUIRE_SIGNATURE=1 但未设置 WIN_CSC_LINK/CSC_LINK（PFX 路径/base64/URL）')
+    process.exit(1)
+  }
+  if (!cscPassword) {
+    console.error('\n[release] RELEASE_REQUIRE_SIGNATURE=1 但未设置 WIN_CSC_KEY_PASSWORD/CSC_KEY_PASSWORD')
+    process.exit(1)
+  }
+}
+
 const python = venvPython()
 
 try {
@@ -92,13 +113,14 @@ try {
   const stage = join(dirname(ROOT), '.lrm-release-out')
   rmSync(stage, { recursive: true, force: true })
   mkdirSync(stage, { recursive: true })
-  run(
-    '打包安装包',
-    'pnpm',
-    ['exec', 'electron-builder', '--win', '--x64', '--publish', 'never',
-     `--config.directories.output=${stage.replace(/\\/g, '/')}`],
-    { cwd: join(ROOT, 'apps/desktop') }
-  )
+  const builderArgs = [
+    'exec', 'electron-builder', '--win', '--x64', '--publish', 'never',
+    `--config.directories.output=${stage.replace(/\\/g, '/')}`,
+  ]
+  // 只在配置了真实证书的路径上强制签名：没证书的本地构建仍允许未签名产物（更新停用）。
+  // 不强制时 electron-builder 的签错/缺凭据可能只记一条 warning 然后出无签名包。
+  if (REQUIRE_SIGNATURE) builderArgs.push('--config.forceCodeSigning=true')
+  run('打包安装包', 'pnpm', builderArgs, { cwd: join(ROOT, 'apps/desktop') })
   const releaseDir = join(ROOT, 'release')
   mkdirSync(releaseDir, { recursive: true })
   for (const entry of readdirSync(stage)) {
@@ -106,7 +128,10 @@ try {
     renameSync(join(stage, entry), join(releaseDir, entry))
   }
   rmSync(stage, { recursive: true, force: true })
-  run('校验产物', 'node', [join(ROOT, 'scripts/verify-release.mjs')])
+  run('校验产物', 'node', [
+    join(ROOT, 'scripts/verify-release.mjs'),
+    ...(REQUIRE_SIGNATURE ? ['--require-signature'] : []),
+  ])
   console.log('\n==> 发布完成：release/')
 } catch (error) {
   console.error(`\n[release] 失败：${error.message}`)

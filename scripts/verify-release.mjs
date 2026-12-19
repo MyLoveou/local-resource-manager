@@ -7,9 +7,10 @@
  *   - 差分更新：latest.yml 引用的安装包必须有 .blockmap
  *   - 签名：安装包/后端/exe 的 Authenticode 状态（默认告警，--require-signature 变硬门禁）
  *   - tag↔版本：tag/CI ref 与 apps/desktop/package.json version 必须一致
- *   - 安装冒烟：NSIS 静默安装到临时目录 → 装好的后端 --check-infra → 真启动一次
- *     Electron（日志落盘即证据）→ 静默卸载 → 校验无残留（防止"装完打不开"和
- *     "卸载留目录"这两类只在用户机器上暴露的问题）
+ *   - 安装冒烟：NSIS 静默安装到临时目录 → 装好的后端 --check-infra → 在临时隔离根
+ *     真启动一次 Electron（SM_USER_DATA_DIR + --user-data-dir + 隔离 LOG_DIR/APPDATA；
+ *     不读写真实 %APPDATA%/local-resource-manager/root.json 与真实数据根）→ 静默卸载
+ *     → 校验无残留（防止"装完打不开"和"卸载留目录"这两类只在用户机器上暴露的问题）
  *
  * 用法：
  *   node scripts/verify-release.mjs                    # 全量（release/ 下产物 + 安装冒烟）
@@ -17,6 +18,7 @@
  *   node scripts/verify-release.mjs --skip-install-smoke
  *   node scripts/verify-release.mjs --skip-launch-smoke
  *   node scripts/verify-release.mjs --require-signature  # CI 打开代码签名后启用
+ *   node scripts/verify-release.mjs --help               # 只打印选项
  * 退出码 0=通过；非 0=失败。
  */
 import { spawn, spawnSync } from 'node:child_process'
@@ -24,6 +26,7 @@ import { createHash } from 'node:crypto'
 import {
   createReadStream,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -33,13 +36,31 @@ import {
 } from 'node:fs'
 import { createServer } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const VERSION = JSON.parse(readFileSync(join(ROOT, 'apps/desktop/package.json'), 'utf8')).version
 const args = process.argv.slice(2)
 const has = (flag) => args.includes(`--${flag}`)
+if (has('help') || args.includes('-h')) {
+  console.log(
+    [
+      '用法: node scripts/verify-release.mjs [选项]',
+      '',
+      '选项:',
+      '  --help                只打印本说明，不执行校验',
+      '  --backend-only        只校验冻结后端（跳过安装包/asar/最新版元数据）',
+      '  --skip-install-smoke  跳过 NSIS 安装/Electron 启动/卸载冒烟',
+      '  --skip-launch-smoke   只做 NSIS 安装/卸载与后端 --check-infra，不启动 Electron',
+      '  --require-signature   签名无效/缺失时判失败（默认只告警）',
+      '',
+      'Electron 启动冒烟始终在本次命令创建的临时隔离根内运行（userData/root.json/日志/DB），',
+      '不读取也不写入真实 %APPDATA%/local-resource-manager 与真实数据根。',
+    ].join('\n'),
+  )
+  process.exit(0)
+}
 const BACKEND_ONLY = has('backend-only')
 const SKIP_INSTALL_SMOKE = has('skip-install-smoke')
 const SKIP_LAUNCH_SMOKE = has('skip-launch-smoke')
@@ -116,6 +137,20 @@ async function waitHealth(url, timeoutMs) {
       if (res.status === 200) return true
     } catch {
       /* 未就绪，继续轮询 */
+    }
+    await new Promise((r) => setTimeout(r, 300))
+  }
+  return false
+}
+
+/** 等隔离目录里出现非空文件（后端启动/迁移需要一点时间）。 */
+async function waitForNonEmptyFile(path, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      if (existsSync(path) && statSync(path).size > 0) return true
+    } catch {
+      /* 还没写完，继续等 */
     }
     await new Promise((r) => setTimeout(r, 300))
   }
@@ -238,6 +273,136 @@ function checkTagMatchesVersion() {
   }
 }
 
+/**
+ * 从 app-update.yml 文本取 publisherName 列表。
+ * 与 apps/desktop 的 publisherNamesFromUpdateConfig 同义：electron-builder 会写成
+ * 标量（`publisherName: CN=...`）或块列表（`publisherName:\n  - CN=...`），这里都认。
+ */
+function publisherNamesFromUpdateConfig(yaml) {
+  const lines = yaml.split(/\r?\n/)
+  const clean = (value) => {
+    let text = value.trim()
+    if (text.length >= 2) {
+      const first = text[0]
+      const last = text[text.length - 1]
+      if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+        text = text.slice(1, -1).replace(/''/g, "'").replace(/\\"/g, '"').trim()
+      }
+    }
+    return text
+  }
+  const usable = (names) =>
+    names.map(clean).filter((n) => n && n !== 'null' && n !== '~')
+  for (let i = 0; i < lines.length; i++) {
+    const match = /^publisherName\s*:\s*(.*)$/.exec(lines[i])
+    if (!match) continue
+    const inline = match[1].trim()
+    if (!inline || inline === 'null' || inline === '~') {
+      const names = []
+      for (let next = i + 1; next < lines.length; next++) {
+        if (!/^\s/.test(lines[next])) break
+        const item = /^\s*-\s+(.*)$/.exec(lines[next])
+        if (!item) break
+        names.push(item[1])
+      }
+      return usable(names)
+    }
+    if (inline.startsWith('[')) {
+      if (!inline.endsWith(']')) return []
+      return usable(inline.slice(1, -1).split(','))
+    }
+    return usable([inline])
+  }
+  return []
+}
+
+/**
+ * RFC 2253 子集解析，语义与 electron-updater 依赖的 builder-util-runtime
+ * `parseDn` 相同：electron-updater 下载更新后就是按这个规则把 app-update.yml 的
+ * publisherName 与 Get-AuthenticodeSignature 的 SignerCertificate.Subject 比较。
+ * 复制一份（不新增依赖），让 --require-signature 的校验与真实更新校验同构。
+ */
+function parseDn(seq) {
+  let quoted = false
+  let key = null
+  let token = ''
+  let nextNonSpace = 0
+  seq = seq.trim()
+  const result = new Map()
+  for (let i = 0; i <= seq.length; i++) {
+    if (i === seq.length) {
+      if (key !== null) result.set(key, token)
+      break
+    }
+    const ch = seq[i]
+    if (quoted) {
+      if (ch === '"') {
+        quoted = false
+        continue
+      }
+    } else {
+      if (ch === '"') {
+        quoted = true
+        continue
+      }
+      if (ch === '\\') {
+        i++
+        const ord = parseInt(seq.slice(i, i + 2), 16)
+        if (Number.isNaN(ord)) {
+          token += seq[i]
+        } else {
+          i++
+          token += String.fromCharCode(ord)
+        }
+        continue
+      }
+      if (key === null && ch === '=') {
+        key = token
+        token = ''
+        continue
+      }
+      if (ch === ',' || ch === ';' || ch === '+') {
+        if (key !== null) result.set(key, token)
+        key = null
+        token = ''
+        continue
+      }
+    }
+    if (ch === ' ' && !quoted) {
+      if (token.length === 0) continue
+      if (i > nextNonSpace) {
+        let j = i
+        while (seq[j] === ' ') j++
+        nextNonSpace = j
+      }
+      if (
+        nextNonSpace >= seq.length ||
+        seq[nextNonSpace] === ',' ||
+        seq[nextNonSpace] === ';' ||
+        (key === null && seq[nextNonSpace] === '=') ||
+        (key !== null && seq[nextNonSpace] === '+')
+      ) {
+        i = nextNonSpace - 1
+        continue
+      }
+    }
+    token += ch
+  }
+  return result
+}
+
+/** 与 electron-updater 的 Windows 校验器同规则：CN 简写或完整 DN 的逐项比较。 */
+function signerMatchesPublisher(publisherNames, subject) {
+  const parsedSubject = parseDn(subject ?? '')
+  return publisherNames.some((name) => {
+    const dn = parseDn(name)
+    if (dn.size) {
+      return Array.from(dn.keys()).every((key) => dn.get(key) === parsedSubject.get(key))
+    }
+    return name === parsedSubject.get('CN')
+  })
+}
+
 /** Authenticode 签名状态：默认告警；--require-signature 时变硬门禁。 */
 function checkSignatures() {
   if (process.platform !== 'win32') {
@@ -266,9 +431,28 @@ function checkSignatures() {
     return
   }
   if (!Array.isArray(rows)) rows = [rows]
+  let publisherNames = []
+  try {
+    publisherNames = publisherNamesFromUpdateConfig(readFileSync(APP_UPDATE, 'utf8'))
+  } catch {
+    // app-update.yml 缺失时上面已 fail
+  }
   for (const row of rows) {
     if (row.status === 'Valid') {
       ok(`签名有效 ${basename(row.path)}（${row.signer ?? 'unknown'}）`)
+      // 真正的更新校验对象是下载下来的 NSIS 安装包：它的签名主体必须命中 publisherName，
+      // 否则签名就算 Valid，electron-updater 也会拒绝安装。
+      if (
+        basename(row.path) === basename(SETUP) &&
+        publisherNames.length > 0 &&
+        !signerMatchesPublisher(publisherNames, row.signer)
+      ) {
+        const message =
+          `安装包签名主体与 app-update.yml publisherName 不一致（signer=${row.signer ?? 'unknown'}，` +
+          `publisherName=${publisherNames.join(' | ')}）；安装版下载更新后会被 electron-updater 拒绝`
+        if (REQUIRE_SIGNATURE) fail(message)
+        else warn(message)
+      }
     } else if (REQUIRE_SIGNATURE) {
       fail(`签名无效/缺失 ${basename(row.path)}：${row.status}`)
     } else {
@@ -278,22 +462,123 @@ function checkSignatures() {
 }
 
 /** NSIS 安装冒烟：静默装到临时目录 → 文件齐全 → 静默卸载 → 无残留。 */
+
+function samePath(a, b) {
+  const left = resolve(a)
+  const right = resolve(b)
+  return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right
+}
+
+/** child 严格位于 parent 之下（规范化后比较）。 */
+function isInside(parent, child) {
+  const rel = relative(resolve(parent), resolve(child))
+  if (!rel || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return false
+  return true
+}
+
 /**
- * 日志可能落在两处：默认 userData（`<appData>/local-resource-manager/logs`），
- * 或用户在设置里改过的数据根（`root.json` 指向的 `<root>/logs`）。
+ * 安装版 Electron 的隔离根（每次冒烟一个 mkdtemp 目录，finally 中清理）。
+ *
+ * 0.4.4+ 的 main 在启动最早处支持 SM_USER_DATA_DIR（仅绝对路径）：先于 initAppRoot 与
+ * 任何 userData 使用执行 app.setPath('userData', ...)，所以 root.json 查询、日志、
+ * 后端默认 library.db / backups 全落在该目录。Electron 44（Windows）不认 APPDATA 且
+ * 旧 main 会把 --user-data-dir 覆盖为真实 appData/local-resource-manager，故必须靠产品
+ * 代码的 env 覆盖；--user-data-dir 同时指向隔离 userData，让 Chromium 的缓存也落此。
+ * 真实 userData 只用于路径防呆比较，不读取也不写入其中任何文件（包括 root.json）。
  */
-function logDirs() {
-  const appData = process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming')
-  const dirs = [join(appData, 'local-resource-manager', 'logs')]
-  try {
-    const pointer = JSON.parse(
-      readFileSync(join(appData, 'local-resource-manager', 'root.json'), 'utf8'),
-    )
-    if (typeof pointer?.root === 'string' && pointer.root) dirs.push(join(pointer.root, 'logs'))
-  } catch {
-    // 还没改过数据根
+function createElectronIsolation() {
+  const realAppDatas = [
+    process.env.APPDATA,
+    process.platform === 'win32' ? join(homedir(), 'AppData', 'Roaming') : null,
+  ].filter(Boolean)
+  const realUserDatas = realAppDatas.map((dir) => join(dir, 'local-resource-manager'))
+  const baseDir = mkdtempSync(join(RELEASE, '.verify-isolation-'))
+  const userDataDir = join(baseDir, 'user-data')
+  const layout = {
+    baseDir,
+    userDataDir,
+    logsDir: join(userDataDir, 'logs'),
+    appDataDir: join(baseDir, 'roaming'),
+    localAppDataDir: join(baseDir, 'local'),
   }
-  return dirs
+  try {
+    // 防呆：隔离根与目标目录绝不能等于、包含或落在真实 userData/appData 中。
+    for (const forbidden of [...realAppDatas, ...realUserDatas]) {
+      if (
+        samePath(baseDir, forbidden) ||
+        isInside(baseDir, forbidden) ||
+        isInside(forbidden, baseDir)
+      ) {
+        throw new Error(`隔离根 ${baseDir} 与真实目录 ${forbidden} 冲突，拒绝启动安装版`)
+      }
+    }
+    for (const [name, dir] of Object.entries({
+      userDataDir: layout.userDataDir,
+      logsDir: layout.logsDir,
+      appDataDir: layout.appDataDir,
+      localAppDataDir: layout.localAppDataDir,
+    })) {
+      if (!isInside(baseDir, dir) || realUserDatas.some((real) => samePath(dir, real))) {
+        throw new Error(`隔离目标 ${name}=${dir} 未落在隔离根内，拒绝启动安装版`)
+      }
+    }
+    for (const dir of [
+      layout.userDataDir,
+      layout.logsDir,
+      layout.appDataDir,
+      layout.localAppDataDir,
+    ]) {
+      mkdirSync(dir, { recursive: true })
+    }
+  } catch (error) {
+    rmSync(baseDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    throw error
+  }
+
+  console.log(`[verify] Electron 隔离根 ${layout.baseDir}`)
+  console.log(
+    `[verify]   SM_USER_DATA_DIR=${layout.userDataDir}（root.json 查询 / userData / logs / DB / backups）`,
+  )
+  console.log(`[verify]   --user-data-dir=${layout.userDataDir}`)
+  console.log(
+    `[verify]   子进程 APPDATA=${layout.appDataDir} LOCALAPPDATA=${layout.localAppDataDir} LOG_DIR=${layout.logsDir}`,
+  )
+  return layout
+}
+
+/** 只给 Electron 子进程：剥掉会把后端/渲染/日志重定向到别处的宿主环境变量。 */
+function isolatedLaunchEnv(layout) {
+  const env = { ...process.env }
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('BACKEND_')) delete env[key]
+    if (
+      [
+        'PROJECT_ROOT',
+        'ELECTRON_RUN_AS_NODE',
+        'ELECTRON_NO_ATTACH_CONSOLE',
+        'ELECTRON_RENDERER_URL',
+        'ELECTRON_LOG_FILE',
+        'NODE_OPTIONS',
+      ].includes(key)
+    ) {
+      delete env[key]
+    }
+  }
+  env.SM_USER_DATA_DIR = layout.userDataDir
+  env.APPDATA = layout.appDataDir
+  env.LOCALAPPDATA = layout.localAppDataDir
+  env.LOG_DIR = layout.logsDir
+  return env
+}
+
+function cleanupElectronIsolation(layout) {
+  try {
+    rmSync(layout.baseDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  } catch (error) {
+    warn(
+      `隔离目录清理失败（可手动删除）：${layout.baseDir}：${error instanceof Error ? error.message : String(error)}`,
+    )
+  }
 }
 
 /** 轮询等待 logsDir 下出现本轮启动后写过的日志文件，最多 ~20 s */
@@ -373,49 +658,94 @@ async function smokeInstaller() {
       ok('安装后的后端 --check-infra OK')
     }
 
-    // 真启动一次 Electron：壳 + 随包后端 + 首次数据目录初始化（日志落盘即证据）
+    // 旧安装版（0.4.4 隔离修复前）不认 SM_USER_DATA_DIR，main 会把 userData 强行设回真实
+    // %APPDATA%/local-resource-manager。启动前必须静态确认安装包里的 main 带隔离支持，
+    // 否则拒绝启动 GUI，避免校验本身再次读写真实数据根。
+    const installedAsar = join(installDir, 'resources', 'app.asar')
+    let supportsIsolation = false
+    try {
+      supportsIsolation =
+        existsSync(installedAsar) && readFileSync(installedAsar).includes('SM_USER_DATA_DIR')
+    } catch {
+      supportsIsolation = false
+    }
+    if (!supportsIsolation) {
+      fail('安装版 main 不支持 SM_USER_DATA_DIR 隔离（旧产物或未重建），拒绝启动 Electron GUI')
+    }
+
+    // 真启动一次 Electron：壳 + 随包后端 + 首次数据目录初始化（只允许落在本次隔离根）
     if (SKIP_LAUNCH_SMOKE) {
       warn('--skip-launch-smoke：跳过安装后的启动冒烟')
+    } else if (!supportsIsolation) {
+      warn('安装版缺少数据隔离支持，已跳过启动冒烟（不会落到真实 userData）')
     } else {
-      const launchedAt = Date.now()
-      // 关键：宿主/CI shell 里可能带着 ELECTRON_RUN_AS_NODE=1（本仓 agent 环境就有），
-      // 那样 Electron 会退化成 Node，一启动就打印版本号退出 —— 必须剥掉再启动。
-      const launchEnv = { ...process.env }
-      delete launchEnv.ELECTRON_RUN_AS_NODE
-      delete launchEnv.ELECTRON_NO_ATTACH_CONSOLE
-      const child = spawn(appExe, [], { stdio: 'ignore', windowsHide: true, env: launchEnv })
-      const alive = await new Promise((resolve) => {
-        let settled = false
-        const done = (value) => {
-          if (!settled) {
-            settled = true
-            resolve(value)
+      const isolation = createElectronIsolation()
+      let child = null
+      try {
+        const launchedAt = Date.now()
+        // 宿主/CI 可能带着 ELECTRON_RUN_AS_NODE=1（本仓 agent 环境就有），或带 BACKEND_* /
+        // LOG_DIR 调试变量把子进程指到别处；isolatedLaunchEnv 统一切到隔离根并剥掉这些值。
+        const childEnv = isolatedLaunchEnv(isolation)
+        child = spawn(appExe, [`--user-data-dir=${isolation.userDataDir}`], {
+          stdio: 'ignore',
+          windowsHide: true,
+          env: childEnv,
+        })
+        const alive = await new Promise((resolve) => {
+          let settled = false
+          const done = (value) => {
+            if (!settled) {
+              settled = true
+              resolve(value)
+            }
+          }
+          child.once('error', () => done(false))
+          child.once('exit', () => done(false)) // 启动即退出 = 冒烟失败
+          setTimeout(() => done(true), 12_000)
+        })
+        if (!alive) {
+          // 隔离后单实例锁在临时 userData 内，真实安装版即使正在运行也不影响本次启动。
+          fail('Electron 冒烟失败：安装后的主程序启动即退出')
+        } else {
+          // 日志在本轮启动之后被写过，才算真正跑起来（而不是空壳存活）；只看隔离日志目录。
+          const logged = await waitForFreshLog([isolation.logsDir], launchedAt)
+          if (logged) ok(`Electron 冒烟 OK（进程存活且写入日志 ${logged}）`)
+          else warn(`Electron 进程存活，但 20 s 内没看到新日志（${isolation.logsDir}）`)
+
+          const isolatedDb = join(isolation.userDataDir, 'library.db')
+          if (await waitForNonEmptyFile(isolatedDb, 10_000)) {
+            const backupsDir = join(isolation.userDataDir, 'backups')
+            const backups = existsSync(backupsDir)
+              ? readdirSync(backupsDir).filter((name) => name.startsWith('library-'))
+              : []
+            ok(
+              `隔离数据根已初始化：DB ${isolatedDb}（${(statSync(isolatedDb).size / 1024).toFixed(0)} KB），` +
+                `迁移备份 ${backups.length} 个${backups.length > 0 ? `（${backups.join(', ')}）` : ''}`,
+            )
+            let dbInLog = false
+            try {
+              for (const name of readdirSync(isolation.logsDir)) {
+                const file = join(isolation.logsDir, name)
+                if (statSync(file).isFile() && readFileSync(file, 'utf8').includes(isolatedDb)) {
+                  dbInLog = true
+                  break
+                }
+              }
+            } catch {
+              /* 日志还在写，不影响隔离 DB 文件本身的证据 */
+            }
+            if (dbInLog) ok(`隔离日志确认后端使用隔离 DB：${isolatedDb}`)
+            else warn(`隔离日志暂未出现 DB 路径 ${isolatedDb}（以隔离目录内 DB 文件为准）`)
+          } else {
+            fail(
+              `隔离数据根未在 10 s 内出现非空 library.db：${isolatedDb}（SM_USER_DATA_DIR 未生效或后端未启动）`,
+            )
           }
         }
-        child.once('error', () => done(false))
-        child.once('exit', () => done(false)) // 启动即退出 = 冒烟失败
-        setTimeout(() => done(true), 12_000)
-      })
-      if (!alive) {
-        // 打包态带单实例锁：用户机器上已在运行时，本次启动会被第二实例逻辑吃掉，
-        // 不能据此判失败（先看是不是已有同名进程在跑）。
-        const running = spawnSync(
-          'tasklist',
-          ['/FI', 'IMAGENAME eq local-resource-manager.exe', '/NH'],
-          { encoding: 'utf8', windowsHide: true, timeout: 30_000 },
-        )
-        if ((running.stdout ?? '').toLowerCase().includes('local-resource-manager.exe')) {
-          warn('已有本应用实例在运行（单实例锁），跳过启动冒烟判定')
-        } else {
-          fail('Electron 冒烟失败：安装后的主程序启动即退出')
-        }
-      } else {
-        // 日志在本轮启动之后被写过，才算真正跑起来（而不是空壳存活）
-        const logged = await waitForFreshLog(logDirs(), launchedAt)
-        if (logged) ok(`Electron 冒烟 OK（进程存活且写入日志 ${logged}）`)
-        else warn(`Electron 进程存活，但 20 s 内没看到新日志（${logDirs().join(' | ')}）`)
+      } finally {
+        if (child) killTree(child)
+        cleanupElectronIsolation(isolation)
       }
-      killTree(child)
     }
 
     const uninstall = run(join(installDir, uninstaller), ['/S'], 300_000)
@@ -487,6 +817,12 @@ async function main() {
       const conf = readFileSync(APP_UPDATE, 'utf8')
       if (!conf.includes('provider: github')) {
         fail('app-update.yml 未配置 GitHub provider')
+      }
+      const publisherNames = publisherNamesFromUpdateConfig(conf)
+      if (publisherNames.length > 0) {
+        ok(`app-update.yml 带 publisherName（${publisherNames.join(' | ')}）`)
+      } else if (REQUIRE_SIGNATURE) {
+        fail('--require-signature：app-update.yml 缺 publisherName（安装版会 fail-closed 停用自动更新）')
       }
     }
     checkSignatures()

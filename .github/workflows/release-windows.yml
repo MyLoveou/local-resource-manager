@@ -60,7 +60,22 @@ jobs:
       - name: CI preflight (CRLF · prompt seed · SUBST short path)
         run: pnpm preflight:ci
 
+      # 生产代码签名（可选）：
+      #  - 仓库未配置 secrets 时下列值为空串，electron-builder 视为「不签名」，
+      #    产物保持未签名、安装版自动更新 fail-closed（缺 publisherName 即停用）；
+      #  - 配置后自动签名，并由 electron-builder 把证书 Subject 的 CN 写入
+      #    app-update.yml 的 publisherName，安装版才会恢复自动更新；
+      #  - PFX/密码只放 GitHub Actions secrets，绝不进仓库。
+      # electron-builder 在 Windows 优先读 WIN_CSC_*，没有才回退 CSC_*；两套都传。
       - name: Release
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+          WIN_CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+          # 只有证书链接已配置时才启用签名硬门禁：release.mjs 会追加
+          # --config.forceCodeSigning=true 与 verify-release --require-signature。
+          RELEASE_REQUIRE_SIGNATURE: ${{ secrets.WINDOWS_CSC_LINK != '' && '1' || '0' }}
         run: pnpm release:win
 
       - uses: actions/upload-artifact@v4

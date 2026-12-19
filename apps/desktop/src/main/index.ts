@@ -11,6 +11,7 @@ import { initMainLog, log } from './log'
 import { renderSplashHtml, type SplashCopy } from './infrastructure/startup/splash'
 import { createMainWindow, loadRenderer } from './infrastructure/mainWindow'
 import { loadDataRoot, saveDataRoot } from './infrastructure/store/dataLocation'
+import { resolveUserDataDir } from './infrastructure/store/userDataDir'
 import {
   bootstrapFile,
   clearRootFile,
@@ -21,11 +22,19 @@ import {
 } from './infrastructure/store/appRoot'
 import { UI_STATE_ENTRIES } from './infrastructure/store/appRootLayout'
 
-/** 打包态固定 userData 为 ASCII 目录（不随中文 productName 漂移，便于备份与脚本） */
-const defaultUserData = app.isPackaged
-  ? join(app.getPath('appData'), 'local-resource-manager')
-  : app.getPath('userData')
-if (app.isPackaged) {
+/**
+ * 打包态固定 userData 为 ASCII 目录（不随中文 productName 漂移，便于备份与脚本）；
+ * SM_USER_DATA_DIR（绝对路径）可在启动最早处显式覆盖，供自动化把 userData/root.json/
+ * 日志/默认 DB 全指到临时目录。必须在 initAppRoot 与任何 userData 使用之前完成。
+ */
+const userDataDir = resolveUserDataDir({
+  packaged: app.isPackaged,
+  override: process.env.SM_USER_DATA_DIR,
+  getAppData: () => app.getPath('appData'),
+  getUserData: () => app.getPath('userData'),
+})
+const defaultUserData = userDataDir.dir
+if (userDataDir.apply) {
   app.setPath('userData', defaultUserData)
 }
 
