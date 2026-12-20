@@ -6,6 +6,7 @@ import {
   formatAudioDuration,
   type AudioAlbum,
 } from '@/domain/audioOrganization'
+import { audioImageSrc } from '@/hooks/useAudioImageAssets'
 
 const props = defineProps<{ album: AudioAlbum }>()
 const emit = defineEmits<{ open: [albumId: number] }>()
@@ -19,7 +20,13 @@ function artistLine(): string {
 <template>
   <button type="button" class="audio-album-card" @click="emit('open', album.id)">
     <span class="audio-album-card__art" aria-hidden="true">
-      <Icon icon="mdi:album" />
+      <img
+        v-if="album.coverUrl"
+        :src="audioImageSrc(album.coverUrl, album.coverPath)"
+        :alt="t('audioAlbumCoverAlt' /* i18n: 专辑封面 */)"
+        loading="lazy"
+      />
+      <Icon v-else icon="mdi:album" />
     </span>
     <span class="audio-album-card__body">
       <span class="audio-album-card__head">
@@ -78,9 +85,17 @@ function artistLine(): string {
   width: 52px;
   height: 52px;
   border-radius: var(--sm-radius-control);
+  overflow: hidden;
   background: var(--sm-color-bg-muted);
   color: var(--sm-color-primary);
   font-size: var(--sm-font-2xl);
+}
+
+.audio-album-card__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .audio-album-card__body {

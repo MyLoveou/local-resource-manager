@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.library.application.creator_backfill import backfill_creator_credits
+from app.library.infrastructure.creator_backfill import backfill_creator_credits
 from app.shared.config import settings
 from app.shared.db import db as db_module
 from app.shared.db.migrations import migrate

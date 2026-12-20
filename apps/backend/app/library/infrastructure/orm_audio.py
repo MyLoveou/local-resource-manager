@@ -13,6 +13,7 @@ class AudioArtistRow(Base):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     sort_name: Mapped[str | None] = mapped_column(Text)
     mbid: Mapped[str | None] = mapped_column(Text)
+    image_path: Mapped[str | None] = mapped_column(Text)
     creator_id: Mapped[int | None] = mapped_column(
         ForeignKey("creators.id", ondelete="SET NULL")
     )

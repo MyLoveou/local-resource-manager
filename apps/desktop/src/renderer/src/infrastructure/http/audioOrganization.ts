@@ -3,8 +3,13 @@ import client from './client'
 import type {
   AudioAlbumDetail,
   AudioAlbumPage,
+  AudioArtistScrapeCandidate,
+  AudioArtistScrapePreview,
   AudioArtistDetail,
   AudioArtistPage,
+  AudioRecordingScrapeCandidate,
+  AudioRecordingScrapePreview,
+  AudioAlbumTrack,
   AudioScrapeCandidate,
   AudioScrapePreview,
   AudioTimeline,
@@ -36,6 +41,11 @@ export interface AudioTimelineParams {
 export interface AudioConfirmInput {
   mbid: string
   expectedRevision: number
+  overwrite?: boolean
+}
+
+export interface AudioMetadataConfirmInput {
+  mbid: string
   overwrite?: boolean
 }
 
@@ -119,6 +129,109 @@ export async function confirmAudioAlbum(
     {
       mbid: input.mbid,
       expectedRevision: input.expectedRevision,
+      confirmed: true,
+      overwrite: input.overwrite ?? false,
+    },
+  )
+  return data
+}
+
+export async function setAudioAlbumCover(albumId: number, path: string): Promise<AudioAlbumDetail> {
+  const { data } = await client.put<AudioAlbumDetail>(`/library/audio/albums/${albumId}/cover`, {
+    path,
+  })
+  return data
+}
+
+export async function removeAudioAlbumCover(albumId: number): Promise<AudioAlbumDetail> {
+  const { data } = await client.delete<AudioAlbumDetail>(`/library/audio/albums/${albumId}/cover`)
+  return data
+}
+
+export async function setAudioArtistImage(
+  artistId: number,
+  path: string,
+): Promise<AudioArtistDetail> {
+  const { data } = await client.put<AudioArtistDetail>(`/library/audio/artists/${artistId}/image`, {
+    path,
+  })
+  return data
+}
+
+export async function removeAudioArtistImage(artistId: number): Promise<AudioArtistDetail> {
+  const { data } = await client.delete<AudioArtistDetail>(
+    `/library/audio/artists/${artistId}/image`,
+  )
+  return data
+}
+
+export async function searchAudioArtist(
+  artistId: number,
+  query?: string,
+): Promise<AudioArtistScrapeCandidate[]> {
+  const { data } = await client.post<{ items?: AudioArtistScrapeCandidate[] }>(
+    `/library/audio/artists/${artistId}/scrape/search`,
+    { query: query?.trim() || null },
+  )
+  return data.items ?? []
+}
+
+export async function previewAudioArtist(
+  artistId: number,
+  mbid: string,
+): Promise<AudioArtistScrapePreview> {
+  const { data } = await client.post<AudioArtistScrapePreview>(
+    `/library/audio/artists/${artistId}/scrape/preview`,
+    { mbid },
+  )
+  return data
+}
+
+export async function confirmAudioArtist(
+  artistId: number,
+  input: AudioMetadataConfirmInput,
+): Promise<AudioArtistDetail> {
+  const { data } = await client.post<AudioArtistDetail>(
+    `/library/audio/artists/${artistId}/scrape/confirm`,
+    {
+      mbid: input.mbid,
+      confirmed: true,
+      overwrite: input.overwrite ?? false,
+    },
+  )
+  return data
+}
+
+export async function searchAudioRecording(
+  resourceId: number,
+  query?: string,
+): Promise<AudioRecordingScrapeCandidate[]> {
+  const { data } = await client.post<{ items?: AudioRecordingScrapeCandidate[] }>(
+    `/library/audio/tracks/${resourceId}/scrape/search`,
+    { query: query?.trim() || null },
+  )
+  return data.items ?? []
+}
+
+export async function previewAudioRecording(
+  resourceId: number,
+  mbid: string,
+): Promise<AudioRecordingScrapePreview> {
+  const { data } = await client.post<AudioRecordingScrapePreview>(
+    `/library/audio/tracks/${resourceId}/scrape/preview`,
+    { mbid },
+  )
+  return data
+}
+
+export async function confirmAudioRecording(
+  resourceId: number,
+  input: AudioMetadataConfirmInput,
+): Promise<AudioAlbumTrack> {
+  const { data } = await client.post<AudioAlbumTrack>(
+    `/library/audio/tracks/${resourceId}/scrape/confirm`,
+    {
+      mbid: input.mbid,
       confirmed: true,
       overwrite: input.overwrite ?? false,
     },

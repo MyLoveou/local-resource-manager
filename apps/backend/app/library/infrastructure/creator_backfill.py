@@ -482,3 +482,9 @@ def backfill_creator_credits(conn: sqlite3.Connection) -> int:
         raise
     after = conn.execute("SELECT count(*) FROM resource_credits").fetchone()[0]
     return int(after) - int(before)
+
+
+# 导入本模块即注册 0086 迁移后的幂等回填；app.main 顶层导入它。
+from app.shared.db.migrations import register_post_migrate_hook  # noqa: E402
+
+register_post_migrate_hook(86, backfill_creator_credits)

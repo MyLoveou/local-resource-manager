@@ -3,6 +3,8 @@ from fastapi import APIRouter
 
 from app.library.api import (
     audio,
+    audio_assets,
+    audio_metadata,
     authors,
     bookmarks,
     categories,
@@ -84,6 +86,8 @@ router.include_router(person_profiles.router)
 router.include_router(privacy.router)
 router.include_router(series_assets.router)
 router.include_router(audio.router)
+router.include_router(audio_assets.router)
+router.include_router(audio_metadata.router)
 router.include_router(episode_edit.router)
 router.include_router(episode_extra.router)
 router.include_router(episode_files.router)

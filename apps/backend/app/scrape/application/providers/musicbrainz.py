@@ -12,7 +12,11 @@ import httpx
 
 from app.library.application.audio_tags import normalize_partial_date
 from app.library.domain.audio_scrape import (
+    AudioArtistDetailDraft,
     AudioArtistDraft,
+    AudioArtistSummaryDraft,
+    AudioRecordingDetailDraft,
+    AudioRecordingSummaryDraft,
     AudioReleaseDraft,
     AudioReleaseSummaryDraft,
     AudioTrackDraft,
@@ -20,6 +24,12 @@ from app.library.domain.audio_scrape import (
 from app.library.domain.models import WorkCatalog
 from app.scrape.application.http_defaults import http_timeout
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
+from app.scrape.application.providers.musicbrainz_metadata import (
+    parse_artist_detail_payload,
+    parse_artist_search_payload,
+    parse_recording_detail_payload,
+    parse_recording_search_payload,
+)
 
 API_ROOT = "https://musicbrainz.org/ws/2"
 DEFAULT_USER_AGENT = (
@@ -241,12 +251,48 @@ class MusicBrainzProvider(MetadataProvider):
             )
         return hits
 
+    async def search_artists(self, query: str) -> list[AudioArtistSummaryDraft]:
+        text = _text(query)
+        if not text:
+            return []
+        payload = await self._get_json(
+            "artist", {"query": text, "limit": 10, "offset": 0}
+        )
+        return parse_artist_search_payload(payload)
+
+    async def detail_artist(self, key: str) -> AudioArtistDetailDraft:
+        mbid = self._clean_key(key)
+        payload = await self._get_json(f"artist/{mbid}", {"inc": "aliases"})
+        artist = parse_artist_detail_payload(payload)
+        if artist.mbid != mbid:
+            raise RuntimeError("MusicBrainz artist 响应 MBID 与请求不一致")
+        return artist
+
+    async def search_recordings(self, query: str) -> list[AudioRecordingSummaryDraft]:
+        text = _text(query)
+        if not text:
+            return []
+        payload = await self._get_json(
+            "recording", {"query": text, "limit": 10, "offset": 0}
+        )
+        return parse_recording_search_payload(payload)
+
+    async def detail_recording(self, key: str) -> AudioRecordingDetailDraft:
+        mbid = self._clean_key(key)
+        payload = await self._get_json(
+            f"recording/{mbid}", {"inc": "artist-credits+releases"}
+        )
+        recording = parse_recording_detail_payload(payload)
+        if recording.mbid != mbid:
+            raise RuntimeError("MusicBrainz recording 响应 MBID 与请求不一致")
+        return recording
+
     @staticmethod
     def _clean_key(key: str) -> str:
         prefix, separator, rest = (key or "").strip().partition(":")
         mbid = _mbid_message(rest if separator and prefix.casefold() == "musicbrainz" else key)
         if mbid is None:
-            raise ValueError("无效 MusicBrainz release MBID")
+            raise ValueError("无效 MusicBrainz MBID")
         return mbid.casefold()
 
     @classmethod

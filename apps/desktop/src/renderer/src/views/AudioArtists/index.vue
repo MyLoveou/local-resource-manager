@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { NButton, NInput, NSpin } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import { useAudioArtists } from '@/hooks/useAudioLibrary'
+import { audioImageSrc } from '@/hooks/useAudioImageAssets'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -61,7 +62,14 @@ onMounted(load)
           class="audio-artist-card"
           @click="openArtist(artist.id)"
         >
-          <span class="audio-artist-card__avatar" aria-hidden="true">
+          <img
+            v-if="artist.imageUrl"
+            class="audio-artist-card__avatar audio-artist-card__avatar--image"
+            :src="audioImageSrc(artist.imageUrl, artist.imagePath)"
+            :alt="t('audioArtistImageAlt' /* i18n: 艺术家头像 */)"
+            loading="lazy"
+          />
+          <span v-else class="audio-artist-card__avatar" aria-hidden="true">
             <Icon icon="mdi:account-music" />
           </span>
           <span class="audio-artist-card__body">
@@ -141,6 +149,10 @@ onMounted(load)
   background: var(--sm-color-bg-muted);
   color: var(--sm-color-primary);
   font-size: var(--sm-font-xl);
+}
+.audio-artist-card__avatar--image {
+  display: block;
+  object-fit: cover;
 }
 .audio-artist-card__body {
   display: flex;

@@ -24,6 +24,7 @@ from app.library.api import game_sessions as game_session_worker
 from app.library.api.router import router as library_router
 from app.library.application.packages.purge import recover_pending_purges
 from app.library.application.packages.resource_package import default_library_store
+from app.library.infrastructure.creator_backfill import backfill_creator_credits
 from app.library.infrastructure.repositories import ResourceRepository
 from app.library.infrastructure.seed import replace_remote_demo_covers
 from app.scrape.api.router import router as scrape_router
@@ -194,8 +195,6 @@ async def lifespan(_: FastAPI):
             logger.info("已应用待恢复备份")
         is_new = ensure_db()
         # 旧库在 0086 之前/之后新增的旧式行，启动时幂等补齐到 creators + credits。
-        from app.library.application.creator_backfill import backfill_creator_credits
-
         backfill_conn = connect(db_path)
         try:
             backfill_creator_credits(backfill_conn)

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 # 冻结态（PyInstaller onedir）：migrations 作为数据文件打进 sys._MEIPASS
@@ -21,6 +22,19 @@ else:
 
 class MigrationError(RuntimeError):
     """迁移中止：当前脚本已整体回滚，数据库仍是执行前的状态。"""
+
+
+# 业务模块可在导入时注册"某版本之后的幂等回填"，shared 不反向 import 业务。
+# 回调由 app.main / 测试在调用 migrate 前通过导入对应基础设施模块完成注册。
+_POST_MIGRATE_HOOKS: dict[int, list[Callable[[sqlite3.Connection], object]]] = {}
+
+
+def register_post_migrate_hook(
+    version: int, hook: Callable[[sqlite3.Connection], object]
+) -> None:
+    hooks = _POST_MIGRATE_HOOKS.setdefault(version, [])
+    if hook not in hooks:
+        hooks.append(hook)
 
 
 def _ensure_version_table(conn: sqlite3.Connection) -> None:
@@ -61,12 +75,13 @@ def migrate(conn: sqlite3.Connection) -> int:
             continue
         _apply_script(conn, version, path)
         applied += 1
-    # 0086 起：迁移后自动回填旧作者/音频艺人/人物到通用 creators + credits。
-    # 回填自身幂等（creator_backfill_marks），启动时还会再跑一次补齐老库。
-    if any(version == 86 for version, _ in files):
-        from app.library.application.creator_backfill import backfill_creator_credits
-
-        backfill_creator_credits(conn)
+    # 已注册的迁移后回填（例如 0086 的 creator_backfill）；每个回调自身幂等。
+    versions = {version for version, _ in files}
+    for version in sorted(_POST_MIGRATE_HOOKS):
+        if version not in versions:
+            continue
+        for hook in list(_POST_MIGRATE_HOOKS[version]):
+            hook(conn)
     return applied
 
 

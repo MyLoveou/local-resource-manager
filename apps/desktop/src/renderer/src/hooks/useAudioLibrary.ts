@@ -224,7 +224,12 @@ export function useAudioArtistDetail() {
     }
   }
 
-  return { artist, loading, error, load }
+  function replace(next: AudioArtistDetail): void {
+    artist.value = next
+    error.value = ''
+  }
+
+  return { artist, loading, error, load, replace }
 }
 
 export function useAudioTimeline() {

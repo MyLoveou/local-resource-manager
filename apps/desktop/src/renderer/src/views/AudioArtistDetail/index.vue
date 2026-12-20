@@ -5,12 +5,20 @@ import { useI18n } from 'vue-i18n'
 import { NButton, NSpin } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import AudioAlbumCard from '@/components/AudioAlbumCard/index.vue'
+import AudioArtistScrapePanel from '@/components/AudioArtistScrapePanel/index.vue'
 import { useAudioArtistDetail } from '@/hooks/useAudioLibrary'
+import { audioImageSrc, useAudioImageAssets } from '@/hooks/useAudioImageAssets'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { artist, loading, error, load } = useAudioArtistDetail()
+const { artist, loading, error, load, replace } = useAudioArtistDetail()
+const {
+  busy: imageBusy,
+  error: imageError,
+  chooseArtistImage,
+  removeArtistImage,
+} = useAudioImageAssets()
 const artistId = computed(() => Number(route.params.id))
 
 watch(
@@ -28,6 +36,16 @@ function goBack(): void {
 function openAlbum(id: number): void {
   void router.push({ name: 'AudioAlbumDetail', params: { id } })
 }
+
+async function changeImage(): Promise<void> {
+  const updated = await chooseArtistImage(artistId.value)
+  if (updated) replace(updated)
+}
+
+async function clearImage(): Promise<void> {
+  const updated = await removeArtistImage(artistId.value)
+  if (updated) replace(updated)
+}
 </script>
 
 <template>
@@ -38,7 +56,13 @@ function openAlbum(id: number): void {
           ← {{ t('audioBackToArtists' /* i18n: 返回艺术家 */) }}
         </n-button>
         <div class="audio-artist-detail__title-row">
-          <span class="audio-artist-detail__avatar" aria-hidden="true">
+          <img
+            v-if="artist?.imageUrl"
+            class="audio-artist-detail__avatar audio-artist-detail__avatar--image"
+            :src="audioImageSrc(artist?.imageUrl, artist?.imagePath)"
+            :alt="t('audioArtistImageAlt' /* i18n: 艺术家头像 */)"
+          />
+          <span v-else class="audio-artist-detail__avatar" aria-hidden="true">
             <Icon icon="mdi:account-music" />
           </span>
           <div class="audio-artist-detail__heading-text">
@@ -59,14 +83,39 @@ function openAlbum(id: number): void {
           {{ t('audioMusicBrainzId' /* i18n: MusicBrainz ID：{mbid} */, { mbid: artist.mbid }) }}
         </p>
       </div>
-      <n-button size="small" :disabled="loading" @click="load(artistId)">
-        {{ t('refresh' /* i18n: 刷新 */) }}
-      </n-button>
+      <div class="sm-actions">
+        <n-button
+          v-if="artist"
+          size="small"
+          :loading="imageBusy"
+          :disabled="imageBusy || loading"
+          @click="changeImage"
+        >
+          {{
+            artist.imageUrl
+              ? t('audioChangeArtistImage' /* i18n: 更换头像 */)
+              : t('audioSetArtistImage' /* i18n: 设置头像 */)
+          }}
+        </n-button>
+        <n-button
+          v-if="artist?.imageUrl"
+          size="small"
+          quaternary
+          :disabled="imageBusy || loading"
+          @click="clearImage"
+        >
+          {{ t('audioRemoveArtistImage' /* i18n: 移除头像 */) }}
+        </n-button>
+        <n-button size="small" :disabled="loading" @click="load(artistId)">
+          {{ t('refresh' /* i18n: 刷新 */) }}
+        </n-button>
+      </div>
     </header>
 
-    <p v-if="error" class="sm-error-text">{{ error }}</p>
+    <p v-if="error || imageError" class="sm-error-text">{{ error || imageError }}</p>
     <n-spin v-else-if="loading && !artist" size="small" />
     <template v-else-if="artist">
+      <AudioArtistScrapePanel :artist="artist" @updated="replace" />
       <div v-if="artist.albums?.length" class="audio-artist-detail__grid">
         <AudioAlbumCard
           v-for="album in artist.albums"
@@ -120,9 +169,14 @@ function openAlbum(id: number): void {
   width: 48px;
   height: 48px;
   border-radius: 50%;
+  overflow: hidden;
   background: var(--sm-color-bg-muted);
   color: var(--sm-color-primary);
   font-size: var(--sm-font-xl);
+}
+.audio-artist-detail__avatar--image {
+  display: block;
+  object-fit: cover;
 }
 .audio-artist-detail__meta,
 .audio-artist-detail__mbid {

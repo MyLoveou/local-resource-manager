@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.library.application.creator_backfill import backfill_creator_credits
+from app.library.infrastructure.creator_backfill import backfill_creator_credits
 from app.library.application.audio_tags import AudioTags
 from app.library.domain.credits import roles_in_group
 from app.library.domain.models import Resource, ResourceType
@@ -538,9 +538,18 @@ class LegacyBackfillTests(unittest.TestCase):
                     )
                     conn.commit()
                 with patch("app.shared.db.migrations.MIGRATIONS_DIR", MIGRATIONS_DIR):
-                    self.assertEqual(migrate(conn), 1)
+                    expected = sum(
+                        1
+                        for path in MIGRATIONS_DIR.glob("*.sql")
+                        if int(path.name.split("_", 1)[0]) >= 86
+                    )
+                    self.assertEqual(migrate(conn), expected)
+                    latest = max(
+                        int(path.name.split("_", 1)[0])
+                        for path in MIGRATIONS_DIR.glob("*.sql")
+                    )
                 self.assertEqual(
-                    conn.execute("SELECT max(version) FROM schema_version").fetchone()[0], 86
+                    conn.execute("SELECT max(version) FROM schema_version").fetchone()[0], latest
                 )
                 self.assertIsNotNone(
                     conn.execute(

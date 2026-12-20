@@ -18,6 +18,10 @@ export type AudioTrackPatchResult = Schemas['AudioTrackPatchResult']
 export type AudioScrapeCandidate = Schemas['AudioScrapeCandidate']
 export type AudioScrapePreview = Schemas['AudioScrapePreview']
 export type AudioScrapeReleaseTrack = Schemas['AudioScrapeReleaseTrack']
+export type AudioArtistScrapeCandidate = Schemas['AudioArtistScrapeCandidate']
+export type AudioArtistScrapePreview = Schemas['AudioArtistScrapePreview']
+export type AudioRecordingScrapeCandidate = Schemas['AudioRecordingScrapeCandidate']
+export type AudioRecordingScrapePreview = Schemas['AudioRecordingScrapePreview']
 
 type ArtistName = Pick<AudioArtistCredit, 'name' | 'credit'>
 

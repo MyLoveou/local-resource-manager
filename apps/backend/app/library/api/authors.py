@@ -18,11 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.library.domain.credits import roles_in_group
 from app.library.domain.models import ResourceType
 from app.library.domain.type_profile import types_supporting_group
-from app.library.infrastructure.creator_store import (
-    links_json,
-    parse_links,
-    resolve_author_creator,
-)
 from app.library.infrastructure.orm import (
     CreatorRow,
     ResourceCreditRow,
@@ -30,6 +25,7 @@ from app.library.infrastructure.orm import (
 )
 from app.library.infrastructure.resource_query import apply_privacy
 from app.shared.db.db import get_session
+from app.shared.utils.time import db_now
 
 router = APIRouter(tags=["library-authors"])
 
@@ -43,6 +39,47 @@ class AuthorProfileUpdate(BaseModel):
     links: list[str] = Field(default_factory=list, max_length=20)
 
 
+def _parse_links(raw: str | None) -> list[str]:
+    try:
+        data = json.loads(raw or "[]")
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [str(item).strip() for item in data if str(item).strip()][:20]
+
+
+def _links_json(links: list[str]) -> str:
+    cleaned = [str(item).strip() for item in links if str(item).strip()][:20]
+    return json.dumps(cleaned, ensure_ascii=False)
+
+
+async def _resolve_author_creator(
+    session: AsyncSession, name: str
+) -> CreatorRow:
+    rows = (
+        await session.execute(
+            select(CreatorRow)
+            .where(CreatorRow.name == name, CreatorRow.source == "author")
+            .order_by(CreatorRow.id)
+            .limit(2)
+        )
+    ).scalars().all()
+    if len(rows) == 1:
+        return rows[0]
+    now = db_now()
+    creator = CreatorRow(
+        kind="person",
+        name=name,
+        source="author",
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(creator)
+    await session.flush()
+    return creator
+
+
 def _profile_payload(name: str, row: CreatorRow | None, updated_at: str | None = None) -> dict:
     if row is None:
         return {
@@ -52,7 +89,7 @@ def _profile_payload(name: str, row: CreatorRow | None, updated_at: str | None =
             "links": [],
             "updatedAt": None,
         }
-    links = parse_links(row.links)
+    links = _parse_links(row.links)
     stamp = updated_at
     if stamp is None and (row.bio or row.avatar_url or links):
         stamp = row.updated_at
@@ -115,7 +152,7 @@ async def _canonical_creator(
         return fallback
     if not create:
         return None
-    return await resolve_author_creator(session, name)
+    return await _resolve_author_creator(session, name)
 
 
 @router.get("/authors")
@@ -220,7 +257,7 @@ async def save_author_profile(
     links = [item.strip() for item in body.links if item.strip()][:20]
     creator.bio = body.bio.strip()
     creator.avatar_url = body.avatar_url.strip()
-    creator.links = links_json(links)
+    creator.links = _links_json(links)
     creator.updated_at = updated_at
     # 兼容镜像：旧表仍可读，但接口真源是 creators。
     await session.execute(

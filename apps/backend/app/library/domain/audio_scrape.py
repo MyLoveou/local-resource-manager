@@ -45,6 +45,55 @@ class AudioReleaseDraft:
 
 
 @dataclass(frozen=True)
+class AudioArtistSummaryDraft:
+    mbid: str
+    name: str
+    type: str | None = None
+    country: str | None = None
+    disambiguation: str | None = None
+    score: float | None = None
+
+
+@dataclass(frozen=True)
+class AudioArtistDetailDraft:
+    mbid: str
+    name: str
+    sort_name: str | None = None
+    type: str | None = None
+    country: str | None = None
+    disambiguation: str | None = None
+    aliases: tuple[str, ...] = field(default_factory=tuple)
+
+
+@dataclass(frozen=True)
+class AudioRecordingReleaseDraft:
+    mbid: str | None
+    title: str
+    release_date: str | None = None
+
+
+@dataclass(frozen=True)
+class AudioRecordingSummaryDraft:
+    mbid: str
+    title: str
+    artist_credit: str = ""
+    release_title: str | None = None
+    release_date: str | None = None
+    score: float | None = None
+
+
+@dataclass(frozen=True)
+class AudioRecordingDetailDraft:
+    mbid: str
+    title: str
+    artist_credit: str = ""
+    artists: tuple[AudioArtistDraft, ...] = field(default_factory=tuple)
+    releases: tuple[AudioRecordingReleaseDraft, ...] = field(default_factory=tuple)
+    disc_number: int | None = None
+    track_number: int | None = None
+
+
+@dataclass(frozen=True)
 class LocalAudioTrackKey:
     resource_id: int
     title: str

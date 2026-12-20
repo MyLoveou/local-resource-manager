@@ -13,6 +13,7 @@ from app.library.infrastructure.repositories_people import (
     PersonRepository,
 )
 from app.library.infrastructure.repositories_audio import ResourceRepository
+from app.library.infrastructure.repositories_creators import CreatorRepository
 from app.library.infrastructure.repositories_views import (
     SavedViewRepository,
     TaskSummaryRepository,
@@ -23,6 +24,7 @@ __all__ = [
     "CategoryRepository",
     "CharacterRepository",
     "CollectionRepository",
+    "CreatorRepository",
     "FranchiseRepository",
     "PersonRepository",
     "ResourceRepository",

@@ -12,6 +12,8 @@ class AudioArtist(ApiModel):
     name: str
     sort_name: str | None = None
     mbid: str | None = None
+    image_path: str | None = None
+    image_url: str | None = None
     album_count: int = 0
     track_count: int = 0
     created_at: str | None = None
@@ -49,6 +51,8 @@ class AudioAlbum(ApiModel):
     release_date: str | None = None
     mbid: str | None = None
     release_group_mbid: str | None = None
+    cover_path: str | None = None
+    cover_url: str | None = None
     source: str = "local"
     last_scraped_at: str | None = None
     revision: int = 1
@@ -111,6 +115,10 @@ class AudioAlbumNotFoundError(LookupError):
     """音频专辑主键不存在。"""
 
 
+class AudioArtistNotFoundError(LookupError):
+    """音频艺术家主键不存在或不可见。"""
+
+
 class AudioTrackNotFoundError(LookupError):
     """不是可更新的音频资源。"""
 
@@ -121,6 +129,10 @@ class AudioRevisionConflictError(RuntimeError):
 
 class AudioScrapeUpstreamError(RuntimeError):
     """MusicBrainz 请求失败、超时或响应无效。"""
+
+
+class AudioImageError(ValueError):
+    """音频封面/头像文件不合法。"""
 
 
 AudioArtistDetail.model_rebuild()

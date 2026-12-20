@@ -26,6 +26,7 @@ from app.library.infrastructure.orm_audio import (
     AudioTrackArtistRow,
     AudioTrackRow,
 )
+from app.shared.media_auth import sign_media_path
 
 _MAX_PAGE_SIZE = 200
 
@@ -92,11 +93,18 @@ def _artist_dto(
     album_count: int = 0,
     track_count: int = 0,
 ) -> AudioArtist:
+    image_url = (
+        sign_media_path(f"/library/audio/artists/{row.id}/image/content")
+        if row.image_path
+        else None
+    )
     return AudioArtist(
         id=row.id,
         name=row.name,
         sort_name=row.sort_name,
         mbid=row.mbid,
+        image_path=row.image_path,
+        image_url=image_url,
         album_count=album_count,
         track_count=track_count,
         created_at=row.created_at,
@@ -222,6 +230,11 @@ class AudioQueryRepositoryMixin:
         for row in rows:
             rids = resource_by_album.get(row.id, [])
             total_duration = sum(duration_by_resource.get(rid, 0.0) for rid in rids)
+            cover_url = (
+                sign_media_path(f"/library/audio/albums/{row.id}/cover/content")
+                if row.cover_path
+                else None
+            )
             result.append(
                 AudioAlbum(
                     id=row.id,
@@ -229,6 +242,8 @@ class AudioQueryRepositoryMixin:
                     release_date=row.release_date,
                     mbid=row.mbid,
                     release_group_mbid=row.release_group_mbid,
+                    cover_path=row.cover_path,
+                    cover_url=cover_url,
                     source=row.source,
                     last_scraped_at=row.last_scraped_at,
                     revision=row.revision,
