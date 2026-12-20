@@ -7,6 +7,7 @@
     @click="$emit('click', $event)"
     @keydown.enter.prevent="$emit('open', $event)"
     @keydown.space.prevent="$emit('open', $event)"
+    @contextmenu="$emit('menuRequest', $event)"
   >
     <span class="cover">
       <img
@@ -45,6 +46,8 @@ defineEmits<{
   click: [MouseEvent]
   /** 键盘激活（Enter/Space），把修饰键一并交给父层判定打开还是多选 */
   open: [event: KeyboardEvent]
+  /** 右键/菜单键请求由资源浏览器统一判定是否打开菜单。 */
+  menuRequest: [MouseEvent]
 }>()
 </script>
 

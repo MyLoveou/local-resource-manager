@@ -4,9 +4,10 @@ import os
 import uuid
 from pathlib import Path
 
-from app.shared.fs.file_ops import FileOps
+from app.shared.fs.file_ops import FileOps, normalize_import_storage_mode
 from app.shared.runtime_paths import library_root
 from app.library.domain.media_types import (
+    FILE_ROLE_PRIMARY,
     FILE_ROLE_SUBTITLE,
     PREVIEW_NAME,
     THUMB_DIR,
@@ -34,11 +35,13 @@ class ResourcePackage:
         *,
         cover_falls_back_to_primary: bool,
         staging: bool = False,
+        storage_mode: str = "copy",
     ) -> None:
         self._store_root = store_root
         self._type = type_
         self._resource_id = resource_id
         self._ops = file_ops
+        self._storage_mode = normalize_import_storage_mode(storage_mode)
         self.cover_falls_back_to_primary = cover_falls_back_to_primary
         # 暂存模式：资源行还没拿到 id 时先复制到 {store}/{type}/.staging-<token>/，
         # 写库事务里再 promote() 改名为正式目录，避免把文件复制/探测包进写事务。
@@ -93,6 +96,8 @@ class ResourcePackage:
             dest.relative_to(self.root.resolve())
         except ValueError as exc:
             raise ValueError("destination outside package") from exc
+        if role == FILE_ROLE_PRIMARY and self._storage_mode != "copy":
+            return self._ops.place(src, dest, mode=self._storage_mode)
         return self._ops.copy(src, dest)
 
     def put_subtitle(self, src: Path, dest_name: str) -> Path:
@@ -108,6 +113,10 @@ class ResourcePackage:
         except ValueError as exc:
             raise ValueError("destination outside package") from exc
         dest.parent.mkdir(parents=True, exist_ok=True)
+        if self._storage_mode != "copy":
+            return self._ops.place(
+                src, dest, mode=self._storage_mode, on_chunk=on_chunk
+            )
         if on_chunk is None:
             return self._ops.copy(src, dest)
         return self._ops.copy_with_progress(src, dest, on_chunk)

@@ -1,9 +1,13 @@
 /**
- * 分类/标签词表只读列表（随资源保存创建词条，无管理 CRUD）。
+ * 分类只读列表与标签词表。
  * getTags(type)：给类型时只拉该类型实际打过的标签（本类标签筛选）。
+ * 标签统计覆盖全库引用；删除只允许未被任何资源引用的词条。
  */
 import client from './client'
 import type { Category, ResourceType, Tag } from '@/domain'
+import type { components } from '@/domain/api-schema'
+
+export type TagUsage = components['schemas']['TagUsage']
 
 let categoryCache: Category[] | null = null
 let categoryInflight: Promise<Category[]> | null = null
@@ -42,4 +46,14 @@ export async function getTags(type?: ResourceType): Promise<Tag[]> {
 
 export function invalidateTags(): void {
   tagCache.clear()
+}
+
+export async function getTagStats(): Promise<TagUsage[]> {
+  const { data } = await client.get<{ items: TagUsage[] }>('/library/tags/stats')
+  return data.items
+}
+
+export async function deleteUnusedTag(tagId: number): Promise<void> {
+  await client.delete(`/library/tags/${tagId}`)
+  invalidateTags()
 }

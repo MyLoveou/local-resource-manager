@@ -15,6 +15,7 @@ from app.library.domain.type_profile import is_series_type
 from app.shared.config import settings
 from app.shared.db.db import get_session
 from app.shared.models import StrictApiModel
+from app.shared.runtime_paths import resolve_library_path
 
 router = APIRouter(tags=['library-series-assets'])
 
@@ -129,7 +130,7 @@ async def move_episodes_to_extras(
             )
         ).all()
         for sub in subs:
-            paths.add(Path(sub.path))
+            paths.add(resolve_library_path(sub.path))
             await session.execute(
                 text('DELETE FROM subtitle_tracks WHERE episode_id=:eid'), {'eid': row.eid}
             )

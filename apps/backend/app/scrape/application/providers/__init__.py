@@ -15,6 +15,7 @@ from app.scrape.application.providers.javbus import JavBusProvider
 from app.scrape.application.providers.manifest import ProviderManifest
 from app.scrape.application.providers.mangadex import MangaDexProvider
 from app.scrape.application.providers.mikan import MikanProvider
+from app.scrape.application.providers.musicbrainz import MusicBrainzProvider
 from app.scrape.application.providers.tmdb import TmdbProvider
 
 _PROVIDERS: dict[str, type[MetadataProvider]] = {
@@ -29,6 +30,7 @@ _PROVIDERS: dict[str, type[MetadataProvider]] = {
     "mangadex": MangaDexProvider,
     "infra": InfraNovelProvider,
     "infracomic": InfraComicProvider,
+    "musicbrainz": MusicBrainzProvider,
 }
 
 _MANIFESTS: dict[str, ProviderManifest] = {
@@ -121,6 +123,14 @@ _MANIFESTS: dict[str, ProviderManifest] = {
         resource_types=(ResourceType.COMIC,),
         description="禁漫、E-Hentai、nhentai 的本地元数据渠道",
     ),
+    "musicbrainz": ProviderManifest(
+        id="musicbrainz",
+        name="MusicBrainz",
+        version="1",
+        api_version=1,
+        resource_types=(ResourceType.AUDIO,),
+        description="音频专辑的开放元数据（CC0）",
+    ),
 }
 
 DEFAULT_ENABLED = {key: True for key in _PROVIDERS}
@@ -169,6 +179,7 @@ _SCRAPE_ROUTES = {
     ResourceType.NOVEL: ScrapeRoute(("infra", "googlebooks", "openlibrary"), enqueue_after_import=False),
     ResourceType.COMIC: ScrapeRoute(("mangadex", "infracomic", "bangumi"), enqueue_after_import=True),
     ResourceType.GAME: ScrapeRoute(("bangumi",), enqueue_after_import=False),
+    ResourceType.AUDIO: ScrapeRoute(("musicbrainz",), enqueue_after_import=False),
 }
 
 

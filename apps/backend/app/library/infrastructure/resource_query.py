@@ -14,6 +14,7 @@ from app.library.infrastructure.orm import (
 
 from app.library.infrastructure.privacy_gate import is_unlocked
 from app.library.infrastructure.resource_sort import resource_sort_expr  # noqa: F401
+from app.shared.runtime_paths import stored_library_path_variants
 
 PHOTO_VIEW_TYPE_VALUES = tuple(type_.value for type_ in PHOTO_VIEW_TYPES)
 
@@ -87,6 +88,13 @@ def _search_hit_ids(q: str):
         func.lower(FileRow.path).like(pattern, escape="\\"),
         func.lower(func.coalesce(FileRow.format, "")).like(pattern, escape="\\"),
     ]
+    # New managed rows store the relative spelling: let a pasted absolute path
+    # (or a backslash path) still hit them, while legacy absolute rows keep
+    # matching the original pattern above.
+    for variant in stored_library_path_variants(q)[1:]:
+        file_conds.append(
+            func.lower(FileRow.path).like(like_pattern(variant), escape="\\")
+        )
     if q.isdigit() and int(q) in CLARITY_PX:
         file_conds.append(or_(FileRow.width == int(q), FileRow.height == int(q)))
     file_ids = select(FileRow.resource_id).where(or_(*file_conds))

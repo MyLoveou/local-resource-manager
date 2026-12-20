@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.infrastructure.orm import FileRow
+from app.shared.runtime_paths import to_stored_library_path
 from app.shared.utils.time import db_now
 
 
@@ -47,7 +48,7 @@ class ResourceFileWriterMixin:
         """写入库内文件行。"""
         row = FileRow(
             resource_id=resource_id,
-            path=path,
+            path=to_stored_library_path(path),
             sha256=sha256,
             size=size,
             format=format_,

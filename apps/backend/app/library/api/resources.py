@@ -33,6 +33,7 @@ from app.library.domain.models import (
     ResourceStatus,
     ResourceType,
 )
+from app.shared.runtime_paths import resolve_library_path
 
 router = APIRouter(prefix="/resources", tags=["library-resources"])
 
@@ -41,8 +42,8 @@ def _library_file_or_404(raw_path: str) -> Path:
     """只允许打开库目录内的文件。"""
     store = default_library_store(settings.db_path).resolve()
     try:
-        resolved = Path(raw_path).resolve()
-    except OSError as exc:
+        resolved = resolve_library_path(raw_path).resolve()
+    except (OSError, ValueError) as exc:
         raise HTTPException(status_code=404, detail="file not found") from exc
     if not resolved.is_file() or not resolved.is_relative_to(store):
         raise HTTPException(status_code=404, detail="file not found")

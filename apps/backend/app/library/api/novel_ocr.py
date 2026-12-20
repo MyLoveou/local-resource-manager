@@ -33,6 +33,7 @@ from app.library.application.ocr_jobs import (
 )
 from app.shared.db.db import get_session
 from app.shared.models import StrictApiModel
+from app.shared.runtime_paths import resolve_library_path
 
 router = APIRouter(prefix='/novel/ocr', tags=['library'])
 
@@ -131,7 +132,7 @@ async def _primary_file(rid: int, session: AsyncSession) -> tuple[Path, str]:
         raise HTTPException(404, '小说不存在或没有主文件')
     if row.type != 'novel':
         raise HTTPException(422, '该资源不是小说')
-    path = Path(row.path)
+    path = resolve_library_path(row.path)
     if not path.is_file():
         raise HTTPException(404, '小说文件不存在')
     sha = str(row.sha256 or '') or await asyncio.to_thread(_sha256, path)

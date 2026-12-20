@@ -28,6 +28,36 @@ export const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/audio/albums',
+    name: 'AudioAlbums',
+    component: () => import('@/views/AudioAlbums/index.vue'),
+    meta: { title: t('audioAlbums' /* i18n: 专辑 */) },
+  },
+  {
+    path: '/audio/albums/:id',
+    name: 'AudioAlbumDetail',
+    component: () => import('@/views/AudioAlbumDetail/index.vue'),
+    meta: { title: t('audioAlbums' /* i18n: 专辑 */), hideMenu: true },
+  },
+  {
+    path: '/audio/artists',
+    name: 'AudioArtists',
+    component: () => import('@/views/AudioArtists/index.vue'),
+    meta: { title: t('audioArtists' /* i18n: 艺术家 */) },
+  },
+  {
+    path: '/audio/artists/:id',
+    name: 'AudioArtistDetail',
+    component: () => import('@/views/AudioArtistDetail/index.vue'),
+    meta: { title: t('audioArtists' /* i18n: 艺术家 */), hideMenu: true },
+  },
+  {
+    path: '/audio/timeline',
+    name: 'AudioTimeline',
+    component: () => import('@/views/AudioTimeline/index.vue'),
+    meta: { title: t('audioTimeline' /* i18n: 音频时间线 */) },
+  },
+  {
     path: '/library/:type',
     name: 'Library',
     component: libraryWorkspace,
@@ -339,6 +369,24 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/CollectionDetail/index.vue'),
     meta: {
       title: t('collections' /* i18n: 合集 */),
+      hideMenu: true,
+    },
+  },
+  {
+    path: '/tags',
+    name: 'Tags',
+    component: () => import('@/views/Tags/index.vue'),
+    meta: {
+      title: t('tags' /* i18n: 标签 */),
+      icon: 'tag-multiple-outline',
+    },
+  },
+  {
+    path: '/tags/:id',
+    name: 'TagDetail',
+    component: () => import('@/views/TagDetail/index.vue'),
+    meta: {
+      title: t('tags' /* i18n: 标签 */),
       hideMenu: true,
     },
   },

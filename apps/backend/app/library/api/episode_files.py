@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.library.infrastructure.media_paths import file_content_url
 from app.shared.db.db import get_session
 from app.shared.models import ApiModel
+from app.shared.runtime_paths import resolve_library_path_text
 
 router = APIRouter(tags=["library-episode-files"])
 
@@ -49,7 +50,7 @@ async def _episode(session: AsyncSession, rid: int, eid: int) -> dict:
 
 
 def _version(row, rid: int, default: bool = False) -> EpisodeFileVersion:
-    path = str(row.path)
+    path = resolve_library_path_text(row.path)
     return EpisodeFileVersion(
         file_id=int(row.file_id),
         name=Path(path).name,

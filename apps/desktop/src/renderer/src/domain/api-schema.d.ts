@@ -1699,6 +1699,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/tags/stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Tag Stats */
+    get: operations['get_tag_stats_library_tags_stats_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/tags/{tag_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Tag */
+    delete: operations['delete_tag_library_tags__tag_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/timeline-notes': {
     parameters: {
       query?: never
@@ -2079,6 +2113,177 @@ export interface paths {
     /** Update Episode Cover */
     put: operations['update_episode_cover_library_episodes__episode_id__cover_put']
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/audio/albums': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Audio Albums
+     * @description 专辑列表；按发行日期倒序、未知日期最后。
+     */
+    get: operations['list_audio_albums_library_audio_albums_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/audio/albums/{album_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Audio Album */
+    get: operations['get_audio_album_library_audio_albums__album_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/audio/artists': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Audio Artists */
+    get: operations['list_audio_artists_library_audio_artists_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/audio/artists/{artist_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Audio Artist */
+    get: operations['get_audio_artist_library_audio_artists__artist_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/audio/timeline': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Audio Timeline
+     * @description 按专辑发行日倒序分页；无发行日单列 unknownAlbums，不伪造日期。
+     */
+    get: operations['get_audio_timeline_library_audio_timeline_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/audio/tracks/{resource_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Patch Audio Track
+     * @description 手工改归属/曲序：albumId 是主键，不接受专辑名匹配。
+     */
+    patch: operations['patch_audio_track_library_audio_tracks__resource_id__patch']
+    trace?: never
+  }
+  '/library/audio/albums/{album_id}/scrape/search': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Search Audio Album
+     * @description 只读检索候选；不写专辑、艺术家或曲目。
+     */
+    post: operations['search_audio_album_library_audio_albums__album_id__scrape_search_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/audio/albums/{album_id}/scrape/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Preview Audio Album
+     * @description 拉取 release 并返回本地曲目映射；仍不写库。
+     */
+    post: operations['preview_audio_album_library_audio_albums__album_id__scrape_preview_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/audio/albums/{album_id}/scrape/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Confirm Audio Album
+     * @description 必须 confirmed=true 且 revision 匹配才写；默认只补缺，不覆盖已有编辑。
+     */
+    post: operations['confirm_audio_album_library_audio_albums__album_id__scrape_confirm_post']
     delete?: never
     options?: never
     head?: never
@@ -4998,6 +5203,370 @@ export interface components {
        */
       apiKey: string
     }
+    /** AudioAlbum */
+    AudioAlbum: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Releasedate */
+      releaseDate?: string | null
+      /** Mbid */
+      mbid?: string | null
+      /** Releasegroupmbid */
+      releaseGroupMbid?: string | null
+      /**
+       * Source
+       * @default local
+       */
+      source: string
+      /** Lastscrapedat */
+      lastScrapedAt?: string | null
+      /**
+       * Revision
+       * @default 1
+       */
+      revision: number
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+      /** Artists */
+      artists?: components['schemas']['AudioArtistCredit'][]
+      /**
+       * Trackcount
+       * @default 0
+       */
+      trackCount: number
+      /**
+       * Totalduration
+       * @default 0
+       */
+      totalDuration: number
+    }
+    /** AudioAlbumDetail */
+    AudioAlbumDetail: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Releasedate */
+      releaseDate?: string | null
+      /** Mbid */
+      mbid?: string | null
+      /** Releasegroupmbid */
+      releaseGroupMbid?: string | null
+      /**
+       * Source
+       * @default local
+       */
+      source: string
+      /** Lastscrapedat */
+      lastScrapedAt?: string | null
+      /**
+       * Revision
+       * @default 1
+       */
+      revision: number
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+      /** Artists */
+      artists?: components['schemas']['AudioArtistCredit'][]
+      /**
+       * Trackcount
+       * @default 0
+       */
+      trackCount: number
+      /**
+       * Totalduration
+       * @default 0
+       */
+      totalDuration: number
+      /** Tracks */
+      tracks?: components['schemas']['AudioTrack'][]
+    }
+    /** AudioAlbumPage */
+    AudioAlbumPage: {
+      /** Items */
+      items?: components['schemas']['AudioAlbum'][]
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+      /**
+       * Limit
+       * @default 50
+       */
+      limit: number
+      /**
+       * Offset
+       * @default 0
+       */
+      offset: number
+    }
+    /** AudioArtist */
+    AudioArtist: {
+      /** Id */
+      id: number
+      /** Name */
+      name: string
+      /** Sortname */
+      sortName?: string | null
+      /** Mbid */
+      mbid?: string | null
+      /**
+       * Albumcount
+       * @default 0
+       */
+      albumCount: number
+      /**
+       * Trackcount
+       * @default 0
+       */
+      trackCount: number
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** AudioArtistCredit */
+    AudioArtistCredit: {
+      /** Id */
+      id: number
+      /** Name */
+      name: string
+      /** Credit */
+      credit?: string | null
+    }
+    /** AudioArtistDetail */
+    AudioArtistDetail: {
+      /** Id */
+      id: number
+      /** Name */
+      name: string
+      /** Sortname */
+      sortName?: string | null
+      /** Mbid */
+      mbid?: string | null
+      /**
+       * Albumcount
+       * @default 0
+       */
+      albumCount: number
+      /**
+       * Trackcount
+       * @default 0
+       */
+      trackCount: number
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+      /** Albums */
+      albums?: components['schemas']['AudioAlbum'][]
+    }
+    /** AudioArtistPage */
+    AudioArtistPage: {
+      /** Items */
+      items?: components['schemas']['AudioArtist'][]
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+      /**
+       * Limit
+       * @default 50
+       */
+      limit: number
+      /**
+       * Offset
+       * @default 0
+       */
+      offset: number
+    }
+    /** AudioScrapeArtist */
+    AudioScrapeArtist: {
+      /** Mbid */
+      mbid?: string | null
+      /** Name */
+      name: string
+      /** Sortname */
+      sortName?: string | null
+      /** Credit */
+      credit?: string | null
+    }
+    /** AudioScrapeCandidate */
+    AudioScrapeCandidate: {
+      /** Mbid */
+      mbid: string
+      /** Title */
+      title: string
+      /**
+       * Artistcredit
+       * @default
+       */
+      artistCredit: string
+      /** Releasedate */
+      releaseDate?: string | null
+      /** Releasegroupmbid */
+      releaseGroupMbid?: string | null
+      /** Score */
+      score?: number | null
+    }
+    /** AudioScrapeConfirmRequest */
+    AudioScrapeConfirmRequest: {
+      /** Mbid */
+      mbid: string
+      /** Expectedrevision */
+      expectedRevision: number
+      /**
+       * Confirmed
+       * @constant
+       */
+      confirmed: true
+      /**
+       * Overwrite
+       * @default false
+       */
+      overwrite: boolean
+    }
+    /** AudioScrapePreview */
+    AudioScrapePreview: {
+      album: components['schemas']['AudioAlbumDetail']
+      release: components['schemas']['AudioScrapeRelease']
+      /** Mappings */
+      mappings?: components['schemas']['AudioScrapeTrackMapping'][]
+      /** Expectedrevision */
+      expectedRevision: number
+    }
+    /** AudioScrapePreviewRequest */
+    AudioScrapePreviewRequest: {
+      /** Mbid */
+      mbid: string
+    }
+    /** AudioScrapeRelease */
+    AudioScrapeRelease: {
+      /** Mbid */
+      mbid: string
+      /** Title */
+      title: string
+      /** Releasedate */
+      releaseDate?: string | null
+      /** Releasegroupmbid */
+      releaseGroupMbid?: string | null
+      /**
+       * Artistcredit
+       * @default
+       */
+      artistCredit: string
+      /** Artists */
+      artists?: components['schemas']['AudioScrapeArtist'][]
+      /** Tracks */
+      tracks?: components['schemas']['AudioScrapeReleaseTrack'][]
+    }
+    /** AudioScrapeReleaseTrack */
+    AudioScrapeReleaseTrack: {
+      /** Title */
+      title: string
+      /** Discnumber */
+      discNumber?: number | null
+      /** Tracknumber */
+      trackNumber?: number | null
+      /** Recordingmbid */
+      recordingMbid?: string | null
+      /** Artists */
+      artists?: components['schemas']['AudioScrapeArtist'][]
+    }
+    /** AudioScrapeSearchRequest */
+    AudioScrapeSearchRequest: {
+      /** Query */
+      query?: string | null
+    }
+    /** AudioScrapeSearchResult */
+    AudioScrapeSearchResult: {
+      /** Items */
+      items?: components['schemas']['AudioScrapeCandidate'][]
+    }
+    /**
+     * AudioScrapeTrackMapping
+     * @description 本地 resource 到候选 tracks 下标；未唯一匹配时不写入该曲。
+     */
+    AudioScrapeTrackMapping: {
+      /** Resourceid */
+      resourceId: number
+      /**
+       * Matched
+       * @default false
+       */
+      matched: boolean
+      /** Matchby */
+      matchBy?: ('disc_track' | 'title') | null
+      /** Candidateindex */
+      candidateIndex?: number | null
+    }
+    /** AudioTimeline */
+    AudioTimeline: {
+      /** Days */
+      days?: components['schemas']['AudioTimelineDay'][]
+      /**
+       * Unknowncount
+       * @default 0
+       */
+      unknownCount: number
+      /** Unknownalbums */
+      unknownAlbums?: components['schemas']['AudioAlbum'][]
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+      /**
+       * Hasmore
+       * @default false
+       */
+      hasMore: boolean
+      /** Nextcursor */
+      nextCursor?: string | null
+    }
+    /** AudioTimelineDay */
+    AudioTimelineDay: {
+      /** Date */
+      date: string
+      /** Count */
+      count: number
+      /** Albums */
+      albums?: components['schemas']['AudioAlbum'][]
+    }
+    /**
+     * AudioTrack
+     * @description 专辑内曲目。title 是归一声明标题，resource_title 是用户资源行标题。
+     */
+    AudioTrack: {
+      /** Resourceid */
+      resourceId: number
+      /** Albumid */
+      albumId?: number | null
+      /** Title */
+      title: string
+      /** Resourcetitle */
+      resourceTitle: string
+      /** Discnumber */
+      discNumber?: number | null
+      /** Tracknumber */
+      trackNumber?: number | null
+      /** Recordingmbid */
+      recordingMbid?: string | null
+      /** Duration */
+      duration?: number | null
+      /** Format */
+      format?: string | null
+      /** Artists */
+      artists?: components['schemas']['AudioArtistCredit'][]
+    }
     /** AudioTrackItem */
     AudioTrackItem: {
       /** Index */
@@ -5012,6 +5581,29 @@ export interface components {
       channels?: number | null
       /** Url */
       url: string
+    }
+    /**
+     * AudioTrackPatch
+     * @description 仅修改音频归属/曲序；albumId 必须给已有专辑主键，不按名称猜。
+     */
+    AudioTrackPatch: {
+      /** Albumid */
+      albumId?: number | null
+      /** Discnumber */
+      discNumber?: number | null
+      /** Tracknumber */
+      trackNumber?: number | null
+    }
+    /** AudioTrackPatchResult */
+    AudioTrackPatchResult: {
+      /** Resourceid */
+      resourceId: number
+      /** Albumid */
+      albumId?: number | null
+      /** Discnumber */
+      discNumber?: number | null
+      /** Tracknumber */
+      trackNumber?: number | null
     }
     /** AuthorProfileUpdate */
     AuthorProfileUpdate: {
@@ -8466,6 +9058,12 @@ export interface components {
       downloadDir?: string | null
       /** Backupdir */
       backupDir?: string | null
+      /** Importstoragemode */
+      importStorageMode?: ('auto' | 'hardlink' | 'copy') | null
+      /** Libraryvolumeserial */
+      libraryVolumeSerial?: string | null
+      /** Libraryavailable */
+      libraryAvailable?: boolean | null
       /** Gamebackupkeep */
       gameBackupKeep?: number | null
       /** Gamebackupintervalminutes */
@@ -8488,6 +9086,29 @@ export interface components {
     TagList: {
       /** Items */
       items: components['schemas']['Tag'][]
+    }
+    /**
+     * TagStats
+     * @description 标签词表统计。
+     */
+    TagStats: {
+      /** Items */
+      items: components['schemas']['TagUsage'][]
+    }
+    /**
+     * TagUsage
+     * @description 标签词表统计项；usage_count 统计全库引用（含回收站/隐私资源）。
+     */
+    TagUsage: {
+      /** Id */
+      id: number
+      /** Name */
+      name: string
+      /**
+       * Usagecount
+       * @default 0
+       */
+      usageCount: number
     }
     /** TaskListOut */
     TaskListOut: {
@@ -12690,6 +13311,55 @@ export interface operations {
       }
     }
   }
+  get_tag_stats_library_tags_stats_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TagStats']
+        }
+      }
+    }
+  }
+  delete_tag_library_tags__tag_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        tag_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_date_notes_library_timeline_notes_get: {
     parameters: {
       query?: {
@@ -13678,6 +14348,310 @@ export interface operations {
           'application/json': {
             [key: string]: unknown
           }
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_audio_albums_library_audio_albums_get: {
+    parameters: {
+      query?: {
+        q?: string | null
+        artistId?: number | null
+        limit?: number
+        offset?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioAlbumPage']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_audio_album_library_audio_albums__album_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        album_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioAlbumDetail']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_audio_artists_library_audio_artists_get: {
+    parameters: {
+      query?: {
+        q?: string | null
+        limit?: number
+        offset?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioArtistPage']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_audio_artist_library_audio_artists__artist_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        artist_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioArtistDetail']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_audio_timeline_library_audio_timeline_get: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: string | null
+        year?: number | null
+        month?: number | null
+        artistId?: number | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioTimeline']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_audio_track_library_audio_tracks__resource_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AudioTrackPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioTrackPatchResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  search_audio_album_library_audio_albums__album_id__scrape_search_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        album_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['AudioScrapeSearchRequest'] | null
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioScrapeSearchResult']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  preview_audio_album_library_audio_albums__album_id__scrape_preview_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        album_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AudioScrapePreviewRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioScrapePreview']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  confirm_audio_album_library_audio_albums__album_id__scrape_confirm_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        album_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AudioScrapeConfirmRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioAlbumDetail']
         }
       }
       /** @description Validation Error */

@@ -51,6 +51,28 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
       ),
     },
     {
+      key: 'group-music',
+      label: t('audioMusic' /* i18n: 音乐 */),
+      type: 'group',
+      children: [
+        {
+          key: '/audio/albums',
+          label: t('audioAlbums' /* i18n: 专辑 */),
+          icon: 'album',
+        },
+        {
+          key: '/audio/artists',
+          label: t('audioArtists' /* i18n: 艺术家 */),
+          icon: 'account-music',
+        },
+        {
+          key: '/audio/timeline',
+          label: t('audioTimeline' /* i18n: 音频时间线 */),
+          icon: 'timeline-clock-outline',
+        },
+      ],
+    },
+    {
       key: 'group-organize',
       label: t('organize' /* i18n: 组织 */),
       type: 'group',
@@ -74,6 +96,11 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
           key: '/collections',
           label: t('collections' /* i18n: 合集 */),
           icon: 'folder-multiple',
+        },
+        {
+          key: '/tags',
+          label: t('tags' /* i18n: 标签 */),
+          icon: 'tag-multiple-outline',
         },
         {
           key: '/franchises',

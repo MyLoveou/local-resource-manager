@@ -294,6 +294,14 @@ class Tag(ApiModel):
     name: str
 
 
+class TagUsage(ApiModel):
+    """标签词表统计项；usage_count 统计全库引用（含回收站/隐私资源）。"""
+
+    id: int
+    name: str
+    usage_count: int = 0
+
+
 class Category(ApiModel):
     """分类词表；每个资源类型一棵独立树。"""
 

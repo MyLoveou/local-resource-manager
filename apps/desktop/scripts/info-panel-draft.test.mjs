@@ -18,6 +18,11 @@ test('saving a draft skips mismatched selections and ignores late responses', as
   const invalidations = []
   let completeRequest
   let patchRowThrows = false
+  const editIntent = {
+    pendingEditId: null,
+    clearEdit() {},
+    requestEdit() {},
+  }
   const dependencies = {
     vue,
     '@/application/stores/library': {
@@ -27,6 +32,16 @@ test('saving a draft skips mismatched selections and ignores late responses', as
           patchedRows.push(row)
         },
         invalidate: (scope) => invalidations.push(scope),
+      }),
+    },
+    '@/application/stores/resourceIntent': {
+      useResourceEditIntentStore: () => editIntent,
+    },
+    '@/application/stores/selection': {
+      useSelectionStore: () => ({
+        get selectedId() {
+          return selected.value
+        },
       }),
     },
     '@/infrastructure/http': { resolveCardImageUrl: () => '' },

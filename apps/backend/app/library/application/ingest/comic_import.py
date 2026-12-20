@@ -55,6 +55,7 @@ async def ingest_comic(
     *,
     store_root: Path,
     ops: FileOps,
+    storage_mode: str = "copy",
 ) -> None:
     archive_dir: Path | None = None
     try:
@@ -88,6 +89,7 @@ async def ingest_comic(
             ops,
             cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
             staging=True,
+            storage_mode=storage_mode,
         )
         staging_root = package.root.resolve()
         prepared: list[tuple[Path, int]] = []

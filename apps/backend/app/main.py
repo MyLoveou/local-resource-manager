@@ -43,6 +43,7 @@ from app.shared.errors import AppError
 from app.shared.image_support import register_optional_image_decoders
 from app.shared.log import logger
 from app.shared.runtime_paths import set_library_root
+from app.shared.fs.file_ops import set_import_storage_mode
 from app.library.application.watch_bridge import watch_bridge
 from app.library.application.watch_manager import watch_manager
 from app.shared.middleware.auth import require_token
@@ -209,6 +210,9 @@ async def lifespan(_: FastAPI):
             stored_library = stored_system.get("library_path")
             if isinstance(stored_library, str) and stored_library.strip():
                 set_library_root(Path(stored_library.strip()))
+            else:
+                set_library_root(db_path.parent / "library")
+            set_import_storage_mode(stored_system.get("import_storage_mode"))
         async with factory() as session:
             await load_provider_flags(session)
         async with factory() as session:
@@ -295,6 +299,9 @@ async def lifespan(_: FastAPI):
     watch_manager.shutdown()
     await watch_bridge.stop()
     await dispose_engine()
+    # 每次 lifespan 退出都清理进程级库根：测试/嵌入方随后会换 db_path，
+    # 不能把上一轮的临时库根泄漏给下一个库。
+    set_library_root(None)
 
 
 app = FastAPI(

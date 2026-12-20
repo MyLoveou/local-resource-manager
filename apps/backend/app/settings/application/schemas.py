@@ -44,6 +44,9 @@ class ProviderStatus(ApiModel):
 class SystemSettingsOut(ApiModel):
     db_path: str
     library_path: str
+    library_available: bool = True
+    library_volume_serial: str | None = None
+    import_storage_mode: Literal["auto", "hardlink", "copy"] = "auto"
     log_dir: str
     download_dir: str
     backup_dir: str
@@ -204,6 +207,9 @@ class SystemSettingPatch(StrictApiModel):
     log_dir: str | None = None
     download_dir: str | None = None
     backup_dir: str | None = None
+    import_storage_mode: Literal["auto", "hardlink", "copy"] | None = None
+    library_volume_serial: str | None = None
+    library_available: bool | None = None
     game_backup_keep: int | None = None
     game_backup_interval_minutes: int | None = None
 

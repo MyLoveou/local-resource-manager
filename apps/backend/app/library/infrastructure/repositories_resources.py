@@ -36,6 +36,7 @@ from app.library.domain.models import (
     SeriesSeason,
     StorageKind,
     Tag,
+    TagUsage,
     TimelineNote,
     Work,
     WorkCatalog,
@@ -54,6 +55,10 @@ from app.library.infrastructure.resource_query import (
 )
 from app.library.infrastructure.privacy_gate import is_unlocked
 from app.shared.media_auth import unsigned_media_path
+from app.shared.runtime_paths import (
+    stored_library_path_variants,
+    to_stored_library_path,
+)
 from app.library.infrastructure.orm import (
     CategoryRow,
     CharacterAliasRow,
@@ -575,7 +580,9 @@ class ResourceRepository(
 
     async def file_exists_by_path(self, path: str) -> bool:
         """路径去重（indexed 启动文件）。"""
-        stmt = select(FileRow.id).where(FileRow.path == path).limit(1)
+        stmt = select(FileRow.id).where(
+            FileRow.path.in_(stored_library_path_variants(path))
+        ).limit(1)
         return (await self._session.scalar(stmt)) is not None
 
     async def find_by_import_source(self, source_path: str) -> Resource | None:
@@ -702,7 +709,7 @@ class ResourceRepository(
         row = await self._session.get(FileRow, file_id)
         if row is None:
             return None
-        row.path = path
+        row.path = to_stored_library_path(path)
         row.size = size
         row.format = format_
         if commit:
@@ -939,6 +946,40 @@ class ResourceRepository(
         rows = (await self._session.execute(stmt)).scalars().all()
         return [Tag(id=r.id, name=r.name) for r in rows]
 
+    async def list_tag_stats(self) -> list[TagUsage]:
+        """词表统计：全量标签及关联资源数（含回收站、隐私资源，不受隐私锁影响）。"""
+        stmt = (
+            select(TagRow.id, TagRow.name, func.count(ResourceTagRow.resource_id))
+            .outerjoin(ResourceTagRow, ResourceTagRow.tag_id == TagRow.id)
+            .group_by(TagRow.id, TagRow.name)
+            .order_by(TagRow.name, TagRow.id)
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return [
+            TagUsage(id=int(tag_id), name=name, usage_count=int(count or 0))
+            for tag_id, name, count in rows
+        ]
+
+    async def delete_unused_tag(self, tag_id: int) -> str:
+        """仅删除没有资源引用的标签；有引用返回 in_use，不存在返回 missing。"""
+        tag = await self._session.get(TagRow, tag_id)
+        if tag is None:
+            return "missing"
+        used = await self._session.scalar(
+            select(func.count())
+            .select_from(ResourceTagRow)
+            .where(ResourceTagRow.tag_id == tag_id)
+        )
+        if used:
+            return "in_use"
+        # 显式清理关联后删词条；对历史遗留的空关联也保持幂等。
+        await self._session.execute(
+            delete(ResourceTagRow).where(ResourceTagRow.tag_id == tag_id)
+        )
+        await self._session.delete(tag)
+        await self._session.commit()
+        return "deleted"
+
     async def get_file_by_role(self, resource_id: int, role: str) -> FileRow | None:
         stmt = (
             select(FileRow)
@@ -948,7 +989,10 @@ class ResourceRepository(
         return (await self._session.execute(stmt)).scalars().first()
 
     async def get_file_by_path(self, resource_id: int, path: str) -> FileRow | None:
-        stmt = select(FileRow).where(FileRow.resource_id == resource_id, FileRow.path == path)
+        stmt = select(FileRow).where(
+            FileRow.resource_id == resource_id,
+            FileRow.path.in_(stored_library_path_variants(path)),
+        )
         return (await self._session.execute(stmt)).scalars().first()
 
     async def add_todo(self, resource_id: int, content: str, *, commit: bool = True) -> ResourceTodo:

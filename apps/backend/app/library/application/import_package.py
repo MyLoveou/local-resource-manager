@@ -51,6 +51,7 @@ async def ingest_package(
             root,
             store_root=service._store_root,
             ops=service._ops,
+            storage_mode=service._storage_mode,
         )
         return
     await service._ingest_game(resources, job, type_, layout, root, storage)
@@ -104,6 +105,7 @@ async def ingest_game(
         service._ops,
         cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
         staging=True,
+        storage_mode=service._storage_mode,
     )
     try:
         job.phase = "copy"

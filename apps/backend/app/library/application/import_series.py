@@ -147,6 +147,7 @@ async def ingest_series(
         service._ops,
         cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
         staging=True,
+        storage_mode=service._storage_mode,
     )
     staging_root = package.root.resolve()
     prepared: list[tuple[PlannedItem, str, int, str, Path, ProbeFields]] = []

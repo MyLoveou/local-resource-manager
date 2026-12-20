@@ -23,6 +23,7 @@ from app.library.infrastructure.repositories import ResourceRepository
 from app.library.infrastructure.repositories_subtitles import SubtitleRepository
 from app.shared.db.db import get_session
 from app.shared.log import logger
+from app.shared.runtime_paths import resolve_library_path
 
 router = APIRouter(tags=["library-series-assets"])
 
@@ -132,7 +133,7 @@ async def update_episode_cover(
     if not source.is_file():
         raise HTTPException(status_code=400, detail="image not found")
 
-    dest = Path(str(row[2])).parent / f"ep{int(row[1]):02d}-cover{source.suffix.lower()}"
+    dest = resolve_library_path(row[2]).parent / f"ep{int(row[1]):02d}-cover{source.suffix.lower()}"
     dest.parent.mkdir(parents=True, exist_ok=True)
     await asyncio.to_thread(shutil.copy2, source, dest)
 

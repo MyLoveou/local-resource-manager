@@ -186,6 +186,12 @@ async def scan_duplicates(distance: int = Query(4, ge=0, le=16), session: AsyncS
     rows = (await session.execute(text("""SELECT r.id,r.title,f.id,f.path FROM resources r
         JOIN files f ON f.id=(SELECT MIN(id) FROM files WHERE resource_id=r.id AND role='primary')
         WHERE r.type='image' AND r.status='active' ORDER BY r.id"""))).all()
+    from app.shared.runtime_paths import resolve_library_path_text
+
+    rows = [
+        (rid, title, file_id, resolve_library_path_text(path) if path else path)
+        for rid, title, file_id, path in rows
+    ]
     result = await asyncio.to_thread(scan, rows, distance)
     for group in result['groups']:
         for item in group:

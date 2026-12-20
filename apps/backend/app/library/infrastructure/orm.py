@@ -1,8 +1,26 @@
 """资源库应用 · SQLAlchemy ORM 表模型。"""
-from sqlalchemy import Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Float, ForeignKey, Integer, String, Text, TypeDecorator, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.shared.runtime_paths import resolve_library_path_text
 from app.shared.db.base import Base, _SQLITE_NOW
+
+
+class LibraryPathString(TypeDecorator):
+    """Resolve stored POSIX-relative file paths to absolute paths on ORM reads.
+
+    Bind values stay untouched: writes choose the storage form explicitly through
+    ``to_stored_library_path``, while legacy absolute and external paths pass
+    through both directions unchanged.
+    """
+
+    impl = String
+    cache_ok = True
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return None
+        return resolve_library_path_text(value)
 
 
 class ResourceRow(Base):
@@ -228,7 +246,7 @@ class FileRow(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     resource_id: Mapped[int] = mapped_column(ForeignKey("resources.id", ondelete="CASCADE"))
-    path: Mapped[str] = mapped_column(String, nullable=False)
+    path: Mapped[str] = mapped_column(LibraryPathString, nullable=False)
     sha256: Mapped[str | None] = mapped_column(String)
     size: Mapped[int | None] = mapped_column(Integer)
     format: Mapped[str | None] = mapped_column(String)

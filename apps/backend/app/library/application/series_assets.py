@@ -30,6 +30,7 @@ from app.library.domain.media_types import (
 )
 from app.library.infrastructure.repositories_subtitles import SubtitleRepository
 from app.shared.log import logger
+from app.shared.runtime_paths import resolve_library_path_text
 
 
 async def register_subtitle_file(
@@ -108,7 +109,10 @@ async def _episode_rows(session: AsyncSession, resource_id: int) -> list[Any]:
         ),
         {"rid": resource_id},
     )
-    return list(result.mappings().all())
+    return [
+        {**dict(row), "video_path": resolve_library_path_text(row["video_path"])}
+        for row in result.mappings().all()
+    ]
 
 
 async def _extra_rows(session: AsyncSession, resource_id: int) -> list[Any]:
@@ -122,7 +126,10 @@ async def _extra_rows(session: AsyncSession, resource_id: int) -> list[Any]:
         ),
         {"rid": resource_id},
     )
-    return list(result.mappings().all())
+    return [
+        {**dict(row), "video_path": resolve_library_path_text(row["video_path"])}
+        for row in result.mappings().all()
+    ]
 
 
 async def generate_episode_covers(

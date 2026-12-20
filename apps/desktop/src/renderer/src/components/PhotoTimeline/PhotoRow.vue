@@ -12,6 +12,7 @@
       @dblclick="onDblClick($event, photo.id)"
       @keydown.enter.prevent="onKeyActivate($event, photo.id)"
       @keydown.space.prevent="onKeyActivate($event, photo.id)"
+      @contextmenu="$emit('menuRequest', $event, photo.id)"
     >
       <img
         v-if="photo.thumbnailPath"
@@ -65,6 +66,7 @@ const emit = defineEmits<{
   cardClick: [event: MouseEvent, id: number]
   /** Shift / Ctrl-Cmd 触发的多选意图，交给父层按鼠标规则处理 */
   selectIntent: [intent: 'toggle' | 'range', id: number]
+  menuRequest: [event: MouseEvent, id: number]
 }>()
 
 function onClick(event: MouseEvent, id: number): void {

@@ -19,6 +19,7 @@ from app.scrape.application.images import fetch_poster_bytes, normalize_https, u
 from app.scrape.application.providers.base import ScrapeDetail
 from app.shared.config import settings
 from app.shared.fs.file_ops import FileOps
+from app.shared.runtime_paths import to_stored_library_path
 from app.library.domain.catalog_merge import merge_work_catalog
 from app.library.domain.models import (
     Resource,
@@ -254,7 +255,7 @@ async def _save_season_cover(
                     f"season{season:02d}-cover-undo-{old.id}{old_path.suffix.lower()}"
                 )
                 await asyncio.to_thread(old_path.replace, parked)
-                old.path = str(parked)
+                old.path = to_stored_library_path(parked)
                 await resources.session.flush()
     await asyncio.to_thread(dest.write_bytes, data)
     file_row = await resources.add_file(

@@ -14,6 +14,7 @@ from app.shared.config import settings
 from app.shared.db.db import get_session
 from app.shared.log import logger
 from app.shared.models import StrictApiModel
+from app.library.api import episode_paths as _paths
 from app.library.application.ingest.fingerprint import hash_file
 from app.library.application.packages.resource_package import default_library_store
 from app.library.domain.type_profile import VIDEO_EXTENSIONS, is_series_type
@@ -153,7 +154,7 @@ async def replace_episode_file(rid: int, eid: int, body: ReplaceFile,
         if not row:
             raise HTTPException(404, '剧集不存在')
         old_file_id = int(row.file_id)
-        old_video = Path(str(row.video_path))
+        old_video = _paths.resolve(row.video_path)
         # 仅排除旧文件自身：同内容重复选择仍算「替换」，走下面的唯一键让位逻辑
         duplicate = await session.scalar(text(
             'SELECT id FROM files WHERE sha256=:sha AND id<>:fid LIMIT 1'),
@@ -233,15 +234,16 @@ async def remove_episode(rid: int, eid: int, session: AsyncSession = Depends(get
         raise HTTPException(404, '剧集不存在')
     subtitles = list((await session.execute(text("""SELECT t.file_id, f.path FROM subtitle_tracks t
         JOIN files f ON f.id=t.file_id WHERE t.episode_id=:eid"""),params)).all())
-    cover_path = None
+    cover_path: Path | None = None
     if row.cover_file_id is not None:
-        cover_path = await session.scalar(text('SELECT path FROM files WHERE id=:id'),
-                                          {'id':row.cover_file_id})
+        raw_cover = await session.scalar(text('SELECT path FROM files WHERE id=:id'),
+                                         {'id':row.cover_file_id})
+        cover_path = _paths.resolve(raw_cover) if raw_cover else None
 
-    paths: set[Path] = {Path(row.path)}
-    paths.update(Path(item.path) for item in subtitles)
+    paths: set[Path] = {_paths.resolve(row.path)}
+    paths.update(_paths.resolve(item.path) for item in subtitles)
     if cover_path:
-        paths.add(Path(cover_path))
+        paths.add(cover_path)
 
     # 显式清子行：不依赖连接是否打开 foreign_keys（测试库与外部工具可能没开）
     await session.execute(text('DELETE FROM subtitle_tracks WHERE episode_id=:eid'), params)
@@ -249,11 +251,11 @@ async def remove_episode(rid: int, eid: int, session: AsyncSession = Depends(get
     await session.execute(text('DELETE FROM episodes WHERE id=:eid'), params)
     await session.execute(text('DELETE FROM files WHERE id=:id AND resource_id=:rid'), {'id':row.file_id,'rid':rid})
     # 集封面/集字幕文件只在该文件已无任何引用时删；同名字幕挂多集或封面被季/特典复用时保留
-    deletable: dict[int, str] = {}
+    deletable: dict[int, Path] = {}
     if row.cover_file_id is not None and cover_path is not None:
         deletable[row.cover_file_id] = cover_path
     for item in subtitles:
-        deletable.setdefault(item.file_id, str(item.path))
+        deletable.setdefault(item.file_id, _paths.resolve(item.path))
     for fid, path in deletable.items():
         result = await session.execute(text("""DELETE FROM files WHERE id=:id AND resource_id=:rid
             AND role IN ('subtitle','episode_cover')
@@ -262,7 +264,7 @@ async def remove_episode(rid: int, eid: int, session: AsyncSession = Depends(get
             AND NOT EXISTS (SELECT 1 FROM seasons WHERE cover_file_id=:id)
             AND NOT EXISTS (SELECT 1 FROM extras WHERE cover_file_id=:id)"""), {'id':fid,'rid':rid})
         if not result.rowcount:
-            paths.discard(Path(path))
+            paths.discard(path)
     if row.role == 'primary':
         await session.execute(text("""UPDATE files SET role='primary' WHERE id=(
             SELECT id FROM files WHERE resource_id=:rid AND role IN ('episode','extra') ORDER BY role,id LIMIT 1)"""),params)
@@ -401,7 +403,7 @@ async def rename_episode_files(rid: int, body: RenameFiles,
             source.rename(target)
             await session.execute(
                 text('UPDATE files SET path=:path WHERE id=:id'),
-                {'path': str(target), 'id': fid},
+                {'path': _paths.stored(target), 'id': fid},
             )
             renamed += 1
         items.append(item)
@@ -483,10 +485,8 @@ async def remove_extra(rid: int, eid: int,
         {'id': int(row[0]), 'rid': rid},
     )
     await session.commit()
-    path = Path(str(row[1]))
-    referenced = await session.scalar(
-        text('SELECT COUNT(*) FROM files WHERE path=:path'), {'path': str(path)}
-    )
+    path = _paths.resolve(row[1])
+    referenced = await _paths.count_references(session, path)
     if path.is_file() and not referenced:
         path.unlink(missing_ok=True)
     return {'removed': eid}

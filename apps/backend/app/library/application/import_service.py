@@ -45,7 +45,7 @@ from app.library.application.video_naming import ParsedVideoName, load_parse_set
 from app.library.infrastructure.import_job_store import ImportJobState
 from app.library.infrastructure.repositories import ResourceRepository
 from app.shared.config import settings
-from app.shared.fs.file_ops import FileOps
+from app.shared.fs.file_ops import FileOps, normalize_import_storage_mode
 from app.shared.log import logger
 from app.library.domain.media_types import (
     FILE_ROLE_EPISODE,
@@ -78,11 +78,13 @@ class ImportService:
         file_ops: FileOps | None = None,
         probe: Callable[[ResourceType, Path], ProbeFields] | None = None,
         workers: int | None = None,
+        storage_mode: str = "copy",
     ) -> None:
         self._resources = resources
         self._session_factory = session_factory
         self._store_root = store_root or default_library_store(settings.db_path)
         self._ops = file_ops or FileOps()
+        self._storage_mode = normalize_import_storage_mode(storage_mode)
         self._probe = probe or probe_media
         self._workers = workers if workers is not None else import_cpu_workers()
 

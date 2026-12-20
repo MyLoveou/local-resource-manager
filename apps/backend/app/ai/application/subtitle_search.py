@@ -12,6 +12,7 @@ from app.ai.infrastructure.subtitle_text import FORMATS, read_subtitle
 from app.library.domain.models import ResourceType
 from app.shared.db.db import get_session_factory
 from app.shared.models import ApiModel
+from app.shared.runtime_paths import resolve_library_path
 
 _PROCESSOR = "subtitle-text-v1"
 
@@ -42,7 +43,7 @@ async def run_subtitle_index(job: Job) -> None:
     def pending():
         output = []
         for track_id, raw_path, indexed, error in rows:
-            path = Path(raw_path)
+            path = resolve_library_path(raw_path)
             if path.suffix.lower() not in FORMATS:
                 continue
             revision = source_revision(path)

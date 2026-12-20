@@ -21,6 +21,7 @@ from app.library.domain.media_types import (
     FILE_ROLE_THUMBNAIL,
 )
 from app.library.domain.models import Resource
+from app.shared.runtime_paths import to_stored_library_path
 
 
 async def _park_previous_cover(
@@ -39,7 +40,7 @@ async def _park_previous_cover(
                 await asyncio.to_thread(old_path.replace, parked)
             except OSError:
                 parked = old_path
-    old.path = str(parked)
+    old.path = to_stored_library_path(parked)
     old.role = FILE_ROLE_COVER_PREVIOUS
     await resources.session.flush()
     # 旧备份只服务最近一次刮削，更早的备份行/文件清掉，避免越积越多

@@ -12,7 +12,7 @@ from app.library.infrastructure.repositories_people import (
     CharacterRepository,
     PersonRepository,
 )
-from app.library.infrastructure.repositories_resources import ResourceRepository
+from app.library.infrastructure.repositories_audio import ResourceRepository
 from app.library.infrastructure.repositories_views import (
     SavedViewRepository,
     TaskSummaryRepository,

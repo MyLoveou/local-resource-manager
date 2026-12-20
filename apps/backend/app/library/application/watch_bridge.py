@@ -30,7 +30,7 @@ from app.library.infrastructure.import_job_store import ImportJobState
 from app.library.infrastructure.repositories import CollectionRepository, ResourceRepository
 from app.shared.config import settings
 from app.shared.db.db import get_session_factory
-from app.shared.fs.file_ops import FileOps
+from app.shared.fs.file_ops import FileOps, get_import_storage_mode
 from app.shared.log import logger
 from app.shared.utils.file_watcher import EventType, FileEvent, File_Extension_Map
 from app.shared.utils.watch_events import watch_events
@@ -59,7 +59,9 @@ async def _import_files(events: list[FileEvent], type_: ResourceType) -> None:
     factory = get_session_factory()
     job = ImportJobState(id=f"watch-{uuid.uuid4().hex}")
     prehashed = {e.path: e.sha256 for e in events if e.sha256}
-    await ImportService(session_factory=factory).run(
+    await ImportService(
+        session_factory=factory, storage_mode=get_import_storage_mode()
+    ).run(
         job, type_, "file", [e.path for e in events],
         prehashed=prehashed or None, auto_scrape=False,
     )
@@ -133,7 +135,9 @@ async def _import_series(events: list[FileEvent], type_: ResourceType) -> None:
 async def _bootstrap_series(factory, type_: ResourceType, dir_path: str) -> None:
     """首次监视到该目录：整目录系列导入。"""
     job = ImportJobState(id=f"watch-{uuid.uuid4().hex}")
-    await ImportService(session_factory=factory).run(
+    await ImportService(
+        session_factory=factory, storage_mode=get_import_storage_mode()
+    ).run(
         job, type_, SourceKind.DIRECTORY.value, [dir_path], auto_scrape=False
     )
     if job.imported > 0:
@@ -200,6 +204,7 @@ async def _append_events(
         package = ResourcePackage(
             store_root, type_, resource.id, FileOps(),
             cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
+            storage_mode=get_import_storage_mode(),
         )
         try:
             dest = await asyncio.to_thread(package.put_relative, src, dest_rel)

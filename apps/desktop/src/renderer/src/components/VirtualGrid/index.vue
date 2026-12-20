@@ -20,6 +20,7 @@
           @click="handleCardClick($event, items[vItem.index].id)"
           @open="emit('cardOpen', items[vItem.index].id, $event)"
           @dblclick="handleCardDblClick(items[vItem.index].id)"
+          @menu-request="emit('cardMenu', $event, items[vItem.index].id)"
         />
       </div>
     </div>
@@ -70,6 +71,7 @@ const emit = defineEmits<{
   cardClick: [MouseEvent, number]
   cardDblClick: [number]
   cardOpen: [number, KeyboardEvent]
+  cardMenu: [MouseEvent, number]
 }>()
 function handleCardClick(event: MouseEvent, itemId: number): void {
   emit('cardClick', event, itemId)

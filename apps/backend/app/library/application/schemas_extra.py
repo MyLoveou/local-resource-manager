@@ -1,6 +1,7 @@
 """批量、导入与播放进度 DTO。"""
 from pydantic import Field
 
+from app.library.domain.models import TagUsage
 from app.shared.models import ApiModel, StrictApiModel
 
 
@@ -16,6 +17,12 @@ class ResourceBatchResult(ApiModel):
 
     ok: list[int] = Field(default_factory=list)
     failed: list[ResourceBatchFailedItem] = Field(default_factory=list)
+
+
+class TagStats(ApiModel):
+    """标签词表统计。"""
+
+    items: list[TagUsage]
 
 
 class ImportJob(ApiModel):

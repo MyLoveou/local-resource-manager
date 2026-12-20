@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.application.novels import NeedsOcr, NovelBook, parse_novel
+from app.shared.runtime_paths import resolve_library_path
 
 
 def now_iso() -> str:
@@ -38,7 +39,7 @@ async def primary_novel(
         raise HTTPException(404, '小说不存在或没有主文件')
     if row.type != 'novel':
         raise HTTPException(422, '该资源不是小说')
-    path = Path(row.path)
+    path = resolve_library_path(row.path)
     if not path.is_file():
         raise HTTPException(404, '小说文件不存在')
     try:

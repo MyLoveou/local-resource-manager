@@ -51,6 +51,9 @@ export interface SettingsView {
     backendVersion: string
     gameBackupKeep: number
     gameBackupIntervalMinutes: number
+    importStorageMode?: 'auto' | 'hardlink' | 'copy'
+    libraryAvailable?: boolean
+    libraryVolumeSerial?: string | null
   }
   consume: {
     channels: Record<string, ChannelSetting>
@@ -191,7 +194,7 @@ export async function prepareRestore(path: string): Promise<RestorePrepareResult
 /** 可写的系统路径字段；backendVersion 等只读字段不属于请求体 */
 export type SystemPathPatch = Pick<
   SettingsView['system'],
-  'dbPath' | 'libraryPath' | 'logDir' | 'downloadDir' | 'backupDir'
+  'dbPath' | 'libraryPath' | 'logDir' | 'downloadDir' | 'backupDir' | 'importStorageMode'
 >
 
 export type GameBackupSettingsPatch = {

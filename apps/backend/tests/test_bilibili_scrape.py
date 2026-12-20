@@ -79,6 +79,7 @@ class BilibiliParseTests(unittest.TestCase):
                 ResourceType.AV,
                 ResourceType.GAME,
                 ResourceType.COMIC,
+                ResourceType.AUDIO,
             }
             auto_scrape = type_ in {
                 ResourceType.VIDEO,

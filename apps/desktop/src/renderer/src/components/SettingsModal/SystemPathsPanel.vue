@@ -82,6 +82,11 @@
         {{ row.path }}
       </div>
     </div>
+    <ImportStorageModeSetting
+      :view="view"
+      :disabled="relocating"
+      @update:view="emit('update:view', $event)"
+    />
     <p class="set-modal__hint">
       {{
         t(
@@ -150,6 +155,7 @@ import { notify } from '@/application/notify'
 import AppRootPanel from './AppRootPanel.vue'
 import DesktopSettings from './DesktopSettings.vue'
 import GameBackupSettings from './GameBackupSettings.vue'
+import ImportStorageModeSetting from './ImportStorageModeSetting.vue'
 import SettingsTransferPanel from './SettingsTransferPanel.vue'
 import {
   backupLibrary,

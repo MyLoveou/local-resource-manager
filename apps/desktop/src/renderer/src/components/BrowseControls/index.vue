@@ -22,6 +22,24 @@
           : t('ascending' /* i18n: 升序 */)
       }}
     </n-button>
+    <n-button-group size="small" class="browse-controls__layout">
+      <n-button
+        size="small"
+        :type="viewOptions.layout === 'visual' ? 'primary' : 'default'"
+        :aria-pressed="viewOptions.layout === 'visual'"
+        @click="viewOptions.setLayout('visual')"
+      >
+        {{ t('grid' /* i18n: 网格 */) }}
+      </n-button>
+      <n-button
+        size="small"
+        :type="viewOptions.layout === 'compact' ? 'primary' : 'default'"
+        :aria-pressed="viewOptions.layout === 'compact'"
+        @click="viewOptions.setLayout('compact')"
+      >
+        {{ t('compactList' /* i18n: 紧凑列表 */) }}
+      </n-button>
+    </n-button-group>
     <n-select
       size="small"
       class="browse-controls__tags"
@@ -76,7 +94,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { NButton, NCheckbox, NInput, NSelect } from 'naive-ui'
+import { NButton, NButtonGroup, NCheckbox, NInput, NSelect } from 'naive-ui'
 import {
   SORT_LABELS,
   allowedSortKeys,
@@ -181,6 +199,10 @@ function toggleOrder(): void {
 
 .browse-controls__sort {
   width: 132px;
+}
+
+.browse-controls__layout {
+  flex: 0 0 auto;
 }
 
 .browse-controls__tags {

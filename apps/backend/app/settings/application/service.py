@@ -18,6 +18,11 @@ from app.library.application.ingest.excludes import normalize_excludes, set_excl
 from app.library.application.packages.resource_package import default_library_store
 from app.settings.application import game_backup as game_backup_settings
 from app.settings.application.errors import SettingsError
+from app.settings.application.library_options import (
+    apply_import_storage_patch,
+    library_extra_fields,
+    record_library_volume,
+)
 from app.settings.application.providers import provider_catalog
 from app.settings.application.watch_dirs import normalize_watch_dirs, validate_watch_dirs
 from app.library.application.workbench import load_channels, save_channels, save_system_settings
@@ -54,6 +59,7 @@ from app.settings.application.secrets import (
 )
 from app.shared.config import resolve_log_dir
 from app.shared.errors import DownloadError
+from app.shared.fs.file_ops import set_import_storage_mode
 from app.shared.utils.ssrf import validate_http_url
 from app.settings.domain.constants import (
     KEY_BANGUMI,
@@ -112,6 +118,7 @@ def system_from_store(stored: dict, process_db: Path, backend_version: str) -> S
         download_dir=str(downloads.resolve()),
         backup_dir=str(backups.resolve()),
         backend_version=backend_version,
+        **library_extra_fields(stored, library),
         **game_backup_settings.game_backup_fields(stored),
     )
 
@@ -374,13 +381,13 @@ async def patch_parse(
 _SYSTEM_PATH_KEYS = ("db_path", "library_path", "log_dir", "download_dir", "backup_dir")
 
 
-# 更新系统设置：只覆盖本次提交的路径，其余键保留。
+# 更新系统设置：只覆盖本次提交的字段，其余已存键保留。
 async def pathc_system_settings(
     session: AsyncSession, body: SystemSettingPatch, db_path: Path, backend_version: str
 ) -> SettingsView:
     incoming = body.model_dump(exclude_unset=True)
     stored = await SettingsRepository(session).get_json(KEY_SYSTEM)
-    merged = {key: stored[key] for key in _SYSTEM_PATH_KEYS if isinstance(stored.get(key), str)}
+    merged = dict(stored)
     merged.update(game_backup_settings.game_backup_fields(stored))
     game_backup_settings.apply_game_backup_patch(incoming, merged)
     for key in _SYSTEM_PATH_KEYS:
@@ -392,6 +399,7 @@ async def pathc_system_settings(
         raw_value = str(value).strip()
         if raw_value:
             merged[key] = raw_value
+    storage_mode = apply_import_storage_patch(stored, merged, incoming)
     requested_library = merged.get("library_path")
     current_library = stored.get("library_path")
     requested_db = merged.get("db_path")
@@ -399,7 +407,8 @@ async def pathc_system_settings(
         raise SettingsError(
             "数据库路径不能在线修改；请在「系统 → 数据目录」使用「迁移数据目录」", 400
         )
-    if requested_library and requested_library != current_library:
+    library_changed = bool(requested_library and requested_library != current_library)
+    if library_changed:
         resource_count = int(
             await session.scalar(text("SELECT COUNT(*) FROM resources")) or 0
         )
@@ -407,10 +416,13 @@ async def pathc_system_settings(
             raise SettingsError(
                 "已有资源时不能直接切换资源库路径；请用「系统 → 数据目录 → 迁移数据目录」", 400
             )
-        set_library_root(Path(requested_library))
-        logger.info("library path switched: %s", requested_library)
+        record_library_volume(merged, requested_library)
     logger.info("pathc_system_settings payload %s", merged)
     await save_system_settings(session, merged)
+    if library_changed:
+        set_library_root(Path(requested_library))
+        logger.info("library path switched: %s", requested_library)
+    set_import_storage_mode(storage_mode)
     return await get_view(session, db_path, backend_version)
 
 def _assert_http_url(url: str) -> None:

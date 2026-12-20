@@ -127,7 +127,8 @@ export type {
   ResumePage,
 } from '@/domain/progress'
 export { getPhotoTimeline, backfillPhotos, backfillThumbnails, rebuildThumbnail } from './photos'
-export { getTags, invalidateTags } from './vocab'
+export { deleteUnusedTag, getTagStats, getTags, invalidateTags } from './vocab'
+export type { TagUsage } from './vocab'
 export { resolveLibraryMediaUrl, resolveCardImageUrl } from './mediaUrl'
 export type {
   ResourcePatch,

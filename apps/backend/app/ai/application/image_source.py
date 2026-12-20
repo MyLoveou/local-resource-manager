@@ -9,6 +9,8 @@ from pathlib import Path
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.shared.runtime_paths import resolve_library_path
+
 VECTOR_PROCESSOR = "image-index-v1"
 OCR_PROCESSOR = "image-ocr-v1"
 TAGS_PROCESSOR = "image-tags-v1"
@@ -43,7 +45,7 @@ async def image_paths(
         for resource_id, raw_path in rows:
             if resource_id in chosen or not raw_path:
                 continue
-            path = Path(raw_path)
+            path = resolve_library_path(raw_path)
             if path.is_file():
                 chosen[resource_id] = path
         return list(chosen.items())

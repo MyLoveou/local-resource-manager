@@ -21,6 +21,7 @@ from app.library.domain.models import (
     ResourceType,
     StorageKind,
 )
+from app.shared.runtime_paths import stored_library_path_variants
 
 ChannelMode = str
 MODES = ("embedded", "system", "command", "workbench")
@@ -123,7 +124,7 @@ async def _work_directory_at(session: AsyncSession, resolved: str) -> Resource |
         select(ResourceRow.id)
         .join(FileRow, FileRow.resource_id == ResourceRow.id)
         .where(
-            FileRow.path == resolved,
+            FileRow.path.in_(stored_library_path_variants(resolved)),
             FileRow.role == FILE_ROLE_PRIMARY,
             ResourceRow.type == ResourceType.WORK_DIRECTORY.value,
         )

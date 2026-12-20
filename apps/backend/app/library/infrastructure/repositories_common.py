@@ -19,6 +19,7 @@ from app.library.infrastructure.media_paths import (
     media_path as _media_path,
 )
 from app.library.infrastructure.orm import CategoryRow, FileRow, ResourceRow
+from app.shared.runtime_paths import resolve_library_path_text
 
 
 def _parse_extra(raw: str | None) -> dict[str, Any]:
@@ -103,7 +104,7 @@ def _file_to_domain(f: FileRow) -> ResourceFile:
     return ResourceFile(
         id=f.id,
         resource_id=f.resource_id,
-        path=f.path,
+        path=resolve_library_path_text(f.path),
         content_url=_file_content_url(f.resource_id, int(f.id)) if f.id is not None else None,
         sha256=f.sha256,
         size=f.size,

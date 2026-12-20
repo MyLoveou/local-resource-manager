@@ -69,6 +69,9 @@ const activeKey = computed(() => {
   if (route.path.startsWith('/persons/')) return '/persons'
   if (route.path.startsWith('/timelines/')) return '/timelines'
   if (route.path.startsWith('/maps/')) return '/maps'
+  if (route.path.startsWith('/tags/')) return '/tags'
+  if (route.path.startsWith('/audio/albums')) return '/audio/albums'
+  if (route.path.startsWith('/audio/artists')) return '/audio/artists'
   return route.path
 })
 

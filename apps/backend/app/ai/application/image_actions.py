@@ -24,6 +24,7 @@ from app.ai.infrastructure.model_store import MODEL_ID, is_installed
 from app.ai.infrastructure.runtime import runtime
 from app.shared.db.db import get_session_factory
 from app.shared.log import logger
+from app.shared.runtime_paths import resolve_library_path
 
 _queue_lock = asyncio.Lock()
 
@@ -35,7 +36,13 @@ async def image_path(session: AsyncSession, resource_id: int) -> Path | None:
         ORDER BY f.id'''), {'id': resource_id})).all()
     if not rows:
         raise AIServiceError('图片资源不存在', 404)
-    return next((path for row in rows if row.path and (path := Path(row.path)).is_file()), None)
+    for row in rows:
+        if not row.path:
+            continue
+        path = resolve_library_path(row.path)
+        if path.is_file():
+            return path
+    return None
 
 
 async def pending_ocr(session: AsyncSession, limit: int = 6) -> list[int]:

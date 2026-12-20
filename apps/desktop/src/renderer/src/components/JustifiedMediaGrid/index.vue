@@ -16,6 +16,7 @@
         @open="$emit('open', $event)"
         @card-click="(event, id) => $emit('cardClick', event, id)"
         @select-intent="(intent, id) => $emit('selectIntent', intent, id)"
+        @menu-request="(event, id) => $emit('cardMenu', event, id)"
       />
     </div>
     <div v-if="tiles.length > 0" class="justified-media-grid__footer">
@@ -74,6 +75,7 @@ const emit = defineEmits<{
   select: [number]
   open: [number]
   selectIntent: [intent: 'toggle' | 'range', number]
+  cardMenu: [MouseEvent, number]
 }>()
 
 const scrollRef = ref<HTMLElement | null>(null)

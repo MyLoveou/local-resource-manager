@@ -14,6 +14,7 @@ from typing import Any
 
 from app.library.application.ingest.fingerprint import hash_file
 from app.library.application.ingest.organization import ImportOrganization
+from app.library.application.audio_tags import AudioTags
 from app.library.application.media_probe import ProbeFields
 from app.library.application.packages import ResourcePackage
 from app.library.application.probe_fields import probe_file_fields
@@ -92,9 +93,11 @@ async def ingest_one(
         service._ops,
         cover_falls_back_to_primary=layout.cover_falls_back_to_primary,
         staging=True,
+        storage_mode=service._storage_mode,
     )
     staging_root = package.root.resolve()
     video_duration: float | None = None
+    audio_tags: AudioTags | None = None
     try:
         job.phase = "copy"
         staged_paths = await asyncio.to_thread(layout.place_primary, package, source)
@@ -106,6 +109,12 @@ async def ingest_one(
                 job.phase = "probe"
                 probed = await asyncio.to_thread(service._probe, type_, dest)
                 video_duration = probed.duration
+                if type_ == ResourceType.AUDIO and probed.audio_tags is not None:
+                    audio_tags = probed.audio_tags
+                    if audio_tags.title:
+                        title = audio_tags.title
+                    if audio_tags.album_artist or audio_tags.artist:
+                        author = audio_tags.album_artist or audio_tags.artist
             probed_by_role[role] = probed
             sizes[role] = (
                 size if role == FILE_ROLE_PRIMARY
@@ -145,6 +154,11 @@ async def ingest_one(
                 role=role,
                 **probe_file_fields(probed_by_role[role]),
                 commit=False,
+            )
+        if audio_tags is not None:
+            # 与资源/文件同事务；失败会整条回滚，不留半套专辑关系。
+            await resources.ingest_local_audio(
+                resource.id, audio_tags, fallback_title=resource.title
             )
         cover = package.resolve_cover(role_paths)
         if type_ == ResourceType.IMAGE and cover is not None:

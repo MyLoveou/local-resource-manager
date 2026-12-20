@@ -4,8 +4,10 @@
  * 从 InfoPanel 抽出：草稿只围绕当前选中资源，保存后要回写 resource 并失效
  * 列表缓存，集中在这里避免主组件继续膨胀。
  */
-import { computed, reactive, ref, type Ref } from 'vue'
+import { computed, onScopeDispose, reactive, ref, watch, type Ref } from 'vue'
 import { useLibraryStore } from '@/application/stores/library'
+import { useResourceEditIntentStore } from '@/application/stores/resourceIntent'
+import { useSelectionStore } from '@/application/stores/selection'
 import { resolveCardImageUrl } from '@/infrastructure/http'
 import { useResourceHandle } from '@/hooks/useResourceHandle'
 import { t } from '@/i18n'
@@ -29,6 +31,8 @@ export function useInfoPanelDraft(deps: {
   categories: Ref<CategoryNode[]>
 }) {
   const library = useLibraryStore()
+  const selection = useSelectionStore()
+  const editIntent = useResourceEditIntentStore()
   const { patchResource, replaceCover } = useResourceHandle()
   const saving = ref(false)
   const editOpen = ref(false)
@@ -232,6 +236,27 @@ export function useInfoPanelDraft(deps: {
     draft.pendingCoverPath = null
     editOpen.value = true
   }
+
+  // 卡片右键「编辑」只登记意图；这里等资源与草稿加载完再打开同一个编辑弹窗。
+  // 加载途中改选别的资源时作废请求，避免之后切回旧资源突然弹窗。
+  watch(
+    () =>
+      [selection.selectedId, deps.resource.value?.id ?? null, editIntent.pendingEditId] as const,
+    ([selectedId, loadedId, requestedId]) => {
+      if (requestedId == null) return
+      if (selectedId !== requestedId) {
+        editIntent.clearEdit(requestedId)
+        return
+      }
+      if (loadedId !== requestedId) return
+      openModal()
+      editIntent.clearEdit(requestedId)
+    },
+  )
+  onScopeDispose(() => {
+    const pending = editIntent.pendingEditId
+    if (pending != null) editIntent.clearEdit(pending)
+  })
 
   async function saveModal(): Promise<void> {
     const target = deps.captureSelection()

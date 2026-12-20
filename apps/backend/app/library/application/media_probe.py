@@ -18,6 +18,7 @@ from app.library.domain.media_types import (
     FFPROBE_TIMEOUT_SEC,
     VIDEO_PROBE_TYPES,
 )
+from app.library.application.audio_tags import AudioTags, extract_audio_tags
 from app.shared.log import logger
 from app.shared.image_support import register_optional_image_decoders
 from app.library.domain.models import ResourceType
@@ -36,6 +37,8 @@ class ProbeFields:
     audio_codec: str | None = None
     audio_channels: int | None = None
     audio_language: str | None = None
+    # 仅 AUDIO 探测填充；不写 files 列，供导入短事务建专辑/艺术家/曲目。
+    audio_tags: AudioTags | None = None
     exif_taken_at: str | None = None
     exif_lat: float | None = None
     exif_lng: float | None = None
@@ -396,7 +399,12 @@ def _video_gps(tags: dict) -> tuple[float | None, float | None]:
     return None, None
 
 
-def probe_video(path: Path, *, ffprobe_bin: str | None = None) -> ProbeFields:
+def probe_video(
+    path: Path,
+    *,
+    ffprobe_bin: str | None = None,
+    collect_audio_tags: bool = False,
+) -> ProbeFields:
     """调用 ffprobe；找不到命令或失败则空。"""
     binary = ffprobe_bin or os.environ.get("FFPROBE_BIN") or shutil.which(FFPROBE_BIN)
     if not binary:
@@ -453,6 +461,7 @@ def probe_video(path: Path, *, ffprobe_bin: str | None = None) -> ProbeFields:
     stream_tags = video.get("tags") if isinstance(video.get("tags"), dict) else {}
     tags = {**stream_tags, **format_tags}
     audio_tags = audio.get("tags") if isinstance(audio.get("tags"), dict) else {}
+    all_audio_tags = {**format_tags, **audio_tags}
     audio_codec = audio.get("codec_name")
     channels = audio.get("channels")
     language = audio_tags.get("language")
@@ -468,6 +477,7 @@ def probe_video(path: Path, *, ffprobe_bin: str | None = None) -> ProbeFields:
         audio_codec=str(audio_codec) if audio_codec else None,
         audio_channels=int(channels) if isinstance(channels, int) else None,
         audio_language=str(language).lower() if language else None,
+        audio_tags=extract_audio_tags(all_audio_tags) if collect_audio_tags else None,
         exif_taken_at=taken_at,
         exif_lat=lat,
         exif_lng=lng,
@@ -480,7 +490,7 @@ def probe_media(type_: ResourceType, path: Path) -> ProbeFields:
         if type_ == ResourceType.IMAGE:
             return probe_image(path)
         if type_ in VIDEO_PROBE_TYPES or type_ in AUDIO_PROBE_TYPES:
-            return probe_video(path)
+            return probe_video(path, collect_audio_tags=type_ in AUDIO_PROBE_TYPES)
     except Exception as exc:
         logger.warning("媒体探测失败 %s: %s", path, exc)
     return ProbeFields()

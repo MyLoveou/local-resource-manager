@@ -35,6 +35,7 @@ from app.library.infrastructure.repositories import ResourceRepository
 from app.library.infrastructure.import_job_store import ImportJobState, job_store
 from app.shared import tasks
 from app.shared.db.db import get_session_factory
+from app.shared.fs.file_ops import get_import_storage_mode
 from app.shared.log import logger
 from app.shared.maintenance import end_write, try_begin_write
 from app.library.domain.type_profile import COMIC_ARCHIVE_EXTENSIONS, ingest_kind, is_series_type, profile_for
@@ -125,7 +126,9 @@ async def _execute(job: ImportJobState, body: ImportCreate, confirmed: Confirmed
             job.task_id = task_id
             job.cancel_supported = ingest_kind(body.type) == "file"
             await tasks.start(session, task_id)
-        service = ImportService(session_factory=factory)
+        service = ImportService(
+            session_factory=factory, storage_mode=get_import_storage_mode()
+        )
         monitor = asyncio.create_task(_mirror_progress(job, task_id, factory))
         try:
             await service.run(

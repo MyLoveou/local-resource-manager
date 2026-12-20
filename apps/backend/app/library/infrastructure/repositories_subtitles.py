@@ -7,6 +7,8 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.shared.runtime_paths import resolve_library_path_text
+
 
 class SubtitleRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -52,7 +54,10 @@ class SubtitleRepository:
             ),
             {"rid": resource_id},
         )
-        return list(result.mappings().all())
+        return [
+            {**dict(row), "path": resolve_library_path_text(row["path"])}
+            for row in result.mappings().all()
+        ]
 
     async def list_for_episode(self, episode_id: int) -> list[Any]:
         result = await self.session.execute(
@@ -63,7 +68,10 @@ class SubtitleRepository:
             ),
             {"eid": episode_id},
         )
-        return list(result.mappings().all())
+        return [
+            {**dict(row), "path": resolve_library_path_text(row["path"])}
+            for row in result.mappings().all()
+        ]
 
     async def detach(self, track_id: int) -> bool:
         """只解除关联，不删除字幕文件本身。"""

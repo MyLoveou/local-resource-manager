@@ -24,6 +24,28 @@
       v-else-if="!loading && items.length === 0 && (total === 0 || !hasMore)"
       :hint="resolvedEmptyHint"
     />
+    <ResourceCompactList
+      v-else-if="viewOptions.layout === 'compact'"
+      class="resource-browser__grid"
+      :items="gridItems"
+      :selected-ids="gridSelectedIds"
+      :has-more="hasMore"
+      :loading-more="loadingMore"
+      @near-end="loadMore"
+      @card-click="handleCardClick"
+      @card-open="handleCardOpen"
+      @card-menu="ctxMenu.openContextMenu"
+    >
+      <template #footer>
+        <ResourceBrowserFooter
+          :loading-more="loadingMore"
+          :error="Boolean(error)"
+          :has-more="hasMore"
+          :total="total"
+          @retry="loadMore"
+        />
+      </template>
+    </ResourceCompactList>
     <JustifiedMediaGrid
       v-else-if="useJustified"
       class="resource-browser__grid"
@@ -38,6 +60,7 @@
       @card-click="handleCardClick"
       @open="handleCardOpen"
       @select-intent="handleSelectIntent"
+      @card-menu="ctxMenu.openContextMenu"
     />
     <VirtualGrid
       v-else
@@ -48,55 +71,61 @@
       @card-click="handleCardClick"
       @card-open="handleCardOpen"
       @card-dbl-click="openSeriesPage"
+      @card-menu="ctxMenu.openContextMenu"
     >
       <template #footer>
-        <span v-if="loadingMore">{{ t('loading' /* i18n: 加载中… */) }}</span>
-        <button
-          v-else-if="error && items.length > 0"
-          type="button"
-          class="resource-browser__retry"
-          @click="loadMore"
-        >
-          {{ t('failedToLoadClickToRetry' /* i18n: 加载失败，点击重试 */) }}
-        </button>
-        <span v-else-if="!hasMore && total > 0"
-          >{{ t('allLoaded' /* i18n: 已加载全部 */) }}
-          {{ t('itemCount' /* i18n: {count} 项 */, { count: total }) }}</span
-        >
+        <ResourceBrowserFooter
+          :loading-more="loadingMore"
+          :error="Boolean(error)"
+          :has-more="hasMore"
+          :total="total"
+          @retry="loadMore"
+        />
       </template>
     </VirtualGrid>
+    <ResourceContextMenu
+      :open="ctxMenu.menuOpen"
+      :x="ctxMenu.menuX"
+      :y="ctxMenu.menuY"
+      :items="ctxMenu.menuItems"
+      @select="ctxMenu.onContextMenuSelect"
+      @close="ctxMenu.closeContextMenu"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import VirtualGrid from '@/components/VirtualGrid/index.vue'
 import JustifiedMediaGrid from '@/components/JustifiedMediaGrid/index.vue'
+import ResourceCompactList from '@/components/ResourceCompactList/index.vue'
+import ResourceContextMenu from '@/components/ResourceContextMenu/index.vue'
 import EmptyGuide from '@/components/EmptyGuide/index.vue'
 import BatchFailureNotice from '@/components/ResourceBrowser/BatchFailureNotice.vue'
+import ResourceBrowserFooter from '@/components/ResourceBrowser/ResourceBrowserFooter.vue'
 import BrowseControls from '@/components/BrowseControls/index.vue'
 import { useSelectedTypes } from '@/components/ResourceBrowser/useSelectedTypes'
 import { useBrowseQueryStore } from '@/application/stores/browseQuery'
 import { useViewOptionsStore } from '@/application/stores/viewOptions'
 import { useResourceBrowserActions } from '@/hooks/useResourceBrowserActions'
 import { useResourcePage } from '@/hooks/useResourcePage'
+import { useResourceTiles } from '@/hooks/useResourceTiles'
+import { useResourceContextMenu } from '@/hooks/useResourceContextMenu'
 import { collectPrivateIds, collectTrashedIds, useResourceHandle } from '@/hooks/useResourceHandle'
 import { useSelectionStore } from '@/application/stores/selection'
 import { useLibraryStore, type LibraryInvalidation } from '@/application/stores/library'
 import { useShellBatchStore } from '@/application/stores/shellBatch'
-import { resolveCardImageUrl } from '@/infrastructure/http'
 import {
   consumeKindOf,
   isCollectionCard,
   TYPE_PROFILES,
-  type PhotoTile,
   type ResourceStatus,
   type ResourceType,
 } from '@/domain'
-import { capabilityFor, photoViewScopeFor } from '@/domain/capabilities'
+import { capabilityFor } from '@/domain/capabilities'
 import { buildBatchFailureReport, type BatchFailureEntry } from '@/domain/batchFailures'
 import type { ResourceBatchAction } from '@/infrastructure/http'
 import { PlayerByConsume } from '@/application/consume/players'
@@ -120,6 +149,8 @@ const props = defineProps<{
   categoryIdsOverride?: number[]
   ignoreUncategorized?: boolean
   tagIdsOverride?: number[]
+  /** 独立标签页等场景覆盖共享搜索词；空串也是有效覆盖值。 */
+  qOverride?: string
   /** 只浏览隐私库内容（需解锁态；批量操作为取消隐藏） */
   private?: boolean
 }>()
@@ -139,7 +170,7 @@ const searchPlaceholder = computed(() =>
       : t('filterResults' /* i18n: 在结果中筛选 */),
 )
 const resolvedEmptyHint = computed(() =>
-  session.value.q.trim() || session.value.tagIds.length
+  (props.qOverride ?? session.value.q).trim() || session.value.tagIds.length
     ? t(
         'noMatchesSearchScopeTitleAuthor' /* i18n: 无匹配 · 搜索范围：标题 / 作者 / 描述 / 分类 / 标签 / 文件名 */,
       )
@@ -152,7 +183,7 @@ const { failureDetails: batchFailureDetails, failureGroups: batchFailureGroups }
 const { items, total, hasMore, loading, loadingMore, error, reset, loadMore } = useResourcePage({
   type: () => props.type,
   status: () => props.status ?? 'active',
-  q: () => session.value.q,
+  q: () => props.qOverride ?? session.value.q,
   sort: () => session.value.sort,
   order: () => session.value.order,
   tagIds: () => props.tagIdsOverride ?? session.value.tagIds,
@@ -169,6 +200,7 @@ const { items, total, hasMore, loading, loadingMore, error, reset, loadMore } = 
   private: () => props.private === true,
   media: () => session.value.media,
 })
+const { justifiedTiles, gridItems } = useResourceTiles(items)
 const { batchResources } = useResourceHandle()
 const imageViewer = useImageViewerStore()
 const videoPlayer = useVideoPlayerStore()
@@ -221,6 +253,15 @@ const { handleCardClick, handleCardOpen, handleSelectIntent, openSeriesPage } =
     playlistFor: ids,
     pagerFor,
   })
+const ctxMenu = reactive(
+  useResourceContextMenu({
+    items,
+    isTrash: () => isTrash.value,
+    isPrivate: () => isPrivate.value,
+    batchMode,
+    openItem: (itemId) => handleCardOpen(itemId),
+  }),
+)
 watch(
   () => route.query.select,
   (raw) => {
@@ -450,50 +491,6 @@ onUnmounted(() => {
   const kind = props.type ? consumeKindOf(props.type) : undefined
   if (kind) PlayerByConsume[kind].close()
 })
-const justifiedTiles = computed<PhotoTile[]>(() =>
-  items.value.flatMap((item) => {
-    if (item.id === undefined || isCollectionCard(item)) return []
-    const primary = item.files?.find((file) => file.role === 'primary')
-    return [
-      {
-        id: item.id,
-        title: item.title,
-        kind: photoViewScopeFor(item.type) ?? 'image',
-        width: primary?.width ?? null,
-        height: primary?.height ?? null,
-        duration: primary?.duration ?? null,
-        thumbnailPath: item.thumbnailPath ?? null,
-        takenAt: primary?.exifTakenAt ?? null,
-      },
-    ]
-  }),
-)
-const gridItems = computed(() =>
-  items.value.flatMap((item) => {
-    if (item.id === undefined) return []
-    if (isCollectionCard(item)) {
-      return [
-        {
-          id: item.id,
-          title: item.title,
-          coverUrl: resolveCardImageUrl(item),
-          badge: t('collectionName1' /* i18n: 合集 · {name1} */, {
-            name1: item.memberCount,
-          }),
-          selectable: false,
-        },
-      ]
-    }
-    return [
-      {
-        id: item.id,
-        title: item.title,
-        coverUrl: resolveCardImageUrl(item),
-        badge: item.scrapePending ? t('candidates' /* i18n: 候选 */) : undefined,
-      },
-    ]
-  }),
-)
 </script>
 
 <style scoped lang="less">
