@@ -38,8 +38,8 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
       // 工作目录管理暂不提供（2026-12-20 用户明确移除）；不再生成侧栏入口。
       // 音乐是资源库的一个类型：歌曲(原音频) + 专辑/艺术家/时间线都归在「音乐」子菜单下，
       // 不再作为独立的顶级分组。
-      children: TYPE_PROFILES.filter((profile) => profile.type !== 'work_directory').flatMap(
-        (profile) => {
+      children: TYPE_PROFILES.filter((profile) => profile.type !== 'work_directory')
+        .flatMap((profile): MenuItem[] => {
           const disabled =
             capabilityFor(profile.type)?.status === 'planned' ||
             isSectionHidden(`/library/${profile.type}`, hiddenSections)
@@ -78,8 +78,19 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
               disabled,
             },
           ]
-        },
-      ),
+        })
+        .concat([
+          {
+            key: '/bookmarks',
+            label: t('webBookmarks' /* i18n: 书签管理 */),
+            icon: 'bookmark-outline',
+          },
+          {
+            key: '/prompts',
+            label: t('prompts' /* i18n: 提示词 */),
+            icon: 'tag-text-outline',
+          },
+        ]),
     },
     {
       key: 'group-organize',
@@ -97,11 +108,6 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
           icon: 'account-star',
         },
         {
-          key: '/bookmarks',
-          label: t('webBookmarks' /* i18n: 书签管理 */),
-          icon: 'bookmark-outline',
-        },
-        {
           key: '/collections',
           label: t('collections' /* i18n: 合集 */),
           icon: 'folder-multiple',
@@ -116,6 +122,13 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
           label: t('franchises' /* i18n: 系列 */),
           icon: 'movie-open',
         },
+      ],
+    },
+    {
+      key: 'group-tools',
+      label: t('tools' /* i18n: 工具 */),
+      type: 'group',
+      children: [
         {
           key: '/search',
           label: t('search' /* i18n: 搜索 */),
@@ -126,13 +139,6 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
           label: t('trash' /* i18n: 回收站 */),
           icon: 'delete',
         },
-      ],
-    },
-    {
-      key: 'group-tools',
-      label: t('tools' /* i18n: 工具 */),
-      type: 'group',
-      children: [
         {
           key: '/ai',
           label: t('aiCenter' /* i18n: AI 中心 */),
@@ -147,11 +153,6 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
           key: '/health',
           label: t('libraryHealth' /* i18n: 库健康 */),
           icon: 'heart-pulse',
-        },
-        {
-          key: '/prompts',
-          label: t('prompts' /* i18n: 提示词 */),
-          icon: 'tag-text-outline',
         },
       ],
     },

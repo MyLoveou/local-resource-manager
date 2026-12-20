@@ -70,7 +70,9 @@ function trackArtists(track: { artists?: { name: string; credit?: string | null 
         <n-button size="small" quaternary @click="goBack">
           ← {{ t('audioBackToAlbums' /* i18n: 返回专辑 */) }}
         </n-button>
-        <h2 class="sm-page__title">{{ album?.title ?? t('audioAlbums' /* i18n: 专辑 */) }}</h2>
+        <h2 class="sm-page__title audio-album-detail__name" :title="album?.title">
+          {{ album?.title ?? t('audioAlbums' /* i18n: 专辑 */) }}
+        </h2>
         <p v-if="album" class="audio-album-detail__meta">
           <template v-if="album.artists?.length">
             <span v-for="(artist, index) in album.artists" :key="artist.id">
@@ -199,6 +201,13 @@ function trackArtists(track: { artists?: { name: string; credit?: string | null 
   flex-direction: column;
   align-items: flex-start;
   gap: var(--sm-space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+.audio-album-detail__name {
+  margin: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .audio-album-detail__meta,
 .audio-album-detail__status {

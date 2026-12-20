@@ -34,8 +34,6 @@ async def delete_tag(
     repos: tuple[ResourceRepository, TaskSummaryRepository] = Depends(get_repos),
 ) -> None:
     resources, _ = repos
-    outcome = await resources.delete_unused_tag(tag_id)
+    outcome = await resources.delete_tag(tag_id)
     if outcome == "missing":
         raise AppError(status_code=404, detail="tag not found")
-    if outcome == "in_use":
-        raise AppError(status_code=409, detail="tag is in use")

@@ -74,7 +74,7 @@ function openAuthor(name: string): void {
           class="sm-panel authors__row"
           @click="openAuthor(author.name)"
         >
-          <span class="authors__name">{{ author.name }}</span>
+          <span class="authors__name" :title="author.name">{{ author.name }}</span>
           <span class="authors__meta">
             {{ t('authorCount' /* i18n: {count} 条 */, { count: author.count }) }}
             <span v-if="author.typeCount > 1" class="authors__types"
@@ -126,6 +126,8 @@ function openAuthor(name: string): void {
   border-color: var(--sm-color-primary);
 }
 .authors__name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

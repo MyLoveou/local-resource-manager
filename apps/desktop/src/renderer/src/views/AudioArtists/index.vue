@@ -65,7 +65,7 @@ onMounted(load)
             <Icon icon="mdi:account-music" />
           </span>
           <span class="audio-artist-card__body">
-            <strong class="audio-artist-card__name">{{ artist.name }}</strong>
+            <strong class="audio-artist-card__name" :title="artist.name">{{ artist.name }}</strong>
             <span class="audio-artist-card__meta">
               {{ t('audioAlbumCount' /* i18n: {count} 张专辑 */, { count: artist.albumCount }) }}
               ·
@@ -150,6 +150,8 @@ onMounted(load)
   min-width: 0;
 }
 .audio-artist-card__name {
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

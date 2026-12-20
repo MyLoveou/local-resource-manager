@@ -960,19 +960,12 @@ class ResourceRepository(
             for tag_id, name, count in rows
         ]
 
-    async def delete_unused_tag(self, tag_id: int) -> str:
-        """仅删除没有资源引用的标签；有引用返回 in_use，不存在返回 missing。"""
+    async def delete_tag(self, tag_id: int) -> str:
+        """删除标签；有资源引用时先解除关联（资源本身保留），不存在返回 missing。"""
         tag = await self._session.get(TagRow, tag_id)
         if tag is None:
             return "missing"
-        used = await self._session.scalar(
-            select(func.count())
-            .select_from(ResourceTagRow)
-            .where(ResourceTagRow.tag_id == tag_id)
-        )
-        if used:
-            return "in_use"
-        # 显式清理关联后删词条；对历史遗留的空关联也保持幂等。
+        # 用户确认后允许删除已使用标签：解除资源关联再删词条；资源行不动。
         await self._session.execute(
             delete(ResourceTagRow).where(ResourceTagRow.tag_id == tag_id)
         )

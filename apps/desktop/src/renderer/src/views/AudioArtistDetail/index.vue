@@ -41,8 +41,8 @@ function openAlbum(id: number): void {
           <span class="audio-artist-detail__avatar" aria-hidden="true">
             <Icon icon="mdi:account-music" />
           </span>
-          <div>
-            <h2 class="sm-page__title">
+          <div class="audio-artist-detail__heading-text">
+            <h2 class="sm-page__title audio-artist-detail__name" :title="artist?.name">
               {{ artist?.name ?? t('audioArtists' /* i18n: 艺术家 */) }}
             </h2>
             <p v-if="artist?.sortName && artist.sortName !== artist.name" class="sm-page__desc">
@@ -101,8 +101,18 @@ function openAlbum(id: number): void {
 }
 .audio-artist-detail__title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sm-space-3);
+  max-width: 100%;
+  min-width: 0;
+}
+.audio-artist-detail__heading-text {
+  min-width: 0;
+}
+.audio-artist-detail__name {
+  margin: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .audio-artist-detail__avatar {
   display: grid;

@@ -23,7 +23,7 @@ function openTag(id: number): void {
         <p class="sm-page__desc">
           {{
             t(
-              'tagManagementHint' /* i18n: 标签为全库共享。引用数统计全部资源（含回收站）；仅未被任何资源引用的标签可以删除。 */,
+              'tagManagementHint' /* i18n: 标签为全库共享。引用数统计全部资源（含回收站）；删除已使用标签会解除它与资源的关联，资源本身不会被删除。 */,
             )
           }}
         </p>
@@ -49,7 +49,6 @@ function openTag(id: number): void {
             </span>
           </button>
           <n-popconfirm
-            v-if="tag.usageCount === 0"
             :positive-text="t('delete' /* i18n: 删除 */)"
             :negative-text="t('cancel' /* i18n: 取消 */)"
             @positive-click="removeTag(tag.id)"
@@ -66,22 +65,17 @@ function openTag(id: number): void {
               </n-button>
             </template>
             {{
-              t(
-                'tagDeleteConfirm' /* i18n: 删除标签「{name}」？它未被任何资源引用，删除后不可恢复。 */,
-                { name: tag.name },
-              )
+              tag.usageCount > 0
+                ? t(
+                    'tagDeleteConfirmInUse' /* i18n: 删除标签「{name}」？它正被 {count} 项资源引用，删除会解除这些关联，资源本身不会被删除。 */,
+                    { name: tag.name, count: tag.usageCount },
+                  )
+                : t(
+                    'tagDeleteConfirm' /* i18n: 删除标签「{name}」？它未被任何资源引用，删除后不可恢复。 */,
+                    { name: tag.name },
+                  )
             }}
           </n-popconfirm>
-          <n-button
-            v-else
-            size="small"
-            type="error"
-            ghost
-            disabled
-            :title="t('tagInUseCannotDelete' /* i18n: 仍有资源引用，不能删除 */)"
-          >
-            {{ t('delete' /* i18n: 删除 */) }}
-          </n-button>
         </div>
       </div>
     </template>

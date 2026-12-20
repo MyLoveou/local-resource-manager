@@ -55,7 +55,7 @@ watch(
   <div class="sm-page author-detail">
     <div class="sm-page__head">
       <div>
-        <h2 class="sm-page__title">{{ name }}</h2>
+        <h2 class="sm-page__title author-detail__name" :title="name">{{ name }}</h2>
         <p class="sm-page__desc">
           {{ t('works' /* i18n: 作品 */) }} ·
           {{ t('authorCount' /* i18n: {count} 条 */, { count: profile?.count ?? 0 }) }}
@@ -133,6 +133,10 @@ watch(
 </template>
 
 <style scoped>
+.author-detail__name {
+  overflow-wrap: anywhere;
+}
+
 .author-detail__actions {
   display: flex;
   align-items: center;

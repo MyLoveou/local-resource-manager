@@ -2034,13 +2034,15 @@ export default {
   compactList: 'Compact list',
   tagStatsLoadFailed: 'Failed to load tag statistics',
   tagManagementHint:
-    'Tags are shared across the library. Usage counts include all resources (including the recycle bin); only tags with no linked resources can be deleted.',
+    'Tags are shared across the library. Usage counts include all resources (including the recycle bin); deleting a used tag removes its links from resources without deleting the resources.',
   tagDeleted: 'Tag deleted',
   tagDeleteFailed: 'Failed to delete tag',
   tagTotal: '{count} tags',
   tagEmpty: 'No tags yet. Tags added to resources will appear here.',
   tagUsageCount: '{count} linked',
   tagDeleteConfirm: 'Delete tag "{name}"? No resource references it. This cannot be undone.',
+  tagDeleteConfirmInUse:
+    'Delete tag "{name}"? It is linked to {count} resources. Deleting it removes those links; the resources themselves are kept.',
   tagInUseCannotDelete: 'Still referenced by resources and cannot be deleted',
   tagBackToList: 'Back to tag list',
   tagResourceTitle: 'Tag: {name}',

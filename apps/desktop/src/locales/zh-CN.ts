@@ -1918,13 +1918,15 @@ export default {
   compactList: '紧凑列表',
   tagStatsLoadFailed: '加载标签统计失败',
   tagManagementHint:
-    '标签为全库共享。引用数统计全部资源（含回收站）；仅未被任何资源引用的标签可以删除。',
+    '标签为全库共享。引用数统计全部资源（含回收站）；删除已使用标签会解除它与资源的关联，资源本身不会被删除。',
   tagDeleted: '标签已删除',
   tagDeleteFailed: '删除标签失败',
   tagTotal: '共 {count} 个标签',
   tagEmpty: '暂无标签。给资源打标后会出现在这里。',
   tagUsageCount: '{count} 项引用',
   tagDeleteConfirm: '删除标签「{name}」？它未被任何资源引用，删除后不可恢复。',
+  tagDeleteConfirmInUse:
+    '删除标签「{name}」？它正被 {count} 项资源引用，删除会解除这些关联，资源本身不会被删除。',
   tagInUseCannotDelete: '仍有资源引用，不能删除',
   tagBackToList: '返回标签列表',
   tagResourceTitle: '标签：{name}',

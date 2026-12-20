@@ -146,17 +146,31 @@ class TagVocabularyApiTests(unittest.TestCase):
         self.assertEqual(again.status_code, 404, again.text)
         self.assertEqual(again.json()["message"], "tag not found")
 
-    def test_delete_in_use_tag_returns_409_and_keeps_tag_and_links(self) -> None:
+    def test_delete_in_use_tag_unlinks_resources_and_removes_tag(self) -> None:
         used = self._tag("busy")
         resource = self._resource("linked")
         self._link(resource, used)
 
         response = self.client.delete(f"/library/tags/{used}")
-        self.assertEqual(response.status_code, 409, response.text)
-        self.assertEqual(response.json()["message"], "tag is in use")
-        self.assertEqual(self._stats()[0]["usageCount"], 1)
+        self.assertEqual(response.status_code, 204, response.text)
+        conn = sqlite3.connect(settings.db_path)
+        try:
+            self.assertIsNone(conn.execute("SELECT 1 FROM tags WHERE id=?", (used,)).fetchone())
+            self.assertEqual(
+                conn.execute(
+                    "SELECT count(*) FROM resource_tags WHERE tag_id=?", (used,)
+                ).fetchone()[0],
+                0,
+            )
+            self.assertIsNotNone(conn.execute("SELECT 1 FROM resources WHERE id=?", (resource,)).fetchone())
+        finally:
+            conn.close()
+        # 资源本身不受影响；标签筛选已没有引用。
         filtered = self.client.get("/library/resources", params={"tagIds": used})
-        self.assertEqual([item["id"] for item in filtered.json()["data"]["items"]], [resource])
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(filtered.json()["data"]["items"], [])
+        listed = self.client.get("/library/resources")
+        self.assertEqual([item["id"] for item in listed.json()["data"]["items"]], [resource])
 
 
 if __name__ == "__main__":
