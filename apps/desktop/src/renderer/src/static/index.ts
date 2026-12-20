@@ -1,59 +1,18 @@
-import { useVideoPlayerStore } from "@/application/stores/videoPlayer"
-import { useImageViewerStore } from "@/application/stores/imageViewer"
-import { useAudioPlayerStore } from "@/application/stores/audioPlayer"
-import { useModelPreviewStore } from "@/application/stores/modelPreview"
-import type { ConsumeKind } from "@/domain/libraryTypes"
-
-const videoPlayer = useVideoPlayerStore()
-const imageViewer = useImageViewerStore()
-const audioPlayer = useAudioPlayerStore()
-const modelPreview = useModelPreviewStore()
-
+import { t } from '@/i18n'
 export const NextAndPre = {
   video: {
-    prev: '上一集',
-    next: '下一集',
+    prev: t('previousEpisode' /* i18n: 上一集 */),
+    next: t('nextEpisode' /* i18n: 下一集 */),
   },
   image: {
-    prev: '上一张',
-    next: '下一张',
-  }
-}
-
-export const PlayerByConsume: Record<
-  ConsumeKind,
-  { open: (id: number, ids: number[]) => void; close: () => void; prev?: () => void; next?: () => void }
-> = {
-  'overlay-video': {
-    close: videoPlayer.close,
-    open: (id, ids) => videoPlayer.open(id, ids),
-  },
-  'overlay-image': {
-    close: imageViewer.close,
-    open: imageViewer.open,
-    prev: imageViewer.prev,
-    next: imageViewer.next,
-  },
-  'overlay-audio': {
-    close: audioPlayer.close,
-    open: audioPlayer.open,
-  },
-  'overlay-model': {
-    close: modelPreview.close,
-    open: modelPreview.open,
-  },
-  'overlay-series': {
-    close: () => undefined,
-    open: () => undefined,
-  },
-  'shell-open': {
-    close: () => undefined,
-    open: () => undefined,
+    prev: t('previous' /* i18n: 上一张 */),
+    next: t('next' /* i18n: 下一张 */),
   },
 }
-
-/** @deprecated 用 PlayerByConsume[consumeKind] */
-export const Player = {
-  video: PlayerByConsume['overlay-video'],
-  image: PlayerByConsume['overlay-image'],
-}
+export const SYSTEM_SETTING_PATH_MAP = {
+  dbPath: t('database' /* i18n: 数据库 */),
+  libraryPath: t('library' /* i18n: 资源库 */),
+  logDir: t('logs' /* i18n: 日志 */),
+  downloadDir: t('downloadStaging' /* i18n: 下载暂存 */),
+  backupDir: t('backup' /* i18n: 备份 */),
+} as const

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from urllib.parse import urljoin, urlparse
 
-import httpx
+from app.scrape.application.http_defaults import http_timeout
+from app.shared.utils.safe_http import public_async_client
 
 _POSTER_HOSTS = frozenset(
     {
@@ -21,10 +22,24 @@ _POSTER_HOSTS = frozenset(
         "www.mikanani.me",
         "mikanime.tv",
         "www.mikanime.tv",
+        "javbus.com",
+        "www.javbus.com",
     }
 )
 _MAX_BYTES = 8 * 1024 * 1024
 POSTER_HEADERS = {"User-Agent": "SourceManager/0.1 (local library; metadata scrape)"}
+_JAVBUS_HEADERS = {
+    **POSTER_HEADERS,
+    "Referer": "https://www.javbus.com/",
+    "Cookie": "age=verified; dv=1",
+}
+
+
+def _image_headers(url: str) -> dict[str, str]:
+    host = (urlparse(url).hostname or "").lower().rstrip(".")
+    if host == "javbus.com" or host.endswith(".javbus.com"):
+        return _JAVBUS_HEADERS
+    return POSTER_HEADERS
 
 
 def normalize_https(url: str | None) -> str | None:
@@ -58,8 +73,8 @@ def public_image_url(url: str | None) -> str | None:
         return None
     if allowed_poster(normalized):
         return normalized
-    from app.download.application.errors import DownloadError
-    from app.download.application.ssrf import validate_http_url
+    from app.shared.errors import DownloadError
+    from app.shared.utils.ssrf import validate_http_url
 
     try:
         validate_http_url(normalized)
@@ -98,24 +113,33 @@ async def fetch_poster_bytes(url: str) -> tuple[bytes, str]:
     target = public_image_url(url)
     if not target:
         raise RuntimeError("封面地址不允许")
-    async with httpx.AsyncClient(timeout=30.0, follow_redirects=False, headers=POSTER_HEADERS) as client:
-        current = target
-        for _ in range(5):
-            res = await client.get(current)
-            if res.status_code in {301, 302, 303, 307, 308}:
-                loc = res.headers.get("location")
-                if not loc:
-                    raise RuntimeError("封面跳转不允许")
-                nxt = public_image_url(urljoin(current, loc))
-                if not nxt:
-                    raise RuntimeError("封面跳转不允许")
-                current = nxt
-                continue
-            res.raise_for_status()
-            if len(res.content) > _MAX_BYTES:
-                raise RuntimeError("封面过大")
-            mime = sniff_image(res.content)
-            if mime is None:
-                raise RuntimeError("封面不是图片")
-            return res.content, mime
-        raise RuntimeError("封面跳转过多")
+    current = target
+    for _ in range(5):
+        # 每一跳按目标主机决定直连（固定已校验 IP）还是沿用环境代理；重定向手动跟随。
+        async with public_async_client(
+            url=current,
+            timeout=http_timeout(),
+            follow_redirects=False,
+            headers=POSTER_HEADERS,
+        ) as client:
+            async with client.stream("GET", current, headers=_image_headers(current)) as res:
+                if res.status_code in {301, 302, 303, 307, 308}:
+                    loc = res.headers.get("location")
+                    if not loc:
+                        raise RuntimeError("封面跳转不允许")
+                    nxt = public_image_url(urljoin(current, loc))
+                    if not nxt:
+                        raise RuntimeError("封面跳转不允许")
+                    current = nxt
+                    continue
+                res.raise_for_status()
+                body = bytearray()
+                async for chunk in res.aiter_bytes(64 * 1024):
+                    if len(body) + len(chunk) > _MAX_BYTES:
+                        raise RuntimeError("封面过大")
+                    body.extend(chunk)
+                mime = sniff_image(bytes(body))
+                if mime is None:
+                    raise RuntimeError("封面不是图片")
+                return bytes(body), mime
+    raise RuntimeError("封面跳转过多")

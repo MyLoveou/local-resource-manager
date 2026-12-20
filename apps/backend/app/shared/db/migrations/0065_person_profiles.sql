@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS person_profiles (
+  person_id INTEGER PRIMARY KEY REFERENCES persons(id) ON DELETE CASCADE,
+  bio TEXT NOT NULL DEFAULT '',
+  avatar_url TEXT NOT NULL DEFAULT '',
+  links TEXT NOT NULL DEFAULT '[]',
+  updated_at TEXT NOT NULL
+);

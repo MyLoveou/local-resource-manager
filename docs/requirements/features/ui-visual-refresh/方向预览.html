@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>资源管理器 · 视觉方向对比</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+        background: #e9e7e0;
+        color: #1d1c19;
+      }
+      .switcher {
+        display: flex; align-items: center; gap: 10px;
+        padding: 14px 22px; border-bottom: 1px solid #d4d0c5;
+        background: #f7f5ef; position: sticky; top: 0; z-index: 5;
+      }
+      .switcher strong { font-size: 13px; letter-spacing: .04em; }
+      .switcher span { font-size: 12px; color: #716d63; margin-right: auto; }
+      .switcher button {
+        height: 30px; padding: 0 14px; border: 1px solid #d4d0c5; border-radius: 6px;
+        background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer;
+      }
+      .switcher button[aria-pressed="true"] { background: #1d1c19; color: #fff; border-color: #1d1c19; }
+      .stage { padding: 22px; }
+      .mock {
+        width: 1180px; height: 720px; margin: 0 auto; overflow: hidden;
+        border: 1px solid var(--border); border-radius: 12px;
+        background: var(--page); color: var(--text);
+        box-shadow: 0 18px 50px rgba(25, 22, 15, .13);
+        display: flex; flex-direction: column;
+        transition: background .15s ease, color .15s ease;
+      }
+      .titlebar {
+        height: 40px; flex: 0 0 40px; display: flex; align-items: center; gap: 10px;
+        padding: 0 14px; border-bottom: 1px solid var(--border); background: var(--surface);
+      }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); opacity: .6; }
+      .dot:first-child { background: var(--accent); opacity: .55; }
+      .titlebar b { font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+      .titlebar em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--muted-text); }
+      .toolbar {
+        height: 48px; flex: 0 0 48px; display: flex; align-items: center; gap: 8px;
+        padding: 0 14px; border-bottom: 1px solid var(--border); background: var(--surface);
+      }
+      .search {
+        height: 30px; flex: 0 1 330px; display: flex; align-items: center; gap: 8px;
+        padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+        background: var(--raised); color: var(--muted-text); font-size: 12px;
+      }
+      .search kbd {
+        margin-left: auto; padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px;
+        font: 10px/1 ui-monospace, Consolas, monospace; color: var(--muted-text); background: var(--surface);
+      }
+      .btn {
+        height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px;
+        background: var(--raised); color: var(--text); font: inherit; font-size: 12px;
+        display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      }
+      .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .btn.ghost { background: transparent; border-color: transparent; color: var(--muted-text); }
+      .tool-group { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+      .divider-v { width: 1px; height: 20px; background: var(--border); margin: 0 3px; }
+      .shell { flex: 1; display: flex; min-height: 0; }
+      .sidebar {
+        flex: 0 0 196px; padding: 14px 10px; border-right: 1px solid var(--border);
+        background: var(--surface); display: flex; flex-direction: column; gap: 4px;
+      }
+      .nav-group {
+        margin: 10px 8px 5px; font-size: 10px; font-weight: 700; letter-spacing: .1em;
+        color: var(--muted-text); text-transform: uppercase;
+      }
+      .nav-item {
+        height: 32px; display: flex; align-items: center; gap: 9px; padding: 0 9px;
+        border-radius: 6px; color: var(--muted-text); font-size: 12px;
+      }
+      .nav-item .ic { width: 15px; text-align: center; opacity: .8; }
+      .nav-item.active { background: var(--primary-soft); color: var(--primary); box-shadow: inset 2px 0 0 var(--primary); font-weight: 600; }
+      .nav-count { margin-left: auto; font: 10px/1 ui-monospace, Consolas, monospace; opacity: .7; }
+      .main { flex: 1; min-width: 0; padding: 18px 20px; background: var(--page); overflow: hidden; }
+      .page-head { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
+      .page-head h1 {
+        margin: 0; font-size: 22px; line-height: 1.15; font-weight: 650; letter-spacing: -.01em;
+      }
+      .page-head p { margin: 0 0 2px; font-size: 11px; color: var(--muted-text); }
+      .page-head .index {
+        margin-left: auto; font: 10px/1 ui-monospace, Consolas, monospace;
+        color: var(--muted-text); letter-spacing: .08em;
+      }
+      .filters { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+      .chip {
+        height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px;
+        display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted-text);
+        background: var(--surface);
+      }
+      .chip.active { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+      .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+      .card { min-width: 0; }
+      .cover {
+        position: relative; aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden;
+        background: var(--cover); border: 1px solid var(--border);
+      }
+      .cover::before, .cover::after { content: ""; position: absolute; }
+      .cover::before {
+        inset: 0;
+        background:
+          radial-gradient(70% 55% at 25% 18%, rgba(255,255,255,.5), transparent 62%),
+          linear-gradient(150deg, rgba(255,255,255,.16), transparent 50%);
+      }
+      .cover::after {
+        width: 55%; height: 42%; right: 12%; bottom: 14%; border-radius: 50% 46% 40% 50%;
+        background: rgba(16, 24, 40, .18); filter: blur(2px);
+      }
+      .card:nth-child(1) .cover { background: linear-gradient(145deg, #8697a8, #374151); }
+      .card:nth-child(2) .cover { background: linear-gradient(145deg, #d7b38a, #7b4e36); }
+      .card:nth-child(3) .cover { background: linear-gradient(145deg, #9cb6a2, #2f5244); }
+      .card:nth-child(4) .cover { background: linear-gradient(145deg, #c0a0b8, #5b3d55); }
+      .card:nth-child(5) .cover { background: linear-gradient(145deg, #d9c58f, #7a6431); }
+      .card:nth-child(6) .cover { background: linear-gradient(145deg, #9aa8c7, #3c4d76); }
+      .card:nth-child(7) .cover { background: linear-gradient(145deg, #d1a5a0, #6e3f3b); }
+      .card:nth-child(8) .cover { background: linear-gradient(145deg, #8eb6b8, #31585b); }
+      .card:nth-child(9) .cover { background: linear-gradient(145deg, #b7ad93, #5e5641); }
+      .card:nth-child(10) .cover { background: linear-gradient(145deg, #7e8fa4, #2c3a4f); }
+      .card.selected .cover { outline: 2px solid var(--primary); outline-offset: 1px; }
+      .card.selected .cover::after { background: var(--primary); opacity: .14; filter: none; }
+      .card .tab {
+        position: absolute; top: 6px; left: 6px; z-index: 2;
+        padding: 2px 5px; border-radius: 3px; background: var(--surface); color: var(--primary);
+        font: 9px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .05em;
+        opacity: 0; transform: translateY(-2px); transition: .15s ease;
+      }
+      .card:hover .tab, .card.selected .tab { opacity: 1; transform: none; }
+      .badge {
+        position: absolute; right: 6px; bottom: 6px; z-index: 2; padding: 2px 5px;
+        border-radius: 3px; background: var(--overlay); color: #fff; font-size: 9px;
+      }
+      .progress {
+        position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 2;
+        background: rgba(0,0,0,.32);
+      }
+      .progress i { display: block; height: 100%; width: 62%; background: var(--primary); }
+      .meta { padding: 6px 1px 0; }
+      .meta b {
+        display: block; font-size: 11.5px; line-height: 1.35; font-weight: 600;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .meta span {
+        display: block; margin-top: 2px; font-size: 10px; color: var(--muted-text);
+        font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .inspector {
+        flex: 0 0 280px; border-left: 1px solid var(--border); background: var(--surface);
+        padding: 16px; overflow: hidden;
+      }
+      .inspector h2 { margin: 0 0 3px; font-size: 14px; line-height: 1.35; font-weight: 600; }
+      .inspector .sub { font-size: 10px; color: var(--muted-text); margin-bottom: 14px; }
+      .cover-mini {
+        width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; margin-bottom: 14px;
+        background: linear-gradient(145deg, #8697a8, #374151); border: 1px solid var(--border);
+      }
+      .section-label {
+        display: flex; align-items: center; gap: 8px; margin: 14px 0 6px;
+        font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--muted-text);
+        text-transform: uppercase;
+      }
+      .section-label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+      .field { display: flex; align-items: baseline; gap: 10px; min-height: 30px; padding: 5px 0; border-bottom: 1px dotted var(--border); }
+      .field span { width: 58px; flex: 0 0 58px; font-size: 10px; color: var(--muted-text); }
+      .field b { font-size: 11px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .actions { display: flex; gap: 8px; margin-top: 14px; }
+      .actions .btn { flex: 1; justify-content: center; }
+      .status { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--success); }
+      .status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+      .body-note {
+        width: 1180px; margin: 14px auto 0; display: grid; grid-template-columns: 1.4fr 1fr 1fr;
+        gap: 16px; font-size: 12px; line-height: 1.6; color: #504c43;
+      }
+      .body-note div { padding: 12px 14px; border: 1px solid #d4d0c5; border-radius: 8px; background: #f7f5ef; }
+      .body-note b { display: block; margin-bottom: 4px; color: #1d1c19; }
+      .swatches { display: flex; gap: 4px; margin-top: 8px; }
+      .swatches i { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(0,0,0,.08); }
+
+      /* A 编目台 */
+      .mock[data-theme="a"] {
+        --page: #f3f1eb; --surface: #fbfaf6; --raised: #fff; --muted: #ece9e1;
+        --text: #1d1c19; --muted-text: #6e6a61; --border: #ded9cd;
+        --primary: #3155d8; --primary-soft: #e7eafb; --accent: #a66a1e;
+        --success: #2f6f5e; --overlay: rgba(29,28,25,.62);
+      }
+      .mock[data-theme="a"] .cover { border-radius: 5px; }
+      .mock[data-theme="a"] .page-head h1 { font-family: inherit; }
+
+      /* B 暗房仪器 */
+      .mock[data-theme="b"] {
+        --page: #0b0c0e; --surface: #111215; --raised: #17181c; --muted: #1b1c20;
+        --text: #f2f2f0; --muted-text: #9a9da6; --border: rgba(255,255,255,.09);
+        --primary: #7c8cff; --primary-soft: rgba(124,140,255,.14); --accent: #55b3ff;
+        --success: #5fc992; --overlay: rgba(0,0,0,.6);
+      }
+      .mock[data-theme="b"] .sidebar { flex-basis: 184px; }
+      .mock[data-theme="b"] .toolbar { height: 44px; flex-basis: 44px; }
+      .mock[data-theme="b"] .main { padding: 14px 16px; }
+      .mock[data-theme="b"] .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+      .mock[data-theme="b"] .cover { border-radius: 4px; border-color: rgba(255,255,255,.1); }
+      .mock[data-theme="b"] .cover::before { opacity: .7; }
+      .mock[data-theme="b"] .meta b { font-size: 10.5px; }
+      .mock[data-theme="b"] .meta span { font-size: 9px; }
+      .mock[data-theme="b"] .page-head h1 { font-size: 20px; font-weight: 600; letter-spacing: 0; }
+      .mock[data-theme="b"] .chip { border-radius: 4px; }
+      .mock[data-theme="b"] .inspector { flex-basis: 272px; }
+      .mock[data-theme="b"] .inspector .cover-mini { border-radius: 4px; }
+      .mock[data-theme="b"] .search kbd { background: #0d0e10; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+      .mock[data-theme="b"] .btn.primary { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 0 18px rgba(124,140,255,.16); }
+
+      /* C 纸本索引 */
+      .mock[data-theme="c"] {
+        --page: #f7f3ea; --surface: #fcf9f1; --raised: #fffdf7; --muted: #efe7d8;
+        --text: #24211c; --muted-text: #7a7468; --border: #e2dacb;
+        --primary: #3e5c76; --primary-soft: #e8edf0; --accent: #9a5b3d;
+        --success: #4f6b4a; --overlay: rgba(36,33,28,.58);
+      }
+      .mock[data-theme="c"] .sidebar { flex-basis: 212px; }
+      .mock[data-theme="c"] .main { padding: 26px 30px; }
+      .mock[data-theme="c"] .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+      .mock[data-theme="c"] .card:nth-child(n + 9) { display: none; }
+      .mock[data-theme="c"] .cover { aspect-ratio: 1 / 1; border-radius: 2px; }
+      .mock[data-theme="c"] .page-head { align-items: center; border-bottom: 3px double var(--border); padding-bottom: 12px; }
+      .mock[data-theme="c"] .page-head h1 {
+        font-family: Georgia, "Songti SC", "SimSun", serif; font-size: 28px; font-weight: 500;
+        letter-spacing: .01em;
+      }
+      .mock[data-theme="c"] .cover { border-radius: 2px; }
+      .mock[data-theme="c"] .inspector { flex-basis: 300px; padding: 22px; }
+      .mock[data-theme="c"] .inspector .cover-mini { border-radius: 2px; }
+      .mock[data-theme="c"] .meta b { font-family: Georgia, "Songti SC", "SimSun", serif; font-size: 12.5px; }
+      .mock[data-theme="c"] .chip { border-radius: 2px; background: transparent; }
+      .mock[data-theme="c"] .btn { border-radius: 2px; }
+      .mock[data-theme="c"] .search { border-radius: 2px; background: transparent; border-width: 0 0 1px; }
+      .mock[data-theme="c"] .section-label { font-family: Georgia, "Songti SC", serif; letter-spacing: .12em; }
+    </style>
+  </head>
+  <body>
+    <div class="switcher">
+      <strong>视觉方向对比</strong>
+      <span>同一套三栏骨架，三种材质与密度。A 为推荐方向。</span>
+      <button type="button" data-dir="a" aria-pressed="true">A · 编目台</button>
+      <button type="button" data-dir="b" aria-pressed="false">B · 暗房仪器</button>
+      <button type="button" data-dir="c" aria-pressed="false">C · 纸本索引</button>
+    </div>
+
+    <main class="stage">
+      <section class="mock" data-theme="a" id="mock" aria-label="界面方向示例">
+        <div class="titlebar">
+          <i class="dot"></i><i class="dot"></i><i class="dot"></i>
+          <b>资源管理器</b>
+          <em>本地资料库 · 12,480 项</em>
+        </div>
+        <div class="toolbar">
+          <div class="search"><span>⌕</span><span>搜索全部资源、标签或命令</span><kbd>Ctrl K</kbd></div>
+          <button class="btn primary">＋ 导入</button>
+          <button class="btn">筛选</button>
+          <div class="tool-group">
+            <button class="btn ghost" title="网格">▦</button>
+            <button class="btn ghost" title="列表">☷</button>
+            <span class="divider-v"></span>
+            <button class="btn ghost">设置</button>
+          </div>
+        </div>
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="nav-group">资料</div>
+            <div class="nav-item"><span class="ic">⌂</span>首页</div>
+            <div class="nav-item active"><span class="ic">▦</span>图片<span class="nav-count">8.2k</span></div>
+            <div class="nav-item"><span class="ic">▶</span>视频<span class="nav-count">1.4k</span></div>
+            <div class="nav-item"><span class="ic">◧</span>漫画<span class="nav-count">316</span></div>
+            <div class="nav-item"><span class="ic">▤</span>小说<span class="nav-count">248</span></div>
+            <div class="nav-item"><span class="ic">◈</span>游戏<span class="nav-count">64</span></div>
+            <div class="nav-group">整理</div>
+            <div class="nav-item"><span class="ic">☆</span>合集</div>
+            <div class="nav-item"><span class="ic">◷</span>时间线</div>
+            <div class="nav-item"><span class="ic">♙</span>人物</div>
+            <div class="nav-group">工具</div>
+            <div class="nav-item"><span class="ic">◌</span>AI 中心</div>
+            <div class="nav-item"><span class="ic">⚙</span>设置</div>
+          </aside>
+
+          <section class="main">
+            <div class="page-head">
+              <div>
+                <h1>图片</h1>
+                <p>按拍摄时间整理 · 最近导入 128 项</p>
+              </div>
+              <div class="index">COLLECTION 01 / 08</div>
+            </div>
+            <div class="filters">
+              <span class="chip active">全部</span>
+              <span class="chip">未分类</span>
+              <span class="chip">最近添加</span>
+              <span class="chip">有地点</span>
+              <span class="chip">☷ 拍摄时间</span>
+            </div>
+            <div class="grid">
+              <article class="card selected">
+                <div class="cover"><span class="tab">A-0142</span><span class="badge">3840×2160</span></div>
+                <div class="meta"><b>京都 · 午后</b><span>2026-11-18 · 24 张</span></div>
+              </article>
+              <article class="card">
+                <div class="cover"><span class="tab">A-0141</span><span class="badge">RAW</span></div>
+                <div class="meta"><b>海边落日</b><span>2026-11-12 · 18 张</span></div>
+              </article>
+              <article class="card">
+                <div class="cover"><span class="tab">A-0139</span></div>
+                <div class="meta"><b>山间雾</b><span>2026-11-03 · 12 张</span></div>
+              </article>
+              <article class="card">
+                <div class="cover"><span class="tab">A-0137</span><span class="badge">连拍</span></div>
+                <div class="meta"><b>舞台侧光</b><span>2026-10-29 · 42 张</span></div>
+              </article>
+              <article class="card">
+                <div class="cover"><span class="tab">A-0135</span></div>
+                <div class="meta"><b>旧城街角</b><span>2026-10-21 · 9 张</span></div>
+              </article>
+              <article class="card">
+                <div class="cover"><span class="tab">A-0132</span><span class="badge">4K</span></div>
+                <div class="meta"><b>雪后站台</b><span>2026-10-14 · 16 张</span></div>
+              </article>
+              <article class="card">
+                <div class="cover"><span class="tab">A-0128</span></div>
+                <div class="meta"><b>房间一角</b><span>2026-10-02 · 7 张</span></div>
+              </article>
+              <article class="card">
+                <div class="cover"><span class="tab">A-0124</span><span class="badge">HDR</span></div>
+                <div class="meta"><b>雨后玻璃</b><span>2026-09-28 · 11 张</span></div>
+              </article>
+              <article class="card">
+                <div class="cover"><span class="tab">A-0119</span></div>
+                <div class="meta"><b>展览入口</b><span>2026-09-19 · 6 张</span></div>
+              </article>
+              <article class="card">
+                <div class="cover"><span class="tab">A-0114</span><span class="badge">VIDEO</span><div class="progress"><i></i></div></div>
+                <div class="meta"><b>夜行记录</b><span>00:12:48 / 00:20:31</span></div>
+              </article>
+            </div>
+          </section>
+
+          <aside class="inspector">
+            <h2>京都 · 午后</h2>
+            <div class="sub">图片 · 24 项 · 2026-11-18</div>
+            <div class="cover-mini"></div>
+            <div class="section-label">信息</div>
+            <div class="field"><span>尺寸</span><b>3840 × 2160</b></div>
+            <div class="field"><span>格式</span><b>JPEG · 8.4 MB</b></div>
+            <div class="field"><span>镜头</span><b>35mm · f/2.8</b></div>
+            <div class="field"><span>地点</span><b>京都 · 左京区</b></div>
+            <div class="section-label">状态</div>
+            <div class="field"><span>标签</span><b>旅行 · 建筑 · 秋</b></div>
+            <div class="field"><span>合集</span><b>2026 关西</b></div>
+            <div class="actions"><button class="btn primary">打开</button><button class="btn">编辑</button></div>
+            <p class="status" style="margin-top:14px"><i></i>已加入索引 · 可搜索</p>
+          </aside>
+        </div>
+      </section>
+
+      <div class="body-note">
+        <div>
+          <b>A · 编目台（推荐）</b>
+          暖中性纸底、钴蓝索引、细线分层。内容区 5 列，工具行 48，信息栏 300。选中像抽出编目卡：2px 左缘 + 索引号。
+          <div class="swatches"><i style="background:#f3f1eb"></i><i style="background:#fbfaf6"></i><i style="background:#ded9cd"></i><i style="background:#3155d8"></i><i style="background:#a66a1e"></i></div>
+        </div>
+        <div>
+          <b>B · 暗房仪器</b>
+          近黑蓝底、内高光、键帽、6 列。适合夜间/媒体沉浸，但长时阅读与浅色版成本更高。
+          <div class="swatches"><i style="background:#0b0c0e"></i><i style="background:#17181c"></i><i style="background:#2b2d33"></i><i style="background:#7c8cff"></i><i style="background:#55b3ff"></i></div>
+        </div>
+        <div>
+          <b>C · 纸本索引</b>
+          暖白纸、衬线标题、双线页头、4 列宽间距。像图录，但密度低，中文衬线可用性需验证。
+          <div class="swatches"><i style="background:#f7f3ea"></i><i style="background:#fcf9f1"></i><i style="background:#e2dacb"></i><i style="background:#3e5c76"></i><i style="background:#9a5b3d"></i></div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const buttons = [...document.querySelectorAll('.switcher button')]
+      const mock = document.getElementById('mock')
+      const select = (dir) => {
+        const button = buttons.find((item) => item.dataset.dir === dir) ?? buttons[0]
+        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
+        mock.dataset.theme = button.dataset.dir
+      }
+      for (const button of buttons) {
+        button.addEventListener('click', () => select(button.dataset.dir))
+      }
+      select(new URLSearchParams(location.search).get('dir') || 'a')
+    </script>
+  </body>
+</html>

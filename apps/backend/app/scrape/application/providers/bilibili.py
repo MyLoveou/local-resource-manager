@@ -1,5 +1,7 @@
 """B 站公开稿件：BV/av 直取为主，关键词尽力。无登录、无 Cookie。"""
 
+# UNVERIFIED: 真实站点联网请求与响应字段未在自动化中实跑（单测注入假响应）；需在有网环境手验。
+
 from __future__ import annotations
 
 import re
@@ -10,10 +12,11 @@ import httpx
 
 from app.scrape.application.images import normalize_https, unique_https
 from app.scrape.application.providers.base import MetadataProvider, ScrapeDetail, SearchHit
-from app.shared.models import WorkCatalog
+from app.scrape.application.http_defaults import http_timeout
+from app.library.domain.models import WorkCatalog
 
 _API = "https://api.bilibili.com/x/web-interface/view"
-_SEARCH = "https://api.bilibili.com/x/web-interface/search/type"
+_SEARCH = "https://api.bilibili.com/x/web-interface/wbi/search/type"
 _BV = re.compile(r"BV1[0-9A-Za-z]{9}", re.I)
 _AV = re.compile(r"(?<![A-Za-z0-9])av(\d{1,12})(?![A-Za-z0-9])", re.I)
 _SAFE_HOSTS = frozenset(
@@ -76,7 +79,7 @@ async def resolve_query_ids(text: str, client: httpx.AsyncClient | None = None) 
     if host not in _SAFE_HOSTS:
         return []
     own = client is None
-    http = client or httpx.AsyncClient(timeout=20.0, follow_redirects=True, headers=_HEADERS)
+    http = client or httpx.AsyncClient(timeout=http_timeout(), follow_redirects=True, headers=_HEADERS)
     try:
         res = await http.get(text.strip())
         final = str(res.url)
@@ -190,7 +193,7 @@ class BilibiliProvider(MetadataProvider):
             params["aid"] = aid
         else:
             raise RuntimeError("缺少稿件 id")
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_HEADERS)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_HEADERS)
         own = self._client is None
         try:
             res = await client.get(_API, params=params)
@@ -207,7 +210,7 @@ class BilibiliProvider(MetadataProvider):
                 await client.aclose()
 
     async def _keyword_search(self, keyword: str) -> list[SearchHit]:
-        client = self._client or httpx.AsyncClient(timeout=20.0, headers=_HEADERS)
+        client = self._client or httpx.AsyncClient(timeout=http_timeout(), headers=_HEADERS)
         own = self._client is None
         try:
             res = await client.get(

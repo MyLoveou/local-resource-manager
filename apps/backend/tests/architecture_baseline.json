@@ -1,0 +1,399 @@
+{
+  "layering": {
+    "app/ai/api/router.py": [
+      "app.library.infrastructure.media_paths"
+    ],
+    "app/ai/application/assistant.py": [
+      "sqlalchemy"
+    ],
+    "app/ai/application/assistant_history.py": [
+      "sqlalchemy"
+    ],
+    "app/ai/application/assistant_llm.py": [
+      "sqlalchemy.ext.asyncio"
+    ],
+    "app/ai/application/assistant_tools.py": [
+      "sqlalchemy"
+    ],
+    "app/ai/application/category_hint.py": [
+      "app.ai.infrastructure.model_store",
+      "sqlalchemy"
+    ],
+    "app/ai/application/duplicate_scan.py": [
+      "app.ai.infrastructure.image_hash"
+    ],
+    "app/ai/application/image_actions.py": [
+      "app.ai.infrastructure",
+      "sqlalchemy"
+    ],
+    "app/ai/application/image_index.py": [
+      "app.ai.infrastructure.image_hash",
+      "app.ai.infrastructure.model_store",
+      "app.ai.infrastructure.person_detector",
+      "app.ai.infrastructure.runtime",
+      "sqlalchemy"
+    ],
+    "app/ai/application/image_results.py": [
+      "sqlalchemy"
+    ],
+    "app/ai/application/image_source.py": [
+      "sqlalchemy"
+    ],
+    "app/ai/application/image_work.py": [
+      "sqlalchemy"
+    ],
+    "app/ai/application/index_versions.py": [
+      "app.ai.infrastructure.model_store",
+      "sqlalchemy"
+    ],
+    "app/ai/application/scan_state.py": [
+      "sqlalchemy"
+    ],
+    "app/ai/application/search.py": [
+      "app.ai.infrastructure.image_hash",
+      "app.ai.infrastructure.model_store",
+      "app.ai.infrastructure.person_detector",
+      "app.ai.infrastructure.runtime",
+      "app.library.infrastructure.orm",
+      "app.library.infrastructure.repositories",
+      "app.library.infrastructure.resource_query",
+      "sqlalchemy"
+    ],
+    "app/ai/application/service.py": [
+      "app.ai.infrastructure",
+      "app.library.infrastructure.media_paths",
+      "app.library.infrastructure.orm",
+      "sqlalchemy"
+    ],
+    "app/ai/application/service_batch.py": [
+      "app.ai.infrastructure",
+      "sqlalchemy"
+    ],
+    "app/ai/application/service_indexing.py": [
+      "app.ai.infrastructure.model_store",
+      "app.ai.infrastructure.runtime",
+      "sqlalchemy"
+    ],
+    "app/ai/application/service_jobs.py": [
+      "app.ai.infrastructure",
+      "sqlalchemy"
+    ],
+    "app/ai/application/service_runtime.py": [
+      "app.ai.infrastructure",
+      "sqlalchemy"
+    ],
+    "app/ai/application/service_status.py": [
+      "app.ai.infrastructure",
+      "app.library.infrastructure.media_paths",
+      "app.library.infrastructure.orm",
+      "sqlalchemy"
+    ],
+    "app/ai/application/subtitle_search.py": [
+      "app.ai.infrastructure.subtitle_text",
+      "sqlalchemy"
+    ],
+    "app/ai/application/tag_hint.py": [
+      "app.ai.infrastructure.runtime",
+      "sqlalchemy"
+    ],
+    "app/ai/application/text_recall.py": [
+      "sqlalchemy"
+    ],
+    "app/library/api/audio.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/authors.py": [
+      "app.library.infrastructure.orm",
+      "app.library.infrastructure.resource_query"
+    ],
+    "app/library/api/bookmarks.py": [
+      "app.library.infrastructure"
+    ],
+    "app/library/api/categories.py": [
+      "app.library.infrastructure.privacy_gate",
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/characters.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/collections.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/deps.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/episode_edit.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/episode_files.py": [
+      "app.library.infrastructure.media_paths"
+    ],
+    "app/library/api/franchises.py": [
+      "app.library.infrastructure.repositories_franchises"
+    ],
+    "app/library/api/game_detect.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/game_restore.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/game_saves.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/game_sessions.py": [
+      "app.library.infrastructure.orm"
+    ],
+    "app/library/api/health.py": [
+      "app.library.infrastructure.orm",
+      "app.library.infrastructure.repositories",
+      "app.library.infrastructure.resource_query"
+    ],
+    "app/library/api/health_deep.py": [
+      "app.library.infrastructure.orm"
+    ],
+    "app/library/api/home.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/imports.py": [
+      "app.library.infrastructure.import_job_store",
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/lyrics.py": [
+      "app.library.infrastructure.orm"
+    ],
+    "app/library/api/overview.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/person_profiles.py": [
+      "app.library.infrastructure.orm"
+    ],
+    "app/library/api/persons.py": [
+      "app.library.infrastructure.orm",
+      "app.library.infrastructure.repositories",
+      "app.library.infrastructure.resource_query"
+    ],
+    "app/library/api/photo_bursts.py": [
+      "app.library.infrastructure.media_paths",
+      "app.library.infrastructure.orm",
+      "app.library.infrastructure.resource_query"
+    ],
+    "app/library/api/photos.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/progress.py": [
+      "app.library.infrastructure.repositories_progress"
+    ],
+    "app/library/api/resources.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/saved_views.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/seed.py": [
+      "app.library.infrastructure.repositories",
+      "app.library.infrastructure.seed"
+    ],
+    "app/library/api/series_assets.py": [
+      "app.library.infrastructure.media_paths",
+      "app.library.infrastructure.repositories",
+      "app.library.infrastructure.repositories_subtitles"
+    ],
+    "app/library/api/suggestions.py": [
+      "app.library.infrastructure.repositories_suggestions"
+    ],
+    "app/library/api/tags.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/timeline_notes.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/todos.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/api/workbench.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/av_import.py": [
+      "app.library.infrastructure.repositories_resources"
+    ],
+    "app/library/application/av_recognition.py": [
+      "app.library.infrastructure.repositories_resources"
+    ],
+    "app/library/application/category_service.py": [
+      "app.library.infrastructure.repositories_categories",
+      "app.library.infrastructure.repositories_views"
+    ],
+    "app/library/application/collection_export.py": [
+      "app.library.infrastructure.repositories_resources"
+    ],
+    "app/library/application/collection_service.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/collection_smart.py": [
+      "app.library.infrastructure.repositories_resources"
+    ],
+    "app/library/application/confirmed_import.py": [
+      "app.library.infrastructure.import_job_store",
+      "sqlalchemy"
+    ],
+    "app/library/application/covers/attach.py": [
+      "app.library.infrastructure.orm",
+      "app.library.infrastructure.repositories",
+      "sqlalchemy"
+    ],
+    "app/library/application/covers/ingest.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/import_rules.py": [
+      "sqlalchemy"
+    ],
+    "app/library/application/import_service.py": [
+      "app.library.infrastructure.import_job_store",
+      "app.library.infrastructure.repositories",
+      "sqlalchemy.exc",
+      "sqlalchemy.ext.asyncio"
+    ],
+    "app/library/application/ingest/comic_import.py": [
+      "app.library.infrastructure.import_job_store",
+      "app.library.infrastructure.repositories",
+      "sqlalchemy"
+    ],
+    "app/library/application/ingest/organization.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/library_maintenance.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/library_query_service.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/ocr.py": [
+      "app.ai.infrastructure.image_ocr"
+    ],
+    "app/library/application/ocr_jobs.py": [
+      "sqlalchemy"
+    ],
+    "app/library/application/packages/purge.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/photos.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/photos_timeline.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/privacy.py": [
+      "app.library.infrastructure",
+      "sqlalchemy.ext.asyncio"
+    ],
+    "app/library/application/progress.py": [
+      "app.library.infrastructure.media_paths",
+      "app.library.infrastructure.repositories_progress"
+    ],
+    "app/library/application/saved_view_service.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/series_assets.py": [
+      "app.library.infrastructure.repositories_subtitles",
+      "sqlalchemy"
+    ],
+    "app/library/application/series_plan_ai.py": [
+      "app.ai.infrastructure.text_completion"
+    ],
+    "app/library/application/series_title.py": [
+      "app.ai.infrastructure.text_completion"
+    ],
+    "app/library/application/smart_import/pipeline.py": [
+      "app.library.infrastructure.repositories_suggestions"
+    ],
+    "app/library/application/smart_import/preferences.py": [
+      "sqlalchemy"
+    ],
+    "app/library/application/smart_import/title_ai.py": [
+      "app.ai.infrastructure.text_completion"
+    ],
+    "app/library/application/thumbnails.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/timeline_notes.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/use_cases.py": [
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/watch_bridge.py": [
+      "app.library.infrastructure.import_job_store",
+      "app.library.infrastructure.repositories"
+    ],
+    "app/library/application/workbench.py": [
+      "app.library.infrastructure.orm",
+      "app.library.infrastructure.repositories",
+      "app.library.infrastructure.resource_query",
+      "sqlalchemy"
+    ],
+    "app/prompts/api/router.py": [
+      "app.prompts.infrastructure"
+    ],
+    "app/prompts/application/transfer.py": [
+      "app.prompts.infrastructure",
+      "sqlalchemy"
+    ],
+    "app/scrape/api/router.py": [
+      "app.scrape.infrastructure.repo"
+    ],
+    "app/scrape/application/apply.py": [
+      "app.library.infrastructure.orm",
+      "app.library.infrastructure.repositories",
+      "sqlalchemy"
+    ],
+    "app/scrape/application/enqueue.py": [
+      "sqlalchemy.ext.asyncio"
+    ],
+    "app/scrape/application/jobs.py": [
+      "app.library.infrastructure.repositories",
+      "app.library.infrastructure.repositories_series",
+      "app.scrape.infrastructure.repo",
+      "sqlalchemy.ext.asyncio"
+    ],
+    "app/scrape/application/queue.py": [
+      "app.scrape.infrastructure.repo"
+    ],
+    "app/scrape/application/task_recovery.py": [
+      "app.scrape.infrastructure.repo",
+      "sqlalchemy"
+    ],
+    "app/scrape/application/text_undo.py": [
+      "sqlalchemy"
+    ],
+    "app/settings/api/router.py": [
+      "app.library.infrastructure.import_job_store"
+    ],
+    "app/settings/application/kv.py": [
+      "app.settings.infrastructure.settings_repo",
+      "sqlalchemy.ext.asyncio"
+    ],
+    "app/settings/application/service.py": [
+      "app.settings.infrastructure.settings_repo",
+      "sqlalchemy"
+    ],
+    "app/settings/application/transfer.py": [
+      "app.settings.infrastructure.settings_repo",
+      "sqlalchemy.ext.asyncio"
+    ],
+    "app/tasks_api/router.py": [
+      "app.library.infrastructure.import_job_store"
+    ]
+  },
+  "shared_reverse_imports": {
+    "app/shared/db/db.py": [
+      "app.settings.application.service"
+    ],
+    "app/shared/utils/file_event_handler.py": [
+      "app.library.domain.models"
+    ],
+    "app/shared/utils/file_watcher.py": [
+      "app.library.domain.models",
+      "app.library.domain.type_profile"
+    ]
+  }
+}

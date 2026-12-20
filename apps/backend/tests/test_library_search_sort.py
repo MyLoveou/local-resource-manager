@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fastapi import HTTPException
+from app.shared.errors import AppError
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -16,13 +16,17 @@ from app.library.application.use_cases import LibraryQueryService
 from app.library.infrastructure.repositories import ResourceRepository, TaskSummaryRepository
 from app.main import app
 from app.shared.db.migrations import migrate
-from app.shared.models import Resource, ResourceStatus, ResourceType
+from app.library.domain.models import (
+    Resource,
+    ResourceStatus,
+    ResourceType,
+)
 
 
 class LibrarySearchSortTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -129,10 +133,109 @@ class LibrarySearchSortTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(page.items[0].title, "small")
             self.assertEqual(page.items[-1].title, "empty")
 
+    async def test_size_sort_preagg_matches_file_sum_and_keeps_keyset_pages(self) -> None:
+        """体积排序预聚合（GROUP BY + LEFT JOIN）与相关 SUM 子查询结果一致。
+
+        覆盖：多文件求和、并列按 id 定序、size=NULL / 无文件都排最后，
+        以及预聚合列上的 keyset 游标（含 __null__ 游标）跨页不重不漏。
+        """
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            svc = self._svc(session)
+
+            async def make(title: str):
+                return await repo.create(
+                    Resource(type=ResourceType.IMAGE, title=title, status=ResourceStatus.ACTIVE)
+                )
+
+            async def attach(row, *sizes):
+                for index, size in enumerate(sizes):
+                    await repo.add_file(
+                        row.id,
+                        path=str(self.root / f"{row.title}-{index}.jpg"),
+                        sha256=None,
+                        size=size,
+                        format_="jpg",
+                        role="primary",
+                    )
+
+            multi = await make("multi")
+            await attach(multi, 5, 7)  # 12
+            single = await make("single")
+            await attach(single, 20)  # 20
+            empty = await make("empty")  # 无文件 -> SUM 为 NULL
+            null_size = await make("null-size")
+            await attach(null_size, None)  # SUM 为 NULL
+            tie = await make("tie")
+            await attach(tie, 10, 10)  # 20，与 single 并列
+            zero = await make("zero")
+            await attach(zero, 0)  # 0 不是 NULL
+
+            expected_size = {
+                multi.id: 12,
+                single.id: 20,
+                empty.id: None,
+                null_size.id: None,
+                tie.id: 20,
+                zero.id: 0,
+            }
+
+            for order in ("desc", "asc"):
+                full = await svc.list_page(
+                    ResourceType.IMAGE,
+                    ResourceStatus.ACTIVE,
+                    100,
+                    0,
+                    ResourceSortField.SIZE,
+                    order,
+                    include_total=True,
+                )
+                if order == "desc":
+                    ordered = sorted(
+                        [item.id for item in full.items],
+                        key=lambda rid: (
+                            expected_size[rid] is None,
+                            -(expected_size[rid] or 0),
+                            -rid,
+                        ),
+                    )
+                else:
+                    ordered = sorted(
+                        [item.id for item in full.items],
+                        key=lambda rid: (
+                            expected_size[rid] is None,
+                            expected_size[rid] or 0,
+                            rid,
+                        ),
+                    )
+                self.assertEqual([item.id for item in full.items], ordered, order)
+                self.assertEqual(full.total, len(expected_size))
+
+                seen: list[int] = []
+                after_key: str | None = None
+                after_id: int | None = None
+                for _ in range(10):
+                    page = await svc.list_page(
+                        ResourceType.IMAGE,
+                        ResourceStatus.ACTIVE,
+                        2,
+                        0,
+                        ResourceSortField.SIZE,
+                        order,
+                        after_key=after_key,
+                        after_id=after_id,
+                        include_total=False,
+                    )
+                    seen.extend(item.id for item in page.items)
+                    if not page.has_more:
+                        break
+                    after_key, after_id = page.next_key, page.next_id
+                self.assertEqual(seen, ordered, f"keyset {order}")
+
     async def test_duration_forbidden_on_image(self) -> None:
         async with self.factory() as session:
             svc = self._svc(session)
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(AppError) as ctx:
                 await svc.list_page(
                     ResourceType.IMAGE, ResourceStatus.ACTIVE, 80, 0, ResourceSortField.DURATION, "desc"
                 )
@@ -154,6 +257,50 @@ class LibrarySearchSortTests(unittest.IsolatedAsyncioTestCase):
                 ResourceType.VIDEO, ResourceStatus.ACTIVE, 80, 0, ResourceSortField.DURATION, "asc"
             )
             self.assertEqual([item.title for item in page.items], ["short", "long"])
+
+    async def test_include_total_can_be_skipped_for_load_more(self) -> None:
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            for title in ("A", "B"):
+                await repo.create(
+                    Resource(type=ResourceType.IMAGE, title=title, status=ResourceStatus.ACTIVE)
+                )
+            svc = self._svc(session)
+            page = await svc.list_page(
+                ResourceType.IMAGE,
+                ResourceStatus.ACTIVE,
+                1,
+                0,
+                ResourceSortField.CREATED_AT,
+                "desc",
+                include_total=False,
+            )
+            self.assertIsNone(page.total)
+            self.assertEqual(len(page.items), 1)
+            self.assertTrue(page.has_more)
+
+            mixed = await svc.list_page(
+                None,
+                None,
+                1,
+                0,
+                ResourceSortField.CREATED_AT,
+                "desc",
+                include_total=False,
+            )
+            self.assertIsNone(mixed.total)
+            self.assertEqual(len(mixed.items), 1)
+            self.assertTrue(mixed.has_more)
+
+            counted = await svc.list_page(
+                ResourceType.IMAGE,
+                ResourceStatus.ACTIVE,
+                80,
+                0,
+                ResourceSortField.CREATED_AT,
+                "desc",
+            )
+            self.assertEqual(counted.total, 2)
 
     def test_http_duration_on_image_is_422(self) -> None:
         client = TestClient(app)

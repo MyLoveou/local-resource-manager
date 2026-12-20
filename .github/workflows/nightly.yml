@@ -1,0 +1,96 @@
+name: Nightly E2E & Preflight
+
+# 对应审查 F5 第 3 条：e2e 与 preflight:ci 原先不在任何 workflow。
+# PR 门禁（check.yml）跑全量后端 + 桌面门禁，但 e2e 要起 Electron，耗时且对 runner 会话敏感，
+# 放在这里每天一轮 + 手动可触发；release-windows.yml 里也加了 preflight 作为发版前同一道闸。
+#
+# 失败处理：e2e 失败会上传 playwright-report（trace/screenshot），便于定位是哪一步崩的。
+
+on:
+  schedule:
+    # 18:00 UTC = 02:00 Asia/Shanghai，避开白天使用与 release 排队。
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Desktop E2E (Playwright + Electron)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            apps/backend/requirements.lock
+            apps/backend/requirements-dev.lock
+      - name: Install backend dependencies
+        run: |
+          python -m venv apps/backend/.venv
+          node scripts/install-backend-deps.mjs --python apps/backend/.venv/Scripts/python.exe --dev
+      - run: pnpm install --frozen-lockfile
+      # test:e2e 会先 pnpm build，再让 Playwright 通过 _electron.launch 起 out/ 产物。
+      - name: Build & run E2E
+        run: pnpm --filter desktop test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/desktop/playwright-report
+            apps/desktop/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  full-suite:
+    name: Full backend suite & desktop gate
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            apps/backend/requirements.lock
+            apps/backend/requirements-dev.lock
+      - name: Install backend dependencies
+        run: |
+          python -m venv apps/backend/.venv
+          node scripts/install-backend-deps.mjs --python apps/backend/.venv/Scripts/python.exe --dev
+      - run: pnpm install --frozen-lockfile
+      # PR 上是分片并行（快），这里是单进程全量（用于发现分片掩盖的相互干扰 / flaky）。
+      - name: Full backend suite
+        working-directory: apps/backend
+        run: .venv/Scripts/python.exe -m pytest -q --durations=25 tests
+      - name: Desktop gate
+        run: pnpm check:desktop
+      - name: CI preflight (CRLF · prompt seed · SUBST short path)
+        run: pnpm preflight:ci

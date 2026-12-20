@@ -1,0 +1,28 @@
+{
+ "anima": {
+  "name": "Anima",
+  "short": "Anima",
+  "prefix": "masterpiece, best quality, score_7, safe, ",
+  "negative": "worst quality, low quality, score_1, score_2, score_3, artist name, blurry, jpeg artifacts, chromatic aberration",
+  "params": "8–12 步 · CFG 1 · euler + simple · 512²–1536²",
+  "tip": "Danbooru 标签流：质量/评分/角色/服装；画师标签前加 @",
+  "hiddenCats": [
+   "moss"
+  ],
+  "plainSyntax": false,
+  "sep": ", "
+ },
+ "moss": {
+  "name": "MOSS-Image",
+  "short": "MOSS",
+  "prefix": "",
+  "negative": "nsfw, worst quality, bad anatomy, watermark, jpeg artifact",
+  "params": "25–50 步 · CFG 2.5–3 · er_sde / euler · 1M–2M 像素",
+  "tip": "自然语言描述优先，中英文字渲染与布局强；标签串也可用",
+  "hiddenCats": [
+   "artist"
+  ],
+  "plainSyntax": true,
+  "sep": ", "
+ }
+}

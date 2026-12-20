@@ -2,18 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.scrape.application.providers.base import SearchHit
 from app.scrape.domain.models import Candidate, ScrapeJob, ScrapeJobStatus
-from app.shared.db.orm import CandidateRow, ScrapeJobRow
-
-
-def _now() -> str:
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+from app.scrape.infrastructure.orm import CandidateRow, ScrapeJobRow
+from app.shared.utils.time import db_now, db_ts
 
 
 def _job(row: ScrapeJobRow) -> ScrapeJob:
@@ -26,7 +21,14 @@ def _job(row: ScrapeJobRow) -> ScrapeJob:
         error=row.error,
         match_count=row.match_count,
         query=row.query,
+        season=row.season,
     )
+
+
+def _target(resource_id: int, season: int | None):
+    """同一资源下，作品级（NULL）与季级是两类独立任务。"""
+    target = ScrapeJobRow.season.is_(None) if season is None else ScrapeJobRow.season == season
+    return and_(ScrapeJobRow.resource_id == resource_id, target)
 
 
 def _candidate(row: CandidateRow) -> Candidate:
@@ -47,12 +49,15 @@ class ScrapeRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def create_job(self, resource_id: int, query: str | None = None) -> ScrapeJob:
+    async def create_job(
+        self, resource_id: int, query: str | None = None, season: int | None = None
+    ) -> ScrapeJob:
         row = ScrapeJobRow(
             resource_id=resource_id,
             status=ScrapeJobStatus.QUEUED.value,
             match_count=0,
             query=query,
+            season=season,
         )
         self._session.add(row)
         await self._session.commit()
@@ -63,21 +68,21 @@ class ScrapeRepository:
         row = await self._session.get(ScrapeJobRow, job_id)
         return None if row is None else _job(row)
 
-    async def latest_job(self, resource_id: int) -> ScrapeJob | None:
+    async def latest_job(self, resource_id: int, season: int | None = None) -> ScrapeJob | None:
         stmt = (
             select(ScrapeJobRow)
-            .where(ScrapeJobRow.resource_id == resource_id)
+            .where(_target(resource_id, season))
             .order_by(ScrapeJobRow.id.desc())
             .limit(1)
         )
         row = (await self._session.execute(stmt)).scalars().first()
         return None if row is None else _job(row)
 
-    async def incomplete_job(self, resource_id: int) -> ScrapeJob | None:
+    async def incomplete_job(self, resource_id: int, season: int | None = None) -> ScrapeJob | None:
         stmt = (
             select(ScrapeJobRow)
             .where(
-                ScrapeJobRow.resource_id == resource_id,
+                _target(resource_id, season),
                 ScrapeJobRow.status.in_((ScrapeJobStatus.QUEUED.value, ScrapeJobStatus.RUNNING.value)),
             )
             .order_by(ScrapeJobRow.id.desc())
@@ -86,8 +91,10 @@ class ScrapeRepository:
         row = (await self._session.execute(stmt)).scalars().first()
         return None if row is None else _job(row)
 
-    async def pending_confirm_job(self, resource_id: int) -> ScrapeJob | None:
-        latest = await self.latest_job(resource_id)
+    async def pending_confirm_job(
+        self, resource_id: int, season: int | None = None
+    ) -> ScrapeJob | None:
+        latest = await self.latest_job(resource_id, season)
         if latest is None or latest.id is None:
             return None
         if latest.status != ScrapeJobStatus.DONE or latest.match_count <= 0:
@@ -101,10 +108,21 @@ class ScrapeRepository:
             return None
         return latest
 
-    async def list_unfinished_ids(self) -> list[int]:
+    async def max_job_id(self) -> int:
+        """当前最大 job id（含终态）；启动补偿用它固定快照上界，空表返回 0。"""
+        return int(await self._session.scalar(select(func.max(ScrapeJobRow.id))) or 0)
+
+    async def list_unfinished_ids(
+        self, after_id: int = 0, limit: int = 200, max_id: int | None = None
+    ) -> list[int]:
+        """按 id 游标分页取 queued/running 的 job id，严格升序；max_id 限定快照上界。"""
         stmt = select(ScrapeJobRow.id).where(
-            ScrapeJobRow.status.in_((ScrapeJobStatus.QUEUED.value, ScrapeJobStatus.RUNNING.value))
+            ScrapeJobRow.status.in_((ScrapeJobStatus.QUEUED.value, ScrapeJobStatus.RUNNING.value)),
+            ScrapeJobRow.id > after_id,
         )
+        if max_id is not None:
+            stmt = stmt.where(ScrapeJobRow.id <= max_id)
+        stmt = stmt.order_by(ScrapeJobRow.id).limit(limit)
         return [int(i) for i in (await self._session.execute(stmt)).scalars().all()]
 
     async def save_job(self, job: ScrapeJob) -> None:
@@ -113,11 +131,12 @@ class ScrapeRepository:
         if row is None:
             return
         row.status = job.status.value
-        row.started_at = _ts(job.started_at)
-        row.finished_at = _ts(job.finished_at)
+        row.started_at = db_ts(job.started_at)
+        row.finished_at = db_ts(job.finished_at)
         row.error = job.error
         row.match_count = job.match_count
         row.query = job.query
+        row.season = job.season
         await self._session.commit()
 
     async def replace_candidates(self, job_id: int, hits: list[SearchHit]) -> None:
@@ -132,7 +151,7 @@ class ScrapeRepository:
                     source=hit.source,
                     relevance=hit.relevance,
                     selected=0,
-                    created_at=_now(),
+                    created_at=db_now(),
                 )
             )
         await self._session.commit()
@@ -152,11 +171,3 @@ class ScrapeRepository:
             return
         row.selected = 1
         await self._session.commit()
-
-
-def _ts(value: datetime | str | None) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, str):
-        return value
-    return value.strftime("%Y-%m-%d %H:%M:%S")

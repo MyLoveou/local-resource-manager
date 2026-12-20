@@ -1,48 +1,100 @@
 <template>
   <div class="scrape-cands" role="listbox">
-    <button
-      v-for="(item, index) in candidates"
-      :key="item.id ?? `${item.jobId}-${item.url}-${index}`"
-      type="button"
-      class="scrape-cands__item"
-      :class="{ 'scrape-cands__item--picked': pickedId === item.id }"
-      role="option"
-      :aria-selected="pickedId === item.id"
-      @click="$emit('pick', item.id ?? null)"
-    >
-      <img
-        v-if="thumbSrc(item.thumbnailUrl)"
-        class="scrape-cands__thumb"
-        :src="thumbSrc(item.thumbnailUrl)"
-        alt=""
-        referrerpolicy="no-referrer"
-      />
-      <div>
-        <div class="scrape-cands__title">{{ item.title }}</div>
-        <div class="scrape-cands__src">{{ item.source }}</div>
-      </div>
-    </button>
+    <template v-for="group in groups" :key="group.source">
+      <div class="scrape-cands__group">{{ group.label }} · {{ group.items.length }}</div>
+      <button
+        v-for="(item, index) in group.items"
+        :key="item.id ?? `${item.jobId}-${item.url}-${index}`"
+        type="button"
+        class="scrape-cands__item"
+        :class="{ 'scrape-cands__item--picked': pickedId === item.id }"
+        role="option"
+        :aria-selected="pickedId === item.id"
+        @click="$emit('pick', item.id ?? null)"
+      >
+        <span v-if="thumbSrc(item.thumbnailUrl)" class="scrape-cands__thumb-wrap">
+          <n-skeleton
+            v-if="!loadedThumbs[item.thumbnailUrl!] && !failedThumbs[item.thumbnailUrl!]"
+            width="48px"
+            height="72px"
+          />
+          <ScrapeProxyImage
+            v-if="!failedThumbs[item.thumbnailUrl!]"
+            class="scrape-cands__thumb"
+            :class="{ 'scrape-cands__thumb--ready': loadedThumbs[item.thumbnailUrl!] }"
+            :url="thumbSrc(item.thumbnailUrl) ?? ''"
+            alt=""
+            @loaded="loadedThumbs[item.thumbnailUrl!] = true"
+            @failed="failedThumbs[item.thumbnailUrl!] = true"
+          />
+          <span v-else class="scrape-cands__thumb scrape-cands__thumb--failed">{{
+            t('noCover' /* i18n: 无封面 */)
+          }}</span>
+        </span>
+        <div>
+          <div class="scrape-cands__title">
+            {{ item.title }}
+          </div>
+          <div class="scrape-cands__src">
+            {{ item.source }}
+          </div>
+        </div>
+      </button>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { scrapeImageSrc } from '@/infrastructure/http/scrape'
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+import { computed, reactive } from 'vue'
+import { NSkeleton } from 'naive-ui'
 import type { Candidate } from '@/domain'
-
-defineProps<{
+import ScrapeProxyImage from './ScrapeProxyImage.vue'
+const props = defineProps<{
   candidates: Candidate[]
   pickedId: number | null
 }>()
-
+const loadedThumbs = reactive<Record<string, boolean>>({})
+const failedThumbs = reactive<Record<string, boolean>>({})
 defineEmits<{
   pick: [number | null]
 }>()
 
+/** 渠道显示名；每渠道的结果单独成组，互不混合。 */
+const SOURCE_LABEL: Record<string, string> = {
+  bangumi: 'Bangumi',
+  mikan: t('mikan' /* i18n: 蜜柑 */),
+  bilibili: t('bilibili' /* i18n: B 站 */),
+  tmdb: 'TMDB',
+  mangadex: 'MangaDex',
+  infracomic: t('infraComicSource' /* i18n: infra 漫画 */),
+  avcode: t('avcodeSource' /* i18n: 本地番号 */),
+  javbus: 'JavBus',
+  og: t('web' /* i18n: 网页 */),
+}
+const groups = computed(() => {
+  const order: string[] = []
+  const buckets = new Map<string, Candidate[]>()
+  for (const item of props.candidates) {
+    const source = item.source || 'other'
+    if (!buckets.has(source)) {
+      buckets.set(source, [])
+      order.push(source)
+    }
+    buckets.get(source)!.push(item)
+  }
+  return order.map((source) => ({
+    source,
+    label: SOURCE_LABEL[source] ?? source,
+    items: buckets.get(source)!,
+  }))
+})
 function thumbSrc(url: string | null | undefined): string | undefined {
   if (!url) return undefined
   try {
     const parsed = new URL(url)
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return scrapeImageSrc(url)
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return url
   } catch {
     return undefined
   }
@@ -63,6 +115,13 @@ function thumbSrc(url: string | null | undefined): string | undefined {
   padding: 2px;
 }
 
+.scrape-cands__group {
+  margin-top: 4px;
+  font-size: var(--sm-font-xs);
+  font-weight: 600;
+  color: var(--sm-color-text-muted);
+}
+
 .scrape-cands__item {
   display: flex;
   gap: 8px;
@@ -80,20 +139,45 @@ function thumbSrc(url: string | null | undefined): string | undefined {
   outline-offset: -2px;
 }
 
+.scrape-cands__thumb-wrap {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 72px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
 .scrape-cands__thumb {
+  position: absolute;
+  inset: 0;
   width: 48px;
   height: 72px;
   object-fit: cover;
-  background: var(--sm-color-bg-muted, #eee);
-  flex-shrink: 0;
+  background: var(--sm-color-bg-muted);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.scrape-cands__thumb--ready {
+  opacity: 1;
+}
+
+.scrape-cands__thumb--failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
+  opacity: 1;
 }
 
 .scrape-cands__title {
-  font-size: 13px;
+  font-size: var(--sm-font-base);
 }
 
 .scrape-cands__src {
-  font-size: 11px;
+  font-size: var(--sm-font-xs);
   color: var(--sm-color-text-muted);
 }
 </style>

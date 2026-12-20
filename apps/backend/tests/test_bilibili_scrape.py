@@ -8,19 +8,29 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.infrastructure.repositories import ResourceRepository
 from app.scrape.application.images import allowed_poster
 from app.scrape.application.jobs import ScrapeError, create_or_reuse_job, run_search, select_candidate
-from app.scrape.application.providers import providers_for
+from app.scrape.application.providers import (
+    enqueue_after_import,
+    is_scrapeable,
+    provider_for_key,
+    providers_for,
+)
 from app.scrape.application.providers.bilibili import BilibiliProvider, extract_ids
 from app.scrape.application.providers.base import MetadataProvider, SearchHit
 from app.scrape.application.providers.tmdb import TmdbProvider
 from app.scrape.infrastructure.repo import ScrapeRepository
 from app.shared.db.migrations import migrate
-from app.shared.media_types import FILE_ROLE_PRIMARY
-from app.shared.models import Resource, ResourceStatus, ResourceType
+from app.library.domain.media_types import FILE_ROLE_PRIMARY
+from app.library.domain.models import (
+    Resource,
+    ResourceStatus,
+    ResourceType,
+)
 
 
 _BV = "BV1xx411c7mD"
@@ -59,11 +69,42 @@ class BilibiliParseTests(unittest.TestCase):
         video_names = [type(p).__name__ for p in providers_for(ResourceType.VIDEO)]
         self.assertIn("BilibiliProvider", video_names)
 
+    def test_provider_registry_matches_import_and_candidate_lookup(self) -> None:
+        for type_ in ResourceType:
+            supported = type_ in {
+                ResourceType.VIDEO,
+                ResourceType.ANIME,
+                ResourceType.MOVIE,
+                ResourceType.NOVEL,
+                ResourceType.AV,
+                ResourceType.GAME,
+                ResourceType.COMIC,
+                ResourceType.AUDIO,
+            }
+            auto_scrape = type_ in {
+                ResourceType.VIDEO,
+                ResourceType.ANIME,
+                ResourceType.MOVIE,
+                ResourceType.COMIC,
+            }
+            with self.subTest(resource_type=type_):
+                self.assertEqual(is_scrapeable(type_), supported)
+                self.assertEqual(enqueue_after_import(type_), auto_scrape)
+                if not supported:
+                    with self.assertRaisesRegex(RuntimeError, "类型不支持获取元数据"):
+                        providers_for(type_)
+        self.assertEqual(
+            [type(p) for p in providers_for(ResourceType.VIDEO)], [TmdbProvider, BilibiliProvider]
+        )
+        self.assertIsInstance(provider_for_key(f"BILIBILI:{_BV}"), BilibiliProvider)
+        with self.assertRaisesRegex(RuntimeError, "未知元数据来源"):
+            provider_for_key("unknown:1")
+
 
 class BilibiliJobTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -171,6 +212,30 @@ class BilibiliJobTests(unittest.IsolatedAsyncioTestCase):
             ):
                 job = await create_or_reuse_job(session, created.id, query="https://b23.tv/abcdef")
             self.assertEqual(job.query, _BV)
+
+    async def test_keyword_search_uses_wbi_endpoint(self) -> None:
+        seen: list[httpx.URL] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.url)
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": [
+                            {"bvid": _BV, "title": "<em>三体</em> 动画", "pic": "//i0.hdslb.com/x.jpg"}
+                        ]
+                    },
+                },
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            hits = await BilibiliProvider(client).search("三体")
+
+        self.assertEqual([hit.key for hit in hits], [f"bilibili:{_BV}"])
+        self.assertEqual(hits[0].title, "三体 动画")
+        self.assertEqual(seen[0].path, "/x/web-interface/wbi/search/type")
 
     async def test_ids_do_not_fallback_to_keyword(self) -> None:
         bili = BilibiliProvider()

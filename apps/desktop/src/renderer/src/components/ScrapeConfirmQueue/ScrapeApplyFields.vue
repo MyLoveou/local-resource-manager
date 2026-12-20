@@ -1,42 +1,58 @@
 <template>
   <div class="scrape-fields">
     <label class="scrape-fields__row">
-      <n-checkbox :checked="applyTitle" @update:checked="$emit('update:applyTitle', $event)">标题</n-checkbox>
+      <n-checkbox :checked="applyTitle" @update:checked="$emit('update:applyTitle', $event)">{{
+        t('title' /* i18n: 标题 */)
+      }}</n-checkbox>
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ current.title || '—' }}</span>
         <span class="scrape-fields__new">{{ preview.title || '—' }}</span>
       </span>
     </label>
     <label class="scrape-fields__row">
-      <n-checkbox :checked="applySynopsis" @update:checked="$emit('update:applySynopsis', $event)">简介</n-checkbox>
+      <n-checkbox
+        :checked="applySynopsis"
+        @update:checked="$emit('update:applySynopsis', $event)"
+        >{{ t('description' /* i18n: 简介 */) }}</n-checkbox
+      >
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ current.synopsis || '—' }}</span>
-        <span class="scrape-fields__new scrape-fields__new--wrap">{{ preview.synopsis || '—' }}</span>
+        <span class="scrape-fields__new scrape-fields__new--wrap">{{
+          preview.synopsis || '—'
+        }}</span>
       </span>
     </label>
-    <label class="scrape-fields__row">
-      <n-checkbox :checked="applyAuthor" @update:checked="$emit('update:applyAuthor', $event)">作者</n-checkbox>
+    <label v-if="!seasonMode && !isAv" class="scrape-fields__row">
+      <n-checkbox :checked="applyAuthor" @update:checked="$emit('update:applyAuthor', $event)">{{
+        t('author' /* i18n: 作者 */)
+      }}</n-checkbox>
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ current.author || '—' }}</span>
         <span class="scrape-fields__new">{{ preview.author || '—' }}</span>
       </span>
     </label>
-    <label class="scrape-fields__row">
-      <n-checkbox :checked="applyTags" @update:checked="$emit('update:applyTags', $event)">标签（只追加）</n-checkbox>
+    <label v-if="!seasonMode" class="scrape-fields__row">
+      <n-checkbox :checked="applyTags" @update:checked="$emit('update:applyTags', $event)">{{
+        t('tagsAppendOnly' /* i18n: 标签（只追加） */)
+      }}</n-checkbox>
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ tagText(current.tags) }}</span>
         <span class="scrape-fields__new">{{ tagText(preview.tags) }}</span>
       </span>
     </label>
     <label class="scrape-fields__row">
-      <n-checkbox :checked="applyCatalog" @update:checked="$emit('update:applyCatalog', $event)">作品档案</n-checkbox>
+      <n-checkbox :checked="applyCatalog" @update:checked="$emit('update:applyCatalog', $event)">{{
+        t('workProfile' /* i18n: 作品档案 */)
+      }}</n-checkbox>
       <span class="scrape-fields__cmp">
         <span class="scrape-fields__old">{{ current.catalogSummary || '—' }}</span>
-        <span class="scrape-fields__new">{{ preview.catalogSummary || '—' }}</span>
+        <span class="scrape-fields__new scrape-fields__new--wrap">{{ catalogPreviewText }}</span>
       </span>
     </label>
     <div class="scrape-fields__cover-block">
-      <n-checkbox :checked="applyCover" @update:checked="$emit('update:applyCover', $event)">封面</n-checkbox>
+      <n-checkbox :checked="applyCover" @update:checked="$emit('update:applyCover', $event)">
+        {{ t('cover' /* i18n: 封面 */) }}
+      </n-checkbox>
       <div v-if="applyCover" class="scrape-fields__covers">
         <button
           v-for="url in preview.coverUrls"
@@ -46,30 +62,55 @@
           :class="{ 'scrape-fields__cover--picked': pickedCover === url }"
           @click="$emit('update:pickedCover', url)"
         >
-          <img :src="scrapeImageSrc(url)" alt="封面候选" referrerpolicy="no-referrer" />
+          <span class="scrape-fields__cover-media">
+            <n-skeleton
+              v-if="!loadedCovers[url] && !failedCovers[url]"
+              width="72px"
+              height="108px"
+            />
+            <ScrapeProxyImage
+              v-if="!failedCovers[url]"
+              :class="{ 'scrape-fields__cover-img--ready': loadedCovers[url] }"
+              :url="url"
+              :alt="t('coverCandidates' /* i18n: 封面候选 */)"
+              @loaded="loadedCovers[url] = true"
+              @failed="failedCovers[url] = true"
+            />
+            <span v-else class="scrape-fields__cover-failed">{{
+              t('noCover' /* i18n: 无封面 */)
+            }}</span>
+          </span>
         </button>
-        <p v-if="preview.coverUrls.length === 0" class="scrape-fields__hint">此条无封面图</p>
+        <p v-if="preview.coverUrls.length === 0" class="scrape-fields__hint">
+          {{ t('noCoverImageForThisItem' /* i18n: 此条无封面图 */) }}
+        </p>
       </div>
       <n-checkbox
         v-if="preview.userCoverLocked && applyCover"
         :checked="replaceUserCover"
         @update:checked="$emit('update:replaceUserCover', $event)"
       >
-        覆盖我手动指定的封面
+        {{ t('overwriteMyManuallySetCover' /* i18n: 覆盖我手动指定的封面 */) }}
       </n-checkbox>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { NCheckbox } from 'naive-ui'
-import { scrapeImageSrc } from '@/infrastructure/http/scrape'
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
+
+import { computed, reactive, watch } from 'vue'
+import { NCheckbox, NSkeleton } from 'naive-ui'
+import { catalogInfoboxRows } from '@/domain/infoPanelFormat'
 import type { ScrapeCurrent, ScrapePreview } from '@/domain'
+import ScrapeProxyImage from './ScrapeProxyImage.vue'
 
 const props = defineProps<{
   preview: ScrapePreview
   pickedCover: string | null
+  /** 季目标：季没有作者/标签列，隐藏对应勾选 */
+  seasonMode?: boolean
   applyTitle: boolean
   applySynopsis: boolean
   applyAuthor: boolean
@@ -97,6 +138,37 @@ const current = computed((): ScrapeCurrent => ({
   tags: props.preview.current?.tags ?? [],
   catalogSummary: props.preview.current?.catalogSummary,
 }))
+
+const loadedCovers = reactive<Record<string, boolean>>({})
+const failedCovers = reactive<Record<string, boolean>>({})
+watch(
+  () => `${props.preview.sourceRef ?? ''}|${props.preview.coverUrls.join(',')}`,
+  () => {
+    for (const key of Object.keys(loadedCovers)) delete loadedCovers[key]
+    for (const key of Object.keys(failedCovers)) delete failedCovers[key]
+  },
+)
+
+const isAv = computed(() => {
+  const ref = props.preview.sourceRef ?? ''
+  const source = props.preview.catalog?.source ?? ''
+  return (
+    ref.startsWith('avcode:') || ref.startsWith('javbus:') || ['avcode', 'javbus'].includes(source)
+  )
+})
+
+const catalogPreviewText = computed(() => {
+  const catalog = props.preview.catalog
+  if (!catalog) return props.preview.catalogSummary || '—'
+  const parts: string[] = []
+  if (catalog.nameCn) parts.push(catalog.nameCn)
+  if (catalog.date) parts.push(catalog.date)
+  if (catalog.platform) parts.push(catalog.platform)
+  for (const row of catalogInfoboxRows(catalog.infobox).slice(0, 6)) {
+    parts.push(`${row.key} ${row.text}`)
+  }
+  return parts.join(' · ') || props.preview.catalogSummary || '—'
+})
 
 function tagText(tags: string[] | undefined): string {
   if (!tags?.length) return '—'
@@ -139,6 +211,7 @@ function tagText(tags: string[] | undefined): string {
 .scrape-fields__new {
   color: var(--sm-color-text);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .scrape-fields__new--wrap {
@@ -170,12 +243,41 @@ function tagText(tags: string[] | undefined): string {
   flex-shrink: 0;
 }
 
+.scrape-fields__cover-media {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 108px;
+  overflow: hidden;
+  border-radius: var(--sm-radius-control);
+}
+
 .scrape-fields__cover img {
+  position: absolute;
+  inset: 0;
   width: 72px;
   height: 108px;
   object-fit: cover;
   display: block;
-  background: var(--sm-color-bg-muted, #eee);
+  background: var(--sm-color-bg-muted);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.scrape-fields__cover img.scrape-fields__cover-img--ready {
+  opacity: 1;
+}
+
+.scrape-fields__cover-failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 108px;
+  font-size: var(--sm-font-xs);
+  color: var(--sm-color-text-muted);
+  background: var(--sm-color-bg-muted);
+  text-align: center;
 }
 
 .scrape-fields__cover--picked {

@@ -6,12 +6,14 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 from pydantic import ValidationError
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.library.application.import_service import ImportService
+from app.library.application.packages.purge import recover_pending_purges
 from app.library.application.packages.resource_package import ResourcePackage
 from app.library.application.schemas import ResourceBatchRequest, ResourceSortField
 from app.library.application.use_cases import LibraryQueryService
@@ -20,7 +22,11 @@ from app.library.infrastructure.repositories import ResourceRepository, TaskSumm
 from app.shared.db.migrations import migrate
 from app.shared.errors import InvalidStateError
 from app.shared.fs.file_ops import FileOps
-from app.shared.models import Resource, ResourceStatus, ResourceType
+from app.library.domain.models import (
+    Resource,
+    ResourceStatus,
+    ResourceType,
+)
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -34,7 +40,7 @@ _PNG = bytes.fromhex(
 class LibraryTrashTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -148,7 +154,9 @@ class LibraryTrashTests(unittest.IsolatedAsyncioTestCase):
             rid = (await repo.list(ResourceType.IMAGE, None, 10, 0, "desc"))[0].id
             assert rid is not None
             pkg = ResourcePackage(self.store, ResourceType.IMAGE, rid, self.ops, cover_falls_back_to_primary=True)
-            ok = await self._svc(session).purge(rid)
+            svc = self._svc(session)
+            await svc.trash(rid)
+            ok = await svc.purge(rid)
             self.assertTrue(ok)
             self.assertIsNone(await repo.get(rid))
             self.assertFalse(pkg.root.exists())
@@ -156,7 +164,7 @@ class LibraryTrashTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_purge_disk_failure_keeps_row(self) -> None:
         class BoomOps(FileOps):
-            def remove_tree(self, path: Path) -> None:
+            def rename(self, src: Path, dest: Path) -> Path:
                 raise OSError("locked")
 
         async with self.factory() as session:
@@ -167,12 +175,60 @@ class LibraryTrashTests(unittest.IsolatedAsyncioTestCase):
                 file_ops=BoomOps(),
                 store_root=self.store,
             )
-            with self.assertRaises(RuntimeError):
+            await svc.trash(rid)
+            with self.assertRaises(OSError):
                 await svc.purge(rid)
             got = await ResourceRepository(session).get(rid)
             assert got is not None
             pkg = ResourcePackage(self.store, ResourceType.IMAGE, rid, self.ops, cover_falls_back_to_primary=True)
             self.assertTrue(pkg.root.exists())
+
+    async def test_purge_rejects_active_resource_and_batch_reports_it(self) -> None:
+        async with self.factory() as session:
+            rid = await self._import_image(session)
+            svc = self._svc(session)
+            with self.assertRaises(InvalidStateError):
+                await svc.purge(rid)
+            result = await svc.batch("purge", [rid])
+            self.assertEqual(result.ok, [])
+            self.assertEqual([item.id for item in result.failed], [rid])
+            self.assertTrue((self.store / "image" / str(rid)).is_dir())
+
+    async def test_purge_restores_package_when_commit_fails(self) -> None:
+        async with self.factory() as session:
+            rid = await self._import_image(session)
+            svc = self._svc(session)
+            await svc.trash(rid)
+            package = ResourcePackage(self.store, ResourceType.IMAGE, rid, self.ops, cover_falls_back_to_primary=True)
+            with patch.object(ResourceRepository, "commit", AsyncMock(side_effect=RuntimeError("commit failed"))):
+                with self.assertRaisesRegex(RuntimeError, "commit failed"):
+                    await svc.purge(rid)
+            self.assertTrue(package.root.is_dir())
+            self.assertFalse(package.purge_root.exists())
+            self.assertIsNotNone(await ResourceRepository(session).get(rid))
+
+    async def test_startup_recovers_rolled_back_package_and_cleans_committed_package(self) -> None:
+        async with self.factory() as session:
+            rid = await self._import_image(session)
+            svc = self._svc(session)
+            await svc.trash(rid)
+            repo = ResourceRepository(session)
+            package = ResourcePackage(self.store, ResourceType.IMAGE, rid, self.ops, cover_falls_back_to_primary=True)
+            self.ops.rename(package.root, package.purge_root)
+            await recover_pending_purges(repo, self.store)
+            self.assertTrue(package.root.exists())
+            self.assertFalse(package.purge_root.exists())
+
+            class CleanupLocked(FileOps):
+                def remove_tree(self, path: Path) -> None:
+                    raise OSError("locked")
+
+            svc = LibraryQueryService(repo, TaskSummaryRepository(session), file_ops=CleanupLocked(), store_root=self.store)
+            self.assertTrue(await svc.purge(rid))
+            self.assertTrue(package.purge_root.is_dir())
+            await recover_pending_purges(repo, self.store)
+            self.assertFalse(package.purge_root.exists())
+            self.assertIsNone(await repo.get(rid))
 
     async def test_trash_list_mixes_types(self) -> None:
         async with self.factory() as session:

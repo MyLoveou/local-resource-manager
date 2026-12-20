@@ -1,0 +1,6 @@
+CREATE TABLE bookmarks (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL UNIQUE,
+    folder TEXT NOT NULL DEFAULT ''
+);

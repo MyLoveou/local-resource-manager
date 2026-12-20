@@ -16,6 +16,7 @@ from app.library.application.covers import (
     apply_ingest_cover,
     is_user_locked,
 )
+from app.library.application.covers.attach import attach_cover_image
 from app.library.application.import_service import ImportService
 from app.library.application.packages import layout_for
 from app.library.application.packages.resource_package import ResourcePackage
@@ -25,7 +26,7 @@ from app.library.infrastructure.import_job_store import ImportJobState
 from app.library.infrastructure.repositories import ResourceRepository, TaskSummaryRepository
 from app.shared.db.migrations import migrate
 from app.shared.fs.file_ops import FileOps
-from app.shared.models import ResourceType
+from app.library.domain.models import ResourceType
 
 _PNG = bytes.fromhex(
     "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
@@ -36,7 +37,7 @@ _PNG = bytes.fromhex(
 class LibraryCoversTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -69,6 +70,44 @@ class LibraryCoversTests(unittest.IsolatedAsyncioTestCase):
             svc = LibraryQueryService(repo, TaskSummaryRepository(session), store_root=self.store)
             with self.assertRaises(CoverNotAllowedError):
                 await svc.replace_cover(rid, CoverReplace(path=str(self._png("b.png"))))
+
+    async def test_attach_cover_parks_previous_cover(self) -> None:
+        src = self._png("base.png")
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            job = ImportJobState(id="c1")
+            await ImportService(repo, store_root=self.store, file_ops=self.ops).run(
+                job, ResourceType.IMAGE, "file", [str(src)]
+            )
+            rid = (await repo.list(ResourceType.IMAGE, None, 10, 0, "desc"))[0].id
+            assert rid is not None
+            package = ResourcePackage(
+                self.store, ResourceType.IMAGE, rid, self.ops, cover_falls_back_to_primary=True
+            )
+            first = await repo.get(rid)
+            assert first is not None
+            self.assertTrue(
+                await attach_cover_image(
+                    repo, first, package, self._png("first.png"), "scraped"
+                )
+            )
+            second = await repo.get(rid)
+            assert second is not None
+            self.assertTrue(
+                await attach_cover_image(
+                    repo,
+                    second,
+                    package,
+                    self._png("second.png"),
+                    "scraped",
+                    preserve_previous=True,
+                )
+            )
+            after = await repo.get(rid)
+            assert after is not None
+            roles = {item.role for item in after.files or []}
+            self.assertIn("cover", roles)
+            self.assertIn("cover_previous", roles)
 
     async def test_audio_replace_cover_sets_user(self) -> None:
         src = self.root / "a.mp3"
@@ -258,7 +297,7 @@ class LibraryCoversTests(unittest.IsolatedAsyncioTestCase):
         import subprocess
 
         from app.library.application.covers.frame import extract_video_frame
-        from app.shared.media_types import FFMPEG_BIN
+        from app.library.domain.media_types import FFMPEG_BIN
 
         binary = shutil.which(FFMPEG_BIN)
         if binary is None:
@@ -305,7 +344,7 @@ class LibraryCoversTests(unittest.IsolatedAsyncioTestCase):
         from PIL import Image
 
         from app.library.application.covers.embedded import extract_audio_cover
-        from app.shared.media_types import FFMPEG_BIN
+        from app.library.domain.media_types import FFMPEG_BIN
 
         binary = shutil.which(FFMPEG_BIN)
         if binary is None:
@@ -395,7 +434,7 @@ def _epub_bytes(*, with_opf_cover: bool, extra_chapter: bool) -> bytes:
 class LibraryCoversCompleteTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name)
+        self.root = Path(self._tmp.name).resolve()
         self.db_path = self.root / "t.db"
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
@@ -562,12 +601,17 @@ class LibraryCoversCompleteTests(unittest.IsolatedAsyncioTestCase):
             )
             detail = await repo.get((await repo.list(ResourceType.COMIC, None, 10, 0, "desc"))[0].id)
             assert detail is not None
+            self.assertEqual(job.imported, 1)
             self.assertEqual((detail.extra or {}).get("coverOrigin"), "page")
+            self.assertEqual(
+                sum(1 for f in detail.files or [] if f.role in ("primary", "page")),
+                2,
+            )
             cover = next(f for f in detail.files or [] if f.role == "cover")
             with Image.open(cover.path) as image:
                 self.assertEqual(image.size, (2, 2))
 
-    async def test_cbr_no_auto_cover(self) -> None:
+    async def test_invalid_cbr_is_skipped(self) -> None:
         cbr = self.root / "book.cbr"
         cbr.write_bytes(b"Rar!")
         async with self.factory() as session:
@@ -576,12 +620,10 @@ class LibraryCoversCompleteTests(unittest.IsolatedAsyncioTestCase):
             await ImportService(repo, store_root=self.store, file_ops=self.ops).run(
                 job, ResourceType.COMIC, "file", [str(cbr)]
             )
-            self.assertEqual(job.imported, 1)
+            self.assertEqual(job.imported, 0)
+            self.assertEqual(job.skipped_error, 1)
             rows = await repo.list(ResourceType.COMIC, None, 10, 0, "desc")
-            self.assertEqual(len(rows), 1)
-            detail = await repo.get(rows[0].id)
-            assert detail is not None
-            self.assertFalse(any(f.role == "cover" for f in detail.files or []))
+            self.assertEqual(rows, [])
 
     async def test_txt_no_cover(self) -> None:
         txt = self.root / "n.txt"

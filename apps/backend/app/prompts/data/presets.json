@@ -1,0 +1,1708 @@
+[
+ {
+  "name": "全身立绘",
+  "desc": "纯背景 + 正面全身，适合做角色卡",
+  "tags": "1girl|一个女孩;solo|单人;full body|全身;from front|正面视角;standing|站立;simple background|简单背景;white background|白色背景;looking at viewer|看向观者;official art|官方画风;best quality|最佳质量"
+ },
+ {
+  "name": "半身特写",
+  "desc": "胸部以上，突出表情与眼神",
+  "tags": "1girl|一个女孩;portrait|肖像;upper body|上半身;close-up|特写;looking at viewer|看向观者;depth of field|景深;detailed face|精细面部;soft lighting|柔光"
+ },
+ {
+  "name": "夏日瘫软",
+  "desc": "电扇前的暑气溃败",
+  "tags": "1girl|一个女孩;solo|单人;sitting on floor|坐在地上;slumped|瘫坐;leaning back|后仰;legs spread|双腿摊开;arms limp|手臂无力垂下;closed eyes|闭眼;open mouth|张嘴;blush|脸红;sweat|流汗;exhausted|精疲力竭;electric fan|电风扇;summer|夏天;hair blown by fan|头发被风扇吹起;sitting in front of electric fan|坐在电扇前"
+ },
+ {
+  "name": "雨中天台",
+  "desc": "湿发与积水反光",
+  "tags": "1girl|一个女孩;rain|下雨;rainy day|雨天;rooftop|天台;wet hair|湿发;wet clothes|湿衣服;looking up|抬头;overcast|阴天;cinematic lighting|电影光;reflection|倒影;city|城市;depth of field|景深"
+ },
+ {
+  "name": "樱花树下",
+  "desc": "春日花瓣与柔光",
+  "tags": "1girl|一个女孩;cherry blossoms|樱花;spring|春天;tree|树;petals|花瓣;wind|风;hair blown by wind|头发被风吹起;sunlight|阳光;soft lighting|柔光;kimono|和服;smile|微笑"
+ },
+ {
+  "name": "赛博夜街",
+  "desc": "霓虹雨夜的都市感",
+  "tags": "1girl|一个女孩;night|夜晚;city|城市;neon lights|霓虹灯;rain|下雨;wet street|湿滑街道;cyberpunk|赛博朋克;glowing|发光;backlighting|背光;reflection|倒影;techwear|机能风;hoodie|连帽衫"
+ },
+ {
+  "name": "教室午后",
+  "desc": "斜阳与课桌",
+  "tags": "1girl|一个女孩;classroom|教室;afternoon|下午;sunlight|阳光;window|窗户;desk|课桌;school uniform|校服;sitting|坐着;reading|阅读;lens flare|镜头光晕;warm lighting|暖光"
+ },
+ {
+  "name": "神社参拜",
+  "desc": "石阶、鸟居与巫女",
+  "tags": "1girl|一个女孩;shrine|神社;torii|鸟居;stone stairs|石阶;miko|巫女;japanese clothes|和服;autumn|秋天;maple leaves|枫叶;lantern|灯笼;traditional|传统;dappled sunlight|斑驳阳光"
+ },
+ {
+  "name": "冬日围巾",
+  "desc": "雪地呼出的白气",
+  "tags": "1girl|一个女孩;winter|冬天;snow|雪;snowing|下雪;scarf|围巾;coat|大衣;gloves|手套;breath|呼出白气;blush|脸红;cold|寒冷;white breath|白气;pale skin|白皙肌肤"
+ },
+ {
+  "name": "海边黄昏",
+  "desc": "逆光剪影与浪花",
+  "tags": "1girl|一个女孩;beach|海滩;ocean|海洋;sunset|日落;golden hour|黄金时刻;backlighting|背光;wind|风;dress|连衣裙;barefoot|赤脚;waves|海浪;cinematic|电影感"
+ },
+ {
+  "name": "魔法少女",
+  "desc": "变身特效与魔法阵",
+  "tags": "1girl|一个女孩;magical girl|魔法少女;magic circle|魔法阵;glowing|发光;sparkle|闪光;frilled dress|荷叶边裙;ribbon|缎带;wand|魔杖;floating|漂浮;starry sky|星空;dynamic pose|动态姿势;energy|能量"
+ },
+ {
+  "name": "战斗姿态",
+  "desc": "刀光与速度线",
+  "tags": "1girl|一个女孩;fighting stance|战斗姿态;sword|刀;holding sword|持刀;dynamic pose|动态姿势;motion blur|动态模糊;speed lines|速度线;action|动作;serious|严肃;armor|铠甲;sparks|火花"
+ },
+ {
+  "name": "图书馆阅读",
+  "desc": "暖灯与成堆的书",
+  "tags": "1girl|一个女孩;library|图书馆;bookshelf|书架;book|书;reading|阅读;glasses|眼镜;sitting|坐着;warm lighting|暖光;indoors|室内;quiet|安静;depth of field|景深"
+ },
+ {
+  "name": "咖啡店打工",
+  "desc": "围裙与服务生",
+  "tags": "1girl|一个女孩;cafe|咖啡店;apron|围裙;waiter|服务生;holding tray|端着托盘;smile|微笑;indoors|室内;warm lighting|暖光;counter|吧台;coffee|咖啡"
+ },
+ {
+  "name": "黑白线稿",
+  "desc": "单色线画，适合上色底稿",
+  "tags": "1girl|一个女孩;monochrome|单色;lineart|线稿;greyscale|灰度;sketch|速写;white background|白色背景;simple background|简单背景;clean lines|干净线条"
+ },
+ {
+  "name": "复古胶片",
+  "desc": "颗粒、漏光、褪色",
+  "tags": "1girl|一个女孩;film grain|胶片颗粒;vintage|复古;light leak|漏光;faded colors|褪色;analog|胶片感;35mm film|35mm 胶片;soft focus|柔焦;nostalgic|怀旧"
+ },
+ {
+  "name": "星空露营",
+  "desc": "银河与篝火",
+  "tags": "1girl|一个女孩;night|夜晚;starry sky|星空;milky way|银河;campfire|篝火;tent|帐篷;camping|露营;bonfire|营火;mountains|山脉;glowing|发光;wide shot|远景"
+ },
+ {
+  "name": "废墟探索",
+  "desc": "断壁与藤蔓",
+  "tags": "1girl|一个女孩;ruins|废墟;broken building|残破建筑;vines|藤蔓;overgrown|杂草丛生;dust|尘埃;god rays|神光;exploring|探索;backpack|背包;muted colors|低饱和"
+ },
+ {
+  "name": "偶像舞台",
+  "desc": "聚光灯与荧光棒",
+  "tags": "1girl|一个女孩;stage|舞台;spotlight|聚光灯;idol|偶像;microphone|麦克风;singing|唱歌;glowing|发光;confetti|彩纸;dynamic pose|动态姿势;crowd|人群"
+ },
+ {
+  "name": "睡衣清晨",
+  "desc": "刚醒来的松弛感",
+  "tags": "1girl|一个女孩;bedroom|卧室;morning|清晨;pajamas|睡衣;messy hair|乱发;bed|床;yawning|打哈欠;sleepy|困倦;sunlight|阳光;soft lighting|柔光;sitting on bed|坐在床上"
+ },
+ {
+  "name": "雨天窗边",
+  "desc": "玻璃上的水痕",
+  "tags": "1girl|一个女孩;rain|下雨;window|窗户;raindrops on glass|玻璃上的雨滴;indoors|室内;sitting|坐着;chin on hand|托腮;looking outside|望向窗外;moody|忧郁;cool colors|冷色调"
+ },
+ {
+  "name": "龙与少女",
+  "desc": "奇幻巨兽与小小身影",
+  "tags": "1girl|一个女孩;dragon|龙;fantasy|奇幻;epic|史诗感;scale|鳞片;horns|角;floating island|浮空岛;clouds|云;wide shot|远景;cinematic lighting|电影光"
+ },
+ {
+  "name": "水墨和风",
+  "desc": "留白、墨迹、和纸质感",
+  "tags": "1girl|一个女孩;ink wash painting|水墨画;sumi-e|墨绘;japanese style|和风;negative space|留白;paper texture|纸张质感;monochrome|单色;elegant|优雅;kimono|和服"
+ },
+ {
+  "name": "像素游戏",
+  "desc": "16bit 复古游戏画面",
+  "tags": "1girl|一个女孩;pixel art|像素画;16-bit|16 位;retro game|复古游戏;dithering|抖动渐变;limited palette|有限色板;side view|侧视;game ui|游戏界面"
+ },
+ {
+  "name": "机甲少女",
+  "desc": "机械外骨骼与冷光",
+  "tags": "1girl|一个女孩;mecha|机甲;mecha musume|机甲少女;robot|机器人;armor|装甲;glowing|发光;hangar|机库;science fiction|科幻;metal|金属;blue lighting|蓝光"
+ },
+ {
+  "name": "花海仰望",
+  "desc": "躺着看天，前景虚化",
+  "tags": "1girl|一个女孩;flower field|花海;lying|躺下;looking up|抬头;blue sky|蓝天;clouds|云;from above|俯视;shallow depth of field|浅景深;peaceful|宁静;petals|花瓣"
+ },
+ {
+  "name": "放学后教室",
+  "desc": "斜阳照进空教室，课桌与黑板",
+  "tags": "1girl|一个女孩;solo|单人;classroom|教室;afternoon|下午;sunlight|阳光;window|窗户;desk|课桌;school uniform|校服;sitting|坐着;looking outside|望向窗外;warm lighting|暖光;depth of field|景深"
+ },
+ {
+  "name": "夏日祭花火",
+  "desc": "浴衣、夜市与升空的烟花",
+  "tags": "1girl|一个女孩;solo|单人;yukata|浴衣;festival|祭典;fireworks|烟花;night|夜晚;summer|夏天;street|街道;lantern|灯笼;looking up|抬头;warm lighting|暖光;crowd|人群"
+ },
+ {
+  "name": "雪夜路灯",
+  "desc": "飘雪的街道与暖色路灯",
+  "tags": "1girl|一个女孩;solo|单人;winter|冬天;snow|雪;snowing|下雪;street|街道;streetlight|路灯;night|夜晚;coat|大衣;scarf|围巾;breath|白气;cold|寒冷;bokeh|散景"
+ },
+ {
+  "name": "深夜便利店",
+  "desc": "荧光灯下的便利店一角",
+  "tags": "1girl|一个女孩;solo|单人;night|夜晚;convenience store|便利店;indoors|室内;lamp light|灯光;drink|饮料;counter|吧台;food|食物;cool lighting|冷光"
+ },
+ {
+  "name": "早高峰电车",
+  "desc": "拥挤电车与车窗外流过的城市",
+  "tags": "1girl|一个女孩;solo|单人;train interior|电车车厢;morning|清晨;standing|站立;hand up|举手;window|窗户;city|城市;uniform|制服;crowd|人群"
+ },
+ {
+  "name": "天台黄昏",
+  "desc": "栏杆、铁丝网与橙色天空",
+  "tags": "1girl|一个女孩;solo|单人;rooftop|天台;sunset|日落;golden hour|黄金时刻;sky|天空;city|城市;fence|铁丝网;wind|风;hair blown by wind|头发被风吹起;backlighting|背光;cinematic|电影感"
+ },
+ {
+  "name": "海边公路",
+  "desc": "沿海公路与远处的海",
+  "tags": "1girl|一个女孩;solo|单人;beach|海滩;ocean|海洋;road|公路;summer|夏天;day|白天;blue sky|蓝天;wind|风;dress|连衣裙;wide shot|远景"
+ },
+ {
+  "name": "水族馆",
+  "desc": "蓝色水槽前的剪影",
+  "tags": "1girl|一个女孩;solo|单人;aquarium|水族馆;blue lighting|蓝光;silhouette|剪影;fish|鱼;looking up|抬头;dark|黑暗;glowing|发光"
+ },
+ {
+  "name": "游乐园约会",
+  "desc": "摩天轮与彩色灯光",
+  "tags": "1girl|一个女孩;solo|单人;amusement park|游乐园;ferris wheel|摩天轮;night|夜晚;neon lights|霓虹灯;smile|微笑;vivid colors|鲜艳色彩"
+ },
+ {
+  "name": "雨夜便利店门口",
+  "desc": "雨伞、积水与招牌光",
+  "tags": "1girl|一个女孩;solo|单人;rain|下雨;night|夜晚;umbrella|雨伞;street|街道;wet street|湿滑街道;puddle|水坑;neon lights|霓虹灯;reflection|倒影;moody|忧郁"
+ },
+ {
+  "name": "钢琴教室",
+  "desc": "立式钢琴与午后斜光",
+  "tags": "1girl|一个女孩;solo|单人;piano|钢琴;music room|音乐室;afternoon|下午;sunlight|阳光;window|窗户;sitting|坐着;playing instrument|演奏乐器;soft lighting|柔光"
+ },
+ {
+  "name": "乐队排练室",
+  "desc": "音箱、鼓与缠满的线缆",
+  "tags": "1girl|一个女孩;solo|单人;studio|录音棚;guitar|吉他;drums|架子鼓;amplifier|音箱;indoors|室内;microphone|麦克风;music|音乐;dynamic pose|动态姿势"
+ },
+ {
+  "name": "校园祭",
+  "desc": "摊位、气球与喧闹人群",
+  "tags": "1girl|一个女孩;solo|单人;festival|祭典;school|学校;balloon|气球;crowd|人群;day|白天;smile|微笑;food stall|小吃摊"
+ },
+ {
+  "name": "图书馆自习",
+  "desc": "高书架与台灯下的一人",
+  "tags": "1girl|一个女孩;solo|单人;library|图书馆;bookshelf|书架;book|书;reading|阅读;lamp light|灯光;indoors|室内;glasses|眼镜;depth of field|景深"
+ },
+ {
+  "name": "和室茶会",
+  "desc": "榻榻米、茶具与庭院",
+  "tags": "1girl|一个女孩;solo|单人;tatami|榻榻米;teacup|茶杯;kimono|和服;sitting|坐着;indoors|室内;garden|庭院;soft lighting|柔光;traditional|传统"
+ },
+ {
+  "name": "天台风铃",
+  "desc": "夏日午后与风铃",
+  "tags": "1girl|一个女孩;solo|单人;rooftop|天台;summer|夏天;afternoon|下午;wind|风;sunlight|阳光;blue sky|蓝天;clouds|云;white shirt|白衬衫"
+ },
+ {
+  "name": "雪原列车",
+  "desc": "车窗外的雪景",
+  "tags": "1girl|一个女孩;solo|单人;train interior|电车车厢;winter|冬天;snow|雪;window|窗户;sitting|坐着;mountain|山脉;cold|寒冷;muted colors|低饱和"
+ },
+ {
+  "name": "热带海滩",
+  "desc": "棕榈、白沙与阳光",
+  "tags": "1girl|一个女孩;solo|单人;beach|海滩;ocean|海洋;summer|夏天;sunlight|阳光;swimsuit|泳装;barefoot|赤脚;blue sky|蓝天;palm tree|棕榈树;vivid colors|鲜艳色彩"
+ },
+ {
+  "name": "荒漠遗迹",
+  "desc": "沙丘与残破石柱",
+  "tags": "1girl|一个女孩;solo|单人;desert|沙漠;ruins|废墟;day|白天;dust|尘埃;sunlight|阳光;wide shot|远景;muted colors|低饱和"
+ },
+ {
+  "name": "深林漫步",
+  "desc": "苔藓、蕨类与光斑",
+  "tags": "1girl|一个女孩;solo|单人;forest|森林;dappled sunlight|斑驳阳光;walking|行走;sunbeam|阳光光束;ethereal lighting|空灵光;wide shot|远景;moss|苔藓"
+ },
+ {
+  "name": "教堂彩窗",
+  "desc": "彩色玻璃投下的光",
+  "tags": "1girl|一个女孩;solo|单人;church|教堂;stained glass|彩色玻璃;god rays|神光;indoors|室内;standing|站立;vivid colors|鲜艳色彩;silhouette|剪影"
+ },
+ {
+  "name": "地下城入口",
+  "desc": "石阶、火把与黑暗",
+  "tags": "1girl|一个女孩;solo|单人;dungeon|地下城;stone stairs|石阶;torch|火把;firelight|火光;dark|黑暗;cloak|斗篷;backlighting|背光"
+ },
+ {
+  "name": "蒸汽实验室",
+  "desc": "仪器、玻璃器皿与绿光",
+  "tags": "1girl|一个女孩;solo|单人;laboratory|实验室;glassware|玻璃器皿;glowing|发光;cool lighting|冷光;science fiction|科幻;lab coat|白大褂;indoors|室内"
+ },
+ {
+  "name": "夏日泳池",
+  "desc": "泳圈、水花与刺眼阳光",
+  "tags": "1girl|一个女孩;solo|单人;swimming pool|游泳池;poolside|泳池边;summer|夏天;sunlight|阳光;swimsuit|泳装;water|水;splashing|水花;blue sky|蓝天;vivid colors|鲜艳色彩"
+ },
+ {
+  "name": "天台星空",
+  "desc": "银河与城市灯海",
+  "tags": "1girl|一个女孩;solo|单人;rooftop|天台;night|夜晚;starry sky|星空;milky way|银河;city lights|城市灯光;looking up|抬头;wind|风;cinematic|电影感"
+ },
+ {
+  "name": "樱花列车",
+  "desc": "车窗外的樱花",
+  "tags": "1girl|一个女孩;solo|单人;train interior|电车车厢;cherry blossoms|樱花;spring|春天;window|窗户;sitting|坐着;petals|花瓣;soft lighting|柔光"
+ },
+ {
+  "name": "天文台",
+  "desc": "望远镜与穹顶",
+  "tags": "1girl|一个女孩;solo|单人;telescope|望远镜;night|夜晚;starry sky|星空;indoors|室内;standing|站立;science fiction|科幻;blue lighting|蓝光"
+ },
+ {
+  "name": "花店午后",
+  "desc": "花束、木质柜台与阳光",
+  "tags": "1girl|一个女孩;solo|单人;flower|花;rose|玫瑰;market|市场;afternoon|下午;sunlight|阳光;apron|围裙;smile|微笑;warm lighting|暖光;depth of field|景深"
+ },
+ {
+  "name": "面包店",
+  "desc": "木桌与刚出炉的面包",
+  "tags": "1girl|一个女孩;solo|单人;bakery|面包店;bread|面包;apron|围裙;indoors|室内;warm lighting|暖光;smile|微笑;basket|篮子;counter|吧台"
+ },
+ {
+  "name": "居酒屋夜晚",
+  "desc": "红灯笼与热气",
+  "tags": "1girl|一个女孩;solo|单人;restaurant|餐厅;night|夜晚;lantern|灯笼;warm lighting|暖光;indoors|室内;sitting|坐着;drinking|喝;food|食物"
+ },
+ {
+  "name": "温泉旅馆",
+  "desc": "汤池、蒸汽与木栅",
+  "tags": "1girl|一个女孩;solo|单人;onsen|温泉;hot spring|温泉;mist|薄雾;wooden floor|木地板;towel|毛巾;soft lighting|柔光;traditional|传统"
+ },
+ {
+  "name": "机库",
+  "desc": "巨大机械与检修灯",
+  "tags": "1girl|一个女孩;solo|单人;hangar|机库;mecha|机甲;robot|机器人;metal|金属;blue lighting|蓝光;science fiction|科幻;wide shot|远景;standing|站立"
+ },
+ {
+  "name": "博物馆",
+  "desc": "大理石与玻璃展柜",
+  "tags": "1girl|一个女孩;solo|单人;museum|博物馆;marble|大理石;standing|站立;indoors|室内;soft lighting|柔光;elegant|优雅"
+ },
+ {
+  "name": "竹林小径",
+  "desc": "竹叶、风与斑驳光",
+  "tags": "1girl|一个女孩;solo|单人;bamboo forest|竹林;walking|行走;dappled sunlight|斑驳阳光;wind|风;traditional|传统;quiet|安静"
+ },
+ {
+  "name": "云端",
+  "desc": "云海、浮岛与晨光",
+  "tags": "1girl|一个女孩;solo|单人;clouds|云;floating island|浮空岛;sky|天空;sunrise light|晨光;fantasy|奇幻;ethereal lighting|空灵光;wide shot|远景"
+ },
+ {
+  "name": "宇宙站舷窗",
+  "desc": "地球弧线与星空",
+  "tags": "1girl|一个女孩;solo|单人;spaceship interior|飞船内部;outer space|外太空;planet|行星;starry sky|星空;weightless|失重;blue lighting|蓝光;looking at viewer|看向观者"
+ },
+ {
+  "name": "深海",
+  "desc": "幽蓝海水与气泡",
+  "tags": "1girl|一个女孩;solo|单人;underwater|水下;deep sea|深海;blue lighting|蓝光;bubbles|气泡;floating hair|飘浮的头发;floating|漂浮;dark|黑暗"
+ },
+ {
+  "name": "童话森林",
+  "desc": "蘑菇、萤火虫与小木屋",
+  "tags": "1girl|一个女孩;solo|单人;forest|森林;mushroom|蘑菇;fireflies|萤火虫;night|夜晚;warm lighting|暖光;fantasy|奇幻"
+ },
+ {
+  "name": "哥特洋馆",
+  "desc": "烛台、红毯与彩窗",
+  "tags": "1girl|一个女孩;solo|单人;castle hall|城堡大厅;candle|蜡烛;red carpet|红毯;gothic lolita|哥特萝莉;dark|黑暗;candlelight|烛光;elegant|优雅"
+ },
+ {
+  "name": "通学坡道",
+  "desc": "樱花与坡道",
+  "tags": "1girl|一个女孩;solo|单人;cherry blossoms|樱花;spring|春天;road|公路;walking|行走;school uniform|校服;petals|花瓣;morning|清晨;soft lighting|柔光"
+ },
+ {
+  "name": "海边车站",
+  "desc": "无人站台与海",
+  "tags": "1girl|一个女孩;solo|单人;train station|车站;ocean|海洋;day|白天;standing|站立;wind|风;wide shot|远景;blue sky|蓝天"
+ },
+ {
+  "name": "草原骑马",
+  "desc": "草浪与远山",
+  "tags": "1girl|一个女孩;solo|单人;field|田野;mountain|山脉;riding horse|骑马;wind|风;day|白天;wide shot|远景"
+ },
+ {
+  "name": "极光雪原",
+  "desc": "极光、帐篷与篝火",
+  "tags": "1girl|一个女孩;solo|单人;aurora|极光;snow|雪;tent|帐篷;campfire|篝火;night|夜晚;winter|冬天;starry sky|星空;wide shot|远景"
+ },
+ {
+  "name": "火山口",
+  "desc": "熔岩、黑岩与红天",
+  "tags": "1girl|一个女孩;solo|单人;volcano|火山;lava|熔岩;dark|黑暗;smoke|烟;dramatic lighting|戏剧光;wide shot|远景"
+ },
+ {
+  "name": "万圣节夜",
+  "desc": "南瓜灯与装扮",
+  "tags": "1girl|一个女孩;solo|单人;pumpkin|南瓜;witch outfit|女巫装;night|夜晚;candle|蜡烛;festival|祭典;warm lighting|暖光"
+ },
+ {
+  "name": "毕业式",
+  "desc": "樱花、校服与证书",
+  "tags": "1girl|一个女孩;solo|单人;school|学校;cherry blossoms|樱花;spring|春天;school uniform|校服;holding flower|拿花;smile|微笑;soft lighting|柔光"
+ },
+ {
+  "name": "雨伞相遇",
+  "desc": "雨中并肩与透明伞",
+  "tags": "1girl|一个女孩;solo|单人;rain|下雨;umbrella|雨伞;street|街道;wet street|湿滑街道;day|白天;looking at viewer|看向观者;soft lighting|柔光"
+ },
+ {
+  "name": "秘密基地",
+  "desc": "天台小屋与夕阳",
+  "tags": "1girl|一个女孩;solo|单人;rooftop|天台;afternoon|下午;sunset|日落;indoors|室内;wooden floor|木地板;warm lighting|暖光"
+ },
+ {
+  "name": "晨跑",
+  "desc": "清晨河堤与薄雾",
+  "tags": "1girl|一个女孩;solo|单人;morning|清晨;mist|薄雾;river|河流;running|跑步;track suit|运动服;sunrise light|晨光;wide shot|远景"
+ },
+ {
+  "name": "冬日暖炉",
+  "desc": "暖炉、毛毯与窗外雪",
+  "tags": "1girl|一个女孩;solo|单人;winter|冬天;snow|雪;indoors|室内;blanket|毛毯;firelight|火光;warm lighting|暖光;window|窗户"
+ },
+ {
+  "name": "电影剧照",
+  "desc": "35mm 胶片质感、浅景深、侧逆光，像从电影里截的一帧",
+  "tags": "cinematic film still|电影感剧照;film still|电影剧照;35mm film photo|35mm 胶片照片;softbox lighting|柔光箱布光;moody atmosphere|氛围感;depth of field|景深;color grading|调色;1girl|一个女孩"
+ },
+ {
+  "name": "杂志封面",
+  "desc": "大标题压在画面上，人物在右侧留白处",
+  "tags": "magazine cover|杂志封面;magazine masthead|杂志刊头;bold typography|粗体排版;shallow depth of field|浅景深;editorial photo|杂志大片;negative space|留白;1girl|一个女孩"
+ },
+ {
+  "name": "中文活动海报",
+  "desc": "主标题+副标题+时间地点三行字，版式干净",
+  "tags": "poster illustration|海报插画;text on poster|海报上的文字;headline text|主标题文字;subheading text|副标题文字;centered title|居中标题;flat vector illustration|扁平矢量插画;clean composition|干净构图"
+ },
+ {
+  "name": "商品广告图",
+  "desc": "棚拍布光，产品居中，底部一行卖点文案",
+  "tags": "product photography|产品摄影;studio photo|棚拍照片;softbox lighting|柔光箱布光;product label|产品标签;advertising copy|广告文案;clean composition|干净构图;high dynamic range|高动态范围"
+ },
+ {
+  "name": "信息图",
+  "desc": "左侧标题、右侧三栏要点，配图标",
+  "tags": "infographic layout|信息图版式;data visualization|数据可视化;headline text|主标题文字;body copy block|正文文字块;flat vector illustration|扁平矢量插画;logo mark|标识图形;clean composition|干净构图"
+ },
+ {
+  "name": "四格漫画",
+  "desc": "2×2 分格，每格一句台词",
+  "tags": "comic page layout|漫画分页;four-panel layout|四格版面;speech bubble|对话气泡;chibi|Q 版;anime coloring|动画上色;1girl|一个女孩"
+ },
+ {
+  "name": "绘本跨页",
+  "desc": "左右满版插画，底部一行叙述文字",
+  "tags": "storybook illustration|绘本插画;watercolor|水彩;paper texture|纸张质感;handwritten notes|手写笔记;soft lighting|柔光;pastel colors|柔和配色"
+ },
+ {
+  "name": "专辑封面",
+  "desc": "方形构图，一枚主视觉+极简标题",
+  "tags": "album cover|专辑封面;square format|方形构图;minimalist|极简;bold typography|粗体排版;graphic design|平面设计;high contrast|高对比"
+ },
+ {
+  "name": "片名字卡",
+  "desc": "黑底+一行大字，字体有戏剧感",
+  "tags": "title card|片名字卡;movie poster credits|电影海报演职员表;bold typography|粗体排版;centered title|居中标题;black background|黑色背景;cinematic lighting|电影光"
+ },
+ {
+  "name": "游戏主视觉",
+  "desc": "角色居中、特效环绕、右上角放 LOGO",
+  "tags": "promotional key art|宣传主视觉;anime key visual|动画主视觉;dynamic pose|动态姿势;glowing|发光;logo mark|标识图形;1girl|一个女孩"
+ },
+ {
+  "name": "建筑概念图",
+  "desc": "冷调体积光，极简几何体量",
+  "tags": "architectural concept art|建筑概念图;volumetric lighting|体积光;minimalist|极简;cool lighting|冷光;atmospheric perspective|空气透视;wide-angle shot|广角镜头"
+ },
+ {
+  "name": "时尚大片",
+  "desc": "高对比棚拍，走位夸张，版式留白",
+  "tags": "fashion editorial|时尚大片;studio photo|棚拍照片;dramatic lighting|戏剧光;full body|全身;negative space|留白;1girl|一个女孩"
+ },
+ {
+  "cat": "动作",
+  "name": "倚墙站立",
+  "desc": "单手插兜靠在墙上，重心偏一侧",
+  "tags": "1girl|一个女孩;solo|单人;standing|站立;leaning on wall|靠在墙上;hand in pocket|手插兜;looking at viewer|看向观者;from side|侧面视角"
+ },
+ {
+  "cat": "动作",
+  "name": "抱膝坐地",
+  "desc": "抱膝缩成一团，抬头看镜头",
+  "tags": "1girl|一个女孩;solo|单人;hugging knees|抱膝;lying|躺下;sitting on floor|坐在地上;looking up|抬头;from above|俯视;soft lighting|柔光"
+ },
+ {
+  "cat": "动作",
+  "name": "仰躺伸展",
+  "desc": "躺平伸懒腰，四肢舒展",
+  "tags": "1girl|一个女孩;solo|单人;on back|仰卧;stretching|伸展;arms up|举手;barefoot|赤脚;from above|俯视;day|白天"
+ },
+ {
+  "cat": "动作",
+  "name": "单手托腮",
+  "desc": "撑着脸看镜头，眼神慵懒",
+  "tags": "1girl|一个女孩;hand on own cheek|手托腮;sitting|坐着;looking at viewer|看向观者;half-closed eyes|半闭眼;soft smile|柔和微笑"
+ },
+ {
+  "cat": "动作",
+  "name": "回头一瞥",
+  "desc": "背对镜头回头，发丝飞扬",
+  "tags": "1girl|一个女孩;solo|单人;looking back|回头看;from behind|背面视角;hair blown by wind|头发被风吹起;turning around|转身"
+ },
+ {
+  "cat": "动作",
+  "name": "奔跑冲刺",
+  "desc": "向前冲刺，动态模糊",
+  "tags": "1girl|一个女孩;solo|单人;running|奔跑;dynamic pose|动态姿势;motion blur|动态模糊;speed lines|速度线;determined|坚定"
+ },
+ {
+  "cat": "动作",
+  "name": "跃起腾空",
+  "desc": "跳起瞬间，裙摆与头发炸开",
+  "tags": "1girl|一个女孩;solo|单人;jumping|跳跃;floating hair|飘浮的头发;dynamic pose|动态姿势;from below|仰视;blue sky|蓝天"
+ },
+ {
+  "cat": "动作",
+  "name": "格斗出拳",
+  "desc": "挥拳前冲的瞬间",
+  "tags": "1girl|一个女孩;fighting stance|战斗姿态;punch|出拳;dynamic pose|动态姿势;motion blur|动态模糊;serious|严肃;action|动作"
+ },
+ {
+  "cat": "动作",
+  "name": "持刀对峙",
+  "desc": "举刀戒备，镜头低角度",
+  "tags": "1girl|一个女孩;holding sword|持刀;katana|武士刀;fighting stance|战斗姿态;low angle|低角度;serious|严肃;backlighting|背光"
+ },
+ {
+  "cat": "动作",
+  "name": "拉弓瞄准",
+  "desc": "拉满弓，眼神锐利",
+  "tags": "1girl|一个女孩;longbow|长弓;holding bow|持弓;tsurime|吊眼;focus|专注;from side|侧面视角;wind|风"
+ },
+ {
+  "cat": "动作",
+  "name": "施法咏唱",
+  "desc": "双手前伸，法阵与光效",
+  "tags": "1girl|一个女孩;casting spell|施法;magic circle|魔法阵;glowing|发光;staff|法杖;floating|漂浮;cinematic lighting|电影光"
+ },
+ {
+  "cat": "动作",
+  "name": "挥指挥棒",
+  "desc": "手持指挥棒，音符环绕",
+  "tags": "1girl|一个女孩;solo|单人;holding wand|手持魔杖;glowing|发光;sparkle|闪光;stage|舞台;dynamic pose|动态姿势"
+ },
+ {
+  "cat": "动作",
+  "name": "比耶自拍",
+  "desc": "举手机自拍，比耶",
+  "tags": "1girl|一个女孩;selfie|自拍;peace sign|比耶;holding phone|拿手机;smile|微笑;looking at viewer|看向观者;close-up|特写"
+ },
+ {
+  "cat": "动作",
+  "name": "拨弄头发",
+  "desc": "手指撩发，侧脸特写",
+  "tags": "1girl|一个女孩;playing with hair|拨弄头发;from side|侧面视角;close-up|特写;soft lighting|柔光;looking away|看向别处"
+ },
+ {
+  "cat": "动作",
+  "name": "整理衣领",
+  "desc": "低头整理衣领，专注神情",
+  "tags": "1girl|一个女孩;solo|单人;adjusting clothes|整理衣服;upper body|上半身;looking down|低头;soft lighting|柔光;indoors|室内"
+ },
+ {
+  "cat": "动作",
+  "name": "伸懒腰",
+  "desc": "早晨伸懒腰，衣物上滑",
+  "tags": "1girl|一个女孩;stretching arms|伸懒腰;arms up|举手;yawning|打哈欠;morning|清晨;bedroom|卧室;sunlight|阳光"
+ },
+ {
+  "cat": "动作",
+  "name": "蹲下系鞋带",
+  "desc": "蹲姿，低头系鞋带",
+  "tags": "1girl|一个女孩;squatting|蹲下;tying shoelaces|系鞋带;looking down|低头;from front|正面视角;street|街道"
+ },
+ {
+  "cat": "动作",
+  "name": "双手合十",
+  "desc": "闭眼合十祈祷",
+  "tags": "1girl|一个女孩;hands together|双手合十;closed eyes|闭眼;praying|祈祷;soft lighting|柔光;serene|安详"
+ },
+ {
+  "cat": "动作",
+  "name": "抱臂站立",
+  "desc": "双臂交叉，冷脸看镜头",
+  "tags": "1girl|一个女孩;arms crossed|抱臂;standing|站立;serious|严肃;from front|正面视角;plain background|纯色背景"
+ },
+ {
+  "cat": "动作",
+  "name": "单手叉腰",
+  "desc": "叉腰站姿，气场全开",
+  "tags": "1girl|一个女孩;hand on hip|手叉腰;standing|站立;confident|自信;smile|微笑;cinematic framing|电影构图"
+ },
+ {
+  "cat": "动作",
+  "name": "举手打招呼",
+  "desc": "远远挥手",
+  "tags": "1girl|一个女孩;waving|挥手;arm raised|举手;smile|微笑;looking at viewer|看向观者;outdoors|室外"
+ },
+ {
+  "cat": "动作",
+  "name": "趴桌小憩",
+  "desc": "趴在课桌上睡着",
+  "tags": "1girl|一个女孩;lying on desk|趴桌;sleeping|睡觉;classroom|教室;sunlight|阳光;sleepy|困倦"
+ },
+ {
+  "cat": "动作",
+  "name": "侧卧看书",
+  "desc": "侧躺翻书",
+  "tags": "1girl|一个女孩;lying on side|侧卧;reading|阅读;holding book|拿书;bed|床;soft lighting|柔光"
+ },
+ {
+  "cat": "动作",
+  "name": "倒立",
+  "desc": "倒立，裙摆下垂",
+  "tags": "1girl|一个女孩;handstand|倒立;dynamic pose|动态姿势;inverted|上下颠倒;street|街道;day|白天"
+ },
+ {
+  "cat": "动作",
+  "name": "后空翻",
+  "desc": "腾空后空翻",
+  "tags": "1girl|一个女孩;backflip|后空翻;dynamic pose|动态姿势;motion blur|动态模糊;from below|仰视;action|动作"
+ },
+ {
+  "cat": "动作",
+  "name": "转圈裙摆",
+  "desc": "旋转，裙摆展开",
+  "tags": "1girl|一个女孩;spinning|旋转;dress|连衣裙;floating skirt|飘起的裙摆;dynamic pose|动态姿势;motion blur|动态模糊"
+ },
+ {
+  "cat": "动作",
+  "name": "撑伞漫步",
+  "desc": "雨中撑伞走路",
+  "tags": "1girl|一个女孩;holding umbrella|撑伞;walking|行走;rain|下雨;street|街道;reflection|倒影"
+ },
+ {
+  "cat": "动作",
+  "name": "牵马散步",
+  "desc": "牵着马匹走在草原",
+  "tags": "1girl|一个女孩;holding hands|牵手;horse|马;field|田野;wind|风;day|白天"
+ },
+ {
+  "cat": "动作",
+  "name": "递出花束",
+  "desc": "双手递花，视线略低",
+  "tags": "1girl|一个女孩;holding flower|拿花;outstretched arm|伸出手臂;blush|脸红;from front|正面视角;soft lighting|柔光"
+ },
+ {
+  "cat": "氛围",
+  "name": "孤独感",
+  "desc": "空旷空间里的一个人影",
+  "tags": "1girl|一个女孩;solo|单人;empty room|空房间;negative space|留白;lonely|孤独;muted colors|低饱和;cinematic framing|电影构图"
+ },
+ {
+  "cat": "氛围",
+  "name": "夏日慵懒",
+  "desc": "电扇、汗水与午后的困意",
+  "tags": "1girl|一个女孩;summer|夏天;electric fan|电风扇;sweat|流汗;sleepy|困倦;slumped|瘫坐;warm lighting|暖光"
+ },
+ {
+  "cat": "氛围",
+  "name": "冬日温暖",
+  "desc": "暖气与厚毛衣的安心感",
+  "tags": "1girl|一个女孩;winter|冬天;sweater|毛衣;indoors|室内;warm lighting|暖光;blanket|毛毯;comforting|温馨"
+ },
+ {
+  "cat": "氛围",
+  "name": "紧张对峙",
+  "desc": "两个人之间的压迫感",
+  "tags": "1girl|一个女孩;tension|紧张;serious|严肃;dramatic lighting|戏剧光;low angle|低角度;dark|黑暗;confrontation|对峙"
+ },
+ {
+  "cat": "氛围",
+  "name": "梦幻童话",
+  "desc": "柔焦、光尘与童话感",
+  "tags": "1girl|一个女孩;fantasy|奇幻;dreamy lighting|梦幻光;sparkle|闪光;pastel colors|柔和配色;ethereal lighting|空灵光;soft focus|柔焦"
+ },
+ {
+  "cat": "氛围",
+  "name": "忧郁雨天",
+  "desc": "灰蓝色调与雨声",
+  "tags": "1girl|一个女孩;rain|下雨;melancholic|忧郁;cool colors|冷色调;cloudy|多云;window|窗户;depth of field|景深"
+ },
+ {
+  "cat": "氛围",
+  "name": "节日热闹",
+  "desc": "彩灯与人群的喧闹",
+  "tags": "1girl|一个女孩;festival|祭典;crowd|人群;neon lights|霓虹灯;night|夜晚;vivid colors|鲜艳色彩;confetti|彩纸"
+ },
+ {
+  "cat": "氛围",
+  "name": "静谧深夜",
+  "desc": "只有台灯亮着的房间",
+  "tags": "1girl|一个女孩;night|夜晚;indoors|室内;lamp light|灯光;dark|黑暗;quiet|安静;book|书"
+ },
+ {
+  "cat": "氛围",
+  "name": "末世荒凉",
+  "desc": "废墟与灰烬",
+  "tags": "1girl|一个女孩;ruins|废墟;desolate|荒凉;dust|尘埃;muted colors|低饱和;wide shot|远景;cinematic lighting|电影光"
+ },
+ {
+  "cat": "氛围",
+  "name": "青春校园",
+  "desc": "阳光、走廊与制服",
+  "tags": "1girl|一个女孩;school|学校;school uniform|校服;hallway|走廊;sunlight|阳光;nostalgic|怀旧;from behind|背面视角"
+ },
+ {
+  "cat": "氛围",
+  "name": "治愈系",
+  "desc": "柔和光线与无害笑容",
+  "tags": "1girl|一个女孩;soft lighting|柔光;warm lighting|暖光;gentle smile|温柔微笑;pastel colors|柔和配色;nature|自然;peaceful|宁静"
+ },
+ {
+  "cat": "氛围",
+  "name": "神秘悬疑",
+  "desc": "一半藏在暗处的脸",
+  "tags": "1girl|一个女孩;dark|黑暗;dramatic lighting|戏剧光;mystery|神秘;shadow|阴影;close-up|特写;chiaroscuro|明暗对照"
+ },
+ {
+  "cat": "氛围",
+  "name": "浪漫心动",
+  "desc": "近距离对视与轻触",
+  "tags": "1girl|一个女孩;couple|情侣;close-up|特写;blush|脸红;soft lighting|柔光;depth of field|景深;romantic|浪漫"
+ },
+ {
+  "cat": "氛围",
+  "name": "战斗余韵",
+  "desc": "硝烟与喘息",
+  "tags": "1girl|一个女孩;battlefield|战场;smoke|烟;exhausted|精疲力竭;sweat|流汗;dramatic lighting|戏剧光;cinematic|电影感"
+ },
+ {
+  "cat": "氛围",
+  "name": "怀旧胶片",
+  "desc": "褪色的夏天",
+  "tags": "1girl|一个女孩;film grain|胶片颗粒;faded colors|褪色;vintage|复古;summer|夏天;soft focus|柔焦;nostalgic|怀旧"
+ },
+ {
+  "cat": "氛围",
+  "name": "赛博冷峻",
+  "desc": "蓝紫霓虹与金属反光",
+  "tags": "1girl|一个女孩;cyberpunk|赛博朋克;neon lights|霓虹灯;blue lighting|蓝光;metal|金属;wet street|湿滑街道;cool colors|冷色调"
+ },
+ {
+  "cat": "氛围",
+  "name": "庄严神圣",
+  "desc": "教堂与光束",
+  "tags": "1girl|一个女孩;church|教堂;god rays|神光;stained glass|彩色玻璃;serene|安详;symmetrical composition|对称构图;ethereal lighting|空灵光"
+ },
+ {
+  "cat": "氛围",
+  "name": "慵懒午后",
+  "desc": "窗帘、光斑与半梦半醒",
+  "tags": "1girl|一个女孩;afternoon|下午;curtained window|窗帘;dappled sunlight|斑驳阳光;dozing|打盹;soft lighting|柔光;indoors|室内"
+ },
+ {
+  "cat": "氛围",
+  "name": "清晨清新",
+  "desc": "薄雾与晨光",
+  "tags": "1girl|一个女孩;morning|清晨;mist|薄雾;sunrise light|晨光;fresh|清新;outdoors|室外;soft lighting|柔光"
+ },
+ {
+  "cat": "氛围",
+  "name": "深夜食堂",
+  "desc": "吧台灯与热气",
+  "tags": "1girl|一个女孩;night|夜晚;restaurant|餐厅;lamp light|灯光;warm lighting|暖光;steam|蒸汽;indoors|室内"
+ },
+ {
+  "cat": "氛围",
+  "name": "孤岛寂静",
+  "desc": "海平线与一个人",
+  "tags": "1girl|一个女孩;island|岛屿;ocean|海洋;wide shot|远景;lonely|孤独;blue sky|蓝天;wind|风"
+ },
+ {
+  "cat": "氛围",
+  "name": "花开喜悦",
+  "desc": "花海与跳跃的脚步",
+  "tags": "1girl|一个女孩;flower field|花海;spring|春天;smile|微笑;petals|花瓣;sunlight|阳光;vivid colors|鲜艳色彩"
+ },
+ {
+  "cat": "氛围",
+  "name": "离别感",
+  "desc": "站台与远去的列车",
+  "tags": "1girl|一个女孩;train station|车站;departure|离别;sad|悲伤;wind|风;wide shot|远景;cloudy|多云"
+ },
+ {
+  "cat": "氛围",
+  "name": "重逢",
+  "desc": "奔向西方的拥抱",
+  "tags": "1girl|一个女孩;hugging|拥抱;running|奔跑;sunset|日落;teary eyes|含泪;backlighting|背光;warm lighting|暖光"
+ },
+ {
+  "cat": "光影",
+  "name": "逆光剪影",
+  "desc": "强逆光下只看到轮廓",
+  "tags": "1girl|一个女孩;backlighting|背光;silhouette|剪影;high contrast|高对比;sunset|日落;lens flare|镜头光晕;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "光影",
+  "name": "伦勃朗光",
+  "desc": "单侧光打在脸上",
+  "tags": "1girl|一个女孩;chiaroscuro|明暗对照;dramatic lighting|戏剧光;close-up|特写;dark|黑暗;rembrandt lighting|伦勃朗光"
+ },
+ {
+  "cat": "光影",
+  "name": "黄昏侧光",
+  "desc": "暖橙色的斜射光",
+  "tags": "1girl|一个女孩;golden hour|黄金时刻;side lighting|侧光;warm lighting|暖光;long shadows|长影;outdoors|室外"
+ },
+ {
+  "cat": "光影",
+  "name": "霓虹反射",
+  "desc": "湿地面的彩色倒影",
+  "tags": "1girl|一个女孩;neon lights|霓虹灯;wet street|湿滑街道;reflection|倒影;night|夜晚;cyberpunk|赛博朋克;blue lighting|蓝光"
+ },
+ {
+  "cat": "光影",
+  "name": "月光冷调",
+  "desc": "冷蓝月光铺满",
+  "tags": "1girl|一个女孩;moonlight|月光;blue lighting|蓝光;night|夜晚;cool colors|冷色调;quiet|安静;full moon|满月"
+ },
+ {
+  "cat": "光影",
+  "name": "烛光暖调",
+  "desc": "摇晃的橙色火苗",
+  "tags": "1girl|一个女孩;candlelight|烛光;warm lighting|暖光;dark|黑暗;indoors|室内;soft shadows|柔和阴影"
+ },
+ {
+  "cat": "光影",
+  "name": "聚光灯",
+  "desc": "黑暗中的一束光",
+  "tags": "1girl|一个女孩;spotlight|聚光灯;dark|黑暗;stage|舞台;high contrast|高对比;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "光影",
+  "name": "窗格光影",
+  "desc": "百叶窗条纹投在身上",
+  "tags": "1girl|一个女孩;window|窗户;sunlight|阳光;cast shadows|投影;chiaroscuro|明暗对照;indoors|室内"
+ },
+ {
+  "cat": "光影",
+  "name": "树影斑驳",
+  "desc": "森林里的光斑",
+  "tags": "1girl|一个女孩;forest|森林;dappled sunlight|斑驳阳光;sunbeam|阳光光束;green|绿色;nature|自然"
+ },
+ {
+  "cat": "光影",
+  "name": "水下光纹",
+  "desc": "水面的波纹投影",
+  "tags": "1girl|一个女孩;underwater|水下;caustics|焦散;blue lighting|蓝光;floating|漂浮;reflection|倒影"
+ },
+ {
+  "cat": "光影",
+  "name": "舞台追光",
+  "desc": "演唱会式追光",
+  "tags": "1girl|一个女孩;stage|舞台;spotlight|聚光灯;confetti|彩纸;vivid colors|鲜艳色彩;dynamic pose|动态姿势"
+ },
+ {
+  "cat": "光影",
+  "name": "闪电瞬间",
+  "desc": "雷光照亮整个场景",
+  "tags": "1girl|一个女孩;lightning|闪电;night|夜晚;dramatic lighting|戏剧光;storm|暴风雨;silhouette|剪影"
+ },
+ {
+  "cat": "光影",
+  "name": "火光映照",
+  "desc": "篝火映出的橙红光",
+  "tags": "1girl|一个女孩;campfire|篝火;firelight|火光;night|夜晚;warm lighting|暖光;glowing|发光"
+ },
+ {
+  "cat": "光影",
+  "name": "晨雾柔光",
+  "desc": "雾中散射的柔光",
+  "tags": "1girl|一个女孩;morning|清晨;mist|薄雾;soft lighting|柔光;foggy light|雾光;ethereal lighting|空灵光"
+ },
+ {
+  "cat": "光影",
+  "name": "车灯拖影",
+  "desc": "长曝光的车灯光轨",
+  "tags": "1girl|一个女孩;long exposure|长曝光;city|城市;night|夜晚;light trails|光轨;motion blur|动态模糊"
+ },
+ {
+  "cat": "光影",
+  "name": "屏幕冷光",
+  "desc": "手机屏幕从下方照脸",
+  "tags": "1girl|一个女孩;glowing screen lighting the face from below|屏幕的光从下方照亮脸庞;dark|黑暗;close-up|特写;cool lighting|冷光"
+ },
+ {
+  "cat": "光影",
+  "name": "金色时刻",
+  "desc": "日落前的黄金一小时",
+  "tags": "1girl|一个女孩;golden hour|黄金时刻;sunset glow|日落余晖;warm lighting|暖光;lens flare|镜头光晕;outdoors|室外"
+ },
+ {
+  "cat": "光影",
+  "name": "蓝调时刻",
+  "desc": "日落后短暂蓝调",
+  "tags": "1girl|一个女孩;blue hour|蓝调时刻;twilight|黄昏;cool colors|冷色调;city lights|城市灯光;cinematic framing|电影构图"
+ },
+ {
+  "cat": "光影",
+  "name": "黑白高反差",
+  "desc": "纯黑白强对比",
+  "tags": "1girl|一个女孩;monochrome|单色;high contrast|高对比;hard light|硬光;chiaroscuro|明暗对照;film noir|黑色电影"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "大特写",
+  "desc": "脸部占满画面",
+  "tags": "1girl|一个女孩;extreme close-up|大特写;detailed face|精细面部;depth of field|景深;soft lighting|柔光;looking at viewer|看向观者"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "全身亮相",
+  "desc": "完整全身构图",
+  "tags": "1girl|一个女孩;solo|单人;full body|全身;standing|站立;centered composition|居中构图;plain background|纯色背景"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "低角度仰拍",
+  "desc": "从下往上拍，压迫感",
+  "tags": "1girl|一个女孩;low angle|低角度;from below|仰视;dramatic lighting|戏剧光;silhouette|剪影;heroic|英雄感"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "俯拍视角",
+  "desc": "从上往下看",
+  "tags": "1girl|一个女孩;from above|俯视;top-down view|俯视;lying|躺下;negative space|留白;soft lighting|柔光"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "过肩镜头",
+  "desc": "越过肩膀看向前方",
+  "tags": "1girl|一个女孩;over-the-shoulder|过肩视角;from behind|背面视角;depth of field|景深;cinematic framing|电影构图"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "主观视角",
+  "desc": "第一人称望向画面外",
+  "tags": "1girl|一个女孩;pov|第一人称视角;outstretched arm|伸出手臂;looking at viewer|看向观者;depth of field|景深"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "广角畸变",
+  "desc": "边缘拉伸的广角感",
+  "tags": "1girl|一个女孩;wide angle lens|广角镜头;lens distortion|镜头畸变;dynamic pose|动态姿势;close framing|近景构图"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "长焦压缩",
+  "desc": "背景被压缩贴近",
+  "tags": "1girl|一个女孩;telephoto lens|长焦镜头;lens compression|焦外压缩;bokeh|散景;portrait|肖像"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "鱼眼镜头",
+  "desc": "夸张球形画面",
+  "tags": "1girl|一个女孩;fisheye lens|鱼眼镜头;close-up|特写;distorted|扭曲;playful|俏皮;vivid colors|鲜艳色彩"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "镜面反射",
+  "desc": "镜子里的另一个角度",
+  "tags": "1girl|一个女孩;mirror|镜子;reflection|倒影;symmetrical composition|对称构图;indoors|室内;soft lighting|柔光"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "框式构图",
+  "desc": "用门框/窗户框住主体",
+  "tags": "1girl|一个女孩;frame within a frame|画中画框;window|窗户;depth of field|景深;cinematic framing|电影构图"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "引导线",
+  "desc": "道路/栏杆把视线拉向主体",
+  "tags": "1girl|一个女孩;leading lines|引导线;vanishing point|灭点;road|公路;wide shot|远景"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "对称构图",
+  "desc": "左右完全对称",
+  "tags": "1girl|一个女孩;symmetrical composition|对称构图;centered composition|居中构图;temple|寺庙;wide shot|远景"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "三分法",
+  "desc": "主体在三分交点",
+  "tags": "1girl|一个女孩;rule of thirds|三分法;off-center subject|偏心构图;depth of field|景深;outdoors|室外"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "大量留白",
+  "desc": "主体极小，留白极大",
+  "tags": "1girl|一个女孩;negative space|留白;minimalist|极简;wide shot|远景;plain background|纯色背景;distant figure|远景人物"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "快速抓拍",
+  "desc": "略晃动的现场感",
+  "tags": "1girl|一个女孩;motion blur|动态模糊;high shutter speed|高速快门;candid|抓拍;street|街道"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "慢门拖影",
+  "desc": "人物清晰背景拖影",
+  "tags": "1girl|一个女孩;long exposure|长曝光;motion blur|动态模糊;night|夜晚;city|城市"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "微距特写",
+  "desc": "贴近细节的微距",
+  "tags": "1girl|一个女孩;macro lens|微距镜头;close-up|特写;shallow depth of field|浅景深;bokeh|散景"
+ },
+ {
+  "cat": "构图镜头",
+  "name": "无人机航拍",
+  "desc": "高空俯视的大场景",
+  "tags": "1girl|一个女孩;aerial view|航拍;from above|俯视;landscape|风景;wide shot|远景;distant figure|远景人物"
+ },
+ {
+  "cat": "服装造型",
+  "name": "水手服日常",
+  "desc": "蓝白水手服与校舍",
+  "tags": "1girl|一个女孩;serafuku|水手服;school|学校;skirt|短裙;sunlight|阳光;afternoon|下午"
+ },
+ {
+  "cat": "服装造型",
+  "name": "JK西装校服",
+  "desc": "格纹裙与西装外套",
+  "tags": "1girl|一个女孩;school uniform|校服;blazer|西装外套;plaid skirt|格纹裙;loafers|乐福鞋;classroom|教室"
+ },
+ {
+  "cat": "服装造型",
+  "name": "白衬衫通勤",
+  "desc": "干净白衬衫+铅笔裙",
+  "tags": "1girl|一个女孩;white shirt|白衬衫;pencil skirt|铅笔裙;office lady|职场女性;indoors|室内;soft lighting|柔光"
+ },
+ {
+  "cat": "服装造型",
+  "name": "晚礼服",
+  "desc": "露背长礼服与红酒",
+  "tags": "1girl|一个女孩;evening gown|晚礼服;backless|露背;high heels|高跟鞋;candlelight|烛光;elegant|优雅"
+ },
+ {
+  "cat": "服装造型",
+  "name": "汉服",
+  "desc": "宽袖汉服与庭院",
+  "tags": "1girl|一个女孩;hanfu|汉服;chinese clothes|中式服装;garden|庭院;soft lighting|柔光;traditional|传统"
+ },
+ {
+  "cat": "服装造型",
+  "name": "和服浴衣",
+  "desc": "浴衣与团扇",
+  "tags": "1girl|一个女孩;yukata|浴衣;fan|扇子;festival|祭典;night|夜晚;traditional|传统"
+ },
+ {
+  "cat": "服装造型",
+  "name": "泳装海边",
+  "desc": "比基尼与沙滩",
+  "tags": "1girl|一个女孩;swimsuit|泳装;beach|海滩;ocean|海洋;summer|夏天;sunlight|阳光"
+ },
+ {
+  "cat": "服装造型",
+  "name": "居家睡衣",
+  "desc": "宽松睡衣与晨光",
+  "tags": "1girl|一个女孩;pajamas|睡衣;bedroom|卧室;morning|清晨;messy hair|乱发;soft lighting|柔光"
+ },
+ {
+  "cat": "服装造型",
+  "name": "运动训练服",
+  "desc": "紧身运动服与汗水",
+  "tags": "1girl|一个女孩;track suit|运动服;athletic build|运动身材;sweat|流汗;dynamic pose|动态姿势;outdoors|室外"
+ },
+ {
+  "cat": "服装造型",
+  "name": "军装制服",
+  "desc": "挺括军装与勋章",
+  "tags": "1girl|一个女孩;military uniform|军装;hat|帽子;gloves|手套;serious|严肃;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "服装造型",
+  "name": "女仆装",
+  "desc": "荷叶边围裙与托盘",
+  "tags": "1girl|一个女孩;maid outfit|女仆装;maid headdress|女仆头饰;holding tray|端托盘;indoors|室内;warm lighting|暖光"
+ },
+ {
+  "cat": "服装造型",
+  "name": "巫女装",
+  "desc": "红白巫女服与神社",
+  "tags": "1girl|一个女孩;miko|巫女;shrine|神社;torii|鸟居;traditional|传统;day|白天"
+ },
+ {
+  "cat": "服装造型",
+  "name": "骑士盔甲",
+  "desc": "金属盔甲与披风",
+  "tags": "1girl|一个女孩;armor|盔甲;cape|披风;sword|长剑;knight|骑士;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "服装造型",
+  "name": "机能风",
+  "desc": "多口袋战术机能服",
+  "tags": "1girl|一个女孩;techwear|机能风;hoodie|连帽衫;straps|束带;city|城市;night|夜晚"
+ },
+ {
+  "cat": "服装造型",
+  "name": "哥特萝莉",
+  "desc": "黑紫蕾丝裙",
+  "tags": "1girl|一个女孩;gothic lolita|哥特萝莉;black dress|黑色连衣裙;frilled dress|荷叶边裙;indoors|室内;candlelight|烛光"
+ },
+ {
+  "cat": "服装造型",
+  "name": "朋克风",
+  "desc": "铆钉夹克与破洞裤",
+  "tags": "1girl|一个女孩;jacket|夹克;punk|朋克;chains|链条;street|街道;neon lights|霓虹灯"
+ },
+ {
+  "cat": "服装造型",
+  "name": "度假衬衫",
+  "desc": "花衬衫与短裤",
+  "tags": "1girl|一个女孩;hawaiian shirt|夏威夷衬衫;shorts|短裤;sunglasses|墨镜;beach|海滩;summer|夏天"
+ },
+ {
+  "cat": "服装造型",
+  "name": "冬装大衣",
+  "desc": "长款毛呢大衣与围巾",
+  "tags": "1girl|一个女孩;winter coat|大衣;scarf|围巾;gloves|手套;snow|雪;winter|冬天"
+ },
+ {
+  "cat": "画风材质",
+  "name": "赛璐璐动画",
+  "desc": "干净线条+平涂",
+  "tags": "1girl|一个女孩;cel shading|赛璐璐上色;anime coloring|动画上色;clean lineart|干净线条;vivid colors|鲜艳色彩;official art|官方画风"
+ },
+ {
+  "cat": "画风材质",
+  "name": "厚涂",
+  "desc": "笔触明显的厚涂",
+  "tags": "1girl|一个女孩;painterly|厚涂;oil painting|油画;visible brushstrokes|明显笔触;detailed|精细;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "画风材质",
+  "name": "水彩",
+  "desc": "透明水色晕染",
+  "tags": "1girl|一个女孩;watercolor|水彩;paper texture|纸张质感;pastel colors|柔和配色;soft edges|柔和边缘;illustration|插画"
+ },
+ {
+  "cat": "画风材质",
+  "name": "铅笔速写",
+  "desc": "铅笔线条与排线",
+  "tags": "1girl|一个女孩;sketch|速写;pencil|铅笔;monochrome|单色;rough|粗糙感;white background|白色背景"
+ },
+ {
+  "cat": "画风材质",
+  "name": "水墨",
+  "desc": "墨色浓淡与留白",
+  "tags": "1girl|一个女孩;ink painting|水墨;monochrome|单色;negative space|留白;golden ratio|黄金比例;traditional|传统"
+ },
+ {
+  "cat": "画风材质",
+  "name": "浮世绘",
+  "desc": "木版画风与平面色块",
+  "tags": "1girl|一个女孩;ukiyo-e|浮世绘;woodblock print|木版画;flat design|扁平设计;traditional|传统;vintage|复古"
+ },
+ {
+  "cat": "画风材质",
+  "name": "像素画",
+  "desc": "16bit 像素点阵",
+  "tags": "1girl|一个女孩;pixel art|像素画;16-bit|16 位;limited palette|有限色板;retro game|复古游戏"
+ },
+ {
+  "cat": "画风材质",
+  "name": "矢量扁平",
+  "desc": "无描边几何色块",
+  "tags": "1girl|一个女孩;vector art|矢量画;flat design|扁平设计;minimalist|极简;clean lines|干净线条;poster illustration|海报插画"
+ },
+ {
+  "cat": "画风材质",
+  "name": "粘土定格",
+  "desc": "黏土人的手工质感",
+  "tags": "1girl|一个女孩;claymation|黏土定格;3d render|3D 渲染;matte|哑光;studio lighting|棚拍光;cute|可爱"
+ },
+ {
+  "cat": "画风材质",
+  "name": "剪纸拼贴",
+  "desc": "纸片层叠的拼贴",
+  "tags": "1girl|一个女孩;papercraft|纸艺拼贴;layered paper|层叠纸张;paper texture|纸张质感;diorama|微缩场景;soft shadows|柔和阴影"
+ },
+ {
+  "cat": "画风材质",
+  "name": "玻璃彩绘",
+  "desc": "彩窗式的分割色块",
+  "tags": "1girl|一个女孩;stained glass|彩色玻璃;glass refraction|玻璃折射;glowing|发光;vivid colors|鲜艳色彩;symmetrical composition|对称构图"
+ },
+ {
+  "cat": "画风材质",
+  "name": "漫画网点",
+  "desc": "黑白网点与速度线",
+  "tags": "1girl|一个女孩;monochrome|单色;screentone|漫画网点;speed lines|速度线;manga style|漫画风;lineart|线稿"
+ },
+ {
+  "cat": "画风材质",
+  "name": "复古 90s",
+  "desc": "九十年代动画质感",
+  "tags": "1girl|一个女孩;1990s style|1990 年代风格;retro artstyle|复古画风;film grain|胶片颗粒;vivid colors|鲜艳色彩;nostalgic|怀旧"
+ },
+ {
+  "cat": "画风材质",
+  "name": "Y2K",
+  "desc": "千禧年金属与荧光",
+  "tags": "1girl|一个女孩;2000s style|2000 年代风格;metallic sheen|金属光泽;glowing|发光;techwear|机能风;playful|俏皮"
+ },
+ {
+  "cat": "画风材质",
+  "name": "蒸汽波",
+  "desc": "粉紫渐变与网格",
+  "tags": "1girl|一个女孩;pastel colors|柔和配色;gradient background|渐变背景;glowing|发光;vintage|复古;surreal|超现实"
+ },
+ {
+  "cat": "画风材质",
+  "name": "故障艺术",
+  "desc": "色散与数据损坏感",
+  "tags": "1girl|一个女孩;glitch|故障艺术;chromatic aberration|色差;distorted|扭曲;cyberpunk|赛博朋克;neon lights|霓虹灯"
+ },
+ {
+  "cat": "画风材质",
+  "name": "低多边形",
+  "desc": "多边形面片的美感",
+  "tags": "1girl|一个女孩;low poly|低多边形;3d render|3D 渲染;geometric|几何感;clean composition|干净构图;studio lighting|棚拍光"
+ },
+ {
+  "cat": "画风材质",
+  "name": "手办质感",
+  "desc": "像手办一样的塑料感",
+  "tags": "1girl|一个女孩;figure|手办感;glossy finish|亮面质感;studio lighting|棚拍光;plain background|纯色背景;detailed|精细"
+ },
+ {
+  "cat": "版式海报",
+  "name": "电影海报",
+  "desc": "主视觉+片名+演职员表",
+  "tags": "movie poster|电影海报;headline text|主标题文字;movie poster credits|电影海报演职员表;cinematic lighting|电影光;dramatic lighting|戏剧光;poster illustration|海报插画"
+ },
+ {
+  "cat": "版式海报",
+  "name": "活动海报",
+  "desc": "时间地点+主标题",
+  "tags": "poster illustration|海报插画;text on poster|海报上的文字;headline text|主标题文字;subheading text|副标题文字;centered title|居中标题"
+ },
+ {
+  "cat": "版式海报",
+  "name": "菜单设计",
+  "desc": "菜品图+价格排版",
+  "tags": "menu design|菜单设计;product photography|产品摄影;body copy block|正文文字块;warm lighting|暖光;clean composition|干净构图"
+ },
+ {
+  "cat": "版式海报",
+  "name": "包装设计",
+  "desc": "产品盒+品牌字",
+  "tags": "packaging design|包装设计;product label|产品标签;logo mark|标识图形;studio photo|棚拍照片;minimalist|极简"
+ },
+ {
+  "cat": "版式海报",
+  "name": "角色设定集",
+  "desc": "三视图+注释",
+  "tags": "character sheet|角色设定表;character turnaround|角色三视图;reference sheet layout|设定集版式;clean lineart|干净线条;white background|白色背景"
+ },
+ {
+  "cat": "版式海报",
+  "name": "条漫分镜",
+  "desc": "竖屏滚动的连续格",
+  "tags": "comic page layout|漫画分页;manga style|漫画风;speech bubble|对话气泡;monochrome|单色;cinematic framing|电影构图"
+ },
+ {
+  "cat": "版式海报",
+  "name": "票根设计",
+  "desc": "电影票/门票样式",
+  "tags": "ticket|票根;bold typography|粗体排版;paper texture|纸张质感;print design|印刷设计;negative space|留白"
+ },
+ {
+  "cat": "版式海报",
+  "name": "贴纸包",
+  "desc": "多个小贴纸集合",
+  "tags": "sticker|贴纸;chibi|Q 版;multiple views|多视图;white background|白色背景;vivid colors|鲜艳色彩"
+ },
+ {
+  "cat": "版式海报",
+  "name": "UI 界面",
+  "desc": "游戏/应用界面",
+  "tags": "game ui|游戏界面;ui|界面;clean composition|干净构图;flat design|扁平设计;body copy block|正文文字块"
+ },
+ {
+  "cat": "版式海报",
+  "name": "电影片名卡",
+  "desc": "黑底大字+字幕",
+  "tags": "title card|片名字卡;black background|黑色背景;bold typography|粗体排版;centered title|居中标题;cinematic lighting|电影光"
+ },
+ {
+  "cat": "天气季节",
+  "name": "樱花春风",
+  "desc": "花瓣与暖风",
+  "tags": "1girl|一个女孩;cherry blossoms|樱花;spring|春天;petals|花瓣;wind|风;sunlight|阳光"
+ },
+ {
+  "cat": "天气季节",
+  "name": "梅雨",
+  "desc": "连绵细雨与湿气",
+  "tags": "1girl|一个女孩;rainy season|梅雨;rain|下雨;humidity|潮湿;umbrella|雨伞;wet street|湿滑街道"
+ },
+ {
+  "cat": "天气季节",
+  "name": "盛夏烈日",
+  "desc": "强烈日光与热浪",
+  "tags": "1girl|一个女孩;summer|夏天;sunlight|阳光;heat haze|热浪;bright|明亮;outdoors|室外"
+ },
+ {
+  "cat": "天气季节",
+  "name": "台风前",
+  "desc": "低压天空与狂风",
+  "tags": "1girl|一个女孩;storm|暴风雨;strong wind|强风;cloudy|多云;dark clouds|乌云;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "天气季节",
+  "name": "秋日红叶",
+  "desc": "枫叶与金色斜阳",
+  "tags": "1girl|一个女孩;autumn|秋天;autumn leaves|红叶;falling leaves|落叶;golden hour|黄金时刻;warm lighting|暖光"
+ },
+ {
+  "cat": "天气季节",
+  "name": "初雪",
+  "desc": "第一场雪落下",
+  "tags": "1girl|一个女孩;winter|冬天;snow|雪;snowflakes|雪花;cold|寒冷;breath|白气"
+ },
+ {
+  "cat": "天气季节",
+  "name": "暴风雪",
+  "desc": "风雪中的身影",
+  "tags": "1girl|一个女孩;blizzard|暴风雪;snow|雪;strong wind|强风;whiteout|白茫茫;muted colors|低饱和"
+ },
+ {
+  "cat": "天气季节",
+  "name": "大雾",
+  "desc": "浓雾中若隐若现",
+  "tags": "1girl|一个女孩;fog|雾;mist|薄雾;depth of field|景深;mystery|神秘;cool colors|冷色调"
+ },
+ {
+  "cat": "天气季节",
+  "name": "雷雨夜",
+  "desc": "闪电与暴雨",
+  "tags": "1girl|一个女孩;thunderstorm|雷雨;rain|下雨;lightning|闪电;night|夜晚;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "天气季节",
+  "name": "极光冬夜",
+  "desc": "极光下的雪原",
+  "tags": "1girl|一个女孩;aurora|极光;snow|雪;night|夜晚;winter|冬天;starry sky|星空"
+ },
+ {
+  "cat": "天气季节",
+  "name": "沙尘暴",
+  "desc": "黄沙漫天的荒原",
+  "tags": "1girl|一个女孩;sandstorm|沙尘暴;desert|沙漠;dust|尘埃;orange lighting|橙光;wide shot|远景"
+ },
+ {
+  "cat": "天气季节",
+  "name": "雨后天晴",
+  "desc": "积水映出蓝天",
+  "tags": "1girl|一个女孩;rain|下雨;puddle|水坑;reflection|倒影;blue sky|蓝天;sunlight|阳光"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "害羞脸红",
+  "desc": "脸红低头，眼神躲闪",
+  "tags": "1girl|一个女孩;blush|脸红;shy|害羞;looking away|看向别处;closed mouth|闭嘴;soft lighting|柔光"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "惊讶张口",
+  "desc": "睁大眼张嘴",
+  "tags": "1girl|一个女孩;surprised|惊讶;open mouth|张嘴;wide eyes|睁大眼;close-up|特写"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "眼泪汪汪",
+  "desc": "含泪但没落下",
+  "tags": "1girl|一个女孩;teary eyes|含泪;watery eyes|水汪汪;close-up|特写;soft lighting|柔光;sad|悲伤"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "生气鼓脸",
+  "desc": "鼓起脸颊",
+  "tags": "1girl|一个女孩;pout|鼓脸;angry|生气;blush|脸红;close-up|特写;chibi|Q 版"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "得意坏笑",
+  "desc": "嘴角上扬的眼神",
+  "tags": "1girl|一个女孩;smug|得意;smirk|坏笑;half-closed eyes|半闭眼;close-up|特写"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "困倦",
+  "desc": "半睁眼打哈欠",
+  "tags": "1girl|一个女孩;sleepy|困倦;half-closed eyes|半闭眼;yawning|打哈欠;messy hair|乱发;morning|清晨"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "温柔微笑",
+  "desc": "柔和的微笑",
+  "tags": "1girl|一个女孩;gentle smile|温柔微笑;soft lighting|柔光;looking at viewer|看向观者;close-up|特写"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "冷漠",
+  "desc": "没有表情的凝视",
+  "tags": "1girl|一个女孩;expressionless|面无表情;stoic|冷漠;cold expression|冷淡神情;close-up|特写;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "疯狂",
+  "desc": "失控的笑",
+  "tags": "1girl|一个女孩;maniacal laugh|疯狂大笑;evil grin|邪恶微笑;wide eyes|睁大眼;dramatic lighting|戏剧光;dark|黑暗"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "哭泣微笑",
+  "desc": "边哭边笑",
+  "tags": "1girl|一个女孩;crying smile|哭着微笑;tears|眼泪;blush|脸红;close-up|特写;soft lighting|柔光"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "震惊",
+  "desc": "僵住的瞬间",
+  "tags": "1girl|一个女孩;shocked|震惊;wide-eyed|睁大眼;open mouth|张嘴;sweatdrop|汗滴;close-up|特写"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "厌世",
+  "desc": "生无可恋",
+  "tags": "1girl|一个女孩;jitome|半眯眼;deadpan|面无表情;tired|疲倦;sighing|叹气;close-up|特写"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "挑衅",
+  "desc": "挑眉勾唇",
+  "tags": "1girl|一个女孩;smirk|坏笑;raised eyebrows|挑眉;confident|自信;close-up|特写;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "表情情绪",
+  "name": "害羞遮脸",
+  "desc": "用手挡住脸",
+  "tags": "1girl|一个女孩;covering face|遮脸;blush|脸红;shy|害羞;upper body|上半身;soft lighting|柔光"
+ },
+ {
+  "cat": "双人多人",
+  "name": "双人背靠背",
+  "desc": "两人背靠背站着",
+  "tags": "2girls|两个女孩;back-to-back|背靠背;standing|站立;from side|侧面视角;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "双人多人",
+  "name": "牵手",
+  "desc": "十指相扣",
+  "tags": "1girl|一个女孩;holding hands|牵手;close-up|特写;blush|脸红;soft lighting|柔光;depth of field|景深"
+ },
+ {
+  "cat": "双人多人",
+  "name": "拥抱",
+  "desc": "用力抱住",
+  "tags": "1girl|一个女孩;hugging|拥抱;closed eyes|闭眼;warm lighting|暖光;upper body|上半身"
+ },
+ {
+  "cat": "双人多人",
+  "name": "公主抱",
+  "desc": "被横抱起来",
+  "tags": "1girl|一个女孩;carrying|抱起;princess carry|公主抱;dynamic pose|动态姿势;sunset|日落"
+ },
+ {
+  "cat": "双人多人",
+  "name": "并肩看海",
+  "desc": "两个人望着同一片海",
+  "tags": "2girls|两个女孩;sitting|坐着;ocean|海洋;sunset|日落;wide shot|远景;wind|风"
+ },
+ {
+  "cat": "双人多人",
+  "name": "对峙",
+  "desc": "面对面互不相让",
+  "tags": "2girls|两个女孩;confrontation|对峙;serious|严肃;dramatic lighting|戏剧光;low angle|低角度;tension|紧张"
+ },
+ {
+  "cat": "双人多人",
+  "name": "交换物品",
+  "desc": "递过去的一本书",
+  "tags": "1girl|一个女孩;holding book|拿书;outstretched arm|伸出手臂;from side|侧面视角;soft lighting|柔光"
+ },
+ {
+  "cat": "双人多人",
+  "name": "合照自拍",
+  "desc": "两个人挤在镜头前",
+  "tags": "2girls|两个女孩;selfie|自拍;smile|微笑;close-up|特写;looking at viewer|看向观者;vivid colors|鲜艳色彩"
+ },
+ {
+  "cat": "双人多人",
+  "name": "三人组",
+  "desc": "三个人走在一起",
+  "tags": "3girls|三个女孩;walking|行走;group|群像;street|街道;day|白天;from behind|背面视角"
+ },
+ {
+  "cat": "双人多人",
+  "name": "四人小队",
+  "desc": "四人并肩而立",
+  "tags": "group|群像;4girls|四个女孩;standing|站立;symmetrical composition|对称构图;cinematic framing|电影构图"
+ },
+ {
+  "cat": "特效",
+  "name": "樱花飘落",
+  "desc": "漫天樱吹雪",
+  "tags": "1girl|一个女孩;cherry blossoms|樱花;petals|花瓣;floating|漂浮;spring|春天;soft lighting|柔光"
+ },
+ {
+  "cat": "特效",
+  "name": "光粒子",
+  "desc": "空气中的金色光点",
+  "tags": "1girl|一个女孩;glowing|发光;dust motes|光尘;sparkle|闪光;ethereal lighting|空灵光;night|夜晚"
+ },
+ {
+  "cat": "特效",
+  "name": "花瓣飞舞",
+  "desc": "被风卷起的花瓣",
+  "tags": "1girl|一个女孩;petals|花瓣;floating|漂浮;wind|风;romantic|浪漫;soft focus|柔焦"
+ },
+ {
+  "cat": "特效",
+  "name": "火焰环绕",
+  "desc": "身周燃起的火环",
+  "tags": "1girl|一个女孩;fire|火焰;glowing|发光;intense|强烈;dramatic lighting|戏剧光;magic|魔法"
+ },
+ {
+  "cat": "特效",
+  "name": "冰晶凝结",
+  "desc": "空气中的冰晶",
+  "tags": "1girl|一个女孩;ice|冰;crystal|水晶;glowing|发光;cool lighting|冷光;sparkle|闪光"
+ },
+ {
+  "cat": "特效",
+  "name": "雷光",
+  "desc": "电光在身侧炸开",
+  "tags": "1girl|一个女孩;lightning|闪电;glowing|发光;dramatic lighting|戏剧光;energy|能量;dark|黑暗"
+ },
+ {
+  "cat": "特效",
+  "name": "水花",
+  "desc": "水花四溅的瞬间",
+  "tags": "1girl|一个女孩;water|水;splashing|水花;splashing water|水花飞溅;dynamic pose|动态姿势;high shutter speed|高速快门"
+ },
+ {
+  "cat": "特效",
+  "name": "羽毛",
+  "desc": "白色羽毛飘落",
+  "tags": "1girl|一个女孩;feathers|羽毛;floating|漂浮;angel|天使;soft lighting|柔光;ethereal lighting|空灵光"
+ },
+ {
+  "cat": "特效",
+  "name": "魔法阵",
+  "desc": "脚下展开的法阵",
+  "tags": "1girl|一个女孩;magic circle|魔法阵;glowing|发光;casting spell|施法;fantasy|奇幻;from above|俯视"
+ },
+ {
+  "cat": "特效",
+  "name": "能量爆发",
+  "desc": "从中心炸开的能量",
+  "tags": "1girl|一个女孩;energy|能量;glowing|发光;dynamic pose|动态姿势;dramatic lighting|戏剧光;hair blown by wind|头发被风吹起"
+ },
+ {
+  "cat": "特效",
+  "name": "玻璃碎裂",
+  "desc": "碎裂的镜面",
+  "tags": "1girl|一个女孩;broken glass|碎玻璃;glitch|故障艺术;reflection|倒影;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "特效",
+  "name": "数据流",
+  "desc": "漂浮的代码与数据",
+  "tags": "1girl|一个女孩;science fiction|科幻;glowing|发光;blue lighting|蓝光;cyberpunk|赛博朋克;floating|漂浮"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "奇幻冒险",
+  "desc": "魔法与遗迹",
+  "tags": "1girl|一个女孩;fantasy|奇幻;ruins|废墟;magic circle|魔法阵;adventure|冒险;wide shot|远景"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "科幻机甲",
+  "desc": "机库与驾驶员",
+  "tags": "1girl|一个女孩;mecha|机甲;hangar|机库;science fiction|科幻;blue lighting|蓝光;wide shot|远景"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "赛博朋克",
+  "desc": "霓虹都市与义体",
+  "tags": "1girl|一个女孩;cyberpunk|赛博朋克;neon lights|霓虹灯;cyberpunk city|赛博朋克城市;night|夜晚;rain|下雨"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "末世废土",
+  "desc": "黄沙与残骸",
+  "tags": "1girl|一个女孩;post-apocalyptic|末日废土;desert|沙漠;ruins|废墟;dust|尘埃;muted colors|低饱和"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "蒸汽朋克",
+  "desc": "齿轮与黄铜",
+  "tags": "1girl|一个女孩;steampunk|蒸汽朋克;goggles|护目镜;brass|黄铜;smoke|烟;warm lighting|暖光"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "和风妖怪",
+  "desc": "提灯与妖影",
+  "tags": "1girl|一个女孩;youkai|妖怪;kimono|和服;lantern|灯笼;night|夜晚;traditional|传统"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "西幻城堡",
+  "desc": "石墙与彩窗",
+  "tags": "1girl|一个女孩;castle|城堡;fantasy|奇幻;stained glass|彩色玻璃;torch|火把;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "校园日常",
+  "desc": "教室与社团",
+  "tags": "1girl|一个女孩;school|学校;classroom|教室;school uniform|校服;sunlight|阳光;daily life|日常"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "偶像 live",
+  "desc": "舞台与应援棒",
+  "tags": "1girl|一个女孩;stage|舞台;idol|偶像;spotlight|聚光灯;confetti|彩纸;dynamic pose|动态姿势"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "侦探悬疑",
+  "desc": "雨夜与线索",
+  "tags": "1girl|一个女孩;detective|侦探;rain|下雨;night|夜晚;mystery|神秘;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "武侠江湖",
+  "desc": "竹林与刀光",
+  "tags": "1girl|一个女孩;wuxia|武侠;bamboo forest|竹林;katana|武士刀;wind|风;dynamic pose|动态姿势"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "太空歌剧",
+  "desc": "星舰舷窗",
+  "tags": "1girl|一个女孩;science fiction|科幻;spaceship interior|飞船内部;outer space|外太空;starry sky|星空"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "深海秘境",
+  "desc": "水下遗迹",
+  "tags": "1girl|一个女孩;underwater|水下;deep sea|深海;ruins|废墟;blue lighting|蓝光;bubbles|气泡"
+ },
+ {
+  "cat": "题材世界观",
+  "name": "中世纪战场",
+  "desc": "旗帜与盔甲",
+  "tags": "1girl|一个女孩;battlefield|战场;armor|盔甲;flag|旗帜;smoke|烟;dramatic lighting|戏剧光"
+ },
+ {
+  "cat": "道具互动",
+  "name": "抱着玩偶",
+  "desc": "怀里抱着毛绒玩偶",
+  "tags": "1girl|一个女孩;holding doll|抱玩偶;plush toy|毛绒玩偶;smile|微笑;bedroom|卧室;soft lighting|柔光"
+ },
+ {
+  "cat": "道具互动",
+  "name": "端着咖啡",
+  "desc": "双手捧着咖啡杯",
+  "tags": "1girl|一个女孩;holding cup|拿杯子;coffee mug|咖啡杯;steam|蒸汽;cafe|咖啡店;warm lighting|暖光"
+ },
+ {
+  "cat": "道具互动",
+  "name": "吹泡泡",
+  "desc": "吹出彩色泡泡",
+  "tags": "1girl|一个女孩;bubble|泡泡;playful|俏皮;sunlight|阳光;park|公园;vivid colors|鲜艳色彩"
+ },
+ {
+  "cat": "道具互动",
+  "name": "放风筝",
+  "desc": "在草地上放风筝",
+  "tags": "1girl|一个女孩;kite|风筝;field|田野;wind|风;blue sky|蓝天;wide shot|远景"
+ },
+ {
+  "cat": "道具互动",
+  "name": "弹吉他",
+  "desc": "抱着吉他弹奏",
+  "tags": "1girl|一个女孩;guitar|吉他;playing instrument|演奏乐器;sitting|坐着;music room|音乐室;warm lighting|暖光"
+ },
+ {
+  "cat": "道具互动",
+  "name": "翻书页",
+  "desc": "指尖翻过书页",
+  "tags": "1girl|一个女孩;book|书;reading|阅读;close-up|特写;library|图书馆;soft lighting|柔光"
+ },
+ {
+  "cat": "道具互动",
+  "name": "写日记",
+  "desc": "在笔记本上写字",
+  "tags": "1girl|一个女孩;notebook|笔记本;writing|写字;holding pen|拿笔;desk|课桌;lamp light|灯光"
+ },
+ {
+  "cat": "道具互动",
+  "name": "吃冰淇淋",
+  "desc": "舔着冰淇淋",
+  "tags": "1girl|一个女孩;ice cream|冰淇淋;eating|吃;summer|夏天;street|街道;vivid colors|鲜艳色彩"
+ },
+ {
+  "cat": "道具互动",
+  "name": "提灯笼",
+  "desc": "夜里提着纸灯笼",
+  "tags": "1girl|一个女孩;lantern|灯笼;night|夜晚;festival|祭典;kimono|和服;warm lighting|暖光"
+ },
+ {
+  "cat": "道具互动",
+  "name": "抱花束",
+  "desc": "抱着一大束花",
+  "tags": "1girl|一个女孩;holding flower|拿花;bouquet|花束;smile|微笑;soft lighting|柔光;pastel colors|柔和配色"
+ },
+ {
+  "cat": "道具互动",
+  "name": "骑自行车",
+  "desc": "骑单车经过坡道",
+  "tags": "1girl|一个女孩;bicycle|自行车;riding|骑行;road|公路;afternoon|下午;wide shot|远景"
+ },
+ {
+  "cat": "道具互动",
+  "name": "撑伞回眸",
+  "desc": "雨中撑伞回头",
+  "tags": "1girl|一个女孩;umbrella|雨伞;looking back|回头看;rain|下雨;street|街道;reflection|倒影"
+ }
+]

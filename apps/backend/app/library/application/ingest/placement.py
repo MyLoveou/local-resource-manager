@@ -6,8 +6,9 @@ import os
 import re
 from pathlib import Path
 
+from app.library.application.ingest.excludes import is_excluded
 from app.library.domain.type_profile import GAME_LAUNCH_EXTENSIONS, IMAGE_EXTENSIONS
-from app.shared.constants import is_hidden_fs_name
+from app.library.domain.models import is_hidden_fs_name
 from app.shared.fs.file_ops import FileOps
 
 _SKIP_FILES = frozenset({"thumbs.db", "desktop.ini"})
@@ -27,10 +28,10 @@ def normalize_path(path: Path) -> str:
 _SIDECAR_STEM_EXTENSIONS: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".webp"})
 
 
-def natural_key(path: Path) -> list[int | str]:
-    """文件名自然序（数字按数值）。"""
-    parts = re.split(r"(\d+)", path.name.lower())
-    return [int(p) if p.isdigit() else p for p in parts]
+def natural_key(path: Path) -> list[tuple[int, int | str]]:
+    """路径自然序（数字按数值，数字段排在文本段前，避免混型比较报错）。"""
+    parts = re.split(r"(\d+)", path.as_posix().lower())
+    return [(0, int(p)) if p.isdigit() else (1, p) for p in parts if p != ""]
 
 
 def _natural_key(path: Path) -> list[int | str]:
@@ -38,14 +39,21 @@ def _natural_key(path: Path) -> list[int | str]:
 
 
 def iter_files(root: Path) -> list[Path]:
-    """深度遍历，跳过 skip_entry。"""
+    """深度遍历，跳过 skip_entry 与用户排除规则。"""
     found: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if not skip_entry(d)]
+        dirnames[:] = [
+            d
+            for d in dirnames
+            if not skip_entry(d) and not is_excluded(Path(dirpath) / d, root)
+        ]
         for name in filenames:
             if skip_entry(name):
                 continue
-            found.append(Path(dirpath) / name)
+            path = Path(dirpath) / name
+            if is_excluded(path, root):
+                continue
+            found.append(path)
     return found
 
 
@@ -72,9 +80,9 @@ def find_launch(root: Path) -> Path | None:
 
 
 def comic_pages(root: Path) -> list[Path]:
-    """一层或递归收集图片，自然序。"""
+    """一层或递归收集图片，按相对路径自然序（多章目录不会按同名页交错）。"""
     pages = [p for p in iter_files(root) if p.suffix.lower() in IMAGE_EXTENSIONS]
-    pages.sort(key=_natural_key)
+    pages.sort(key=lambda path: _natural_key(path.relative_to(root)))
     return pages
 
 

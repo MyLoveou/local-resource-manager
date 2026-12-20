@@ -1,0 +1,111 @@
+name: Release Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Normalize line endings
+        shell: bash
+        run: |
+          git config --global core.autocrlf false
+          git checkout-index -a -f
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            apps/backend/requirements.lock
+            apps/backend/requirements-dev.lock
+
+      - name: Backend venv
+        run: |
+          python -m venv apps/backend/.venv
+          node scripts/install-backend-deps.mjs --python apps/backend/.venv/Scripts/python.exe --dev
+
+      - name: Install node deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache electron-builder
+        uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\electron-builder\Cache
+          key: electron-builder-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      # 发版前同一道闸：CRLF / 提示词种子未跟踪 / SUBST 短路径。
+      # 这三类是 Windows runner 上最容易到打包最后一步才炸的差异，宁可早 2 分钟失败。
+      - name: CI preflight (CRLF · prompt seed · SUBST short path)
+        run: pnpm preflight:ci
+
+      # 生产代码签名（可选）：
+      #  - 仓库未配置 secrets 时下列值为空串，electron-builder 视为「不签名」，
+      #    产物保持未签名、安装版自动更新 fail-closed（缺 publisherName 即停用）；
+      #  - 配置后自动签名，并由 electron-builder 把证书 Subject 的 CN 写入
+      #    app-update.yml 的 publisherName，安装版才会恢复自动更新；
+      #  - PFX/密码只放 GitHub Actions secrets，绝不进仓库。
+      # electron-builder 在 Windows 优先读 WIN_CSC_*，没有才回退 CSC_*；两套都传。
+      - name: Release
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+          WIN_CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
+          # 只有证书链接已配置时才启用签名硬门禁：release.mjs 会追加
+          # --config.forceCodeSigning=true 与 verify-release --require-signature。
+          RELEASE_REQUIRE_SIGNATURE: ${{ secrets.WINDOWS_CSC_LINK != '' && '1' || '0' }}
+        run: pnpm release:win
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-resource-manager-windows-x64
+          path: |
+            release/local-resource-manager-*-setup.exe
+            release/local-resource-manager-*.blockmap
+            release/local-resource-manager-*.zip
+            release/latest.yml
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES_FILE="docs/releases/${GITHUB_REF_NAME}.md"
+          if [ -f "$NOTES_FILE" ]; then
+            NOTES_ARG="--notes-file=$NOTES_FILE"
+          else
+            NOTES_ARG="--notes=Windows x64 build ${GITHUB_REF_NAME}"
+          fi
+          gh release create "${GITHUB_REF_NAME}" \
+            release/local-resource-manager-*-setup.exe \
+            release/local-resource-manager-*-setup.exe.blockmap \
+            release/local-resource-manager-*.zip \
+            release/latest.yml \
+            release/SHA256SUMS.txt \
+            --title "${GITHUB_REF_NAME}" \
+            "$NOTES_ARG"

@@ -34,6 +34,8 @@ class ScrapeJob(ApiModel):
     error: str | None = None  # 失败原因
     match_count: int = 0  # 命中候选数
     query: str | None = None  # 手填 BV/链接，search 时优先解析
+    # 目标季；None = 作品级。写入与预览都按它决定落点。
+    season: int | None = None
 
     @property
     def is_terminal(self) -> bool:

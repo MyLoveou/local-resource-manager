@@ -4,6 +4,32 @@ pydantic-settings
 sqlalchemy[asyncio]>=2.0
 aiosqlite
 Pillow
+pillow-heif
 pefile
+mutagen>=1.47
+
+# 抓取渠道实现在 infra（D:\Project\infra）里，作为 wheel 随仓库 vendoring：
+# 发布包必须装得上，否则 infra / infracomic 两个渠道在冻结后 import 失败、静默消失。
+# 升级流程见 apps/backend/vendor/infra/README.md。
+# 注意：pip 的 --find-links 相对**当前工作目录**解析，所以必须在仓库根执行
+# `pip install -r apps/backend/requirements.txt`；日常请直接用
+# `node scripts/install-backend-deps.mjs`（已经写死了绝对路径）。
+--find-links apps/backend/vendor/infra
+myloveou-infra-core==0.5.1
+myloveou-infra-platforms==0.5.1
+beautifulsoup4>=4.12
+cryptography>=42
+
 pypdfium2
 httpx
+watchdog
+numpy
+onnxruntime
+tokenizers
+rapidocr==3.10.0
+opencv-python-headless>=4.10
+psutil
+pypdf>=5.0
+mobi>=0.4.1
+py7zr>=0.22
+rarfile>=4.2

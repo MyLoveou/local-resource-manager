@@ -1,15 +1,26 @@
 <template>
-  <div ref="scrollRef" class="virtual-grid">
+  <div ref="scrollRef" class="virtual-grid" @keydown="handleKeydown">
     <div class="virtual-grid__spacer" :style="{ height: `${totalSize}px` }">
-      <div v-for="vItem in virtualItems" :key="vItem.index" class="virtual-grid__cell" :data-index="vItem.index"
-        :style="cellStyle(vItem)">
+      <div
+        v-for="vItem in virtualItems"
+        :key="vItem.index"
+        class="virtual-grid__cell"
+        :data-index="vItem.index"
+        :data-card-index="vItem.index"
+        :style="cellStyle(vItem)"
+      >
         <Card
           v-if="items[vItem.index]"
           :title="items[vItem.index].title"
           :cover-url="items[vItem.index].coverUrl"
           :badge="items[vItem.index].badge"
-          :selected="isSelected(items[vItem.index].id)"
+          :selected="items[vItem.index].selectable !== false && isSelected(items[vItem.index].id)"
+          :tabindex="vItem.index === focusIndex ? 0 : -1"
+          @focus="focusIndex = vItem.index"
           @click="handleCardClick($event, items[vItem.index].id)"
+          @open="emit('cardOpen', items[vItem.index].id, $event)"
+          @dblclick="handleCardDblClick(items[vItem.index].id)"
+          @menu-request="emit('cardMenu', $event, items[vItem.index].id)"
         />
       </div>
     </div>
@@ -20,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useElementSize, useThrottleFn } from '@vueuse/core'
 import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual'
 import { GRID_RESIZE_THROTTLE_MS } from '@/domain'
@@ -31,6 +42,8 @@ export interface VirtualGridItem {
   title: string
   coverUrl: string
   badge?: string
+  /** 合集卡等不可选中项传 false */
+  selectable?: boolean
 }
 
 const PADDING = 8
@@ -49,19 +62,74 @@ const props = withDefaults(
     selectedIds: () => [],
     minItemWidth: 160,
     gap: 8,
-  }
+    maxColumns: 8,
+  },
 )
 
 const emit = defineEmits<{
   nearEnd: []
   cardClick: [MouseEvent, number]
+  cardDblClick: [number]
+  cardOpen: [number, KeyboardEvent]
+  cardMenu: [MouseEvent, number]
 }>()
 function handleCardClick(event: MouseEvent, itemId: number): void {
   emit('cardClick', event, itemId)
 }
 
+function handleCardDblClick(itemId: number): void {
+  emit('cardDblClick', itemId)
+}
+
 function isSelected(itemId: number): boolean {
   return props.selectedIds.includes(itemId)
+}
+
+const focusIndex = ref(0)
+const items = computed(() => props.items ?? [])
+
+watch(
+  () => items.value.length,
+  (length) => {
+    if (length === 0) {
+      focusIndex.value = 0
+      return
+    }
+    if (focusIndex.value >= length) focusIndex.value = length - 1
+  },
+)
+
+function focusCard(index: number): void {
+  const length = items.value.length
+  if (length === 0) return
+  const next = Math.min(Math.max(index, 0), length - 1)
+  focusIndex.value = next
+  virtualizer.value.scrollToIndex(next, { align: 'auto' })
+  void nextTick(() => {
+    const card = scrollRef.value?.querySelector<HTMLElement>(
+      `[data-card-index="${next}"] .resource-card`,
+    )
+    card?.focus()
+  })
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+  const cell = (event.target as HTMLElement | null)?.closest?.('[data-card-index]')
+  if (!(cell instanceof HTMLElement)) return
+  const index = Number(cell.dataset.cardIndex)
+  if (!Number.isFinite(index)) return
+  const cols = columns.value
+  let next: number | null = null
+  if (event.key === 'ArrowLeft') next = index - 1
+  else if (event.key === 'ArrowRight') next = index + 1
+  else if (event.key === 'ArrowUp') next = index - cols
+  else if (event.key === 'ArrowDown') next = index + cols
+  else if (event.key === 'Home') next = 0
+  else if (event.key === 'End') next = items.value.length - 1
+  if (next === null) return
+  event.preventDefault()
+  focusCard(next)
 }
 
 const scrollRef = ref<HTMLElement | null>(null)
@@ -80,10 +148,8 @@ watch(
     }
     applyLayoutWidth(next)
   },
-  { immediate: true }
+  { immediate: true },
 )
-
-const items = computed(() => props.items ?? [])
 
 const columns = computed(() => {
   const inner = layoutWidth.value - PADDING * 2
@@ -102,7 +168,7 @@ const columnWidth = computed(() => {
 function estimateCardHeight(colWidth: number): number {
   if (colWidth <= 0) return 220
   const coverH = colWidth * (4 / 3)
-  const titleBlock = 8 + 13 * 1.4 + 8
+  const titleBlock = 9 + 13 * 1.35 + 10
   const border = 2
   return Math.ceil(coverH + titleBlock + border)
 }
@@ -117,7 +183,7 @@ const virtualizer = useVirtualizer(
     gap: props.gap,
     paddingStart: PADDING,
     paddingEnd: PADDING,
-  }))
+  })),
 )
 
 const virtualItems = computed(() => virtualizer.value.getVirtualItems())
@@ -170,6 +236,10 @@ watch([virtualItems, items, layoutWidth], maybeEmitNearEnd, { flush: 'post' })
 .virtual-grid__spacer {
   position: relative;
   width: 100%;
+}
+
+.virtual-grid__cell {
+  overflow: hidden;
 }
 
 .virtual-grid__footer {

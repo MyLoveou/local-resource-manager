@@ -1,0 +1,66 @@
+/* AI 中心共用样式：由各组件 scoped 样式 @import，选择器会自动带上作用域。 */
+.ai-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--sm-space-3);
+}
+
+.ai-result {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-2);
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sm-color-text);
+  font-size: var(--sm-font-base);
+  text-align: left;
+  cursor: pointer;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--sm-radius-control);
+    background: var(--sm-color-bg-muted);
+  }
+
+  &:hover img {
+    outline: 2px solid var(--sm-color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.ai-result__score {
+  position: absolute;
+  top: var(--sm-space-2);
+  inset-inline-end: var(--sm-space-2);
+  padding: 2px var(--sm-space-2);
+  border-radius: var(--sm-radius-sm);
+  background: rgb(0 0 0 / 62%);
+  color: #fff;
+  font-size: var(--sm-font-sm);
+}
+
+.ai-result__title {
+  overflow: hidden;
+  width: 100%;
+  color: var(--sm-color-text);
+  font-size: var(--sm-font-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-result__why {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--sm-color-text-muted);
+  font-size: var(--sm-font-sm);
+  line-height: var(--sm-line-base);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
