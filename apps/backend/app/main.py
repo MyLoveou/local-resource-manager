@@ -38,7 +38,7 @@ from app.shared.api_envelope import (
     wrap_json_envelope,
 )
 from app.shared.config import settings
-from app.shared.db.db import dispose_engine, ensure_db, get_session_factory
+from app.shared.db.db import connect, dispose_engine, ensure_db, get_session_factory
 from app.shared.errors import AppError
 from app.shared.image_support import register_optional_image_decoders
 from app.shared.log import logger
@@ -193,6 +193,14 @@ async def lifespan(_: FastAPI):
         if apply_pending_restore(db_path):
             logger.info("已应用待恢复备份")
         is_new = ensure_db()
+        # 旧库在 0086 之前/之后新增的旧式行，启动时幂等补齐到 creators + credits。
+        from app.library.application.creator_backfill import backfill_creator_credits
+
+        backfill_conn = connect(db_path)
+        try:
+            backfill_creator_credits(backfill_conn)
+        finally:
+            backfill_conn.close()
         _prune_ai_failures()
         if is_new:
             logger.info("已创建数据库 %s", db_path)

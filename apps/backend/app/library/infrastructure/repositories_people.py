@@ -13,9 +13,10 @@ from app.library.domain.models import (
     ResourceStatus,
     Work,
 )
+from app.library.infrastructure.creator_store import sync_person_credits
 from app.library.infrastructure.media_paths import file_content_url as _file_content_url
 from app.library.infrastructure.people_hydration import hydrate_persons
-from app.library.infrastructure.person_credits import set_resource_persons
+from app.library.infrastructure.person_credits import apply_person_patch, create_person_creator, delete_person_creator, merge_person_creators, person_type_filter, set_resource_persons
 from app.library.infrastructure.orm import (
     CharacterAliasRow,
     CharacterRow,
@@ -46,17 +47,7 @@ class PersonRepository:
         if person_id is not None:
             stmt = stmt.where(PersonRow.id == person_id)
         if resource_type:
-            stmt = stmt.where(
-                exists(
-                    select(ResourcePersonRow.resource_id)
-                    .join(ResourceRow, ResourceRow.id == ResourcePersonRow.resource_id)
-                    .where(
-                        ResourcePersonRow.person_id == PersonRow.id,
-                        ResourceRow.type == resource_type,
-                        ResourceRow.status == ResourceStatus.ACTIVE.value,
-                    )
-                )
-            )
+            stmt = stmt.where(person_type_filter(resource_type))
         clean = (query or "").strip()
         if clean:
             like = f"%{clean}%"
@@ -83,6 +74,7 @@ class PersonRepository:
     ) -> Person:
         row = PersonRow(name=name.strip(), description=description, cover_resource_id=cover_resource_id)
         self._session.add(row)
+        await create_person_creator(self._session, row)
         await self._session.commit()
         await self._session.refresh(row)
         await self._replace_aliases(row.id, aliases)
@@ -94,6 +86,7 @@ class PersonRepository:
         row = await self._session.get(PersonRow, person_id)
         if row is None:
             return None
+        old_description = row.description
         if "name" in values and values["name"] is not None:
             row.name = str(values["name"]).strip()
         if "description" in values:
@@ -101,6 +94,7 @@ class PersonRepository:
         if "cover_resource_id" in values:
             row.cover_resource_id = values["cover_resource_id"]
         row.updated_at = db_now()
+        await apply_person_patch(self._session, row, values, old_description)
         await self._session.commit()
         if "aliases" in values and values["aliases"] is not None:
             await self._replace_aliases(person_id, values["aliases"])
@@ -127,7 +121,7 @@ class PersonRepository:
         row = await self._session.get(PersonRow, person_id)
         if row is None:
             return False
-        await self._session.delete(row)
+        await delete_person_creator(self._session, row)
         await self._session.commit()
         return True
 
@@ -159,8 +153,12 @@ class PersonRepository:
                 aliases.append(alias)
         if target.cover_resource_id is None:
             target.cover_resource_id = source.cover_resource_id
+        await merge_person_creators(self._session, target, source)
         await self._session.delete(source)
         await self._replace_aliases(target_id, aliases, commit=False)
+        affected = sorted({int(item) for item in [*target_links, *source_links]})
+        await self._session.flush()
+        await sync_person_credits(self._session, affected)
         await self._session.commit()
         return await self.get(target_id)
 
@@ -185,6 +183,8 @@ class PersonRepository:
                     continue
                 self._session.add(ResourcePersonRow(resource_id=resource_id, person_id=person_id))
                 added += 1
+        await self._session.flush()
+        await sync_person_credits(self._session, resource_ids)
         await self._session.commit()
         return added
 
@@ -195,6 +195,7 @@ class PersonRepository:
                 ResourcePersonRow.person_id.in_(person_ids),
             )
         )
+        await sync_person_credits(self._session, resource_ids)
         await self._session.commit()
         return int(result.rowcount or 0)
 

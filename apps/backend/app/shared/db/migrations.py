@@ -53,13 +53,20 @@ def migrate(conn: sqlite3.Connection) -> int:
     """应用所有版本号高于当前记录的迁移，返回本次执行的条数。"""
     _ensure_version_table(conn)
     done = {row[0] for row in conn.execute("SELECT version FROM schema_version")}
+    files = _migration_files()
 
     applied = 0
-    for version, path in _migration_files():
+    for version, path in files:
         if version in done:
             continue
         _apply_script(conn, version, path)
         applied += 1
+    # 0086 起：迁移后自动回填旧作者/音频艺人/人物到通用 creators + credits。
+    # 回填自身幂等（creator_backfill_marks），启动时还会再跑一次补齐老库。
+    if any(version == 86 for version, _ in files):
+        from app.library.application.creator_backfill import backfill_creator_credits
+
+        backfill_creator_credits(conn)
     return applied
 
 

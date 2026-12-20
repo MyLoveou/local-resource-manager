@@ -91,6 +91,7 @@ from app.library.infrastructure.repositories_common import (
     _file_to_domain,
     _orm_to_resource,
 )
+from app.library.infrastructure.creator_store import sync_author_field_credit
 from app.scrape.infrastructure.orm import CandidateRow, ScrapeJobRow
 from app.shared.utils.time import db_now, db_ts
 
@@ -213,6 +214,11 @@ class ResourceRepository(
             updated_at=ts,
         )
         self._session.add(row)
+        await self._session.flush()
+        # 通用署名是作者字段的真源；resources.author 只保留兼容镜像。
+        await sync_author_field_credit(
+            self._session, int(row.id), row.type, row.author
+        )
         if commit:
             await self._session.commit()
         else:
@@ -248,7 +254,13 @@ class ResourceRepository(
         row = await self._session.get(ResourceRow, resource_id)
         if row is None:
             return None
+        old_type = row.type
+        old_author = row.author
         self._apply_resource(row, resource)
+        if row.type != old_type or row.author != old_author:
+            await sync_author_field_credit(
+                self._session, resource_id, row.type, row.author
+            )
         if commit:
             await self._session.commit()
         else:

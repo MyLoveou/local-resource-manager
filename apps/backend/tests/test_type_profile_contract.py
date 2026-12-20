@@ -14,7 +14,20 @@ from pathlib import Path
 from typing import Any
 
 from app.library.domain.models import ResourceType
-from app.library.domain.type_profile import TYPE_PROFILES, profile_for
+from app.library.domain.credits import (
+    CREDIT_ROLES,
+    GROUP_KEYS,
+    ROLE_BY_KEY,
+    roles_in_group,
+)
+from app.library.domain.type_profile import (
+    TYPE_PROFILES,
+    credit_role_groups,
+    default_credit_role,
+    profile_for,
+    roles_for_type,
+    types_supporting_group,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 DOMAIN = ROOT / 'apps' / 'desktop' / 'src' / 'renderer' / 'src' / 'domain'
@@ -227,6 +240,45 @@ class TypeProfileContractTests(unittest.TestCase):
                 self.assertEqual(profile.allows_user_cover, other['allowsUserCover'])
                 self.assertEqual(set(profile.search_keys), set(other.get('searchKeys') or []))
                 self.assertEqual(set(profile.sort_keys), set(other.get('sortKeys') or []))
+                self.assertEqual(set(profile.credit_groups), set(other['creditGroups']))
+                self.assertEqual(profile.default_credit_role or '', other['defaultCreditRole'])
+
+    def test_credit_role_groups_are_declared_per_type_on_both_sides(self) -> None:
+        front = _front_profiles()
+        self.assertTrue(all(group in GROUP_KEYS for group in GROUP_KEYS))
+        self.assertEqual(set(ROLE_BY_KEY), {role.key for role in CREDIT_ROLES})
+        for profile in TYPE_PROFILES:
+            with self.subTest(type=profile.type.value):
+                self.assertLessEqual(set(profile.credit_groups), set(GROUP_KEYS))
+                expected_roles = {
+                    role.key
+                    for role in CREDIT_ROLES
+                    if role.group in profile.credit_groups
+                }
+                self.assertEqual(set(roles_for_type(profile.type)), expected_roles)
+                self.assertEqual(credit_role_groups(profile.type), profile.credit_groups)
+                self.assertEqual(
+                    set(front[profile.type.value]['creditGroups']), set(profile.credit_groups)
+                )
+                default_role = default_credit_role(profile.type)
+                if default_role is not None:
+                    self.assertIn(default_role, expected_roles)
+        # 作者页类型筛选由 authorship 能力组生成：audio 不支持创作署名。
+        authorship = {t.value for t in types_supporting_group('authorship')}
+        self.assertIn('image', authorship)
+        self.assertNotIn('audio', authorship)
+        self.assertEqual(authorship, {key for key, item in front.items() if 'authorship' in item['creditGroups']})
+        self.assertNotIn('author', set(roles_for_type('audio')))
+        self.assertIn('album_artist', set(roles_in_group('music')))
+        authors_api = (
+            ROOT / 'apps' / 'backend' / 'app' / 'library' / 'api' / 'authors.py'
+        ).read_text(encoding='utf-8')
+        authors_view = (
+            ROOT / 'apps' / 'desktop' / 'src' / 'renderer' / 'src' / 'views' / 'Authors' / 'index.vue'
+        ).read_text(encoding='utf-8')
+        self.assertNotRegex(authors_api, r"type\s*!==?\s*['\"]audio['\"]")
+        self.assertNotRegex(authors_view, r"type\s*!==?\s*['\"]audio['\"]")
+        self.assertIn("creditGroups.includes('authorship')", authors_view)
 
     def test_frontend_consume_kind_is_a_ui_enum_not_backend_consume_kind(self) -> None:
         """批 4 把后端小说/漫画 consume_kind 改为 embedded；前端 shell-open 是展示枚举。"""

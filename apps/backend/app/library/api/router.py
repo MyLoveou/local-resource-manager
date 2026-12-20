@@ -10,6 +10,7 @@ from app.library.api import (
     collections,
     comics,
     comics_depth,
+    creators,
     episode_edit,
     episode_extra,
     episode_files,
@@ -89,6 +90,7 @@ router.include_router(episode_files.router)
 router.include_router(season_maintenance.router)
 router.include_router(resource_persons.router)
 router.include_router(authors.router)
+router.include_router(creators.router)
 router.include_router(following.router)
 router.include_router(franchises.router)
 router.include_router(lyrics.router)

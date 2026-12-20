@@ -1,7 +1,7 @@
 """Cosplayer/person API."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.application.schemas import (
@@ -10,8 +10,14 @@ from app.library.application.schemas import (
     PersonMergeRequest,
     PersonPatch,
 )
+from app.library.domain.credits import roles_in_group
 from app.library.domain.models import CharacterBrief, Person, ResourceType
-from app.library.infrastructure.orm import PersonRow, ResourcePersonRow, ResourceRow
+from app.library.infrastructure.orm import (
+    PersonRow,
+    ResourceCreditRow,
+    ResourcePersonRow,
+    ResourceRow,
+)
 from app.library.infrastructure.repositories import PersonRepository
 from app.library.infrastructure.resource_query import apply_privacy
 from app.shared.db.db import get_session
@@ -69,33 +75,51 @@ async def person_credits(
             ResourceRow.id,
             ResourceRow.title,
             ResourceRow.type,
+            ResourceCreditRow.role,
+            ResourceCreditRow.credit,
             ResourcePersonRow.role,
             ResourcePersonRow.character,
+            ResourcePersonRow.person_id,
         )
-        .join(ResourcePersonRow, ResourcePersonRow.resource_id == ResourceRow.id)
+        .join(ResourceCreditRow, ResourceCreditRow.resource_id == ResourceRow.id)
+        .outerjoin(
+            ResourcePersonRow,
+            and_(
+                ResourcePersonRow.resource_id == ResourceRow.id,
+                ResourcePersonRow.person_id == person_id,
+            ),
+        )
         .where(
-            ResourcePersonRow.person_id == person_id,
+            ResourceCreditRow.creator_id == person.creator_id,
+            ResourceCreditRow.role.in_(roles_in_group("performing")),
             ResourceRow.status == "active",
         )
-        .order_by(ResourceRow.type, ResourceRow.title, ResourceRow.id)
+        .order_by(ResourceRow.type, ResourceRow.title, ResourceRow.id, ResourceCreditRow.role)
     )
     stmt = apply_privacy(stmt)
     rows = (await session.execute(stmt)).all()
     groups: dict[str, list[dict]] = {}
-    for resource_id, title, type_, role, character in rows:
+    seen: set[int] = set()
+    for resource_id, title, type_, credit_role, _credit, role, character, legacy_pid in rows:
+        if int(resource_id) in seen:
+            continue
+        seen.add(int(resource_id))
         groups.setdefault(type_, []).append(
             {
                 "id": resource_id,
                 "title": title,
                 "type": type_,
-                "role": role,
-                "character": character,
+                # 兼容旧界面：有 resource_persons 关联时沿用它的展示角色名（可为空）；
+                # 只有通用署名时退回 credit.role。
+                "role": role if legacy_pid is not None else credit_role,
+                "character": character if legacy_pid is not None else None,
+                "creditRole": credit_role,
             }
         )
     return {
         "id": person_id,
         "name": person.name,
-        "count": len(rows),
+        "count": len(seen),
         "groups": [
             {"type": type_, "items": items}
             for type_, items in groups.items()

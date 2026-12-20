@@ -11,7 +11,10 @@ const { authors, loading, error, query, typeFilter, load, search } = useAuthors(
 
 const typeOptions = [
   { label: t('all' /* i18n: 全部 */), value: '' },
-  ...TYPE_PROFILES.map((profile) => ({ label: profile.label, value: profile.type })),
+  // 类型筛选由各类型声明的署名角色组生成，不再在页面里写死排除某个类型。
+  ...TYPE_PROFILES.filter((profile) => profile.creditGroups.includes('authorship')).map(
+    (profile) => ({ label: profile.label, value: profile.type }),
+  ),
 ]
 
 const total = computed(() => authors.value.reduce((sum, item) => sum + item.count, 0))

@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.library.application.creator_backfill import backfill_creator_credits
 from app.shared.config import settings
 from app.shared.db import db as db_module
 from app.shared.db.migrations import migrate
@@ -70,6 +71,12 @@ class PersonCreditsTests(unittest.TestCase):
             "INSERT INTO resource_persons (resource_id,person_id,role) VALUES (?,?,?)",
             (trashed, person, "Old role"),
         )
+        # 旧数据启动回填：resource_persons → performers(creator) + credit。
+        conn = sqlite3.connect(settings.db_path)
+        try:
+            backfill_creator_credits(conn)
+        finally:
+            conn.close()
         body = self.client.get(f"/library/persons/{person}/credits").json()["data"]
         self.assertEqual(body["name"], "Actor A")
         self.assertEqual(body["count"], 2)

@@ -43,9 +43,44 @@ class AuthorListTests(unittest.TestCase):
         conn = sqlite3.connect(settings.db_path)
         try:
             with conn:
-                conn.execute(
+                cursor = conn.execute(
                     "INSERT INTO resources (type,title,author,status) VALUES (?,?,?,'active')",
                     (type_, title, author),
+                )
+                if not author:
+                    return
+                # 作者页只读通用署名；这里按新模型写 creator + credit，不再依赖
+                # resources.author 分组。
+                if type_ == "audio":
+                    conn.execute(
+                        "INSERT INTO creators (name,source) VALUES (?, 'audio')", (author,)
+                    )
+                    creator_id = conn.execute(
+                        "SELECT id FROM creators WHERE name=? AND source='audio' ORDER BY id DESC LIMIT 1",
+                        (author,),
+                    ).fetchone()[0]
+                    role = "artist"
+                else:
+                    row = conn.execute(
+                        "SELECT id FROM creators WHERE name=? AND source='author' ORDER BY id LIMIT 1",
+                        (author,),
+                    ).fetchone()
+                    if row is None:
+                        conn.execute(
+                            "INSERT INTO creators (name,source) VALUES (?, 'author')", (author,)
+                        )
+                        creator_id = conn.execute(
+                            "SELECT id FROM creators WHERE name=? AND source='author' ORDER BY id DESC LIMIT 1",
+                            (author,),
+                        ).fetchone()[0]
+                    else:
+                        creator_id = row[0]
+                    role = "author"
+                conn.execute(
+                    "INSERT INTO resource_credits "
+                    "(resource_id,creator_id,role,position,credit,source) "
+                    "VALUES (?,?,?,0,?,'test')",
+                    (cursor.lastrowid, creator_id, role, author),
                 )
         finally:
             conn.close()
@@ -66,6 +101,17 @@ class AuthorListTests(unittest.TestCase):
         self.assertEqual(names, {"alice": 1, "bob": 1})
         searched = self.client.get("/library/authors", params={"q": "ali"}).json()["data"]
         self.assertEqual([item["name"] for item in searched["authors"]], ["alice"])
+
+    def test_audio_artist_does_not_appear_on_author_page(self) -> None:
+        self._insert("book", "same name")
+        self._insert("song", "same name", "audio")
+        self._insert("song2", "musician", "audio")
+        authors = self.client.get("/library/authors").json()["data"]["authors"]
+        self.assertEqual([item["name"] for item in authors], ["same name"])
+        self.assertEqual(authors[0]["count"], 1)
+        # 类型筛选来自 capability：audio 不支持 authorship 角色组，直接筛也返回空。
+        audio = self.client.get("/library/authors", params={"type": "audio"}).json()["data"]
+        self.assertEqual(audio["authors"], [])
 
     def test_author_profile_groups_works_by_type(self) -> None:
         self._insert("a1", "alice")

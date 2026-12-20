@@ -8,6 +8,11 @@ from sqlalchemy import func, select
 
 from app.library.application.audio_tags import AudioTags
 from app.library.domain.audio import AudioTrackNotFoundError
+from app.library.domain.credits import split_credit_names
+from app.library.infrastructure.creator_audio_store import (
+    ensure_audio_artist_for_name,
+    sync_audio_relation_credits,
+)
 from app.library.infrastructure.orm import ResourceRow
 from app.library.infrastructure.orm_audio import (
     AudioAlbumArtistRow,
@@ -23,28 +28,8 @@ class AudioImportRepositoryMixin:
     _session: Any
 
     async def _audio_local_artist(self, name: str, now: str) -> AudioArtistRow:
-        name = name.strip()
-        stmt = (
-            select(AudioArtistRow)
-            .where(
-                AudioArtistRow.mbid.is_(None),
-                func.lower(AudioArtistRow.name) == name.casefold(),
-            )
-            .order_by(AudioArtistRow.id)
-        )
-        found = (await self._session.execute(stmt)).scalars().first()
-        if found is not None:
-            return found
-        row = AudioArtistRow(
-            name=name,
-            sort_name=None,
-            mbid=None,
-            created_at=now,
-            updated_at=now,
-        )
-        self._session.add(row)
-        await self._session.flush()
-        return row
+        del now  # 时间戳由列传默认值/统一 creator 写入负责
+        return await ensure_audio_artist_for_name(self._session, name)
 
     async def _audio_album_artist_ids(self, album_id: int) -> list[int]:
         rows = await self._session.execute(
@@ -57,7 +42,7 @@ class AudioImportRepositoryMixin:
     async def _audio_local_album(
         self,
         title: str,
-        album_artist: AudioArtistRow | None,
+        album_artists: list[AudioArtistRow],
         release_date: str | None,
         now: str,
     ) -> AudioAlbumRow:
@@ -74,15 +59,16 @@ class AudioImportRepositoryMixin:
         )
         candidates = (await self._session.execute(stmt)).scalars().all()
         candidate: AudioAlbumRow | None = None
+        wanted = {int(artist.id) for artist in album_artists if artist.id is not None}
         for item in candidates:
             if item.title.strip().casefold() != title.casefold():
                 continue
             linked = await self._audio_album_artist_ids(item.id)
-            if album_artist is None:
+            if not wanted:
                 if not linked:
                     candidate = item
                     break
-            elif linked == [album_artist.id]:
+            elif set(linked) == wanted:
                 candidate = item
                 break
         if candidate is not None:
@@ -107,15 +93,16 @@ class AudioImportRepositoryMixin:
         )
         self._session.add(album)
         await self._session.flush()
-        if album_artist is not None:
+        for position, album_artist in enumerate(album_artists):
             self._session.add(
                 AudioAlbumArtistRow(
                     album_id=album.id,
                     artist_id=album_artist.id,
-                    position=0,
+                    position=position,
                     credit=album_artist.name,
                 )
             )
+        if album_artists:
             await self._session.flush()
         return album
 
@@ -146,25 +133,21 @@ class AudioImportRepositoryMixin:
         ):
             raise AudioTrackNotFoundError("音频资源不存在")
         now = db_now()
-        album_credit = tags.album_artist or tags.artist
-        track_credit = tags.artist or tags.album_artist
-        album_artist: AudioArtistRow | None = None
-        track_artist: AudioArtistRow | None = None
-        if album_credit:
-            album_artist = await self._audio_local_artist(album_credit, now)
-        if track_credit:
-            if (
-                album_artist is not None
-                and track_credit.casefold() == album_artist.name.casefold()
-            ):
-                track_artist = album_artist
-            else:
-                track_artist = await self._audio_local_artist(track_credit, now)
+        album_artists: list[AudioArtistRow] = []
+        for name in split_credit_names(tags.album_artist or tags.artist):
+            row = await self._audio_local_artist(name, now)
+            if row.id not in {int(item.id) for item in album_artists}:
+                album_artists.append(row)
+        track_artists: list[AudioArtistRow] = []
+        for name in split_credit_names(tags.artist or tags.album_artist):
+            row = await self._audio_local_artist(name, now)
+            if row.id not in {int(item.id) for item in track_artists}:
+                track_artists.append(row)
 
         album: AudioAlbumRow | None = None
         if tags.album:
             album = await self._audio_local_album(
-                tags.album, album_artist, tags.date, now
+                tags.album, album_artists, tags.date, now
             )
 
         title = tags.title or (fallback_title or resource.title or "").strip() or None
@@ -188,14 +171,16 @@ class AudioImportRepositoryMixin:
             track.track_number = tags.track_number
             track.updated_at = now
         await session.flush()
-        if track_artist is not None and not await self._audio_track_artist_ids(resource_id):
-            session.add(
-                AudioTrackArtistRow(
-                    resource_id=resource_id,
-                    artist_id=track_artist.id,
-                    position=0,
-                    credit=track_artist.name,
+        if track_artists and not await self._audio_track_artist_ids(resource_id):
+            for position, track_artist in enumerate(track_artists):
+                session.add(
+                    AudioTrackArtistRow(
+                        resource_id=resource_id,
+                        artist_id=track_artist.id,
+                        position=position,
+                        credit=track_artist.name,
+                    )
                 )
-            )
             await session.flush()
+        await sync_audio_relation_credits(session, [resource_id])
         return album.id if album is not None else None

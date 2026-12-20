@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from sqlalchemy import case, exists, func, or_, select
+from sqlalchemy.orm import aliased
 
 from app.library.domain.audio import (
     AudioAlbum,
@@ -16,7 +17,8 @@ from app.library.domain.audio import (
     AudioArtistPage,
     AudioTrack,
 )
-from app.library.infrastructure.orm import FileRow, ResourceRow
+from app.library.domain.credits import roles_in_group
+from app.library.infrastructure.orm import FileRow, ResourceCreditRow, ResourceRow
 from app.library.infrastructure.orm_audio import (
     AudioAlbumArtistRow,
     AudioAlbumRow,
@@ -48,45 +50,39 @@ def _visible_album_exists(album_id_column: Any) -> Any:
 
 
 def _visible_artist_exists(artist_id_column: Any) -> Any:
-    album_link = (
-        select(AudioAlbumArtistRow.album_id)
-        .join(AudioAlbumRow, AudioAlbumRow.id == AudioAlbumArtistRow.album_id)
-        .where(
-            AudioAlbumArtistRow.artist_id == artist_id_column,
-            _visible_album_exists(AudioAlbumRow.id),
+    # 艺术家页由通用 resource_credits（music 角色组）驱动；audio_artists 只保留
+    # MBID/sort_name/专辑关系等音乐增强资料。
+    inner_artist = aliased(AudioArtistRow)
+    credit_link = (
+        select(ResourceCreditRow.resource_id)
+        .join(ResourceRow, ResourceRow.id == ResourceCreditRow.resource_id)
+        .join(
+            inner_artist,
+            inner_artist.creator_id == ResourceCreditRow.creator_id,
         )
-    )
-    track_link = (
-        select(AudioTrackArtistRow.resource_id)
-        .join(ResourceRow, ResourceRow.id == AudioTrackArtistRow.resource_id)
         .where(
-            AudioTrackArtistRow.artist_id == artist_id_column,
+            inner_artist.id == artist_id_column,
+            ResourceCreditRow.role.in_(roles_in_group("music")),
             ResourceRow.type == "audio",
             ResourceRow.status == "active",
             ResourceRow.private == 0,
         )
     )
-    return or_(exists(album_link), exists(track_link))
+    return exists(credit_link)
 
 
 def _album_artist_match(album_id_column: Any, artist_id: int) -> Any:
-    """专辑艺术家或专辑内任一曲目的艺术家；列表与艺术家详情使用同一口径。"""
+    """专辑内任一曲目有该艺人（creator）的 music 署名；列表与详情同一口径。"""
 
-    return or_(
-        exists(
-            select(AudioAlbumArtistRow.album_id).where(
-                AudioAlbumArtistRow.album_id == album_id_column,
-                AudioAlbumArtistRow.artist_id == artist_id,
-            )
-        ),
-        exists(
-            select(AudioTrackArtistRow.resource_id)
-            .join(AudioTrackRow, AudioTrackRow.resource_id == AudioTrackArtistRow.resource_id)
-            .where(
-                AudioTrackRow.album_id == album_id_column,
-                AudioTrackArtistRow.artist_id == artist_id,
-            )
-        ),
+    return exists(
+        select(ResourceCreditRow.resource_id)
+        .join(AudioTrackRow, AudioTrackRow.resource_id == ResourceCreditRow.resource_id)
+        .join(AudioArtistRow, AudioArtistRow.creator_id == ResourceCreditRow.creator_id)
+        .where(
+            AudioTrackRow.album_id == album_id_column,
+            AudioArtistRow.id == artist_id,
+            ResourceCreditRow.role.in_(roles_in_group("music")),
+        )
     )
 
 
@@ -115,55 +111,38 @@ class AudioQueryRepositoryMixin:
         if not rows:
             return []
         ids = [row.id for row in rows]
-        album_rows = await self._session.execute(
-            select(AudioAlbumArtistRow.artist_id, AudioAlbumArtistRow.album_id)
+        # 计数来自通用 credits：track_count 数 artist 角色，album_count 数任一
+        # music 署名所在的专辑（audio_artists 关系表只是增强资料）。
+        credit_rows = await self._session.execute(
+            select(
+                AudioArtistRow.id,
+                ResourceCreditRow.role,
+                ResourceCreditRow.resource_id,
+                AudioTrackRow.album_id,
+            )
+            .join(ResourceCreditRow, ResourceCreditRow.creator_id == AudioArtistRow.creator_id)
+            .join(ResourceRow, ResourceRow.id == ResourceCreditRow.resource_id)
+            .outerjoin(AudioTrackRow, AudioTrackRow.resource_id == ResourceCreditRow.resource_id)
             .where(
-                AudioAlbumArtistRow.artist_id.in_(ids),
-                _visible_album_exists(AudioAlbumArtistRow.album_id),
+                AudioArtistRow.id.in_(ids),
+                ResourceCreditRow.role.in_(roles_in_group("music")),
+                ResourceRow.type == "audio",
+                ResourceRow.status == "active",
+                ResourceRow.private == 0,
             )
         )
         albums_by_artist: dict[int, set[int]] = {}
-        for artist_id, album_id in album_rows.all():
-            albums_by_artist.setdefault(int(artist_id), set()).add(int(album_id))
-        track_album_rows = await self._session.execute(
-            select(AudioTrackArtistRow.artist_id, AudioTrackRow.album_id)
-            .join(AudioTrackRow, AudioTrackRow.resource_id == AudioTrackArtistRow.resource_id)
-            .join(ResourceRow, ResourceRow.id == AudioTrackArtistRow.resource_id)
-            .where(
-                AudioTrackArtistRow.artist_id.in_(ids),
-                AudioTrackRow.album_id.is_not(None),
-                ResourceRow.type == "audio",
-                ResourceRow.status == "active",
-                ResourceRow.private == 0,
-            )
-            .distinct()
-        )
-        for artist_id, album_id in track_album_rows.all():
+        tracks_by_artist: dict[int, set[int]] = {}
+        for artist_id, role, resource_id, album_id in credit_rows.all():
             if album_id is not None:
                 albums_by_artist.setdefault(int(artist_id), set()).add(int(album_id))
-        album_counts = {
-            artist_id: len(album_ids) for artist_id, album_ids in albums_by_artist.items()
-        }
-        track_rows = await self._session.execute(
-            select(
-                AudioTrackArtistRow.artist_id,
-                func.count(func.distinct(AudioTrackArtistRow.resource_id)),
-            )
-            .join(ResourceRow, ResourceRow.id == AudioTrackArtistRow.resource_id)
-            .where(
-                AudioTrackArtistRow.artist_id.in_(ids),
-                ResourceRow.type == "audio",
-                ResourceRow.status == "active",
-                ResourceRow.private == 0,
-            )
-            .group_by(AudioTrackArtistRow.artist_id)
-        )
-        track_counts = {int(artist_id): int(count) for artist_id, count in track_rows.all()}
+            if role == "artist":
+                tracks_by_artist.setdefault(int(artist_id), set()).add(int(resource_id))
         return [
             _artist_dto(
                 row,
-                album_count=album_counts.get(row.id, 0),
-                track_count=track_counts.get(row.id, 0),
+                album_count=len(albums_by_artist.get(int(row.id), set())),
+                track_count=len(tracks_by_artist.get(int(row.id), set())),
             )
             for row in rows
         ]
@@ -174,20 +153,32 @@ class AudioQueryRepositoryMixin:
         ids = [row.id for row in rows]
         artist_rows = await self._session.execute(
             select(
-                AudioAlbumArtistRow.album_id,
+                AudioTrackRow.album_id,
                 AudioArtistRow,
-                AudioAlbumArtistRow.credit,
+                ResourceCreditRow.credit,
             )
-            .join(AudioArtistRow, AudioArtistRow.id == AudioAlbumArtistRow.artist_id)
-            .where(AudioAlbumArtistRow.album_id.in_(ids))
+            .join(ResourceCreditRow, ResourceCreditRow.resource_id == AudioTrackRow.resource_id)
+            .join(AudioArtistRow, AudioArtistRow.creator_id == ResourceCreditRow.creator_id)
+            .join(ResourceRow, ResourceRow.id == AudioTrackRow.resource_id)
+            .where(
+                AudioTrackRow.album_id.in_(ids),
+                ResourceCreditRow.role == "album_artist",
+                ResourceRow.type == "audio",
+                ResourceRow.status == "active",
+                ResourceRow.private == 0,
+            )
             .order_by(
-                AudioAlbumArtistRow.album_id,
-                AudioAlbumArtistRow.position,
+                AudioTrackRow.album_id,
+                ResourceCreditRow.position,
                 AudioArtistRow.id,
             )
         )
         artists: dict[int, list[AudioArtistCredit]] = {}
+        seen: set[tuple[int, int]] = set()
         for album_id, artist, credit in artist_rows.all():
+            if (int(album_id), int(artist.id)) in seen:
+                continue
+            seen.add((int(album_id), int(artist.id)))
             artists.setdefault(int(album_id), []).append(
                 AudioArtistCredit(
                     id=artist.id,
@@ -282,15 +273,18 @@ class AudioQueryRepositoryMixin:
         resource_ids = [track.resource_id for track, _resource in rows]
         artist_rows = await self._session.execute(
             select(
-                AudioTrackArtistRow.resource_id,
+                ResourceCreditRow.resource_id,
                 AudioArtistRow,
-                AudioTrackArtistRow.credit,
+                ResourceCreditRow.credit,
             )
-            .join(AudioArtistRow, AudioArtistRow.id == AudioTrackArtistRow.artist_id)
-            .where(AudioTrackArtistRow.resource_id.in_(resource_ids))
+            .join(AudioArtistRow, AudioArtistRow.creator_id == ResourceCreditRow.creator_id)
+            .where(
+                ResourceCreditRow.resource_id.in_(resource_ids),
+                ResourceCreditRow.role == "artist",
+            )
             .order_by(
-                AudioTrackArtistRow.resource_id,
-                AudioTrackArtistRow.position,
+                ResourceCreditRow.resource_id,
+                ResourceCreditRow.position,
                 AudioArtistRow.id,
             )
         )
@@ -375,10 +369,18 @@ class AudioQueryRepositoryMixin:
                 or_(
                     AudioAlbumRow.title.ilike(pattern, escape="\\"),
                     exists(
-                        select(AudioAlbumArtistRow.album_id)
-                        .join(AudioArtistRow, AudioArtistRow.id == AudioAlbumArtistRow.artist_id)
+                        select(ResourceCreditRow.resource_id)
+                        .join(
+                            AudioTrackRow,
+                            AudioTrackRow.resource_id == ResourceCreditRow.resource_id,
+                        )
+                        .join(
+                            AudioArtistRow,
+                            AudioArtistRow.creator_id == ResourceCreditRow.creator_id,
+                        )
                         .where(
-                            AudioAlbumArtistRow.album_id == AudioAlbumRow.id,
+                            AudioTrackRow.album_id == AudioAlbumRow.id,
+                            ResourceCreditRow.role.in_(roles_in_group("music")),
                             AudioArtistRow.name.ilike(pattern, escape="\\"),
                         )
                     ),

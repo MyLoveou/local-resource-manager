@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from app.library.domain.models import (
@@ -91,12 +91,17 @@ class TypeProfile:
     sort_keys: frozenset[str] = frozenset()
     allows_user_cover: bool = True
     supports_photo_views: bool = False
+    # 该类型支持的署名角色组（domain/credits.py 的 ROLE_GROUPS）；作者页等
+    # 入口的类型筛选由它生成，不再写 type != 'audio'。
+    credit_groups: frozenset[str] = frozenset()
+    # 旧 resources.author 列按这个角色写入 resource_credits。
+    default_credit_role: str | None = None
 
 
 _OWNED = frozenset({StorageKind.OWNED})
 _GAME_STORAGE = frozenset({StorageKind.INDEXED, StorageKind.OWNED})
 
-TYPE_PROFILES: tuple[TypeProfile, ...] = (
+_BASE_PROFILES: tuple[TypeProfile, ...] = (
     TypeProfile(
         ResourceType.IMAGE,
         "图片",
@@ -283,6 +288,29 @@ TYPE_PROFILES: tuple[TypeProfile, ...] = (
     ),
 )
 
+# 每类声明支持的署名角色组；新类型只需在这里声明角色组，前后端契约会校验。
+_CREDIT_CAPABILITIES: dict[ResourceType, tuple[frozenset[str], str]] = {
+    ResourceType.IMAGE: (frozenset({"authorship", "performing"}), "author"),
+    ResourceType.VIDEO: (frozenset({"authorship", "performing"}), "author"),
+    ResourceType.MOVIE: (frozenset({"authorship", "performing"}), "author"),
+    ResourceType.ANIME: (frozenset({"authorship", "performing"}), "author"),
+    ResourceType.AV: (frozenset({"authorship", "performing"}), "author"),
+    ResourceType.AUDIO: (frozenset({"music", "performing"}), "album_artist"),
+    ResourceType.NOVEL: (frozenset({"authorship", "performing"}), "author"),
+    ResourceType.GAME: (frozenset({"authorship", "performing"}), "author"),
+    ResourceType.MODEL: (frozenset({"authorship", "performing"}), "author"),
+    ResourceType.COMIC: (frozenset({"authorship", "performing"}), "author"),
+    ResourceType.WORK_DIRECTORY: (frozenset(), ""),
+}
+TYPE_PROFILES: tuple[TypeProfile, ...] = tuple(
+    replace(
+        profile,
+        credit_groups=_CREDIT_CAPABILITIES[profile.type][0],
+        default_credit_role=_CREDIT_CAPABILITIES[profile.type][1] or None,
+    )
+    for profile in _BASE_PROFILES
+)
+
 _BY_TYPE: dict[ResourceType, TypeProfile] = {p.type: p for p in TYPE_PROFILES if p.enabled}
 
 IMPORT_EXTENSIONS: dict[ResourceType, frozenset[str]] = {
@@ -339,3 +367,41 @@ def allows_user_cover(type_: ResourceType) -> bool:
     """除图片外可手选封面。"""
     profile = profile_for(type_)
     return profile is not None and profile.allows_user_cover
+
+
+def credit_role_groups(type_: ResourceType | str) -> frozenset[str]:
+    """该类型支持的署名角色组；未登记返回空集。"""
+    try:
+        key = type_ if isinstance(type_, ResourceType) else ResourceType(type_)
+    except ValueError:
+        return frozenset()
+    profile = profile_for(key)
+    return frozenset() if profile is None else profile.credit_groups
+
+
+def roles_for_type(type_: ResourceType | str) -> tuple[str, ...]:
+    """该类型可用的署名角色（按注册表顺序）。"""
+    from app.library.domain.credits import CREDIT_ROLES
+
+    groups = credit_role_groups(type_)
+    return tuple(role.key for role in CREDIT_ROLES if role.group in groups)
+
+
+def type_credit_roles(type_: ResourceType | str) -> frozenset[str]:
+    return frozenset(roles_for_type(type_))
+
+
+def default_credit_role(type_: ResourceType | str) -> str | None:
+    try:
+        key = type_ if isinstance(type_, ResourceType) else ResourceType(type_)
+    except ValueError:
+        return None
+    profile = profile_for(key)
+    return None if profile is None else profile.default_credit_role
+
+
+def types_supporting_group(group: str) -> tuple[ResourceType, ...]:
+    """支持某署名角色组的资源类型（作者页类型筛选的唯一来源）。"""
+    return tuple(
+        p.type for p in TYPE_PROFILES if p.enabled and group in p.credit_groups
+    )

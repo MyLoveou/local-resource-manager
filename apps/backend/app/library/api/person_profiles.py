@@ -1,7 +1,7 @@
-"""扮演者/人物资料：简介、头像、链接。
+"""扮演者/人物资料：读写 creators，并兼容镜像到旧 person_profiles 表。
 
-与 authors 的 author_profiles 类似，资料单独存 person_profiles，
-不写回 persons 表；链接以 JSON 字符串落库，对外返回列表。
+新真源是 creators.bio / avatar_url / links；旧表保留给旧代码/旧数据读取，
+不再作为接口的真源。
 """
 
 from __future__ import annotations
@@ -14,7 +14,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.library.infrastructure.orm import PersonRow
+from app.library.infrastructure.creator_store import (
+    ensure_creator_for_person,
+    links_json,
+    parse_links,
+)
+from app.library.infrastructure.orm import CreatorRow, PersonRow
 from app.shared.db.db import get_session
 
 router = APIRouter(prefix="/persons", tags=["library-persons"])
@@ -26,22 +31,20 @@ class PersonProfileUpdate(BaseModel):
     links: list[str] = Field(default_factory=list, max_length=20)
 
 
-def _profile_payload(person_id: int, row: dict | None) -> dict:
-    links: list[str] = []
-    if row:
-        try:
-            raw = json.loads(row.get("links") or "[]")
-            if isinstance(raw, list):
-                links = [str(item) for item in raw if str(item).strip()]
-        except (TypeError, ValueError):
-            links = []
+def _profile_payload(person_id: int, creator: CreatorRow, updated_at: str | None) -> dict:
     return {
         "personId": person_id,
-        "bio": (row or {}).get("bio") or "",
-        "avatarUrl": (row or {}).get("avatar_url") or "",
-        "links": links,
-        "updatedAt": (row or {}).get("updated_at"),
+        "bio": creator.bio or "",
+        "avatarUrl": creator.avatar_url or "",
+        "links": parse_links(creator.links),
+        "updatedAt": updated_at,
     }
+
+
+def _profile_updated_at(creator: CreatorRow) -> str | None:
+    if not (creator.bio or creator.avatar_url or parse_links(creator.links)):
+        return None
+    return creator.updated_at
 
 
 async def _require_person(session: AsyncSession, person_id: int) -> PersonRow:
@@ -51,27 +54,18 @@ async def _require_person(session: AsyncSession, person_id: int) -> PersonRow:
     return person
 
 
-async def _fetch_profile(session: AsyncSession, person_id: int) -> dict | None:
-    row = (
-        await session.execute(
-            text(
-                "SELECT person_id, bio, avatar_url, links, updated_at "
-                "FROM person_profiles WHERE person_id = :person_id"
-            ),
-            {"person_id": person_id},
-        )
-    ).mappings().first()
-    return dict(row) if row else None
-
-
 @router.get("/{person_id}/profile")
 async def get_person_profile(
     person_id: int,
     session: AsyncSession = Depends(get_session),
 ):
     """无资料时返回空字段，而不是 404；person 不存在才 404。"""
-    await _require_person(session, person_id)
-    return _profile_payload(person_id, await _fetch_profile(session, person_id))
+    person = await _require_person(session, person_id)
+    had_creator = person.creator_id is not None
+    creator = await ensure_creator_for_person(session, person)
+    if not had_creator:
+        await session.commit()
+    return _profile_payload(person_id, creator, _profile_updated_at(creator))
 
 
 @router.put("/{person_id}/profile")
@@ -80,9 +74,15 @@ async def save_person_profile(
     body: PersonProfileUpdate,
     session: AsyncSession = Depends(get_session),
 ):
-    await _require_person(session, person_id)
+    person = await _require_person(session, person_id)
+    creator = await ensure_creator_for_person(session, person)
     updated_at = datetime.now(UTC).isoformat()
     links = [item.strip() for item in body.links if item.strip()][:20]
+    creator.bio = body.bio.strip()
+    creator.avatar_url = body.avatar_url.strip()
+    creator.links = links_json(links)
+    creator.updated_at = updated_at
+    # 兼容镜像：旧表仍可读，但接口真源是 creators。
     await session.execute(
         text(
             "INSERT INTO person_profiles (person_id, bio, avatar_url, links, updated_at) "
@@ -93,11 +93,11 @@ async def save_person_profile(
         ),
         {
             "person_id": person_id,
-            "bio": body.bio.strip(),
-            "avatar_url": body.avatar_url.strip(),
+            "bio": creator.bio,
+            "avatar_url": creator.avatar_url,
             "links": json.dumps(links, ensure_ascii=False),
             "updated_at": updated_at,
         },
     )
     await session.commit()
-    return _profile_payload(person_id, await _fetch_profile(session, person_id))
+    return _profile_payload(person_id, creator, updated_at)

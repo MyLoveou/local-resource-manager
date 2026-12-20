@@ -1,7 +1,8 @@
-"""作者聚合与作者资料。
+"""作者聚合与作者资料（由通用 creators + resource_credits 驱动）。
 
-列表/详情只读取 resources.author；资料（简介、头像、链接）单独存
-author_profiles，避免把展示字段写进资源表。
+`/library/authors*` 是兼容 adapter：对外保持按名字访问的形状，但数据来自
+authorship 角色组的署名；类型范围来自 type_profile 的角色组能力，不再读
+resources.author（那只是兼容镜像列）或按类型写死排除。
 """
 
 from __future__ import annotations
@@ -14,12 +15,26 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.library.domain.credits import roles_in_group
 from app.library.domain.models import ResourceType
-from app.library.infrastructure.orm import ResourceRow
+from app.library.domain.type_profile import types_supporting_group
+from app.library.infrastructure.creator_store import (
+    links_json,
+    parse_links,
+    resolve_author_creator,
+)
+from app.library.infrastructure.orm import (
+    CreatorRow,
+    ResourceCreditRow,
+    ResourceRow,
+)
 from app.library.infrastructure.resource_query import apply_privacy
 from app.shared.db.db import get_session
 
 router = APIRouter(tags=["library-authors"])
+
+_AUTHORSHIP_ROLES = roles_in_group("authorship")
+_AUTHORSHIP_TYPES = tuple(t.value for t in types_supporting_group("authorship"))
 
 
 class AuthorProfileUpdate(BaseModel):
@@ -28,22 +43,79 @@ class AuthorProfileUpdate(BaseModel):
     links: list[str] = Field(default_factory=list, max_length=20)
 
 
-def _profile_payload(name: str, row: dict | None) -> dict:
-    links: list[str] = []
-    if row:
-        try:
-            raw = json.loads(row.get("links") or "[]")
-            if isinstance(raw, list):
-                links = [str(item) for item in raw if str(item).strip()]
-        except (TypeError, ValueError):
-            links = []
+def _profile_payload(name: str, row: CreatorRow | None, updated_at: str | None = None) -> dict:
+    if row is None:
+        return {
+            "name": name,
+            "bio": "",
+            "avatarUrl": "",
+            "links": [],
+            "updatedAt": None,
+        }
+    links = parse_links(row.links)
+    stamp = updated_at
+    if stamp is None and (row.bio or row.avatar_url or links):
+        stamp = row.updated_at
     return {
         "name": name,
-        "bio": (row or {}).get("bio") or "",
-        "avatarUrl": (row or {}).get("avatar_url") or "",
+        "bio": row.bio or "",
+        "avatarUrl": row.avatar_url or "",
         "links": links,
-        "updatedAt": (row or {}).get("updated_at"),
+        "updatedAt": stamp,
     }
+
+
+def _authorship_stmt():
+    return (
+        select(
+            CreatorRow.id,
+            CreatorRow.name,
+            func.count(func.distinct(ResourceRow.id)),
+            func.count(func.distinct(ResourceRow.type)),
+        )
+        .join(ResourceCreditRow, ResourceCreditRow.creator_id == CreatorRow.id)
+        .join(ResourceRow, ResourceRow.id == ResourceCreditRow.resource_id)
+        .where(
+            ResourceRow.status == "active",
+            ResourceRow.type.in_(_AUTHORSHIP_TYPES),
+            ResourceCreditRow.role.in_(_AUTHORSHIP_ROLES),
+        )
+    )
+
+
+async def _canonical_creator(
+    session: AsyncSession, name: str, *, create: bool = False
+) -> CreatorRow | None:
+    """按名字找作者 creator：优先有可见作者作品者，其次同来源 profile-only。
+
+    同名 creator 可能有多个（显式创建）；这里只挑一个做旧名字路由的确定性
+    adapter，绝不被用于合并。
+    """
+
+    stmt = (
+        _authorship_stmt()
+        .where(CreatorRow.name == name)
+        .group_by(CreatorRow.id, CreatorRow.name)
+        .order_by(func.count(func.distinct(ResourceRow.id)).desc(), CreatorRow.id)
+        .limit(1)
+    )
+    stmt = apply_privacy(stmt)
+    row = (await session.execute(stmt)).first()
+    if row is not None:
+        return await session.get(CreatorRow, int(row[0]))
+    fallback = (
+        await session.execute(
+            select(CreatorRow)
+            .where(CreatorRow.name == name, CreatorRow.source == "author")
+            .order_by(CreatorRow.id)
+            .limit(1)
+        )
+    ).scalars().first()
+    if fallback is not None:
+        return fallback
+    if not create:
+        return None
+    return await resolve_author_creator(session, name)
 
 
 @router.get("/authors")
@@ -52,24 +124,34 @@ async def list_authors(
     type_: ResourceType | None = Query(default=None, alias="type"),
     session: AsyncSession = Depends(get_session),
 ):
-    """按 author 分组，返回作品数与类型数；q 为包含匹配。"""
-    stmt = (
-        select(ResourceRow.author, func.count(ResourceRow.id), func.count(func.distinct(ResourceRow.type)))
-        .where(ResourceRow.status == "active", ResourceRow.author.is_not(None), ResourceRow.author != "")
-        .group_by(ResourceRow.author)
-        .order_by(func.count(ResourceRow.id).desc(), ResourceRow.author)
-        .limit(500)
-    )
-    stmt = apply_privacy(stmt)
+    """按作者 creator 分组，返回作品数与类型数；q 为包含匹配。"""
+    if type_ is not None and type_.value not in _AUTHORSHIP_TYPES:
+        return {"authors": []}
+    stmt = _authorship_stmt()
     if type_ is not None:
         stmt = stmt.where(ResourceRow.type == type_.value)
     if q and q.strip():
-        stmt = stmt.where(ResourceRow.author.contains(q.strip()))
+        stmt = stmt.where(CreatorRow.name.contains(q.strip()))
+    stmt = apply_privacy(stmt)
+    stmt = (
+        stmt.group_by(CreatorRow.id, CreatorRow.name)
+        .order_by(
+            func.count(func.distinct(ResourceRow.id)).desc(),
+            CreatorRow.name,
+            CreatorRow.id,
+        )
+        .limit(500)
+    )
     rows = (await session.execute(stmt)).all()
     return {
         "authors": [
-            {"name": name, "count": count, "typeCount": type_count}
-            for name, count, type_count in rows
+            {
+                "creatorId": int(creator_id),
+                "name": name,
+                "count": int(count),
+                "typeCount": int(type_count),
+            }
+            for creator_id, name, count, type_count in rows
         ]
     }
 
@@ -79,13 +161,20 @@ async def get_author(
     name: str,
     session: AsyncSession = Depends(get_session),
 ):
-    """作者详情：该作者的 active 作品，按类型分组。"""
+    """作者详情：该 creator 的 active 作者作品（authorship 角色组），按类型分组。"""
+    creator = await _canonical_creator(session, name)
+    if creator is None:
+        raise HTTPException(status_code=404, detail="author not found")
     stmt = (
         select(ResourceRow.id, ResourceRow.title, ResourceRow.type)
+        .join(ResourceCreditRow, ResourceCreditRow.resource_id == ResourceRow.id)
         .where(
             ResourceRow.status == "active",
-            ResourceRow.author == name,
+            ResourceCreditRow.creator_id == creator.id,
+            ResourceCreditRow.role.in_(_AUTHORSHIP_ROLES),
+            ResourceRow.type.in_(_AUTHORSHIP_TYPES),
         )
+        .group_by(ResourceRow.id, ResourceRow.title, ResourceRow.type)
         .order_by(ResourceRow.type, ResourceRow.title, ResourceRow.id)
     )
     stmt = apply_privacy(stmt)
@@ -96,7 +185,8 @@ async def get_author(
     for resource_id, title, type_ in rows:
         groups.setdefault(type_, []).append({"id": resource_id, "title": title, "type": type_})
     return {
-        "name": name,
+        "creatorId": int(creator.id),
+        "name": creator.name,
         "count": len(rows),
         "typeCount": len(groups),
         "groups": [
@@ -111,16 +201,8 @@ async def get_author_profile(
     name: str,
     session: AsyncSession = Depends(get_session),
 ):
-    row = (
-        await session.execute(
-            text(
-                "SELECT name, bio, avatar_url, links, updated_at "
-                "FROM author_profiles WHERE name = :name"
-            ),
-            {"name": name},
-        )
-    ).mappings().first()
-    return _profile_payload(name, dict(row) if row else None)
+    creator = await _canonical_creator(session, name)
+    return _profile_payload(name, creator)
 
 
 @router.put("/authors/{name}/profile")
@@ -132,8 +214,15 @@ async def save_author_profile(
     clean_name = name.strip()
     if not clean_name:
         raise HTTPException(status_code=404, detail="author not found")
+    creator = await _canonical_creator(session, clean_name, create=True)
+    assert creator is not None
     updated_at = datetime.now(UTC).isoformat()
     links = [item.strip() for item in body.links if item.strip()][:20]
+    creator.bio = body.bio.strip()
+    creator.avatar_url = body.avatar_url.strip()
+    creator.links = links_json(links)
+    creator.updated_at = updated_at
+    # 兼容镜像：旧表仍可读，但接口真源是 creators。
     await session.execute(
         text(
             "INSERT INTO author_profiles (name, bio, avatar_url, links, updated_at) "
@@ -144,20 +233,11 @@ async def save_author_profile(
         ),
         {
             "name": clean_name,
-            "bio": body.bio.strip(),
-            "avatar_url": body.avatar_url.strip(),
+            "bio": creator.bio,
+            "avatar_url": creator.avatar_url,
             "links": json.dumps(links, ensure_ascii=False),
             "updated_at": updated_at,
         },
     )
     await session.commit()
-    row = (
-        await session.execute(
-            text(
-                "SELECT name, bio, avatar_url, links, updated_at "
-                "FROM author_profiles WHERE name = :name"
-            ),
-            {"name": clean_name},
-        )
-    ).mappings().first()
-    return _profile_payload(clean_name, dict(row) if row else None)
+    return _profile_payload(clean_name, creator, updated_at)

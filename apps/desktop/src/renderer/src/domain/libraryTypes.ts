@@ -19,6 +19,8 @@ export type ConsumeKind =
   | 'overlay-model'
   | 'shell-open'
 export type StorageKind = 'owned' | 'indexed'
+/** 署名角色组：与后端 domain/credits.py 的 ROLE_GROUPS 同键。 */
+export type CreditRoleGroup = 'authorship' | 'music' | 'performing'
 export const IMAGE_EXTENSIONS = [
   'jpg',
   'jpeg',
@@ -71,6 +73,10 @@ export interface TypeProfile {
   coverFallback: boolean
   allowsFileSource: boolean
   allowsUserCover: boolean
+  /** 该类型支持的署名角色组；作者页类型筛选等入口由它生成。 */
+  creditGroups: readonly CreditRoleGroup[]
+  /** 旧 resources.author 字段对应的署名角色；空串表示该类型不写旧作者字段。 */
+  defaultCreditRole: string
   searchKeys?: readonly string[]
   sortKeys?: readonly ResourceSortKey[]
 }
@@ -90,6 +96,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: true,
     allowsFileSource: true,
     allowsUserCover: false,
+    creditGroups: ['authorship', 'performing'],
+    defaultCreditRole: 'author',
     searchKeys: ['format'],
     sortKeys: ['width', 'height', 'pixelArea', 'takenAt'],
   },
@@ -108,6 +116,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: false,
     allowsFileSource: true,
     allowsUserCover: true,
+    creditGroups: ['authorship', 'performing'],
+    defaultCreditRole: 'author',
     searchKeys: ['format'],
     sortKeys: ['duration', 'resolution', 'bitrate'],
   },
@@ -126,6 +136,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: false,
     allowsFileSource: true,
     allowsUserCover: true,
+    creditGroups: ['authorship', 'performing'],
+    defaultCreditRole: 'author',
     searchKeys: ['format'],
     sortKeys: ['duration', 'resolution', 'bitrate'],
   },
@@ -144,6 +156,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: true,
     allowsFileSource: false,
     allowsUserCover: true,
+    creditGroups: ['authorship', 'performing'],
+    defaultCreditRole: 'author',
     sortKeys: ['episodeCount'],
   },
   {
@@ -161,6 +175,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: true,
     allowsFileSource: false,
     allowsUserCover: true,
+    creditGroups: ['authorship', 'performing'],
+    defaultCreditRole: 'author',
     sortKeys: ['episodeCount'],
   },
   {
@@ -178,6 +194,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: false,
     allowsFileSource: true,
     allowsUserCover: true,
+    creditGroups: ['music', 'performing'],
+    defaultCreditRole: 'album_artist',
     searchKeys: ['format'],
     sortKeys: ['duration'],
   },
@@ -196,6 +214,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: false,
     allowsFileSource: true,
     allowsUserCover: true,
+    creditGroups: ['authorship', 'performing'],
+    defaultCreditRole: 'author',
   },
   {
     type: 'game',
@@ -212,6 +232,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: false,
     allowsFileSource: false,
     allowsUserCover: true,
+    creditGroups: ['authorship', 'performing'],
+    defaultCreditRole: 'author',
     searchKeys: ['path'],
   },
   {
@@ -229,6 +251,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: false,
     allowsFileSource: true,
     allowsUserCover: true,
+    creditGroups: ['authorship', 'performing'],
+    defaultCreditRole: 'author',
     searchKeys: ['format'],
   },
   {
@@ -246,6 +270,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: true,
     allowsFileSource: true,
     allowsUserCover: true,
+    creditGroups: ['authorship', 'performing'],
+    defaultCreditRole: 'author',
     sortKeys: ['pageCount'],
   },
   {
@@ -263,6 +289,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
     coverFallback: false,
     allowsFileSource: false,
     allowsUserCover: false,
+    creditGroups: [],
+    defaultCreditRole: '',
   },
 ]
 const BY_TYPE = Object.fromEntries(TYPE_PROFILES.map((p) => [p.type, p])) as Record<

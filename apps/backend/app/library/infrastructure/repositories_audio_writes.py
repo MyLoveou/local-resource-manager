@@ -21,6 +21,10 @@ from app.library.domain.audio_scrape import (
     LocalAudioTrackKey,
     match_audio_tracks,
 )
+from app.library.infrastructure.creator_audio_store import (
+    ensure_creator_for_audio_artist,
+    sync_audio_relation_credits,
+)
 from app.library.infrastructure.orm import ResourceRow
 from app.library.infrastructure.orm_audio import (
     AudioAlbumArtistRow,
@@ -99,6 +103,7 @@ class AudioWriteRepositoryMixin:
             if album_row is not None:
                 album_row.revision += 1
                 album_row.updated_at = now
+        await sync_audio_relation_credits(session, [resource_id])
         await session.commit()
         return AudioTrackPatchResult(
             resource_id=resource_id,
@@ -121,6 +126,7 @@ class AudioWriteRepositoryMixin:
                 )
             ).scalars().first()
             if found is not None:
+                await ensure_creator_for_audio_artist(self._session, found)
                 return found
         row = AudioArtistRow(
             name=draft.name.strip(),
@@ -131,6 +137,7 @@ class AudioWriteRepositoryMixin:
         )
         self._session.add(row)
         await self._session.flush()
+        await ensure_creator_for_audio_artist(self._session, row)
         return row
 
     async def _audio_link_album_artists(
@@ -280,6 +287,9 @@ class AudioWriteRepositoryMixin:
                 credits = remote.artists or release.artists
                 if credits:
                     await self._audio_link_track_artists(track.resource_id, credits, now)
+        await sync_audio_relation_credits(
+            session, [int(track.resource_id) for track, _resource in track_rows]
+        )
         await session.commit()
         detail = await self.get_audio_album(album_id)
         if detail is None:

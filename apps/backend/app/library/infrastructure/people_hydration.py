@@ -12,7 +12,7 @@ from app.library.infrastructure.orm import (
     FileRow,
     PersonAliasRow,
     PersonRow,
-    ResourcePersonRow,
+    ResourceCreditRow,
     ResourceRow,
 )
 
@@ -35,14 +35,16 @@ async def hydrate_persons(
     counts = {
         int(person_id): int(count)
         for person_id, count in (await session.execute(
-            select(ResourcePersonRow.person_id, func.count())
-            .join(ResourceRow, ResourceRow.id == ResourcePersonRow.resource_id)
+            select(PersonRow.id, func.count(func.distinct(ResourceCreditRow.resource_id)))
+            .join(ResourceCreditRow, ResourceCreditRow.creator_id == PersonRow.creator_id)
+            .join(ResourceRow, ResourceRow.id == ResourceCreditRow.resource_id)
             .where(
-                ResourcePersonRow.person_id.in_(ids),
+                PersonRow.id.in_(ids),
+                ResourceCreditRow.role == "performer",
                 ResourceRow.status == ResourceStatus.ACTIVE.value,
                 *([ResourceRow.type == resource_type] if resource_type else []),
             )
-            .group_by(ResourcePersonRow.person_id)
+            .group_by(PersonRow.id)
         )).all()
     }
     cover_ids = {row.cover_resource_id for row in rows if row.cover_resource_id is not None}
@@ -57,18 +59,20 @@ async def hydrate_persons(
             explicit_thumbs[int(resource_id)] = int(file_id)
     latest: dict[int, tuple[int, int]] = {}
     for person_id, resource_id, file_id in (await session.execute(
-        select(ResourcePersonRow.person_id, ResourceRow.id, FileRow.id)
-        .join(ResourceRow, ResourceRow.id == ResourcePersonRow.resource_id)
+        select(PersonRow.id, ResourceRow.id, FileRow.id)
+        .join(ResourceCreditRow, ResourceCreditRow.creator_id == PersonRow.creator_id)
+        .join(ResourceRow, ResourceRow.id == ResourceCreditRow.resource_id)
         .join(FileRow, and_(
             FileRow.resource_id == ResourceRow.id,
             FileRow.role == FILE_ROLE_THUMBNAIL,
         ))
         .where(
-            ResourcePersonRow.person_id.in_(ids),
+            PersonRow.id.in_(ids),
+            ResourceCreditRow.role == "performer",
             ResourceRow.status == ResourceStatus.ACTIVE.value,
             *([ResourceRow.type == resource_type] if resource_type else []),
         )
-        .order_by(ResourcePersonRow.person_id, desc(ResourceRow.created_at))
+        .order_by(PersonRow.id, desc(ResourceRow.created_at))
     )).all():
         latest.setdefault(int(person_id), (int(resource_id), int(file_id)))
     result: list[Person] = []

@@ -2606,7 +2606,7 @@ export interface paths {
     }
     /**
      * List Authors
-     * @description 按 author 分组，返回作品数与类型数；q 为包含匹配。
+     * @description 按作者 creator 分组，返回作品数与类型数；q 为包含匹配。
      */
     get: operations['list_authors_library_authors_get']
     put?: never
@@ -2626,7 +2626,7 @@ export interface paths {
     }
     /**
      * Get Author
-     * @description 作者详情：该作者的 active 作品，按类型分组。
+     * @description 作者详情：该 creator 的 active 作者作品（authorship 角色组），按类型分组。
      */
     get: operations['get_author_library_authors__name__get']
     put?: never
@@ -2648,6 +2648,95 @@ export interface paths {
     get: operations['get_author_profile_library_authors__name__profile_get']
     /** Save Author Profile */
     put: operations['save_author_profile_library_authors__name__profile_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/creators/capabilities': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Creator Capabilities */
+    get: operations['get_creator_capabilities_library_creators_capabilities_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/creators': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Creators */
+    get: operations['list_creators_library_creators_get']
+    put?: never
+    /** Create Creator */
+    post: operations['create_creator_library_creators_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/creators/{creator_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Creator */
+    get: operations['get_creator_library_creators__creator_id__get']
+    put?: never
+    post?: never
+    /** Delete Creator */
+    delete: operations['delete_creator_library_creators__creator_id__delete']
+    options?: never
+    head?: never
+    /** Update Creator */
+    patch: operations['update_creator_library_creators__creator_id__patch']
+    trace?: never
+  }
+  '/library/creators/{creator_id}/merge': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Merge Creator */
+    post: operations['merge_creator_library_creators__creator_id__merge_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/library/resources/{resource_id}/credits': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Resource Credits */
+    get: operations['get_resource_credits_library_resources__resource_id__credits_get']
+    /** Put Resource Credits */
+    put: operations['put_resource_credits_library_resources__resource_id__credits_put']
     post?: never
     delete?: never
     options?: never
@@ -6384,6 +6473,254 @@ export interface components {
       /** Path */
       path: string
     }
+    /** CreatorCapabilitiesOut */
+    CreatorCapabilitiesOut: {
+      /** Groups */
+      groups?: components['schemas']['CreditRoleGroupOut'][]
+      /** Roles */
+      roles?: components['schemas']['CreditRoleOut'][]
+      /** Types */
+      types?: components['schemas']['TypeCreditCapabilityOut'][]
+    }
+    /** CreatorCreate */
+    CreatorCreate: {
+      /** Name */
+      name: string
+      /**
+       * Kind
+       * @default person
+       * @enum {string}
+       */
+      kind: 'person' | 'organization' | 'other'
+      /** Sortname */
+      sortName?: string | null
+      /** Mbid */
+      mbid?: string | null
+      /**
+       * Bio
+       * @default
+       */
+      bio: string
+      /**
+       * Avatarurl
+       * @default
+       */
+      avatarUrl: string
+      /** Links */
+      links?: string[]
+      /**
+       * Source
+       * @default manual
+       */
+      source: string
+    }
+    /** CreatorCreditGroup */
+    CreatorCreditGroup: {
+      /** Type */
+      type: string
+      /** Items */
+      items?: components['schemas']['CreatorCreditItem'][]
+    }
+    /** CreatorCreditItem */
+    CreatorCreditItem: {
+      /** Id */
+      id: number
+      /** Title */
+      title: string
+      /** Type */
+      type: string
+      /** Role */
+      role: string
+      /** Credit */
+      credit?: string | null
+      /**
+       * Position
+       * @default 0
+       */
+      position: number
+    }
+    /** CreatorDetail */
+    CreatorDetail: {
+      /** Id */
+      id: number
+      /**
+       * Kind
+       * @default person
+       */
+      kind: string
+      /** Name */
+      name: string
+      /** Sortname */
+      sortName?: string | null
+      /** Mbid */
+      mbid?: string | null
+      /**
+       * Bio
+       * @default
+       */
+      bio: string
+      /**
+       * Avatarurl
+       * @default
+       */
+      avatarUrl: string
+      /** Links */
+      links?: string[]
+      /**
+       * Source
+       * @default manual
+       */
+      source: string
+      /** Roles */
+      roles?: string[]
+      /** Rolegroups */
+      roleGroups?: string[]
+      /** Rolecounts */
+      roleCounts?: components['schemas']['CreatorRoleCount'][]
+      /**
+       * Resourcecount
+       * @default 0
+       */
+      resourceCount: number
+      /**
+       * Typecount
+       * @default 0
+       */
+      typeCount: number
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+      /** Groups */
+      groups?: components['schemas']['CreatorCreditGroup'][]
+      /** Resources */
+      resources?: components['schemas']['CreatorCreditItem'][]
+    }
+    /** CreatorList */
+    CreatorList: {
+      /** Items */
+      items?: components['schemas']['CreatorSummary'][]
+      /**
+       * Total
+       * @default 0
+       */
+      total: number
+      /**
+       * Limit
+       * @default 50
+       */
+      limit: number
+      /**
+       * Offset
+       * @default 0
+       */
+      offset: number
+    }
+    /** CreatorMergeRequest */
+    CreatorMergeRequest: {
+      /** Sourceid */
+      sourceId: number
+    }
+    /** CreatorRoleCount */
+    CreatorRoleCount: {
+      /** Role */
+      role: string
+      /** Group */
+      group?: string | null
+      /**
+       * Count
+       * @default 0
+       */
+      count: number
+    }
+    /** CreatorSummary */
+    CreatorSummary: {
+      /** Id */
+      id: number
+      /**
+       * Kind
+       * @default person
+       */
+      kind: string
+      /** Name */
+      name: string
+      /** Sortname */
+      sortName?: string | null
+      /** Mbid */
+      mbid?: string | null
+      /**
+       * Bio
+       * @default
+       */
+      bio: string
+      /**
+       * Avatarurl
+       * @default
+       */
+      avatarUrl: string
+      /** Links */
+      links?: string[]
+      /**
+       * Source
+       * @default manual
+       */
+      source: string
+      /** Roles */
+      roles?: string[]
+      /** Rolegroups */
+      roleGroups?: string[]
+      /** Rolecounts */
+      roleCounts?: components['schemas']['CreatorRoleCount'][]
+      /**
+       * Resourcecount
+       * @default 0
+       */
+      resourceCount: number
+      /**
+       * Typecount
+       * @default 0
+       */
+      typeCount: number
+      /** Createdat */
+      createdAt?: string | null
+      /** Updatedat */
+      updatedAt?: string | null
+    }
+    /** CreatorUpdate */
+    CreatorUpdate: {
+      /** Name */
+      name?: string | null
+      /** Kind */
+      kind?: ('person' | 'organization' | 'other') | null
+      /** Sortname */
+      sortName?: string | null
+      /** Mbid */
+      mbid?: string | null
+      /** Bio */
+      bio?: string | null
+      /** Avatarurl */
+      avatarUrl?: string | null
+      /** Links */
+      links?: string[] | null
+    }
+    /** CreditRoleGroupOut */
+    CreditRoleGroupOut: {
+      /** Key */
+      key: string
+      /** Label */
+      label: string
+      /** Roles */
+      roles?: string[]
+    }
+    /** CreditRoleOut */
+    CreditRoleOut: {
+      /** Key */
+      key: string
+      /** Label */
+      label: string
+      /** Group */
+      group: string
+    }
     /** CustomPresetIn */
     CustomPresetIn: {
       /** Name */
@@ -8201,6 +8538,55 @@ export interface components {
       /** Failed */
       failed?: components['schemas']['ResourceBatchFailedItem'][]
     }
+    /** ResourceCreditInput */
+    ResourceCreditInput: {
+      /** Creatorid */
+      creatorId: number
+      /** Role */
+      role: string
+      /**
+       * Position
+       * @default 0
+       */
+      position: number
+      /** Credit */
+      credit?: string | null
+    }
+    /** ResourceCreditOut */
+    ResourceCreditOut: {
+      /** Creatorid */
+      creatorId: number
+      /** Creatorname */
+      creatorName: string
+      /** Role */
+      role: string
+      /**
+       * Position
+       * @default 0
+       */
+      position: number
+      /** Credit */
+      credit?: string | null
+      /**
+       * Source
+       * @default manual
+       */
+      source: string
+    }
+    /** ResourceCreditsOut */
+    ResourceCreditsOut: {
+      /** Resourceid */
+      resourceId: number
+      /** Author */
+      author?: string | null
+      /** Credits */
+      credits?: components['schemas']['ResourceCreditOut'][]
+    }
+    /** ResourceCreditsPut */
+    ResourceCreditsPut: {
+      /** Credits */
+      credits?: components['schemas']['ResourceCreditInput'][]
+    }
     /**
      * ResourceFile
      * @description 资源关联的物理文件。一个资源可含多文件（如视频+字幕）。
@@ -9328,6 +9714,19 @@ export interface components {
       content?: string | null
       /** Done */
       done?: boolean | null
+    }
+    /** TypeCreditCapabilityOut */
+    TypeCreditCapabilityOut: {
+      /** Type */
+      type: string
+      /** Label */
+      label: string
+      /** Creditgroups */
+      creditGroups?: string[]
+      /** Defaultcreditrole */
+      defaultCreditRole?: string | null
+      /** Roles */
+      roles?: string[]
     }
     /** VLMPullRequest */
     VLMPullRequest: {
@@ -15509,6 +15908,291 @@ export interface operations {
         }
         content: {
           'application/json': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_creator_capabilities_library_creators_capabilities_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorCapabilitiesOut']
+        }
+      }
+    }
+  }
+  list_creators_library_creators_get: {
+    parameters: {
+      query?: {
+        q?: string | null
+        group?: string | null
+        role?: string | null
+        type?: components['schemas']['ResourceType'] | null
+        limit?: number
+        offset?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_creator_library_creators_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatorCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorDetail']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_creator_library_creators__creator_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        creator_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorDetail']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_creator_library_creators__creator_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        creator_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_creator_library_creators__creator_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        creator_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatorUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorDetail']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  merge_creator_library_creators__creator_id__merge_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        creator_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatorMergeRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorDetail']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_resource_credits_library_resources__resource_id__credits_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceCreditsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_resource_credits_library_resources__resource_id__credits_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        resource_id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResourceCreditsPut']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ResourceCreditsOut']
         }
       }
       /** @description Validation Error */

@@ -71,8 +71,42 @@ class PersonRow(Base):
     cover_resource_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("resources.id", ondelete="SET NULL")
     )
+    creator_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("creators.id", ondelete="SET NULL")
+    )
     created_at: Mapped[str] = mapped_column(String, nullable=False, server_default=_SQLITE_NOW)
     updated_at: Mapped[str] = mapped_column(String, nullable=False, server_default=_SQLITE_NOW)
+
+
+class CreatorRow(Base):
+    __tablename__ = "creators"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String, nullable=False, default="person", server_default="person")
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    sort_name: Mapped[str | None] = mapped_column(String)
+    mbid: Mapped[str | None] = mapped_column(String)
+    bio: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    avatar_url: Mapped[str] = mapped_column(String, nullable=False, default="", server_default="")
+    links: Mapped[str] = mapped_column(Text, nullable=False, default="[]", server_default="[]")
+    source: Mapped[str] = mapped_column(String, nullable=False, default="manual", server_default="manual")
+    created_at: Mapped[str] = mapped_column(String, nullable=False, server_default=_SQLITE_NOW)
+    updated_at: Mapped[str] = mapped_column(String, nullable=False, server_default=_SQLITE_NOW)
+
+
+class ResourceCreditRow(Base):
+    __tablename__ = "resource_credits"
+
+    resource_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("resources.id", ondelete="CASCADE"), primary_key=True
+    )
+    creator_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("creators.id", ondelete="CASCADE"), primary_key=True
+    )
+    role: Mapped[str] = mapped_column(String, primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    credit: Mapped[str | None] = mapped_column(String)
+    source: Mapped[str] = mapped_column(String, nullable=False, default="manual", server_default="manual")
 
 
 class PersonAliasRow(Base):
