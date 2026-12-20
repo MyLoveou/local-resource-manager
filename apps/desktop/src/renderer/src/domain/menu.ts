@@ -36,41 +36,50 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
       label: t('library' /* i18n: 资源库 */),
       type: 'group',
       // 工作目录管理暂不提供（2026-12-20 用户明确移除）；不再生成侧栏入口。
-      children: TYPE_PROFILES.filter((profile) => profile.type !== 'work_directory').map(
-        (profile) => ({
-          key: `/library/${profile.type}`,
-          label:
-            capabilityFor(profile.type)?.status === 'ready'
-              ? profile.label
-              : `${profile.label} · ${t('adapting' /* i18n: 适配中 */)}`,
-          icon: profile.routeIcon,
-          disabled:
+      // 音乐是资源库的一个类型：歌曲(原音频) + 专辑/艺术家/时间线都归在「音乐」子菜单下，
+      // 不再作为独立的顶级分组。
+      children: TYPE_PROFILES.filter((profile) => profile.type !== 'work_directory').flatMap(
+        (profile) => {
+          const disabled =
             capabilityFor(profile.type)?.status === 'planned' ||
-            isSectionHidden(`/library/${profile.type}`, hiddenSections),
-        }),
+            isSectionHidden(`/library/${profile.type}`, hiddenSections)
+          if (profile.type === 'audio') {
+            return [
+              {
+                key: 'music-library',
+                label: profile.label,
+                icon: profile.routeIcon,
+                disabled,
+                children: [
+                  { key: '/library/audio', label: t('audioSongs' /* i18n: 歌曲 */), icon: 'music' },
+                  { key: '/audio/albums', label: t('audioAlbums' /* i18n: 专辑 */), icon: 'album' },
+                  {
+                    key: '/audio/artists',
+                    label: t('audioArtists' /* i18n: 艺术家 */),
+                    icon: 'account-music',
+                  },
+                  {
+                    key: '/audio/timeline',
+                    label: t('audioTimeline' /* i18n: 音频时间线 */),
+                    icon: 'timeline-clock-outline',
+                  },
+                ],
+              },
+            ]
+          }
+          return [
+            {
+              key: `/library/${profile.type}`,
+              label:
+                capabilityFor(profile.type)?.status === 'ready'
+                  ? profile.label
+                  : `${profile.label} · ${t('adapting' /* i18n: 适配中 */)}`,
+              icon: profile.routeIcon,
+              disabled,
+            },
+          ]
+        },
       ),
-    },
-    {
-      key: 'group-music',
-      label: t('audioMusic' /* i18n: 音乐 */),
-      type: 'group',
-      children: [
-        {
-          key: '/audio/albums',
-          label: t('audioAlbums' /* i18n: 专辑 */),
-          icon: 'album',
-        },
-        {
-          key: '/audio/artists',
-          label: t('audioArtists' /* i18n: 艺术家 */),
-          icon: 'account-music',
-        },
-        {
-          key: '/audio/timeline',
-          label: t('audioTimeline' /* i18n: 音频时间线 */),
-          icon: 'timeline-clock-outline',
-        },
-      ],
     },
     {
       key: 'group-organize',

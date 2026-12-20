@@ -11,6 +11,14 @@ from app.library.domain.audio_scrape import AudioReleaseDraft
 from app.shared.models import ApiModel, StrictApiModel
 
 
+class AudioOrganizeResult(ApiModel):
+    """把已有 audio 资源按本地标签补建到音乐专辑/艺术家（仅处理尚无曲目行的资源）。"""
+
+    scanned: int = 0
+    organized: int = 0
+    skipped: int = 0
+
+
 class AudioScrapeSearchRequest(StrictApiModel):
     query: str | None = Field(default=None, max_length=500)
 

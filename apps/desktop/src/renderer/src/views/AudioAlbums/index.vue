@@ -3,15 +3,39 @@ import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { NButton, NInput, NSpin } from 'naive-ui'
+import { notify } from '@/application/notify'
 import AudioAlbumCard from '@/components/AudioAlbumCard/index.vue'
 import { useAudioAlbums } from '@/hooks/useAudioLibrary'
 
 const { t } = useI18n()
 const router = useRouter()
-const { albums, total, loading, loadingMore, error, query, load, loadMore } = useAudioAlbums()
+const {
+  albums,
+  total,
+  loading,
+  loadingMore,
+  organizing,
+  error,
+  query,
+  load,
+  loadMore,
+  organizeExisting,
+} = useAudioAlbums()
 
 function openAlbum(albumId: number): void {
   void router.push({ name: 'AudioAlbumDetail', params: { id: albumId } })
+}
+
+async function organize(): Promise<void> {
+  const result = await organizeExisting()
+  if (result) {
+    notify.toast.success(
+      t(
+        'audioOrganizeDone' /* i18n: 已扫描 {scanned} 首，整理 {organized} 首，跳过 {skipped} 首 */,
+        result,
+      ),
+    )
+  }
 }
 
 onMounted(load)
@@ -39,6 +63,20 @@ onMounted(load)
         </n-button>
         <n-button size="small" quaternary :disabled="loading" @click="load">
           {{ t('refresh' /* i18n: 刷新 */) }}
+        </n-button>
+        <n-button
+          size="small"
+          secondary
+          :loading="organizing"
+          :disabled="loading || organizing"
+          :title="
+            t(
+              'audioOrganizeExistingHint' /* i18n: 读取已有音频文件的专辑/歌手标签，补建进音乐专辑与艺术家。 */,
+            )
+          "
+          @click="organize"
+        >
+          {{ t('audioOrganizeExisting' /* i18n: 整理现有音频 */) }}
         </n-button>
       </div>
     </header>

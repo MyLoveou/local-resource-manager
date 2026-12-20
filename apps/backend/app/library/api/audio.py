@@ -8,9 +8,11 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.library.application.audio_schemas import (
+    AudioOrganizeResult,
     AudioScrapeConfirmRequest,
     AudioScrapePreview,
     AudioScrapePreviewRequest,
@@ -22,6 +24,8 @@ from app.library.application.audio_scrape import (
     create_musicbrainz_provider,
 )
 from app.library.application.audio_tracks import ensure_remuxed_async, list_audio_tracks
+from app.library.application.media_probe import probe_media
+from app.library.domain.models import ResourceType
 from app.library.domain.audio import (
     AudioAlbumDetail,
     AudioAlbumNotFoundError,
@@ -39,6 +43,7 @@ from app.library.infrastructure.repositories import ResourceRepository
 from app.shared.config import settings
 from app.shared.db.db import get_session
 from app.shared.media_auth import sign_media_path
+from app.shared.runtime_paths import resolve_library_path
 
 router = APIRouter(tags=["library-audio"])
 
@@ -66,6 +71,50 @@ def _audio_scrape_service(
     gateway=Depends(create_musicbrainz_provider),
 ) -> AudioScrapeService:
     return AudioScrapeService(repo, gateway)
+
+
+@router.post("/audio/organize", response_model=AudioOrganizeResult)
+async def organize_existing_audio(
+    repo: ResourceRepository = Depends(_audio_repo),
+) -> AudioOrganizeResult:
+    """把旧 audio 资源按文件标签补建到音乐专辑/艺术家（只处理尚无曲目行的）。
+
+    旧库里的音频记录在导入时还没读专辑标签，所以不会出现在专辑/艺术家页；调用一次
+    本接口即可用 ffprobe 重新读取本地文件标签并补建曲目，不联网、不动原文件。
+    """
+    session = repo.session
+    rows = (
+        await session.execute(
+            text(
+                "SELECT r.id, r.title, f.path FROM resources r "
+                "JOIN files f ON f.resource_id = r.id AND f.role = 'primary' "
+                "WHERE r.type = 'audio' AND r.status = 'active' "
+                "AND NOT EXISTS (SELECT 1 FROM audio_tracks t WHERE t.resource_id = r.id) "
+                "ORDER BY r.id"
+            )
+        )
+    ).all()
+    scanned = organized = skipped = 0
+    for resource_id, title, raw_path in rows:
+        scanned += 1
+        try:
+            local = resolve_library_path(str(raw_path))
+            if not local.is_file():
+                skipped += 1
+                continue
+            fields = await asyncio.to_thread(probe_media, ResourceType.AUDIO, local)
+            if fields.audio_tags is None:
+                skipped += 1
+                continue
+            await repo.ingest_local_audio(
+                int(resource_id), fields.audio_tags, fallback_title=str(title or "")
+            )
+            await session.commit()
+            organized += 1
+        except Exception:
+            await session.rollback()
+            skipped += 1
+    return AudioOrganizeResult(scanned=scanned, organized=organized, skipped=skipped)
 
 
 @router.get("/audio/albums", response_model=AudioAlbumPage)

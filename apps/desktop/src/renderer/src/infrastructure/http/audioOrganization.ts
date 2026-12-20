@@ -39,6 +39,17 @@ export interface AudioConfirmInput {
   overwrite?: boolean
 }
 
+export interface AudioOrganizeResult {
+  scanned: number
+  organized: number
+  skipped: number
+}
+
+export async function organizeExistingAudio(): Promise<AudioOrganizeResult> {
+  const { data } = await client.post<AudioOrganizeResult>('/library/audio/organize')
+  return data
+}
+
 export async function listAudioAlbums(params: AudioAlbumListParams = {}): Promise<AudioAlbumPage> {
   const { data } = await client.get<AudioAlbumPage>('/library/audio/albums', { params })
   return data

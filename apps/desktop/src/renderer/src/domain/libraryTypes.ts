@@ -165,8 +165,8 @@ export const TYPE_PROFILES: readonly TypeProfile[] = [
   },
   {
     type: 'audio',
-    label: t('audio' /* i18n: 音频 */),
-    emptyHint: t('noAudioYetImportSomeFrom' /* i18n: 暂无音频，请先在顶栏导入 */),
+    label: t('audioMusic' /* i18n: 音乐 */),
+    emptyHint: t('noAudioYetImportSomeFrom' /* i18n: 暂无音乐，请先在顶栏导入 */),
     routePath: '/audio',
     routeIcon: 'music',
     ingestKind: 'file',

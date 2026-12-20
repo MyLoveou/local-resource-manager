@@ -2119,6 +2119,29 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/library/audio/organize': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Organize Existing Audio
+     * @description 把旧 audio 资源按文件标签补建到音乐专辑/艺术家（只处理尚无曲目行的）。
+     *
+     *     旧库里的音频记录在导入时还没读专辑标签，所以不会出现在专辑/艺术家页；调用一次
+     *     本接口即可用 ffprobe 重新读取本地文件标签并补建曲目，不联网、不动原文件。
+     */
+    post: operations['organize_existing_audio_library_audio_organize_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/library/audio/albums': {
     parameters: {
       query?: never
@@ -5387,6 +5410,27 @@ export interface components {
        * @default 0
        */
       offset: number
+    }
+    /**
+     * AudioOrganizeResult
+     * @description 把已有 audio 资源按本地标签补建到音乐专辑/艺术家（仅处理尚无曲目行的资源）。
+     */
+    AudioOrganizeResult: {
+      /**
+       * Scanned
+       * @default 0
+       */
+      scanned: number
+      /**
+       * Organized
+       * @default 0
+       */
+      organized: number
+      /**
+       * Skipped
+       * @default 0
+       */
+      skipped: number
     }
     /** AudioScrapeArtist */
     AudioScrapeArtist: {
@@ -14357,6 +14401,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  organize_existing_audio_library_audio_organize_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioOrganizeResult']
         }
       }
     }

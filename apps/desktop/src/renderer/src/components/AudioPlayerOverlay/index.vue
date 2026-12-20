@@ -1,56 +1,18 @@
 <template>
   <div
     v-show="player.visible"
-    ref="overlayRef"
-    class="audio-player-overlay"
-    role="dialog"
-    aria-modal="true"
+    class="audio-dock"
+    role="region"
+    :aria-label="t('audioPlayer' /* i18n: 音频播放器 */)"
   >
-    <div class="audio-player-overlay__panel">
-      <h2 v-if="current?.title" class="audio-player-overlay__title">
-        {{ current.title }}
-      </h2>
-      <div v-if="lyricLines.length" ref="lyricsRef" class="audio-player-overlay__lyrics">
-        <button
-          v-for="(line, index) in lyricLines"
-          :key="`${line.time}-${index}`"
-          type="button"
-          class="audio-player-overlay__lyric"
-          :class="{ 'is-active': index === activeIndex }"
-          @click="seekTo(line.time + lyricOffset)"
-        >
-          {{ line.text }}
-        </button>
+    <div class="audio-dock__bar">
+      <div class="audio-dock__track">
+        <span class="audio-dock__eyebrow">{{ t('nowPlaying' /* i18n: 正在播放 */) }}</span>
+        <strong class="audio-dock__title" :title="current?.title">{{
+          current?.title || '—'
+        }}</strong>
       </div>
-      <div
-        v-if="lyricPlainText"
-        class="audio-player-overlay__lyrics audio-player-overlay__lyrics--plain"
-      >
-        <p class="audio-player-overlay__plain">{{ lyricPlainText }}</p>
-      </div>
-      <div v-if="lyricLines.length" class="audio-player-overlay__offset">
-        <span class="audio-player-overlay__offset-label">{{
-          t('lyricOffset' /* i18n: 歌词偏移 */)
-        }}</span>
-        <n-button size="tiny" quaternary @click="shiftOffset(-0.5)">-0.5s</n-button>
-        <span class="audio-player-overlay__offset-value">{{ offsetLabel }}</span>
-        <n-button size="tiny" quaternary @click="shiftOffset(0.5)">+0.5s</n-button>
-        <n-button size="tiny" quaternary :disabled="!lyricOffset" @click="resetOffset">
-          {{ t('lyricOffsetReset' /* i18n: 重置 */) }}
-        </n-button>
-        <span v-if="lyricSource === 'embedded'" class="audio-player-overlay__source">{{
-          t('embeddedLyrics' /* i18n: 内嵌歌词 */)
-        }}</span>
-      </div>
-      <input
-        class="audio-player-overlay__progress"
-        type="range"
-        min="0"
-        max="1000"
-        :value="progress"
-        @input="onSeek"
-      />
-      <div class="audio-player-overlay__row">
+      <div class="audio-dock__controls">
         <n-button
           size="small"
           circle
@@ -60,9 +22,7 @@
           @click="player.prev"
         >
           <template #icon>
-            <n-icon :size="20">
-              <Icon icon="mdi:skip-previous" />
-            </n-icon>
+            <n-icon :size="20"><Icon icon="mdi:skip-previous" /></n-icon>
           </template>
         </n-button>
         <n-button
@@ -73,9 +33,7 @@
           @click="togglePlay"
         >
           <template #icon>
-            <n-icon :size="20">
-              <Icon :icon="playing ? 'mdi:pause' : 'mdi:play'" />
-            </n-icon>
+            <n-icon :size="22"><Icon :icon="playing ? 'mdi:pause' : 'mdi:play'" /></n-icon>
           </template>
         </n-button>
         <n-button
@@ -87,11 +45,25 @@
           @click="player.next"
         >
           <template #icon>
-            <n-icon :size="20">
-              <Icon icon="mdi:skip-next" />
-            </n-icon>
+            <n-icon :size="20"><Icon icon="mdi:skip-next" /></n-icon>
           </template>
         </n-button>
+      </div>
+      <div class="audio-dock__timeline">
+        <span class="audio-dock__time">{{ formatTime(currentSeconds) }}</span>
+        <input
+          class="audio-dock__progress"
+          type="range"
+          min="0"
+          max="1000"
+          :value="progress"
+          :style="{ '--audio-progress': `${progress / 10}%` }"
+          :aria-label="t('playbackProgress' /* i18n: 播放进度 */)"
+          @input="onSeek"
+        />
+        <span class="audio-dock__time">{{ formatTime(durationSeconds) }}</span>
+      </div>
+      <div class="audio-dock__actions">
         <n-button
           size="small"
           circle
@@ -101,9 +73,7 @@
           @click="player.cycleLoop"
         >
           <template #icon>
-            <n-icon :size="20">
-              <Icon :icon="loopIcon" />
-            </n-icon>
+            <n-icon :size="18"><Icon :icon="loopIcon" /></n-icon>
           </template>
         </n-button>
         <n-button
@@ -115,32 +85,92 @@
           @click="player.toggleShuffle"
         >
           <template #icon>
-            <n-icon :size="20">
-              <Icon icon="mdi:shuffle" />
-            </n-icon>
+            <n-icon :size="18"><Icon icon="mdi:shuffle" /></n-icon>
           </template>
         </n-button>
-        <div class="audio-player-overlay__row-volume">
-          <n-icon :size="18">
-            <Icon icon="mdi:volume-high" />
-          </n-icon>
-          <input type="range" min="0" max="100" :value="volume" @input="onVolume" />
+        <div class="audio-dock__volume">
+          <n-icon :size="18"><Icon icon="mdi:volume-high" /></n-icon>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            :value="volume"
+            :aria-label="t('volume' /* i18n: 音量 */)"
+            @input="onVolume"
+          />
         </div>
+        <n-button
+          size="small"
+          secondary
+          :type="lyricsOpen ? 'primary' : 'default'"
+          :aria-expanded="lyricsOpen"
+          @click="toggleLyrics"
+        >
+          {{ t('lyrics' /* i18n: 歌词 */) }}
+        </n-button>
+        <n-button
+          size="small"
+          circle
+          quaternary
+          :aria-label="t('close' /* i18n: 关闭 */)"
+          @click="close"
+        >
+          <template #icon>
+            <n-icon :size="16"><Icon icon="mdi:close" /></n-icon>
+          </template>
+        </n-button>
       </div>
     </div>
-    <n-button
-      class="audio-player-overlay__close"
-      size="small"
-      circle
-      :aria-label="t('close' /* i18n: 关闭 */)"
-      @click="close"
-    >
-      <template #icon>
-        <n-icon :size="16">
-          <Icon icon="mdi:close" />
-        </n-icon>
-      </template>
-    </n-button>
+
+    <aside v-if="lyricsOpen" class="audio-lyrics-panel" :aria-label="t('lyrics' /* i18n: 歌词 */)">
+      <header class="audio-lyrics-panel__head">
+        <div class="audio-lyrics-panel__heading">
+          <span class="audio-dock__eyebrow">{{ t('lyrics' /* i18n: 歌词 */) }}</span>
+          <strong class="audio-lyrics-panel__title" :title="current?.title">
+            {{ current?.title || '—' }}
+          </strong>
+        </div>
+        <n-button
+          size="small"
+          circle
+          quaternary
+          :aria-label="t('closeLyrics' /* i18n: 关闭歌词 */)"
+          @click="lyricsOpen = false"
+        >
+          <template #icon>
+            <n-icon :size="16"><Icon icon="mdi:close" /></n-icon>
+          </template>
+        </n-button>
+      </header>
+      <div v-if="lyricLines.length" ref="lyricsRef" class="audio-lyrics-panel__lines">
+        <button
+          v-for="(line, index) in lyricLines"
+          :key="`${line.time}-${index}`"
+          type="button"
+          class="audio-lyrics-panel__line"
+          :class="{ 'is-active': index === activeIndex }"
+          @click="seekTo(line.time + lyricOffset)"
+        >
+          {{ line.text }}
+        </button>
+      </div>
+      <div v-else-if="lyricPlainText" class="audio-lyrics-panel__plain">
+        <p>{{ lyricPlainText }}</p>
+      </div>
+      <p v-else class="audio-lyrics-panel__empty">{{ t('noLyrics' /* i18n: 暂无歌词 */) }}</p>
+      <footer v-if="lyricLines.length" class="audio-lyrics-panel__offset">
+        <span>{{ t('lyricOffset' /* i18n: 歌词偏移 */) }}</span>
+        <n-button size="tiny" quaternary @click="shiftOffset(-0.5)">-0.5s</n-button>
+        <span class="audio-dock__time">{{ offsetLabel }}</span>
+        <n-button size="tiny" quaternary @click="shiftOffset(0.5)">+0.5s</n-button>
+        <n-button size="tiny" quaternary :disabled="!lyricOffset" @click="resetOffset">
+          {{ t('lyricOffsetReset' /* i18n: 重置 */) }}
+        </n-button>
+        <span v-if="lyricSource === 'embedded'" class="audio-lyrics-panel__source">
+          {{ t('embeddedLyrics' /* i18n: 内嵌歌词 */) }}
+        </span>
+      </footer>
+    </aside>
   </div>
 </template>
 
@@ -156,16 +186,13 @@ import { useAudioPlayerStore } from '@/application/stores/audioPlayer'
 import { activeLyricIndex } from '@/domain/lyrics'
 import { MIN_RECORD_SECONDS, PROGRESS_REPORT_INTERVAL_SECONDS } from '@/domain/progress'
 import { usePlaybackProgress } from '@/hooks/usePlaybackProgress'
-import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { useLyrics } from '@/hooks/useLyrics'
-import { useOverlayEscape } from '@/hooks/useOverlayEscape'
 import { usePlayerResource } from '@/hooks/usePlayerResource'
 
 const player = useAudioPlayerStore()
-const overlayRef = ref<HTMLElement | null>(null)
 const lyricsRef = ref<HTMLElement | null>(null)
 const overlayVisible = computed(() => player.visible)
-useFocusTrap(overlayRef, overlayVisible)
+const lyricsOpen = ref(false)
 const { src, current, primaryFile } = usePlayerResource(
   () => player.currentId,
   () => player.visible,
@@ -182,8 +209,17 @@ const {
 const playing = ref(false)
 const progress = ref(0)
 const currentSeconds = ref(0)
+const durationSeconds = ref(0)
 const volume = ref(80)
 const lyricOffset = ref(0)
+function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0:00'
+  const total = Math.floor(seconds)
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+function toggleLyrics(): void {
+  lyricsOpen.value = !lyricsOpen.value
+}
 const offsetLabel = computed(
   () => `${lyricOffset.value > 0 ? '+' : ''}${lyricOffset.value.toFixed(1)}s`,
 )
@@ -297,6 +333,7 @@ function unload(): void {
   playing.value = false
   progress.value = 0
   currentSeconds.value = 0
+  durationSeconds.value = 0
   activeResourceId = null
   activeFileId = null
   lastSavedPosition = 0
@@ -356,6 +393,7 @@ async function load(): Promise<void> {
     const seconds = howl.seek() as number
     currentSeconds.value = seconds
     const duration = howl.duration()
+    durationSeconds.value = Number.isFinite(duration) && duration > 0 ? duration : 0
     if (duration > 0) progress.value = Math.round((seconds / duration) * 1000)
     saveProgress()
   }, 1000)
@@ -404,8 +442,6 @@ function close(): void {
   player.close()
 }
 
-useOverlayEscape(overlayVisible, close, { allowInTypingTarget: true })
-
 watch(
   () => player.currentId,
   (id, previous) => {
@@ -425,6 +461,15 @@ watch(activeIndex, async (index) => {
 })
 
 watch(
+  () => player.visible,
+  (visible) => {
+    document.body.classList.toggle('audio-dock-open', visible)
+    if (!visible) lyricsOpen.value = false
+  },
+  { immediate: true },
+)
+
+watch(
   () => [player.visible, current.value?.id] as const,
   () => syncMediaSession(),
   { immediate: true },
@@ -437,128 +482,232 @@ watch(playing, () => {
 })
 
 onUnmounted(() => {
+  document.body.classList.remove('audio-dock-open')
   saveProgress(true)
   unload()
 })
 </script>
 
 <style scoped lang="less">
-.audio-player-overlay {
-  position: absolute;
-  inset: 0;
+.audio-dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: var(--sm-z-overlay);
-  display: flex;
+  color: var(--sm-reader-dark-text);
+  background: var(--sm-reader-dark-bg);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.audio-dock__bar {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) auto minmax(210px, 2fr) auto;
+  gap: 16px;
   align-items: center;
-  justify-content: center;
-  background: rgba(17, 17, 17, 0.72);
+  min-height: 76px;
+  padding: 10px 20px;
 }
 
-.audio-player-overlay__panel {
-  width: min(480px, 90%);
-  padding: 20px;
-  border-radius: 8px;
-  background: #1f2937;
-  color: #f9fafb;
+.audio-dock__track,
+.audio-lyrics-panel__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.audio-player-overlay__title {
-  margin: 0 0 12px;
+.audio-dock__eyebrow {
+  color: rgba(249, 250, 251, 0.56);
+  font-size: var(--sm-font-xs);
+  letter-spacing: 0.04em;
+}
+
+.audio-dock__title,
+.audio-lyrics-panel__title {
   overflow: hidden;
-  font-size: var(--sm-font-lg);
+  font-size: var(--sm-font-md);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.audio-player-overlay__offset {
+.audio-dock__controls,
+.audio-dock__actions,
+.audio-dock__timeline,
+.audio-dock__volume {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-  color: var(--sm-color-text-muted);
-  font-size: var(--sm-font-xs);
 }
 
-.audio-player-overlay__source {
-  margin-left: auto;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--sm-color-bg-muted);
+.audio-dock__controls {
+  gap: 4px;
 }
 
-.audio-player-overlay__offset-value {
-  min-width: 40px;
-  text-align: center;
+.audio-dock__timeline {
+  gap: 8px;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
 }
 
-.audio-player-overlay__lyrics {
+.audio-dock__time {
+  flex-shrink: 0;
+  min-width: 36px;
+  color: rgba(249, 250, 251, 0.7);
+  font-size: var(--sm-font-xs);
+  text-align: center;
+}
+
+.audio-dock__progress {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--sm-color-accent);
+}
+
+.audio-dock__actions {
+  gap: 4px;
+}
+
+.audio-dock__volume {
+  gap: 4px;
+  width: 104px;
+}
+
+.audio-dock__volume input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--sm-color-accent);
+}
+
+.audio-dock__actions :deep(.n-button) {
+  color: var(--sm-reader-dark-text);
+}
+
+.audio-lyrics-panel {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  bottom: 96px;
+  z-index: calc(var(--sm-z-overlay) + 1);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  max-height: 200px;
-  margin-bottom: 12px;
+  width: min(420px, calc(100vw - 32px));
+  padding: 18px;
+  color: var(--sm-reader-dark-text);
+  background: var(--sm-reader-dark-panel);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+}
+
+.audio-lyrics-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.audio-lyrics-panel__lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 12px 0;
   overflow-y: auto;
   scrollbar-width: thin;
 }
 
-.audio-player-overlay__plain {
-  margin: 0;
-  white-space: pre-wrap;
-  font-size: var(--sm-font-sm);
-  line-height: var(--sm-line-base);
-  color: rgba(249, 250, 251, 0.85);
-}
-
-.audio-player-overlay__lyric {
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: rgba(249, 250, 251, 0.65);
-  font-size: var(--sm-font-sm);
+.audio-lyrics-panel__line {
+  padding: 8px 10px;
+  color: rgba(249, 250, 251, 0.6);
+  font-size: var(--sm-font-md);
+  line-height: 1.6;
   text-align: left;
   cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
 }
 
-.audio-player-overlay__lyric:hover {
-  color: rgba(249, 250, 251, 1);
+.audio-lyrics-panel__line:hover {
+  color: var(--sm-color-on-media);
   background: rgba(255, 255, 255, 0.06);
 }
 
-.audio-player-overlay__lyric.is-active {
+.audio-lyrics-panel__line.is-active {
   color: var(--sm-color-accent);
+  font-size: var(--sm-font-lg);
   font-weight: 600;
 }
 
-.audio-player-overlay__progress,
-.audio-player-overlay__row input {
-  width: 100%;
-}
-
-.audio-player-overlay__row {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-top: 12px;
-}
-
-.audio-player-overlay__row-volume {
-  display: flex;
+.audio-lyrics-panel__plain {
   flex: 1;
-  min-width: 0;
-  gap: 8px;
+  min-height: 0;
+  padding: 12px 0;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.audio-lyrics-panel__plain p {
+  margin: 0;
+  color: rgba(249, 250, 251, 0.82);
+  font-size: var(--sm-font-sm);
+  line-height: 1.7;
+}
+
+.audio-lyrics-panel__empty {
+  flex: 1;
+  margin: 0;
+  padding: 24px 0;
+  color: rgba(249, 250, 251, 0.56);
+  font-size: var(--sm-font-sm);
+  text-align: center;
+}
+
+.audio-lyrics-panel__offset {
+  display: flex;
   align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  color: rgba(249, 250, 251, 0.7);
+  font-size: var(--sm-font-xs);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.audio-player-overlay__row :deep(.n-button) {
-  color: #f9fafb;
+.audio-lyrics-panel__source {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.audio-player-overlay__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 21;
+:global(body.audio-dock-open .app-shell__body) {
+  padding-bottom: 76px;
+}
+
+@media (max-width: 1120px) {
+  .audio-dock__bar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .audio-dock__timeline {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .audio-dock__bar {
+    row-gap: 4px;
+  }
+
+  .audio-dock__volume {
+    display: none;
+  }
+
+  :global(body.audio-dock-open .app-shell__body) {
+    padding-bottom: 104px;
+  }
 }
 </style>

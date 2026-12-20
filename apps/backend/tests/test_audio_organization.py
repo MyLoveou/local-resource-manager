@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app.library.api.audio import organize_existing_audio
 from app.library.application.audio_tags import AudioTags, extract_audio_tags
 from app.library.application.import_service import ImportService
 from app.library.application.media_probe import ProbeFields, probe_media
@@ -394,3 +395,42 @@ class AudioTrackPatchTests(AudioDatabaseTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AudioOrganizeExistingTests(AudioDatabaseTestCase):
+    async def test_organize_endpoint_backfills_legacy_audio_resources(self) -> None:
+        import app.library.api.audio as audio_api
+
+        source = self.root / "legacy.mp3"
+        source.write_bytes(b"legacy-audio")
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            resource = await repo.create(Resource(type=ResourceType.AUDIO, title="旧音频"))
+            assert resource.id is not None
+            await repo.add_file(
+                resource.id,
+                path=str(source),
+                sha256="legacy-audio-fixture",
+                size=12,
+                role="primary",
+                format_="mp3",
+            )
+            await repo.session.commit()
+            fields = ProbeFields(
+                audio_tags=AudioTags(
+                    title="旧歌曲", artist="旧歌手", album="旧专辑", track_number=1, date="2020"
+                )
+            )
+            with patch.object(audio_api, "probe_media", return_value=fields):
+                result = await organize_existing_audio(repo)
+            self.assertEqual(result.scanned, 1)
+            self.assertEqual(result.organized, 1)
+            self.assertEqual(result.skipped, 0)
+            page = await repo.list_audio_albums()
+            self.assertEqual(page.total, 1)
+            self.assertEqual(page.items[0].title, "旧专辑")
+        # second call: already organized, nothing scanned
+        async with self.factory() as session:
+            repo = ResourceRepository(session)
+            again = await organize_existing_audio(repo)
+            self.assertEqual((again.scanned, again.organized, again.skipped), (0, 0, 0))

@@ -6,6 +6,7 @@ import {
   getAudioTimeline,
   listAudioAlbums,
   listAudioArtists,
+  organizeExistingAudio,
 } from '@/infrastructure/http/audioOrganization'
 import {
   audioErrorMessage,
@@ -26,9 +27,30 @@ export function useAudioAlbums() {
   const total = ref(0)
   const loading = ref(false)
   const loadingMore = ref(false)
+  const organizing = ref(false)
   const error = ref('')
   const query = ref('')
   let generation = 0
+
+  async function organizeExisting(): Promise<{
+    scanned: number
+    organized: number
+    skipped: number
+  } | null> {
+    if (organizing.value) return null
+    organizing.value = true
+    error.value = ''
+    try {
+      const result = await organizeExistingAudio()
+      await load()
+      return result
+    } catch (cause) {
+      error.value = audioErrorMessage(cause)
+      return null
+    } finally {
+      organizing.value = false
+    }
+  }
 
   async function load(): Promise<void> {
     const mine = ++generation
@@ -76,7 +98,18 @@ export function useAudioAlbums() {
     }
   }
 
-  return { albums, total, loading, loadingMore, error, query, load, loadMore }
+  return {
+    albums,
+    total,
+    loading,
+    loadingMore,
+    organizing,
+    error,
+    query,
+    load,
+    loadMore,
+    organizeExisting,
+  }
 }
 
 export function useAudioArtists() {
