@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <p class="sm-hint">
     {{
       t(
@@ -56,11 +56,8 @@ const MODE_LABEL: Record<ChannelMode, string> = {
   workbench: t('workbench' /* i18n: 工作台 */),
 }
 const channelRows = computed(() =>
-  TYPE_PROFILES.map((profile) => {
-    const modes: ChannelMode[] =
-      profile.type === 'work_directory'
-        ? ['workbench', 'system', 'command']
-        : ['embedded', 'system', 'command']
+  TYPE_PROFILES.filter((profile) => profile.type !== 'work_directory').map((profile) => {
+    const modes: ChannelMode[] = ['embedded', 'system', 'command']
     return {
       type: profile.type,
       label: profile.label,
