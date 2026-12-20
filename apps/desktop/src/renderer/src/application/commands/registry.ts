@@ -25,7 +25,6 @@ export interface CommandDeps {
   /** 路由导航（可带 query 的路径，如 '/ai?tab=models'）。 */
   navigate: (path: string) => void
   openImport: () => void
-  openWorkDirectory: () => void
   openSettings: () => void
   setTheme: (theme: CommandTheme) => void
   openAi: (entry: AiEntryKey) => void
@@ -45,7 +44,6 @@ const TYPE_KEYWORDS: Record<string, string[]> = {
   game: ['game', 'games'],
   model: ['model', 'models', '3d'],
   comic: ['comic', 'manga'],
-  work_directory: ['work directory', 'working directory', 'workspace'],
 }
 
 /** AI 入口键 → 命令 id（与现有 aiOptions 的 key 对齐）。 */
@@ -80,23 +78,19 @@ export function buildCommands(deps: CommandDeps): CommandItem[] {
       group: 'navigate',
       keywords: ['home', 'start', '首页'],
     },
-    ...TYPE_PROFILES.map<CommandItem>((profile) => ({
-      id: `nav:${profile.type}`,
-      title: profile.label,
-      group: 'navigate',
-      keywords: [profile.type, profile.routePath, ...(TYPE_KEYWORDS[profile.type] ?? [])],
-    })),
+    ...TYPE_PROFILES.filter((profile) => profile.type !== 'work_directory').map<CommandItem>(
+      (profile) => ({
+        id: `nav:${profile.type}`,
+        title: profile.label,
+        group: 'navigate',
+        keywords: [profile.type, profile.routePath, ...(TYPE_KEYWORDS[profile.type] ?? [])],
+      }),
+    ),
     {
       id: 'action:import',
       title: t('import' /* i18n: 导入 */),
       group: 'action',
       keywords: ['import', '导入'],
-    },
-    {
-      id: 'action:work-directory',
-      title: t('addWorkDirectory' /* i18n: 添加工作目录 */),
-      group: 'action',
-      keywords: ['add work directory', 'working directory', 'folder', '工作目录'],
     },
     {
       id: 'action:settings',
@@ -141,9 +135,6 @@ export function runCommand(id: string, deps: CommandDeps): boolean {
       return true
     case 'action:import':
       deps.openImport()
-      return true
-    case 'action:work-directory':
-      deps.openWorkDirectory()
       return true
     case 'action:settings':
       deps.openSettings()

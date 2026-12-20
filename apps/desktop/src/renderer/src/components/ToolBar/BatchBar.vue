@@ -30,6 +30,14 @@
         {{ t('selectMultiple' /* i18n: 批量选择 */) }}
       </n-button>
       <n-button
+        v-if="!isTrash && !isPrivate && selectedCount > 0"
+        size="tiny"
+        :disabled="busy"
+        @click="emit('organize', 'categories')"
+      >
+        {{ t('setCategory' /* i18n: 设置分类 */) }}
+      </n-button>
+      <n-button
         v-if="!isTrash && !isPrivate && canUseScrape"
         size="tiny"
         :disabled="busy"
@@ -144,6 +152,14 @@
           {{ t('organize2' /* i18n: 整理 */) }}
         </n-button>
       </n-dropdown>
+      <n-button
+        v-if="!isTrash && !isPrivate"
+        size="tiny"
+        :disabled="busy || selectedCount === 0"
+        @click="emit('organize', 'categories')"
+      >
+        {{ t('setCategory' /* i18n: 设置分类 */) }}
+      </n-button>
       <n-button
         v-if="isAvLibrary && !isTrash && !isPrivate"
         size="tiny"

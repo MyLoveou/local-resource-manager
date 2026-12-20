@@ -35,17 +35,20 @@ export function menuFromCapabilities(context: MenuContext = {}): MenuItem[] {
       key: 'group-library',
       label: t('library' /* i18n: 资源库 */),
       type: 'group',
-      children: TYPE_PROFILES.map((profile) => ({
-        key: `/library/${profile.type}`,
-        label:
-          capabilityFor(profile.type)?.status === 'ready'
-            ? profile.label
-            : `${profile.label} · ${t('adapting' /* i18n: 适配中 */)}`,
-        icon: profile.routeIcon,
-        disabled:
-          capabilityFor(profile.type)?.status === 'planned' ||
-          isSectionHidden(`/library/${profile.type}`, hiddenSections),
-      })),
+      // 工作目录管理暂不提供（2026-12-20 用户明确移除）；不再生成侧栏入口。
+      children: TYPE_PROFILES.filter((profile) => profile.type !== 'work_directory').map(
+        (profile) => ({
+          key: `/library/${profile.type}`,
+          label:
+            capabilityFor(profile.type)?.status === 'ready'
+              ? profile.label
+              : `${profile.label} · ${t('adapting' /* i18n: 适配中 */)}`,
+          icon: profile.routeIcon,
+          disabled:
+            capabilityFor(profile.type)?.status === 'planned' ||
+            isSectionHidden(`/library/${profile.type}`, hiddenSections),
+        }),
+      ),
     },
     {
       key: 'group-organize',

@@ -85,7 +85,10 @@ def submit(client: httpx.Client, group: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--api", default="http://127.0.0.1:8765")
-    parser.add_argument("--manifest", default=r"D:\Data\SourceManager\testdata\manifest.json")
+    parser.add_argument(
+        "--manifest",
+        default=str(Path(__file__).resolve().parents[1] / "temp" / "testdata" / "manifest.json"),
+    )
     args = parser.parse_args()
 
     manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))

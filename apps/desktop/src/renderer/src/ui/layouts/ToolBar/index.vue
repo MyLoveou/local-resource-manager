@@ -13,11 +13,6 @@
     <n-button size="small" type="primary" @click="wizardRef?.open()">
       {{ t('import' /* i18n: 导入 */) }}
     </n-button>
-    <n-dropdown trigger="click" :options="addOptions" @select="onAddSelect">
-      <n-button size="small">
-        {{ t('addWorkDirectory' /* i18n: 添加工作目录 */) }}
-      </n-button>
-    </n-dropdown>
     <n-dropdown trigger="click" :options="aiOptions" @select="onAISelect">
       <n-button size="small"> AI </n-button>
     </n-dropdown>
@@ -46,7 +41,6 @@
       {{ aiStatusLabel }}
     </n-button>
     <ImportWizard ref="wizardRef" />
-    <WorkDirectoryModal v-model:show="workDirectoryOpen" />
     <SettingsModal v-model:show="settingsOpen" :tab="settingsTab" />
     <AssistantChatModal v-model:show="assistantOpen" />
     <CommandPalette
@@ -77,7 +71,6 @@ import { storeToRefs } from 'pinia'
 import { notify } from '@/application/notify'
 import ImportWizard from '@/components/ImportWizard/index.vue'
 import type { ImportOpenOptions } from '@/hooks/useLibraryImport'
-import WorkDirectoryModal from '@/components/WorkDirectoryModal/index.vue'
 import RestartBackendButton from '@/components/RestartBackendButton/index.vue'
 import SettingsModal from '@/components/SettingsModal/index.vue'
 import AssistantChatModal from '@/components/AssistantChatModal/index.vue'
@@ -115,7 +108,6 @@ const scrapeIds = ref<number[]>([])
 const settingsOpen = ref(false)
 const assistantOpen = ref(false)
 const settingsTab = ref('scrape')
-const workDirectoryOpen = ref(false)
 const route = useRoute()
 const router = useRouter()
 const { open: paletteOpen } = useCommandPaletteOpener()
@@ -210,15 +202,6 @@ const aiOptions = computed<DropdownOption[]>(() =>
   ].filter((option) => option.key !== 'ai-assistant' || assistantConfigured.value),
 )
 
-const addOptions: DropdownOption[] = [
-  {
-    label: t('workingDirectory' /* i18n: 工作目录 */),
-    key: 'work-directory',
-  },
-]
-function onAddSelect(key: string): void {
-  if (key === 'work-directory') workDirectoryOpen.value = true
-}
 function onOrganizeSelect(key: string): void {
   if (key === 'select') enter()
   else if (key === 'collections') void openBatchCollections()
@@ -262,9 +245,6 @@ function onAISelect(key: string): void {
 const commandDeps = computed<CommandDeps>(() => ({
   navigate: (path) => void router.push(path),
   openImport: () => wizardRef.value?.open(),
-  openWorkDirectory: () => {
-    workDirectoryOpen.value = true
-  },
   openSettings: () => openSettings(),
   setTheme: (id) => theme.applyBuiltin(id),
   openAi: (key) => onAISelect(key),

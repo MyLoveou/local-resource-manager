@@ -34,9 +34,16 @@ export function useHomeOverview() {
   const resumeList = ref<ResumeItem[]>([])
   const router = useRouter()
   const sectionVisibility = useSectionVisibilityStore()
-  const activeWork = computed(() => overviewData.value?.activeWork ?? [])
-  const recentConsumption = computed(() => overviewData.value?.recentConsumption ?? [])
-  const recent = computed(() => overviewData.value?.recent ?? [])
+  // 工作目录管理暂不提供：历史 work_directory 记录不再出现在首页任务/最近列表。
+  const activeWork = computed(() =>
+    (overviewData.value?.activeWork ?? []).filter((item) => item.type !== 'work_directory'),
+  )
+  const recentConsumption = computed(() =>
+    (overviewData.value?.recentConsumption ?? []).filter((item) => item.type !== 'work_directory'),
+  )
+  const recent = computed(() =>
+    (overviewData.value?.recent ?? []).filter((item) => item.type !== 'work_directory'),
+  )
   const collections = computed(() => overviewData.value?.collections ?? [])
   const savedTimelines = computed(() => overviewData.value?.savedTimelines ?? [])
   const visibleStats = computed(() =>

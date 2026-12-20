@@ -1,11 +1,13 @@
 r"""Generate a small, diverse library for exercising Source Manager features.
 
-The output is intentionally disposable: it lives outside ``library/`` and is
-imported through the real import API by ``scripts/import-testdata.py``.
+The output is intentionally disposable: it lives under the repo's gitignored
+``temp/testdata`` and is imported through the real import API by
+``scripts/import-testdata.py``.  Tests must never write examples into the real
+data root (``D:\Data\SourceManager``) by default.
 
 Requires Pillow and ffmpeg on PATH.  Run from the repository root:
 
-    python scripts/generate-testdata.py --out D:\Data\SourceManager\testdata
+    python scripts/generate-testdata.py
 """
 
 from __future__ import annotations
@@ -469,7 +471,8 @@ def make_av(root: Path, code: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", default=r"D:\Data\SourceManager\testdata")
+    # 示例素材默认只写仓库 temp/（已 gitignore），避免再往真实数据根 D:\Data\SourceManager 写入测试数据。
+    parser.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "temp" / "testdata"))
     args = parser.parse_args()
     root = Path(args.out).resolve()
     if root.exists():
